@@ -226,6 +226,11 @@ body.kb .fab-wrap { display: none; }
 .dc-v.up, .dc-r.up { color: var(--green); } .dc-v.down, .dc-r.down { color: var(--red); }
 .dc-r { flex: none; font-weight: 700; color: var(--muted); }
 /* The breakdown after Finish */
+.bd-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: -4px; }
+.bd-m { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; background: var(--sunk); color: var(--muted); font-style: normal; font-size: 12px; font-weight: 800; animation: tnt-in 240ms var(--ease) both; animation-delay: calc(min(var(--i), 16) * 35ms); }
+.bd-m.up { background: var(--green); color: var(--on-color); } .bd-m.pr { background: var(--yellow); color: var(--on-color); } .bd-m.down { background: var(--red); color: var(--on-color); }
+.bd-name small b { color: var(--ink); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .bd-m { animation: none; } }
 .bd-head { margin: -4px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.15; }
 .bd .mini-stats span { position: relative; }
 .bd-d { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -4184,19 +4189,23 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const last = savedSessions(w.type, date).pop(), lastW = last ? state.days[last].workout : null;
     const vol = moved(w.exercises), vol0 = lastW ? moved(lastW.exercises) : 0, sets = rows.reduce((a, r) => a + r.n, 0), sets0 = lastW ? lastW.exercises.reduce((a, e) => a + doneSets(e).length, 0) : 0;
     const delta = (a, b) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "%" : "same") + "</small>" : "");
-    const parts = [up && up + (up === 1 ? " lift" : " lifts") + " up", prs && prs + (prs === 1 ? " new best" : " new bests"), down && down + " down", fresh && fresh + " new"].filter(Boolean);
-    const head = !rows.some((r) => r.prev) ? "Your first " + typeName(w.type).toLowerCase() + " day. Next time, this shows what changed." : parts.length ? parts.join(" · ") : "Level with last time.";
+    // One sentence, then a mark per lift (green up, yellow a new best, red down, grey the same or new) instead of a list of counts
+    const comp = rows.filter((r) => r.prev).length;
+    const head = !comp ? "Your first " + typeName(w.type).toLowerCase() + " day" : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
+    const strip = rows.length > 1 ? '<div class="bd-strip" role="img" aria-label="' + up + " up, " + down + " down, " + prs + " new bests" + '">' + rows.map((r, j) => {
+      const k = r.pr ? "pr" : r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
+      return '<i class="bd-m ' + k + '" style="--i:' + j + '">' + (k === "up" || k === "pr" ? "▲" : k === "down" ? "▼" : k === "new" ? "+" : "=") + "</i>"; }).join("") + "</div>" : "";
     let i = 0;
     const list = rows.map((r) => {
       const st = r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
       const pill = st === "new" ? "New" : st === "same" ? "= Same" : (st === "up" ? "▲ " : "▼ ") + Math.abs(r.chg).toFixed(Math.abs(r.chg) < 10 ? 1 : 0) + "%";
-      const was = r.prev ? "Last time " + setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e) + unitTail(r.e, r.prev.sb.rawW > 0) : "First time";
+      const was = r.prev ? "was " + setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e) : "first time";
       return '<li class="bd-row" style="--i:' + i++ + '"><span class="bd-name">' + esc(r.e.name) + (r.pr ? ' <span class="bd-pr">New best</span>' : "") +
-        '<small class="num">' + r.n + (r.n === 1 ? " set" : " sets") + " · best " + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + " · " + esc(was) + '</small></span><span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></li>";
+        '<small class="num"><b>' + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + "</b> " + esc(was) + '</small></span><span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></li>";
     }).join("");
     return '<div class="sheet-inner bd"><div class="grab"></div>' +
       '<div class="panel-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + (date === todayISO() ? "Today" : "Day " + dayNum(date)) + "</span></div>" +
-      '<p class="bd-head">' + head + "</p>" +
+      '<p class="bd-head">' + head + "</p>" + strip + (!comp ? '<p class="hint">Next time, this shows what changed.</p>' : "") +
       '<div class="mini-stats"><span><b class="num">' + rows.length + "</b>exercises</span><span><b class=\"num\">" + sets + "</b>sets " + delta(sets, sets0) + "</span>" +
         (vol > 0 ? '<span><b class="num">' + fmt(Math.round(vol)) + "</b>" + U + " moved " + delta(vol, vol0) + "</span>" : "") + "</div>" +
       (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, day " + dayNum(last) + ".</p>" : "") +

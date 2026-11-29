@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.33.1 · A calmer breakdown
+- The workout breakdown now opens with one short sentence, like "Stronger on 5 of 7 lifts", and a row of little marks, one per lift: green for up, yellow for a new best, red for down.
+- Each lift shows today's best set and what it was last time, without the clutter.
+
 ## v0.33 · Workout breakdown
 - **When you finish a workout**, you now get a breakdown: how many lifts went up, new bests, your sets and total weight moved against your last workout of the same type, and each exercise's best set against last time. Your workout card on Today has a **Breakdown** button to see it again.
 - **While logging**, a line under the weight and reps compares the set you're entering to the same set last time, using the real maths. Add 5 lb and drop a rep and it tells you whether that's actually more or less. It says **In the green** when you're ahead, and when you're behind, how many reps at this weight would match it.
