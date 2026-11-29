@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.32 · Handle with care
+- There's something new hidden in Stats → Energy. Be careful what you tap.
+
 ## v0.31.1 · The TNTyler update
 - TNT is now a growing mountain of single dynamite sticks, one per kilogram, piling up higher as you eat. It only packs them into crates once single sticks would be too small to see, years from now.
 - A **TNT / Water** switch shows one picture at a time. The app remembers which one you picked.

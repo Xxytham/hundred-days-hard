@@ -702,7 +702,17 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .tnt .panel-head { align-items: center; }
 .tnt-seg { flex: none; }
 .tnt-pic { display: flex; justify-content: center; align-items: flex-end; min-height: 40px; padding-top: 4px; }
-.tnt-mtn { display: block; max-width: 100%; height: auto; overflow: visible; }
+.tnt-mtn { display: block; max-width: 100%; height: auto; overflow: visible; -webkit-tap-highlight-color: transparent; }
+/* The Easter egg: fuse, flash and smoke (see tntBoom) */
+.tnt-pic { position: relative; }
+.tnt-mtn.fizz { animation: fizz 80ms steps(2) infinite; }
+@keyframes fizz { 0% { transform: translate(1px, 0); } 50% { transform: translate(-1px, 0.5px); } }
+.boom-fx { position: absolute; inset: 0; pointer-events: none; }
+.boom-fx i { position: absolute; left: 50%; top: 55%; width: 180px; height: 180px; margin: -90px; border-radius: 50%; }
+.boom-fx .flash { background: radial-gradient(circle, color-mix(in srgb, var(--yellow) 80%, #fff) 0%, color-mix(in srgb, var(--red) 45%, transparent) 38%, transparent 70%); animation: boom-flash 420ms ease-out both; }
+.boom-fx .smoke { background: radial-gradient(circle, color-mix(in srgb, var(--muted) 40%, transparent), transparent 65%); animation: boom-smoke 1500ms ease-out var(--d) both; }
+@keyframes boom-flash { 0% { opacity: 0; transform: scale(0.3); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(1.8); } }
+@keyframes boom-smoke { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 0.9; } 100% { opacity: 0; transform: translate(var(--sx), -70px) scale(1.7); } }
 .tnt-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
 .tnt-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0; font-size: 15px; font-weight: 600; }
 .tnt-line b { font-family: var(--font-display); font-size: 24px; font-weight: 800; }
@@ -2853,12 +2863,12 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   try { fuelView = localStorage.getItem("hundred-days-hard.fuelView") === "water" ? "water" : "tnt"; } catch (e) { /* private mode */ }
   // A mountain of n icons: rows from the bottom, each two shorter than the one below (one off each side), the top row
   // centered. The base is the narrowest that holds them all, so the pile grows wider and taller as n grows.
-  function mountain(n, sym, ratio, maxCell) {
+  function mountain(n, sym, ratio, maxCell, action) {
     let b = 2; while ((b / 2) * (b / 2 + 1) < n) b += 2;
     const rows = []; let left = n;
     for (let r = 0; left > 0; r++) { const w = b - 2 * r, k = Math.min(w, left); rows.push({ r, x: r + (w - k) / 2, k }); left -= k; }
     const cell = Math.min(maxCell, 340 / b), H = rows.length * ratio;
-    return '<svg class="tnt-mtn" viewBox="0 0 ' + b + " " + H + '" style="width:' + Math.round(b * cell) + 'px" role="img" aria-label="' + n + " " + sym + 's">' +
+    return '<svg class="tnt-mtn" viewBox="0 0 ' + b + " " + H + '" style="width:' + Math.round(b * cell) + 'px" role="img" aria-label="' + n + " " + sym + 's"' + (action ? ' data-action="' + action + '"' : "") + ">" +
       rows.map((row) => '<g class="m-row" style="--i:' + row.r + '">' + Array.from({ length: row.k }, (_, j) => '<use href="#sym-' + sym + '" x="' + (row.x + j) + '" y="' + (H - (row.r + 1) * ratio) + '" width="1" height="' + ratio + '"/>').join("") + "</g>").join("") + "</svg>";
   }
   // Colors sit on the drawings themselves: page styles don't reach the copies <use> makes.
@@ -2880,7 +2890,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     if (fuelView === "tnt") {
       // 1 kcal = 1 g of TNT. Single sticks (1 kg) for as long as they stay big enough to see, then crates (10 kg).
       const kg = kcal / 1000, sticks = Math.max(1, Math.round(kg)), useSticks = sticks <= 812;
-      pic = useSticks ? mountain(sticks, "stick", 1.6, 16) : mountain(Math.max(1, Math.round(kg / 10)), "crate", 1, 16);
+      pic = useSticks ? mountain(sticks, "stick", 1.6, 16, "tnt-boom") : mountain(Math.max(1, Math.round(kg / 10)), "crate", 1, 16, "tnt-boom");
       line = '<p class="tnt-line">' + num(kg, kg < 10 ? 1 : 0) + " kg of TNT" + (S().unit === "lb" ? ' <span class="tnt-dim">' + fmt(Math.round(kg * KG_TO_LB)) + " lb</span>" : "") + key(useSticks ? "stick" : "crate", useSticks ? "1 kg" : "10 kg") + "</p>";
     } else {
       // 1 kcal warms 1 L of water by 1 °C: kettles from cold tap water to boiling, then bathtubs, then pools
@@ -2896,6 +2906,51 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       '<div class="panel-head"><h2 id="h-tnt">All that fuel</h2>' + seg + "</div>" +
       '<div class="big-stat">' + num(kcal) + "<span>kcal eaten in " + days + (days === 1 ? " day" : " days") + "</span></div>" +
       '<div class="tnt-pic">' + pic + "</div>" + line + "</section>";
+  }
+
+  // ---------- Easter egg: tap the TNT mountain (v0.32) ----------
+  // Half a second of fuse (the pile shivers, ticks speeding up), then the blast: one long rumble (AndroidBridge.boom(), a
+  // real vibration waveform; navigator.vibrate elsewhere), a soft flash and smoke, every stick flying off in its own arc,
+  // the card jolting and the rest of the page knocked a little crooked. The pile rebuilds itself and the page eases back
+  // straight after a few seconds. Nothing is changed or saved. No words, no emoji: the joke is that it just happens.
+  let boomBusy = false;
+  function tntBoom(svg) {
+    if (boomBusy || !svg || !svg.isConnected) return;
+    boomBusy = true;
+    const card = svg.closest(".tnt"), pic = svg.parentNode, fresh = svg.cloneNode(true);
+    if (!reduceMotion) svg.classList.add("fizz");
+    [0, 170, 300, 390, 450].forEach((ms) => setTimeout(() => buzz("tick"), ms));
+    setTimeout(() => {
+      svg.classList.remove("fizz");
+      try { if (bridge && bridge.boom) bridge.boom(); else if (navigator.vibrate) navigator.vibrate([60, 25, 220, 30, 140, 30, 80]); } catch (e) { /* no haptics here */ }
+      if (!svg.isConnected) { boomBusy = false; return; }
+      if (reduceMotion) { pic.replaceChild(fresh, svg); boomBusy = false; return; }
+      const fx = document.createElement("div");
+      fx.className = "boom-fx";
+      fx.innerHTML = '<i class="flash"></i><i class="smoke" style="--sx:-40px;--d:0ms"></i><i class="smoke" style="--sx:30px;--d:90ms"></i><i class="smoke" style="--sx:-5px;--d:180ms"></i>';
+      pic.appendChild(fx);
+      // Every stick flies: outward from the middle, up, then down, spinning and fading. Inside the SVG, 1px is one stick wide.
+      const vb = svg.viewBox.baseVal, cx = vb.width / 2;
+      svg.querySelectorAll("use").forEach((u) => {
+        const x = +u.getAttribute("x") + 0.5 - cx, y = +u.getAttribute("y"), dx = x * (0.9 + Math.random() * 1.6) + (Math.random() - 0.5) * 6;
+        const up = -(3 + Math.random() * 7 + (vb.height - y) * 0.25), fall = 8 + Math.random() * 10, rot = (Math.random() - 0.5) * 900;
+        u.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + dx * 0.55 + "px," + up + "px) rotate(" + rot * 0.5 + "deg)", opacity: 1, offset: 0.4 },
+          { transform: "translate(" + dx + "px," + (up + fall) + "px) rotate(" + rot + "deg)", opacity: 0 }], { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+      });
+      card.animate([{ transform: "none" }, { transform: "translate(-7px,3px) rotate(-0.7deg)" }, { transform: "translate(6px,-2px) rotate(0.5deg)" }, { transform: "translate(-3px,1px) rotate(-0.2deg)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
+      // The rest of the page gets knocked askew, then eases back
+      const hit = [...document.querySelectorAll("#main > section:not(.tnt), #main > .stat-grid > button, #main .body-tile, #hdr-title")];
+      hit.forEach((el) => {
+        el.style.transition = "transform 420ms cubic-bezier(.2,1.5,.4,1)";
+        el.style.transform = "translate(" + ((Math.random() - 0.5) * 12).toFixed(1) + "px," + ((Math.random() - 0.5) * 10).toFixed(1) + "px) rotate(" + ((Math.random() - 0.5) * 4).toFixed(2) + "deg)";
+      });
+      setTimeout(() => { // the pile comes back
+        if (fx.isConnected) fx.remove();
+        if (svg.isConnected) { card.classList.add("tnt-anim"); pic.replaceChild(fresh, svg); }
+      }, 1700);
+      setTimeout(() => { hit.forEach((el) => { el.style.transition = "transform 900ms cubic-bezier(.3,0,.2,1)"; el.style.transform = ""; }); }, 3400);
+      setTimeout(() => { hit.forEach((el) => { el.style.transition = ""; }); boomBusy = false; }, 4400);
+    }, 520);
   }
   // The numbers count up as the icons drop in (700 ms, like the food bars).
   function tntCount() {
@@ -4945,6 +5000,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       }
       case "toast-undo": { const f = toastUndo; hideToast(); if (f) f(); break; }
       case "stat-tab": statTab = el.dataset.k; tntPlay = statTab === "energy"; render(true); break;
+      case "tnt-boom": tntBoom(el); break;
       case "fuel-view": {
         fuelView = el.dataset.v === "water" ? "water" : "tnt";
         try { localStorage.setItem("hundred-days-hard.fuelView", fuelView); } catch (e) { /* private mode */ }

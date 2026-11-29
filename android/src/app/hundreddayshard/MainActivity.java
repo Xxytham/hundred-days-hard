@@ -502,6 +502,19 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> web.performHapticFeedback(effect, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING));
         }
 
+        /** The Easter egg's blast: a sharp crack, then a rumble that dies away (a real waveform, beyond what tap haptics can do). */
+        @JavascriptInterface
+        public void boom() {
+            try {
+                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                long[] t = {0, 60, 25, 220, 140, 120, 120};
+                int[] a = {0, 255, 0, 210, 140, 90, 45};
+                v.vibrate(v.hasAmplitudeControl() ? android.os.VibrationEffect.createWaveform(t, a, -1) : android.os.VibrationEffect.createWaveform(new long[] {0, 60, 25, 300}, -1));
+            } catch (Exception ignored) { }
+        }
+
         @JavascriptInterface
         public void saveBackup(String json) {
             io.execute(() -> writeBackup(json));
