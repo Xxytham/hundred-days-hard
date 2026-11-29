@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.31.1 · The TNTyler update
+- TNT is now a growing mountain of single dynamite sticks, one per kilogram, piling up higher as you eat. It only packs them into crates once single sticks would be too small to see, years from now.
+- A **TNT / Water** switch shows one picture at a time. The app remembers which one you picked.
+- Less to read: just your total, the picture, and one line saying what it adds up to and what each icon is worth.
+
 ## v0.31 · The TNTyler update
 - New in Stats → Energy: **All that fuel**, everything you've eaten since day 1, put in perspective.
 - **Water:** how many kettles of cold water that energy could bring to the boil, drawn as little kettles. Once there are too many to count, they become bathtubs of boiling water, and eventually swimming pools.
