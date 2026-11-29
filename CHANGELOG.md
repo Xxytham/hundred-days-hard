@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.31 · The TNTyler update
+- New in Stats → Energy: **All that fuel**, everything you've eaten since day 1, put in perspective.
+- **Water:** how many kettles of cold water that energy could bring to the boil, drawn as little kettles. Once there are too many to count, they become bathtubs of boiling water, and eventually swimming pools.
+- **TNT:** the same energy as TNT. One food calorie is the energy of 1 gram of TNT. Drawn as dynamite sticks (1 kg each) that pack into red TNT crates (10 kg), and bombs (a tonne) if you ever get that far.
+- When you open Energy, the numbers count up and the icons drop in one after another.
+
 ## v0.30 · Workouts only, if you like
 - New **Track food** switch at the top of Settings → Goals. Turn it off to use the app just for workouts.
 - With it off, calories and protein disappear: no Food box or calorie line on Today, no calorie or protein goals in Settings, no Food section or calorie tiles in Stats, no calorie or protein rows on the widget, and no calorie or protein alerts. The coach stops talking about food too.

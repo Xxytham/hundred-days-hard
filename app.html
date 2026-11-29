@@ -698,6 +698,25 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .me-age b { font-family: var(--font-display); font-size: 26px; font-weight: 800; min-width: 2ch; text-align: center; }
 .me-age span { font-size: 13px; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .cmp-open { animation: none; } }
+/* The TNTyler: water and TNT, as rows of little icons */
+.tnt-block { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.tnt-line { margin: 0; font-size: 15px; font-weight: 600; }
+.tnt-line b { font-family: var(--font-display); font-size: 22px; font-weight: 800; }
+.tnt-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.tnt-i { display: inline-flex; width: 26px; height: 26px; }
+.tnt-i svg { width: 100%; height: 100%; overflow: visible; }
+.tnt-i.part { opacity: 0.35; }
+.tnt-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.tnt-key .tnt-i { width: 18px; height: 18px; }
+.tnt svg .f-red { fill: var(--red); } .tnt svg .f-blue { fill: var(--blue); } .tnt svg .f-yellow { fill: var(--yellow); } .tnt svg .f-ink { fill: var(--ink); }
+.tnt svg .f-on { fill: var(--on-color); font-family: var(--font-display); font-size: 6.5px; font-weight: 800; letter-spacing: 0.02em; }
+.tnt svg .s-ink, .tnt svg .s-on { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tnt svg .s-ink { stroke: var(--ink); } .tnt svg .s-on { stroke: var(--on-color); }
+.tnt-anim .tnt-row .tnt-i { animation: tnt-in 240ms var(--ease) both; animation-delay: calc(min(var(--i), 30) * 22ms); }
+.tnt-anim .tnt-row .tnt-i.part { animation-name: tnt-in-part; }
+@keyframes tnt-in { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 1; transform: none; } }
+@keyframes tnt-in-part { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 0.35; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tnt-anim .tnt-row .tnt-i { animation: none; } }
 .body-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .body-tile {
   display: grid; gap: 2px; align-content: start; text-align: left; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--bg);
@@ -2805,6 +2824,66 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     return '<section class="panel" aria-labelledby="h-cmp">' + head + summary + "</section>" +
       '<section class="panel" aria-label="Your lifts, strongest first"><div class="panel-head"><h2>Your lifts</h2><span class="meta">strongest first</span></div><div class="cmp-list">' + rows + "</div>" + foot + "</section>";
   }
+
+  // ---------- The TNTyler: everything eaten since day 1, in perspective (v0.31) ----------
+  // A food calorie (kcal) is 4.184 kJ: the energy of 1 g of TNT (that's how a ton of TNT is defined) and what warms 1 L of
+  // water by 1 °C. A kettle is 1.7 L brought from 15 °C tap water to the boil (85 kcal a liter, 144.5 a kettle), a bathtub
+  // 150 L of it, a backyard pool 50,000 L. The water icons show the biggest of those that fits (up to 60 kettles, then
+  // bathtubs up to 60, then pools), with the leftover as a faded one; TNT is counted out like change: a bomb is a tonne, a
+  // crate 10 kg, a stick 1 kg. Opening the section, the numbers count up and the icons drop in once (tntPlay), then sit still.
+  let tntPlay = false;
+  const KETTLE = 1.7 * 85, TUB = 150 * 85, POOL = 50000 * 85;
+  const TNT_ICON = {
+    stick: '<svg viewBox="0 0 24 24"><rect class="f-red" x="9" y="8" width="6" height="14" rx="1.5"/><path class="s-ink" d="M12 8c0-2.2 1-3.6 3.2-4.6"/><circle class="f-yellow" cx="16" cy="3" r="1.6"/></svg>',
+    crate: '<svg viewBox="0 0 24 24"><rect class="f-red" x="2.5" y="5" width="19" height="15" rx="1.8"/><text class="f-on" x="12" y="14.6" text-anchor="middle">TNT</text></svg>',
+    bomb: '<svg viewBox="0 0 24 24"><circle class="f-ink" cx="11" cy="14" r="7.5"/><path class="s-ink" d="M15.5 8.5l2-2c1-1 2.2-1 3 0"/><circle class="f-yellow" cx="21" cy="5.6" r="1.6"/></svg>',
+    kettle: '<svg viewBox="0 0 24 24"><path class="s-ink" d="M7.5 11.5C7.5 6.5 16 6.5 16 11.5"/><path class="f-blue" d="M3.5 21h15l-1.8-8.6a1.6 1.6 0 0 0-1.6-1.3H7a1.6 1.6 0 0 0-1.6 1.3z"/><path class="f-blue" d="M17.2 17.6l3.6-5.4 1 .7-2.7 6z"/><rect class="f-ink" x="10.2" y="9.6" width="2.2" height="1.6" rx=".6"/></svg>',
+    tub: '<svg viewBox="0 0 24 24"><path class="f-blue" d="M2.5 11.5h19v2.5a5.5 5.5 0 0 1-5.5 5.5H8A5.5 5.5 0 0 1 2.5 14z"/><path class="s-ink" d="M5.5 11.5V6.2a2.2 2.2 0 0 1 4.2-.9M7 19.5l-1 2M17 19.5l1 2"/></svg>',
+    pool: '<svg viewBox="0 0 24 24"><rect class="f-blue" x="2.5" y="9" width="19" height="11" rx="2"/><path class="s-on" d="M4.5 13.5c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0M4.5 17c1.5-1.2 3-1.2 4.5 0s3 1.2 4.5 0 3-1.2 4.5 0"/><path class="s-ink" d="M17 9V4.5M20 9V4.5M17 6.5h3"/></svg>',
+  };
+  function tntHTML() {
+    if (!foodOn()) return "";
+    const t = todayISO();
+    let kcal = 0, days = 0;
+    Object.keys(state.days).forEach((d) => { const k = state.days[d].kcal; if (d >= S().startDate && d <= t && k > 0) { kcal += k; days++; } });
+    if (!kcal) return "";
+    const play = tntPlay && !reduceMotion; tntPlay = false;
+    if (play) setTimeout(tntCount, 0);
+    let i = 0;
+    const ic = (k, part) => '<span class="tnt-i' + (part ? " part" : "") + '" style="--i:' + i++ + '">' + TNT_ICON[k] + "</span>";
+    const many = (k, n) => Array.from({ length: n }, () => ic(k)).join("");
+    const num = (v, dec) => '<b class="num tnt-n" data-to="' + v + '" data-dec="' + (dec || 0) + '">' + (dec ? v.toFixed(dec) : fmt(Math.round(v))) + "</b>";
+    // Water: kettles, or bathtubs, or pools, whichever keeps the picture readable
+    const kettles = kcal / KETTLE, tubs = kcal / TUB, pools = kcal / POOL;
+    const [wk, wn] = kettles <= 60 ? ["kettle", kettles] : tubs <= 60 ? ["tub", tubs] : ["pool", pools];
+    const ww = Math.min(60, Math.floor(wn)), wp = wn - Math.floor(wn);
+    i = 0; const water = many(wk, ww) + (wp >= 0.05 && ww < 60 ? ic(wk, true) : "");
+    const wSub = wk === "kettle" ? "Each kettle is 1.7 L, from cold tap water to boiling." : wk === "tub" ? "That's about " + (tubs < 0.95 ? Math.round(tubs * 10) / 10 + " of a bathtub" : tubs < 1.05 ? "a bathtub" : (tubs < 10 ? (Math.round(tubs * 10) / 10).toFixed(1) : fmt(Math.round(tubs))) + " bathtubs") + " of boiling water. Each tub is 150 L." : "That's about " + (Math.round(pools * 10) / 10) + " backyard pools brought to the boil.";
+    // TNT: 1 g per kcal, counted out as bombs (1 t), crates (10 kg) and sticks (1 kg)
+    const kg = kcal / 1000, bombs = Math.floor(kg / 1000), crates = Math.floor((kg % 1000) / 10), sticks = Math.floor(kg % 10), rest = kg % 1;
+    i = 0; const boom = many("bomb", bombs) + many("crate", crates) + many("stick", sticks) + (rest >= 0.1 ? ic("stick", true) : "");
+    const lb = S().unit === "lb" ? " (" + fmt(Math.round(kg * KG_TO_LB)) + " lb)" : "";
+    return '<section class="panel tnt' + (play ? " tnt-anim" : "") + '" aria-labelledby="h-tnt"><div class="panel-head"><h2 id="h-tnt">All that fuel</h2><span class="meta">since day 1</span></div>' +
+      '<div class="big-stat">' + num(kcal) + "<span>kcal eaten over " + days + (days === 1 ? " day" : " days") + "</span></div>" +
+      '<div class="tnt-block"><p class="tnt-line">Enough energy to boil ' + num(kettles) + " kettles of cold water</p>" +
+        '<div class="tnt-row" role="img" aria-label="' + Math.round(wn * 10) / 10 + " " + (wk === "kettle" ? "kettles" : wk === "tub" ? "bathtubs" : "pools") + '">' + water + '</div><p class="hint">' + wSub + "</p></div>" +
+      '<div class="tnt-block"><p class="tnt-line">The same energy as ' + num(kg, kg < 10 ? 1 : 0) + " kg of TNT" + lb + "</p>" +
+        '<div class="tnt-row" role="img" aria-label="' + Math.round(kg) + ' kilograms of TNT">' + boom + '</div><p class="hint tnt-key">' +
+        (bombs ? '<span class="tnt-i">' + TNT_ICON.bomb + "</span> 1 tonne " : "") + '<span class="tnt-i">' + TNT_ICON.crate + '</span> 10 kg <span class="tnt-i">' + TNT_ICON.stick + "</span> 1 kg</p></div>" +
+      '<p class="hint">Your body burns through it slowly, over days, instead of all at once. A food calorie is the energy of 1 g of TNT, and warms 1 liter of water by 1 °C.</p></section>';
+  }
+  // The numbers count up as the icons drop in (700 ms, like the food bars).
+  function tntCount() {
+    const els = [...document.querySelectorAll(".tnt .tnt-n[data-to]")];
+    if (!els.length) return;
+    const t0 = performance.now();
+    const frame = (now) => {
+      const p = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - p, 3);
+      els.forEach((el) => { const to = +el.dataset.to, dec = +el.dataset.dec, v = to * e; el.textContent = dec ? v.toFixed(dec) : fmt(Math.round(v)); });
+      if (p < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   // A section's headline for its tile at the top of Stats.
   const SEC_ICON = {
     strength: '<svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/></svg>',
@@ -3041,7 +3120,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const head = split ? '<p class="hint num food-split">Calories from protein <b>' + split.p + "%</b> · carbs <b>" + split.c + "%</b> · fat <b>" + split.f + "%</b>, last 7 days</p>" : "";
     const html = offer + chips + '<section class="panel" aria-label="' + STAT_TABS.find(([k]) => k === statTab)[1] + '">' + head +
       '<div class="body-grid">' + grid + "</div>" + extra + "</section>";
-    return html + scoachHTML(statTab, list);
+    return html + (statTab === "energy" ? tntHTML() : "") + scoachHTML(statTab, list);
   }
   // Where the week's calories came from (the 7 days before today with protein, carbs and fat all logged).
   function macroSplit() {
@@ -4582,7 +4661,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     switch (a) {
       case "tab": {
         const order = ["today", "stats", "progress", "goals"], from = order.indexOf(view), to = order.indexOf(el.dataset.tab);
-        view = el.dataset.tab; if (view === "today") viewDate = todayISO(); render(true); window.scrollTo(0, 0);
+        view = el.dataset.tab; if (view === "today") viewDate = todayISO(); tntPlay = view === "stats" && statTab === "energy"; render(true); window.scrollTo(0, 0);
         if (view === "stats" && Date.now() - statsSyncedAt > 15 * 60000) healthSync("stats"); // the Stats-only numbers sync only once you look at them
         slideIn(from < 0 || from === to ? 0 : to > from ? 1 : -1);
         break;
@@ -4840,7 +4919,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
         break;
       }
       case "toast-undo": { const f = toastUndo; hideToast(); if (f) f(); break; }
-      case "stat-tab": statTab = el.dataset.k; render(true); break;
+      case "stat-tab": statTab = el.dataset.k; tntPlay = statTab === "energy"; render(true); break;
       case "food-mode": {
         const on = el.dataset.v === "on";
         if (on) delete S().food; else S().food = false;
