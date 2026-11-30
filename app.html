@@ -1447,6 +1447,31 @@ div.st-main { cursor: default; }
 .st-tasks #habit-form { display: flex; gap: 8px; padding: 10px 0 4px; border-top: 1px solid var(--hair); }
 .st-tasks #habit-form .field { flex: 1; }
 .st-body { gap: 10px; }
+
+/* The workout room: while you train, the workout takes the whole screen and is always dark, in both themes, so it
+   feels like its own place. Same marks and colours as the app's dark theme; Done red, Next blue. */
+.sheet.world {
+  --wall: #141518; --sheet: #141518; --sheet-ink: #ECEAE5; --sheet-dim: #9A9893; --sheet-edge: #2A2B2F;
+  --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --muted: #9A9893; --line: #2A2B2F; --sq: #22242A; --sunk: #22242A;
+  --surface: #141518; --bg: #141518; --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --on-color: #141518; --press: rgba(255, 255, 255, 0.06);
+  color-scheme: dark; background: #141518; color: #ECEAE5;
+  top: 0; max-height: none; height: 100%; -webkit-mask: none; mask: none; animation: world-in 220ms var(--ease);
+  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+}
+@keyframes world-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.sheet.world .ws-head { position: sticky; top: calc(-8px - env(safe-area-inset-top, 0px)); z-index: 4; margin: -8px -16px 0; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; background: #141518; border-bottom: 1px solid #2A2B2F; align-items: center; }
+.sheet.world .ws-head h2 { font-size: 34px; }
+.ws-x { flex: none; width: 44px; height: 44px; margin: -6px -10px -6px 4px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; }
+.ws-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }
+.sheet.world .set-cur { background: #ECEAE5; color: #141518; }
+.sheet.world .set-cur .set-k, .sheet.world .set-cur small, .sheet.world .set-cur .set-del { color: #141518; }
+.sheet.world .sheet-foot { background: #141518; border-top-color: #ECEAE5; }
+.sheet.world .btn.done { color: #141518; }
+.sheet.world .key.next { color: #141518; }
+.sheet.world .ex-edit { background: #141518; }
+.sheet.world > .sheet-inner { min-height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.sheet.world .sheet-foot { margin-top: auto; }
+@media (prefers-reduced-motion: reduce) { .sheet.world { animation: none; } }
 </style>
 
 <div class="app">
@@ -4355,7 +4380,7 @@ div.st-main { cursor: default; }
   new MutationObserver(() => document.documentElement.classList.toggle("sheet-open", !sheet.hidden)).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input")) ev.preventDefault(); }, { passive: false });
   backdrop.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
-  function closeSheet() { sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing"); }
+  function closeSheet() { sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world"); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -4757,6 +4782,7 @@ div.st-main { cursor: default; }
   // your body weight) against your last workout of the same type. Opens in the sheet after Finish, and from the
   // workout card on Today. Nothing here changes any data.
   let sheetMode = "";
+  const WS_X = '<button class="ws-x" data-action="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; // leaving the workout room (the draft is kept, as before)
   function breakdownHTML(date) {
     const w = peekDay(date).workout;
     if (!w || !w.saved) return "";
@@ -4788,7 +4814,7 @@ div.st-main { cursor: default; }
         '<small class="num"><b>' + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + "</b> " + esc(was) + '</small></span><span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></li>";
     }).join("");
     return '<div class="sheet-inner bd"><div class="grab"></div>' +
-      '<div class="panel-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + (date === todayISO() ? "Today" : "Day " + dayNum(date)) + "</span></div>" +
+      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + (date === todayISO() ? "Today" : "Day " + dayNum(date)) + "</span>" + WS_X + "</div>" +
       '<p class="bd-head">' + head + "</p>" + strip + (!comp ? '<p class="hint">Next time, this shows what changed.</p>' : "") +
       '<div class="mini-stats"><span><b class="num">' + rows.length + "</b>exercises</span><span><b class=\"num\">" + sets + "</b>sets " + delta(sets, sets0) + "</span>" +
         (vol > 0 ? '<span><b class="num">' + fmt(Math.round(vol)) + "</b>" + U + " moved " + delta(vol, vol0) + "</span>" : "") + "</div>" +
@@ -4800,7 +4826,7 @@ div.st-main { cursor: default; }
     const html = breakdownHTML(date);
     if (!html) return;
     sheetMode = "breakdown";
-    sheet.classList.add("tall"); sheet.hidden = backdrop.hidden = false;
+    sheet.classList.add("tall", "world"); sheet.hidden = backdrop.hidden = false;
     sheet.innerHTML = html; sheet.scrollTop = 0;
   }
   function finishWorkout(date) {
@@ -4865,7 +4891,7 @@ div.st-main { cursor: default; }
       ? planFor(w.type).filter((x) => !w.exercises.some((e) => exKey(e.name) === exKey(x.name))).map((x) => newEx(x.name, w.type, x.group)) : [];
     wAddGroup = sheetEx(w).length ? null : "";
     wOpen = null; wLast = null; // you pick the exercise you're doing; nothing starts by itself
-    sheet.classList.add("tall");
+    sheet.classList.add("tall", "world");
     sheet.hidden = backdrop.hidden = false;
     drawWorkout();
     sheet.scrollTop = 0;
@@ -5210,7 +5236,7 @@ div.st-main { cursor: default; }
       (!wEdit && wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
       (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + (wConfirmDiscard ? "Tap again to discard" : "Not " + tn + " day? Discard") + "</button>" : ""); // gone once a set is logged
     sheet.innerHTML = '<div class="sheet-inner ws">' +
-      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : "Day " + dayNum(viewDate)) + "</span></div>" +
+      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : "Day " + dayNum(viewDate)) + "</span>" + WS_X + "</div>" +
       (intro ? '<p class="hint">' + intro + "</p>" : "") + body +
       (tools ? '<div class="btn-row">' + tools + "</div>" : "") +
       // By your thumb: while an exercise is open, the remote; otherwise, start the next one or finish the workout.
@@ -5385,7 +5411,7 @@ div.st-main { cursor: default; }
   // Right after the keyboard closes or a row changes size, the sheet jumps; for a moment, taps on the buttons that save,
   // throw away or remove something are ignored, so a tap meant for something else can't land on them.
   let sheetJump = 0;
-  const RISKY = new Set(["w-save", "w-discard", "ex-del", "set-del"]);
+  const RISKY = new Set(["w-save", "w-discard", "ex-del", "set-del", "close-sheet"]);
   sheet.addEventListener("click", (ev) => {
     const el = ev.target.closest("[data-action]");
     if (el && RISKY.has(el.dataset.action) && Date.now() - sheetJump < 450) { ev.stopPropagation(); ev.preventDefault(); }
