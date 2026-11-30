@@ -59,7 +59,7 @@ The grain is an inline SVG `feTurbulence` at 5% opacity on sheets only, never be
 
 ## Type
 
-- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
+- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis, always at its sturdy text cut: `font-optical-sizing: none` on `html`, because at big sizes the display cut's hairlines vanished on the owner's phone, the 1 and 5 first): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
 - **Schibsted Grotesk** (400 to 900): everything else, including working numbers inside sentences, lists, set rows ("190 × 8") and the number pad keys, because they must be read fast.
 - Bundle both in `android/assets/fonts*` and `tools/wrap_page.py` like the current fonts, so the APK works offline. Saira Condensed and Figtree go once nothing uses them.
 
@@ -118,6 +118,7 @@ These are the app's own marks. Use them instead of icons.
 The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
 
 - **The red-letter moment** (the one big moment): when the last task is ticked, the day number inks red bottom-up over 900 ms, then "Red-letter day" fades in on the sheet and today's square turns red. One "confirm" buzz.
+- **The celebration** (the owner asked for "big though contained, game style", chat 2): right after the red ink, a red rubber stamp "Red-letter day" (with "8 in a row" or "New best, 8 in a row") slams onto the sheet, the block jolts, about 26 scraps of calendar paper burst out from under it and fall, then the streak number and today's square punch up (`celebrate()`). Everything stays inside the day sheet, it plays only on the tap that finishes the day, and the stamp lifts away after about 2.7 s. Reduced motion: the stamp just appears. Buzzes: "start" on the stamp's impact, "tick" on the streak.
 - Number-pad keys and buttons press in (`scale(0.96)`, 90 ms) with a "tick" buzz.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).

@@ -51,6 +51,7 @@
 }
 
 * { box-sizing: border-box; }
+html { font-optical-sizing: none; } /* Bodoni Moda's big optical sizes have hairlines that vanish on a phone (1, 5, 4); keep its sturdy cut */
 html, body { background: var(--bg); }
 body {
   color: var(--ink);
@@ -964,7 +965,7 @@ body.on-today .top { display: none; }
 .gear { flex: none; border: 0; background: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; display: grid; place-items: center; color: var(--dim); }
 .gear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
 .daynum { display: flex; align-items: flex-end; gap: 12px; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-.daybig { position: relative; font-family: var(--font-display); font-weight: 900; font-size: 168px; line-height: 0.78; letter-spacing: -0.04em; font-variation-settings: "opsz" 96; color: var(--ink); }
+.daybig { position: relative; font-family: var(--font-display); font-weight: 900; font-size: 168px; line-height: 0.78; letter-spacing: -0.03em; color: var(--ink); }
 .daybig.w3 { font-size: 124px; }
 .daybig .ink { position: absolute; inset: 0; color: var(--red); clip-path: inset(100% 0 0 0); }
 .day.red .daybig .ink { clip-path: inset(0 0 0 0); transition: clip-path 900ms cubic-bezier(0.4, 0, 0.2, 1); }
@@ -1131,7 +1132,7 @@ body.on-today .top { display: none; }
 .np-v.fresh { border-radius: 0; background: color-mix(in srgb, var(--blue) 22%, transparent); }
 
 /* Toasts: a strip of ink, square, no icon; Undo in bold. On Today they sit above + Workout. */
-body.fab-on .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); }
+html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); }
 .toast { border-radius: 0; background: var(--ink); color: var(--wall); padding: 12px 16px; font-size: 15px; font-weight: 600; }
 .toast button { font-weight: 800; letter-spacing: 0; text-transform: none; text-underline-offset: 3px; }
 
@@ -1253,6 +1254,16 @@ body.fab-on .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px
 .bd .chg.up { background: none; color: var(--green); }
 .bd .chg.down { background: none; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .dv-step .sbtn { transition: none; } }
+
+/* The red-letter celebration (celebrate()): a stamp, paper scraps, inside the day sheet only */
+.dsheet { overflow: hidden; }
+.rl-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.stamp { position: absolute; right: 16px; top: 40%; display: grid; justify-items: center; gap: 1px; padding: 8px 14px 9px; transform: rotate(-8deg);
+  border: 3px solid var(--red); box-shadow: inset 0 0 0 2px var(--sheet), inset 0 0 0 4px var(--red); background: color-mix(in srgb, var(--sheet) 82%, transparent); color: var(--red); }
+.stamp b { font-size: 24px; font-weight: 900; line-height: 1.1; }
+.stamp small { font-size: 13px; font-weight: 700; }
+.scrap { position: absolute; display: block; }
+.scrap.red { background: var(--red); } .scrap.ink { background: var(--sheet-ink); } .scrap.sq { background: var(--sheet-edge); }
 </style>
 
 <div class="app">
@@ -2788,6 +2799,49 @@ body.fab-on .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px
     void el.offsetWidth;
     el.classList.add("red");
     buzz("confirm");
+    setTimeout(celebrate, reduceMotion ? 0 : 620);
+  }
+  // The day's one big moment, kept inside the sheet: a red rubber stamp slams onto it, the sheet jolts, scraps of
+  // calendar paper burst out from under the stamp, then the streak number and today's square punch up. About 2.5 s,
+  // then the stamp lifts away. Nothing is saved. Reduced motion: the stamp just appears, with the buzz.
+  function celebrate() {
+    const day = document.getElementById("day-sheet"), sh = day && day.querySelector(".dsheet");
+    if (!sh || !day.classList.contains("red")) return;
+    const st = streakInfo(), cur = st ? st.cur : 0, best = !!st && cur > 1 && cur >= st.best;
+    const fx = document.createElement("div");
+    fx.className = "rl-fx"; fx.setAttribute("aria-hidden", "true");
+    fx.innerHTML = '<div class="stamp"><b>Red-letter day</b><small>' + (best ? "New best, " + cur + " in a row" : cur > 1 ? cur + " in a row" : "Day " + dayNum(viewDate) + " done") + "</small></div>";
+    sh.appendChild(fx);
+    const stamp = fx.firstChild, lift = (ms) => setTimeout(() => { if (!fx.isConnected) return; if (reduceMotion || !fx.animate) { fx.remove(); return; } fx.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => fx.remove(); }, ms);
+    if (reduceMotion || !stamp.animate) { buzz("start"); lift(2600); return; }
+    const T = "rotate(-8deg) ";
+    stamp.animate([{ opacity: 0, transform: T + "scale(2.6)" }, { opacity: 1, transform: T + "scale(0.92)", offset: 0.72 }, { opacity: 1, transform: T + "scale(1)" }],
+      { duration: 280, easing: "cubic-bezier(0.55, 0, 0.8, 0.2)", fill: "both" });
+    setTimeout(() => { // impact
+      buzz("start");
+      const block = day.querySelector(".block");
+      if (block) block.animate([{ transform: "none" }, { transform: "translateY(5px) rotate(0.5deg)" }, { transform: "translateY(-2px) rotate(-0.25deg)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+      const fr = fx.getBoundingClientRect(), sr = stamp.getBoundingClientRect(), cx = sr.left + sr.width / 2 - fr.left, cy = sr.top + sr.height / 2 - fr.top;
+      let seed = Date.now() % 2147483646 + 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) {
+        const b = document.createElement("i"), size = 5 + rnd() * 8, ang = rnd() * Math.PI * 2, sp = 60 + rnd() * 120;
+        b.className = "scrap " + ["red", "red", "ink", "sq"][i % 4];
+        b.style.cssText = "left:" + (cx - size / 2) + "px;top:" + (cy - size / 2) + "px;width:" + size + "px;height:" + size + "px";
+        fx.appendChild(b);
+        const dx = Math.cos(ang) * sp, dy = Math.sin(ang) * sp * 0.7, spin = (rnd() - 0.5) * 720;
+        b.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 },
+          { transform: "translate(" + dx * 0.75 + "px," + (dy * 0.75 - 26) + "px) rotate(" + spin * 0.6 + "deg)", opacity: 1, offset: 0.45 },
+          { transform: "translate(" + dx + "px," + (dy + 40) + "px) rotate(" + spin + "deg)", opacity: 0 }],
+          { duration: 800 + rnd() * 500, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" });
+      }
+    }, 200);
+    setTimeout(() => { // the streak and today's square punch up
+      const n = day.querySelector(".hund p b"), sq = day.querySelector(".cells i.t");
+      if (n) n.animate([{ transform: "scale(1.7)", color: "var(--red)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (sq) sq.animate([{ transform: "scale(2.2)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      buzz("tick");
+    }, 560);
+    lift(2700);
   }
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
