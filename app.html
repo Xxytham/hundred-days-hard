@@ -2141,11 +2141,13 @@ div.st-main { cursor: default; }
     ty.reset = () => { cancelAnimationFrame(ty.raf); ty.target = ""; ty.shown = 0; ty.raf = 0; ty.done = null; };
     return ty;
   }
-  const typer = makeTyper("coach-body", () => coachMode() === "min");
+  const typer = makeTyper("coach-body", () => false);
+  // "One line" (settings.coach = "min") means the coach writes a single sentence, and that's the whole note
+  const oneLine = () => coachMode() === "min";
   function coachStream(text) { const t = coachClean(text); if (t) typer.to(t); }
   function coachDone(res) {
     const ok = res && res.ok, text = ok ? coachClean(res.text) : "";
-    if (ok) { try { localStorage.setItem(COACH_KEY, JSON.stringify({ date: todayISO(), at: Date.now(), facts: coachFacts, text, picks: coachPicked })); } catch (e) { /* ignore */ } }
+    if (ok) { try { localStorage.setItem(COACH_KEY, JSON.stringify({ date: todayISO(), at: Date.now(), facts: coachFacts, text, picks: coachPicked, one: oneLine() })); } catch (e) { /* ignore */ } }
     coachErr = !ok; coachFirst = false;
     const end = () => { coachBusy = false; coachTask = ""; stopCaptions(); typer.reset(); if (view === "today") render(); };
     if (ok && typer.target) typer.to(text, end); else end(); // let the typing finish before the card settles
@@ -2417,7 +2419,8 @@ div.st-main { cursor: default; }
   function coachWrite(force) {
     if (aiState !== "available" || coachBusy || !S().setupDone || coachMode() === "off") return;
     if (!introStarted()) { coachIntroWrite(); return; } // says hello first
-    const saved = coachSaved(), recent = saved && saved.date === todayISO() && Date.now() - saved.at < 2 * 3600000;
+    const saved0 = coachSaved(), saved = saved0 && !!saved0.one === oneLine() ? saved0 : null; // a note of the other length gets rewritten
+    const recent = saved && saved.date === todayISO() && Date.now() - saved.at < 2 * 3600000;
     if (!force && recent) return; // checked before the facts, which take a while to work out
     const facts = buildFacts();
     if (!force && saved && saved.date === todayISO() && saved.facts === facts) return;
@@ -2452,7 +2455,8 @@ div.st-main { cursor: default; }
       (pk.lead ? "Open with this today (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
       (pk.nudge ? "If it fits, one thing to nudge: " + pk.nudge + ". " : "") + "After that, say whatever else you think matters most.\n\n" +
       (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your charts.\", then go straight into the note. " : "") +
-      "Write them a short note: 2 to 4 sentences, under " + (coachFirst ? 95 : 80) + " words, talking to them as \"you\". " +
+      (oneLine() ? "Write them one sentence only, under 22 words, talking to them as \"you\": the single thing that matters most. That sentence is the whole note. "
+        : "Write them a short note: 2 to 4 sentences, under " + (coachFirst ? 95 : 80) + " words, talking to them as \"you\". ") +
       "Make them feel good about how far they've come and keen for what's next, in your own voice. " +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
     coachTask = "note"; typer.reset(); startCaptions();
@@ -2464,7 +2468,7 @@ div.st-main { cursor: default; }
   let coachShown = ""; // what the card showed last time, so it only fades in when that changes
   function coachHTML() {
     if (!bridge || !bridge.aiStatus || aiState === "none" || aiState === "checking" || aiState === "unavailable" || coachMode() === "off") return "";
-    const min = coachMode() === "min", saved = coachSaved(), fresh = saved && saved.date === todayISO(), intro = coachIntro(), hello = aiState === "available" && !introStarted();
+    const one = oneLine(), min = false, saved = coachSaved(), fresh = saved && saved.date === todayISO(), intro = coachIntro(), hello = aiState === "available" && !introStarted();
     const when = coachBusy ? (coachTask === "intro" ? "Getting ready" : "Writing") : coachAwait ? "Checking" : hello ? "Hello" : saved ? (fresh ? new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : saved.date === addDays(todayISO(), -1) ? "Yesterday's note" : "An earlier note") : aiState === "available" ? "On this phone" : "";
     let body, shown;
     if (aiState === "downloadable") { shown = "setup"; body = min ? "" : '<p class="coach-text">Your coach runs on this phone with Gemini Nano, so your numbers never leave it. It needs a one-time download.</p><div class="btn-row"><button class="btn secondary" data-action="coach-setup">Set up coach</button></div>'; }
@@ -2478,12 +2482,12 @@ div.st-main { cursor: default; }
     }
     else if (hello) { shown = "loading"; body = min ? "" : coachLoader("intro"); }
     else if (min) { shown = "mini"; body = saved ? '<button class="coach-mini' + (fresh ? "" : " muted") + '" data-action="coach-mode" data-v="on" aria-label="Show the coach\'s note">' + esc(saved.text) + "</button>" : ""; }
-    else { shown = "note"; body = (saved ? '<p class="coach-text tap' + (fresh ? "" : " muted") + '" data-action="coach-mode" data-v="min" role="button" aria-label="Minimize the coach">' + coachRich(saved.text) + "</p>" : "") + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
+    else { shown = "note"; body = (saved ? '<p class="coach-text tap' + (fresh ? "" : " muted") + '">' + coachRich(saved.text) + "</p>" : "") + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
     const enter = shown !== coachShown && coachShown !== "" && shown !== "typing" && coachShown !== "typing";
     coachShown = shown;
     const menu = '<div class="coach-menu" role="menu">' +
       (aiState === "available" && !coachBusy && !hello ? '<button role="menuitem" data-action="coach-refresh">Write a new note</button>' : "") +
-      '<button role="menuitem" data-action="coach-mode" data-v="' + (min ? "on" : "min") + '">' + (min ? "Show in full" : "Minimize") + "</button>" +
+      '<button role="menuitem" data-action="coach-mode" data-v="' + (one ? "on" : "min") + '">' + (one ? "Write in full" : "Write one line") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
     // A row of the printed grid: "Coach" and when in the label column, the note beside it, ••• on the right.
     return '<section class="z z-coach coach-card coach-row' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="z-head"><h2>Coach</h2>' + (when ? '<span class="z-meta">' + when + "</span>" : "") +
@@ -3867,7 +3871,7 @@ div.st-main { cursor: default; }
   const SCOACH_KEY = "hundred-days-hard.coachStats";
   const scoachAll = () => { try { return JSON.parse(localStorage.getItem(SCOACH_KEY) || "{}") || {}; } catch (e) { return {}; } };
   const scoach = { busy: "", next: "", err: "", shown: "" }; // section being written, one waiting, one whose last try failed, what the card showed
-  const styper = makeTyper("scoach-body", () => coachMode() === "min");
+  const styper = makeTyper("scoach-body", () => false);
   const SECTION_NAME = { strength: "strength", body: "body", heart: "heart", sleep: "sleep", energy: "energy (calories in and out, steps, workouts)", food: "food (the nutrients in what they ate)" };
   const scoachOn = () => bridge && bridge.aiStatus && aiState === "available" && coachMode() !== "off" && S().setupDone && introStarted();
 
@@ -3960,7 +3964,7 @@ div.st-main { cursor: default; }
   function scoachWrite(sec, list, force) {
     if (!scoachOn()) return;
     if (scoach.busy) { if (scoach.busy !== sec) scoach.next = sec; return; }
-    const saved = scoachAll()[sec];
+    const saved0 = scoachAll()[sec], saved = saved0 && !!saved0.one === oneLine() ? saved0 : null; // a note of the other length gets rewritten
     if (!force && saved && saved.date === todayISO() && Date.now() - saved.at < 2 * 3600000) return; // before working out the facts
     const facts = sectionFacts(sec, list);
     if (!force && saved && saved.date === todayISO() && saved.facts === facts) return;
@@ -3979,12 +3983,12 @@ div.st-main { cursor: default; }
       "\nWhat the app worked out from their data:\n" + facts + "\n\n" +
       (pk.lead ? "Open with this (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
       (nudge ? (sec === "food" ? "Then what they need more of, or less of: " : "If it fits, one thing to work on: ") + nudge + ". " : "") + "After that, say whatever else you think matters.\n\n" +
-      "Write a short note: 2 or 3 sentences, under 70 words, talking to them as \"you\". " +
+      (oneLine() ? "Write one sentence only, under 22 words, talking to them as \"you\": the single thing that matters most here. That sentence is the whole note. " : "Write a short note: 2 or 3 sentences, under 70 words, talking to them as \"you\". ") +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
     styper.reset(); startCaptions();
     aiAsk(prompt, (res) => {
       const ok = res && res.ok, text = ok ? coachClean(res.text) : "";
-      if (ok && text) { const all = scoachAll(); all[sec] = { date: todayISO(), at: Date.now(), facts, text, picks: pk.keys }; try { localStorage.setItem(SCOACH_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ } }
+      if (ok && text) { const all = scoachAll(); all[sec] = { date: todayISO(), at: Date.now(), facts, text, picks: pk.keys, one: oneLine() }; try { localStorage.setItem(SCOACH_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ } }
       else scoach.err = sec;
       const end = () => {
         scoach.busy = ""; styper.reset();
@@ -3998,19 +4002,19 @@ div.st-main { cursor: default; }
   function scoachHTML(sec, list) {
     if (!scoachOn()) return "";
     if (!scoach.busy || scoach.busy === sec) setTimeout(() => { if (view === "stats" && statTab === sec) scoachWrite(sec, list, false); }, 0); // a fresh note when this one's stale
-    const min = coachMode() === "min", saved = scoachAll()[sec], fresh = saved && saved.date === todayISO(), busy = scoach.busy === sec;
+    const one = oneLine(), min = false, saved = scoachAll()[sec], fresh = saved && saved.date === todayISO(), busy = scoach.busy === sec;
     const when = busy ? "Writing…" : saved ? (fresh ? "Today, " + new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "An earlier note") : scoach.busy ? "Up next" : "";
     let body, shown;
     if (busy) { shown = styper.target ? "typing" : "loading"; body = min ? "" : styper.target ? styper.html() : coachLoader(sec); }
     else if (min) { shown = "mini"; body = saved ? '<button class="coach-mini' + (fresh ? "" : " muted") + '" data-action="coach-mode" data-v="on" aria-label="Show the coach\'s note">' + esc(saved.text) + "</button>" : ""; }
-    else if (saved) { shown = "note"; body = '<p class="coach-text tap' + (fresh ? "" : " muted") + '" data-action="coach-mode" data-v="min" role="button" aria-label="Minimize the coach">' + coachRich(saved.text) + "</p>" + (scoach.err === sec ? '<p class="coach-status">Couldn\'t write a new note just now.</p>' : ""); }
+    else if (saved) { shown = "note"; body = '<p class="coach-text tap' + (fresh ? "" : " muted") + '">' + coachRich(saved.text) + "</p>" + (scoach.err === sec ? '<p class="coach-status">Couldn\'t write a new note just now.</p>' : ""); }
     else if (scoach.err === sec) { shown = "err"; body = '<p class="coach-status">Couldn\'t write a note just now.</p>'; }
     else { shown = "wait"; body = min ? "" : coachLoader(sec); }
     const key = sec + ":" + shown, enter = scoach.shown && key !== scoach.shown && scoach.shown.split(":")[0] === sec && shown !== "typing" && !scoach.shown.endsWith(":typing");
     scoach.shown = key;
     const label = STAT_TABS.find(([k]) => k === sec)[1];
     const menu = '<div class="coach-menu" role="menu">' + (!scoach.busy ? '<button role="menuitem" data-action="scoach-refresh" data-k="' + sec + '">Write a new note</button>' : "") +
-      '<button role="menuitem" data-action="coach-mode" data-v="' + (min ? "on" : "min") + '">' + (min ? "Show in full" : "Minimize") + "</button>" +
+      '<button role="menuitem" data-action="coach-mode" data-v="' + (one ? "on" : "min") + '">' + (one ? "Write in full" : "Write one line") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
     return '<section class="coach-card stat-coach' + (min ? " min" : "") + (busy ? " busy" : "") + '" aria-label="Coach on your ' + label.toLowerCase() + '"><div class="coach-head">' +
       '<span class="coach-who"><b>Coach</b>' + (when ? "<small>" + when + "</small>" : "") + "</span>" +
@@ -4228,7 +4232,7 @@ div.st-main { cursor: default; }
     const open = setOpen === k && !!body, sw = opt.sw;
     // A row that opens and also has a switch shows both: a chevron after its name, then a thin line, then the switch
     const swHTML = sw ? (body ? '<span class="st-sep" aria-hidden="true"></span>' : "") + '<button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
-    const tail = body ? CHEV_R : "";
+    const tail = "";
     const main = '<span class="st-title">' + title + "</span>" + (value ? '<span class="st-val num' + (opt.muted ? " muted" : "") + (opt.warn ? " warn" : "") + '">' + value + "</span>" : "") + tail;
     return '<div class="st-item' + (open ? " open" : "") + '" id="st-' + k + '"><div class="st-line">' +
       (body ? '<button class="st-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' + main + "</button>" : '<div class="st-main">' + main + "</div>") +
@@ -5736,7 +5740,7 @@ div.st-main { cursor: default; }
         const was = coachMode();
         S().coach = el.dataset.v === "on" ? null : el.dataset.v; save("settings"); render(true);
         if (el.dataset.v === "off" && view === "today") toast("Coach off. Turn it on again in Settings");
-        if (was === "off" && el.dataset.v !== "off") coachWrite(false);
+        if (el.dataset.v !== "off" && was !== coachMode()) coachWrite(false); // off → on, or a new length: write one that fits
         break;
       }
       case "coach-setup": if (bridge && bridge.aiDownload) { aiState = "downloading"; bridge.aiDownload(); render(true); } break;
