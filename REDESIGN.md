@@ -47,6 +47,14 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] Haptics on the same actions as now
 - [ ] Light and dark themes, reduced motion
 - [ ] Back button closes the open thing first (pad, row, sheet, menu)
+- [ ] Update banner's other states: "Opening the installer…", "Tap Update on Android's prompt", allow installs then Try again, "Couldn't download it" / "Update cancelled" with Try again, and the "You already have the newest version" and "Updated" toasts
+- [ ] Restoring a backup merges, newest copy of each day wins; toasts "Restored N items", "Everything in that backup is already here", "That file isn't a 100 Days Hard backup"
+- [ ] Goal-met toast while the app is open (protein, calories, steps, sleep), once per goal per day, held back while a bar or box is still filling
+- [ ] A new day at midnight saves yesterday's unfinished workout (toast), drops an empty one, and closes a sheet left open
+- [ ] Web version offline: changes kept in the browser and synced later (backup dot goes red)
+- [ ] Sheets lock the page behind them; tapping the backdrop closes them
+- [ ] Home-screen shortcuts (Push / Pull / Legs) start that workout, or open today's
+- [ ] Text selection, long-press menus and pinch-zoom off outside text boxes
 
 ### First-time setup
 - [ ] Welcome with an editable number of days, or restore a backup
@@ -54,6 +62,10 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] Targets: Lose fat / Build muscle, Suggest for me (with what's missing), I know my numbers
 - [ ] Daily tasks: presets plus custom
 - [ ] Samsung Health step (APK only), done
+- [ ] Progress dots across the steps and a Back button on each
+- [ ] Units (lb/ft or kg/cm) on the targets step; Suggest for me asks sex, age, weight, height, body fat range and activity, then shows a suggestion with "change it after two weeks"
+- [ ] Tasks step marks self-ticking tasks as auto and has an "Add your own task" box
+- [ ] "You're set." summary with the plate, the targets and the number of tasks; a weight entered in setup becomes today's weigh-in
 
 ### Today
 - [ ] Date and moving between days
@@ -69,6 +81,16 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] Finish card at the end of the challenge, Start another round
 - [ ] Pull to refresh (APK with Samsung Health)
 - [ ] Today's number pad (Calories → Protein → OK, ▾ to put away)
+- [ ] Day bar outside the challenge: "Before the challenge" / "After the challenge"; viewing and editing a past day (prev/next, or from The N grid)
+- [ ] Food source line: from Samsung Health with when it was checked, waiting for Samsung Health, "Typed in by you" with Use Samsung Health numbers, the web's "Copy the day's totals" hint
+- [ ] Line under the coach when nothing is eaten yet, and "No calories were entered" on a past day
+- [ ] "Let Samsung Health tick steps, sleep and workouts" link when permission is missing
+- [ ] Restore card ("New here, or on a new phone?") while there's no data; "No daily tasks yet"
+- [ ] Body weight hint (+/− since day N, or the last weigh-in as a placeholder)
+- [ ] Workout card states: In progress with Continue workout vs Saved; each exercise with its sets, or "Bodyweight"
+- [ ] Coach states: Set up coach (download), getting ready, "Getting your latest numbers…", "Yesterday's note" / "An earlier note" (faded), "Couldn't write a note just now"
+- [ ] Workouts-a-day card picks 1 / 2 / 3; the auto-tasks card names what it adds
+- [ ] Finish card facts (perfect days, best streak, workouts, weight change, biggest gain) and Not now; Start another round sheet (30 / 75 / 100 or any number, Start day 1)
 
 ### Workout sheet
 - [ ] Group headings per day type, Other at the bottom, empty ones hidden
@@ -85,6 +107,14 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] "Not push day? Discard" while nothing is logged
 - [ ] Breakdown after Finish: one sentence, the strip of marks, exercises / sets / weight moved, each exercise's best set against last time, New best tags
 - [ ] Reopening a saved workout shows the rest of the plan as not-started rows
+- [ ] Renaming an exercise used elsewhere asks Everywhere / Just this workout / Cancel; taking a known name joins its history (toast)
+- [ ] Discard needs a second tap ("Tap again to discard"), then Undo
+- [ ] Sheet head: day type and "Today" or "Day N" when logging a past day; the hint line at the top changes with progress
+- [ ] Group headings show "N of M" done
+- [ ] Bottom button states: "Tap an exercise to start" (disabled), "Save changes" on a saved workout
+- [ ] A first-ever day type opens the add box by itself; a new exercise starts at 0 × 10
+- [ ] Cable exercises show the weight in the other unit too ("≈ 45 lb")
+- [ ] For 450 ms after the keyboard closes, taps on Finish, Discard, × and Remove are ignored; the + and the sticky bottom hide while typing a name
 
 ### Stats
 - [ ] Connect card for watch stats, Not now
@@ -97,15 +127,24 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] Energy: calories burned with its footnote when worked out
 - [ ] All that fuel: TNT mountain or water, the toggle, count-up, and the Easter egg when the mountain is tapped (keep it hidden)
 - [ ] Coach note under each section, with its menu
+- [ ] A section appears only once it has data; Food tiles and food stats in Energy hide when Track food is off
+- [ ] Heart notes that Samsung Health doesn't share HRV or stress
+- [ ] Strength empty state; Compare's empty states (needs a weigh-in, no exercise has a standard yet) and its "Change age or sex" link
+- [ ] Food line on top: calories from protein, carbs and fat over the last 7 days
 
 ### Progress
 - [ ] Strength tickers: Push / Pull / Legs toggle, grouped by muscle with each group's change, each exercise's chart (green and red stretches), upbeat line, "also on …", body weight note
 - [ ] The N grid with perfect days, streak and average kcal
+- [ ] Tap a day in The N grid to open it on Today; legend (all tasks / some / nothing); "N days to go" or "Finished"
+- [ ] Tapping the selected Push / Pull / Legs again folds the list; a type's empty state; the summary line ("Push strength is up 3.2% …")
 
 ### Goals
 - [ ] Overall bar, goals grouped into Strength / Cardio / Body
 - [ ] Collapsed row with the strip of three and tap to tick, sliding along, Undo
 - [ ] Open ladder hardest at the top, add and edit goals and steps
+- [ ] Empty state explaining ladders, with goal ideas to add in one tap and an "add your own" box
+- [ ] Edit mode: add a harder step, remove steps, focus note, group override, "Tap again to delete" then a "Goal deleted" toast
+- [ ] Done steps show "Day N"; finished goals sort to the bottom of their group; each group heading has its own count
 
 ### Settings
 - [ ] Groups and rows with value, switch or chevron, one row open at a time
@@ -117,6 +156,12 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] About you: age and sex
 - [ ] Samsung Health (APK)
 - [ ] App: update, share with friends (link, QR, share, copy), backup (send a copy, restore, when last sent)
+- [ ] "Changes count from today on" for targets; "Today is day" shows the dates of day 1 and the last day
+- [ ] Goal notifications "On, but Android hasn't allowed them yet" with Allow notifications; widget "Allow background updates"
+- [ ] Samsung Health row: connected / partly shared (Allow the rest) / not connected, plus Check now, Health Connect settings and the how-to steps
+- [ ] Updates row: up to date with when it was checked, "Couldn't check", Reinstall the latest version, iPhone "Updates itself"
+- [ ] Backup row differs by platform: APK file in Download, Claude account sync, iPhone Save to Files, browser only
+- [ ] Share: QR hidden if it can't load; "Link copied" / "Link selected" fallback; the Android and iPhone install steps
 
 ### Outside the page (optional, chat 3)
 - [ ] Android widget (`res/layout/widget.xml`, `Widget.java`), only the views widgets allow
@@ -144,4 +189,5 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 
 Newest at the top. Each chat adds: date, what it did, what's next, anything the owner said that matters.
 
+- **2026-11-30, chat 1 (in progress).** Took 412×915 screenshots of the current app with made-up sample data, and added the missing features to the list above (update banner states, restore toasts, coach states, rename/discard details, empty states, Settings row states and more). Made three directions as mockups, each with Today, the workout remote and Stats → Sleep in light and dark; sources in `design/mockups/`, published as private Artifacts: A Logbook (ruled ledger paper, ink, tally marks, highlighter for bests) https://claude.ai/artifact/PoSzRrHH7mwPsUYTjmn5ex, B Plate rack (stamped steel, stencil numbers, food loaded as discs on a sleeve, bolts for the streak) https://claude.ai/artifact/7EtjjqPjArGG2djFNCASdo, C Wall calendar (100 squares crossed off in red, strict print grid, huge day number) https://claude.ai/artifact/L5BPkCDPqrAw4s2h92n7Nc. Next: the owner picks (or mixes); then write `DESIGN.md` and update this note.
 - **2026-11-30, setup.** Made this branch, this plan and feature list, the `ui-unslop` skill and a repo copy of `unslop`. Nothing in the app has changed yet. Next: chat 1 (direction). The owner's words: "make it anew, with similar features… so it no longer resembles AI clichés", and it should steer away from cliché UI elements, not only cliché text. The owner likes the current look, so a direction that keeps the bumper-plate colours (with their meaning) is fine to offer, as long as it doesn't look like the usual kit.

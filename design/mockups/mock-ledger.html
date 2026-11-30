@@ -1,0 +1,269 @@
+<title>Direction A Logbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE everyday
+   IDEA a printed training logbook: ledger paper, a red margin rule, your numbers written in ink
+   PICTURE the page itself: ruled rows, figures in columns, tally marks, pen ticks, a highlighter for bests
+   COLOUR ledger paper, printed green rules, blue-black ink for what you logged; plate red/green/yellow keep their meaning
+   TYPE IBM Plex Sans Condensed (the printed form) + IBM Plex Mono (your entries)
+   LAYOUT one column; a 52px margin holds dates, set numbers and marks, the writing column holds the rest */
+:root {
+  --paper: #F1F4EA; --rule: #C5D4BC; --rule-strong: #9FB596; --print: #3E4A3C; --ink: #1E2B55;
+  --text: #1A1F1A; --margin: #C8434F; --red: #C42A36; --green: #2C7A4B; --yellow: #F2D25A; --blue: #1E4FA8;
+  --key: #E6EBDD; --onink: #F1F4EA; --hatch: rgba(30,43,85,.55);
+  --mono: "IBM Plex Mono", ui-monospace, monospace; --form: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #151916; --rule: #2A352B; --rule-strong: #3F5040; --print: #A3B19F; --ink: #A9BDF5;
+  --text: #E3E8DE; --margin: #9A3C44; --red: #FF6B6B; --green: #5DC98A; --yellow: #8C7720; --blue: #7FA6FF;
+  --key: #1F2620; --onink: #151916; --hatch: rgba(169,189,245,.55); color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --paper: #151916; --rule: #2A352B; --rule-strong: #3F5040; --print: #A3B19F; --ink: #A9BDF5;
+  --text: #E3E8DE; --margin: #9A3C44; --red: #FF6B6B; --green: #5DC98A; --yellow: #8C7720; --blue: #7FA6FF;
+  --key: #1F2620; --onink: #151916; --hatch: rgba(169,189,245,.55); color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { background: var(--paper); }
+body { margin: 0; color: var(--text); font: 16px/1.5 var(--form); overflow-x: clip; }
+.wrap { max-width: 440px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-left, 0px)) 48px; }
+.intro p { margin: 0 0 8px; font-size: 16px; }
+.intro h1 { font: 700 34px/1.05 var(--form); margin: 0 0 8px; letter-spacing: -.01em; }
+.theme { display: flex; gap: 18px; margin: 12px 0 24px; border-bottom: 1px solid var(--rule-strong); }
+.theme button { border: 0; background: none; padding: 10px 0; font: 600 15px var(--form); color: var(--print); border-bottom: 3px solid transparent; }
+.theme button[aria-pressed="true"] { color: var(--text); border-color: var(--ink); }
+.label { font: 600 14px var(--form); color: var(--print); margin: 36px 0 8px; }
+
+/* A phone screen = one page of the logbook */
+.screen { position: relative; border: 1px solid var(--rule-strong); background: var(--paper); overflow: hidden; }
+.screen::before { content: ""; position: absolute; top: 0; bottom: 0; left: 52px; width: 4px; border-left: 1px solid var(--margin); border-right: 1px solid var(--margin); opacity: .8; pointer-events: none; }
+.row { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: baseline; border-bottom: 1px solid var(--rule); min-height: 34px; }
+.row > .m { padding: 0 8px 0 8px; font: 500 13px var(--mono); color: var(--print); text-align: right; }
+.row > .c { padding: 6px 14px 6px 16px; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.ink { color: var(--ink); }
+.printed { color: var(--print); font-size: 14px; }
+
+/* Head of the page */
+.head { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: end; border-bottom: 2px solid var(--rule-strong); padding-top: 14px; }
+.head .m { text-align: right; padding-right: 8px; }
+.head .date { padding: 0 0 8px 16px; font: 600 15px var(--form); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); margin-left: 6px; vertical-align: 2px; }
+.pageno { padding: 0 14px 6px 0; text-align: right; border: 0; background: none; color: var(--text); }
+.pageno b { font: 700 44px/1 var(--mono); letter-spacing: -.04em; color: var(--ink); }
+.pageno span { display: block; font: 500 12px var(--mono); color: var(--print); }
+.pageno svg { width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+.daynav { display: flex; justify-content: space-between; font: 500 14px var(--form); color: var(--print); }
+.daynav button { border: 0; background: none; color: var(--ink); font: 600 15px var(--form); padding: 4px 0; }
+
+/* Tally streak */
+.tally { display: flex; align-items: center; gap: 14px; }
+.tally svg { height: 30px; width: auto; color: var(--ink); }
+.tally b { font: 600 17px var(--form); }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); margin-top: 4px; font: 500 12px var(--mono); color: var(--print); text-align: center; }
+.week i { display: block; height: 18px; font-style: normal; }
+.week svg { width: 16px; height: 16px; color: var(--ink); }
+.week .today { color: var(--ink); text-decoration: underline 2px; text-underline-offset: 3px; }
+
+/* Coach: a note written into the page */
+.note { font: 400 16.5px/1.55 var(--form); color: var(--text); }
+.note b { font-family: var(--mono); font-weight: 600; color: var(--ink); font-size: 15px; }
+.note-m { font: 500 12px/1.2 var(--mono) !important; color: var(--print); padding-top: 9px !important; }
+.more { float: right; border: 0; background: none; color: var(--print); font: 700 18px var(--mono); padding: 0 0 0 10px; line-height: 1; }
+
+/* Food: the figure, then the line drawn under it in hatching */
+.fig-row .c { padding-bottom: 4px; }
+.fig-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.fig-line .big { font: 600 30px/1.1 var(--mono); color: var(--ink); letter-spacing: -.02em; }
+.fig-line .of { font: 400 14px var(--mono); color: var(--print); white-space: nowrap; }
+.track { position: relative; height: 12px; margin: 4px 0 6px; border-bottom: 1px solid var(--rule-strong); }
+.track .fill { position: absolute; left: 0; top: 0; bottom: 0; transform-origin: left; background: repeating-linear-gradient(-55deg, var(--c) 0 2px, transparent 2px 6px); }
+.track .goal { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--green); }
+.track .goal.range { border-right: 2px solid var(--green); background: color-mix(in srgb, var(--green) 10%, transparent); }
+.src { font: 400 13px var(--form); color: var(--print); }
+
+/* Tasks: a box in the margin, ticked in pen */
+.task .m { display: flex; justify-content: flex-end; align-items: center; align-self: center; }
+.box { position: relative; width: 22px; height: 22px; border: 1.5px solid var(--print); background: var(--paper); overflow: hidden; }
+.box .hatch { position: absolute; left: 0; right: 0; bottom: 0; background: repeating-linear-gradient(-55deg, var(--hatch) 0 2px, transparent 2px 5px); }
+.tick { position: absolute; left: -3px; top: -6px; width: 30px; height: 30px; color: var(--green); overflow: visible; }
+.task .c { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 16px; }
+.task .c small { font: 400 13px var(--mono); color: var(--print); white-space: nowrap; }
+.task.done .name { text-decoration: line-through 1.5px var(--ink); color: var(--print); }
+
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--rule-strong); margin-top: 22px; }
+.tabs button { border: 0; background: none; padding: 14px 0 18px; font: 600 15px var(--form); color: var(--print); }
+.tabs button.on { color: var(--text); box-shadow: inset 0 3px 0 var(--ink); }
+.addw { position: absolute; z-index: 1; right: 0; bottom: 70px; border: 0; background: var(--red); color: #fff; font: 700 15px var(--form); padding: 14px 16px 14px 18px; }
+
+/* Workout sheet and the remote */
+.sheet-top { display: flex; justify-content: space-between; align-items: baseline; padding: 16px 14px 8px 68px; border-bottom: 2px solid var(--rule-strong); }
+.sheet-top b { font: 700 24px var(--form); }
+.gh { font: 600 13px var(--form); color: var(--print); }
+.ex-closed .c { display: flex; justify-content: space-between; gap: 8px; }
+.ex-closed small { font: 400 13px var(--mono); color: var(--print); white-space: nowrap; }
+.ex-open .c { padding-bottom: 2px; }
+.ex-name { font: 700 19px var(--form); }
+.lasttime { font: 400 13px var(--mono); color: var(--print); }
+.set .c { font: 500 17px var(--mono); color: var(--ink); display: flex; justify-content: space-between; }
+.set .c small { font: 400 13px var(--form); color: var(--print); }
+.set.cur { background: color-mix(in srgb, var(--blue) 9%, transparent); }
+.set.cur .m { color: var(--ink); font-weight: 700; }
+.mark-done { color: var(--green); }
+.remote { position: relative; z-index: 1; border-top: 2px solid var(--ink); padding: 10px 14px 14px; background: var(--paper); }
+.r-head { display: flex; justify-content: space-between; font: 600 15px var(--form); }
+.vals { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 8px; border: 1px solid var(--rule-strong); }
+.val { display: grid; grid-template-columns: 44px 1fr 44px; align-items: stretch; }
+.val + .val { border-left: 1px solid var(--rule-strong); }
+.val button { border: 0; background: none; font: 500 24px var(--mono); color: var(--ink); min-height: 64px; }
+.val .v { text-align: center; padding: 6px 0; }
+.val .v b { display: block; font: 600 34px/1.05 var(--mono); color: var(--ink); }
+.val .v span { font: 400 12px var(--mono); color: var(--print); }
+.val.sel .v b { background: var(--ink); color: var(--onink); padding: 0 6px; display: inline-block; }
+.check { display: flex; justify-content: space-between; gap: 8px; margin: 8px 0; font: 400 13px var(--mono); color: var(--print); white-space: nowrap; overflow: hidden; }
+.check .up { color: var(--green); font-weight: 600; }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--rule-strong); border-left: 1px solid var(--rule-strong); }
+.pad button { border: 0; border-right: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule-strong); background: none; font: 500 24px var(--mono); color: var(--text); height: 56px; }
+.pad .next { grid-row: span 3; background: var(--ink); color: var(--onink); font: 700 16px var(--form); }
+.pad .zero { grid-column: span 2; }
+.foot { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; margin-top: 10px; }
+.foot button { height: 54px; font: 700 17px var(--form); border: 1.5px solid var(--ink); background: none; color: var(--ink); }
+.foot .done { background: var(--green); border-color: var(--green); color: #fff; }
+
+/* Stats */
+.sections { display: flex; gap: 16px; overflow-x: auto; padding: 0 14px 0 68px; border-bottom: 2px solid var(--rule-strong); scrollbar-width: none; }
+.sections button { border: 0; background: none; padding: 12px 0 10px; font: 600 15px var(--form); color: var(--print); white-space: nowrap; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.sections button.on { color: var(--text); border-color: var(--ink); }
+.ledger { width: 100%; border-collapse: collapse; }
+.st .c { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; align-items: baseline; }
+.st .c .n { font: 600 18px var(--mono); color: var(--ink); white-space: nowrap; }
+.st .c .g { font: 400 13px var(--mono); color: var(--print); white-space: nowrap; min-width: 5.2em; text-align: right; }
+.st.open { background: color-mix(in srgb, var(--blue) 7%, transparent); }
+.st.open .c > span:first-child { font-weight: 700; }
+.chart { padding: 10px 14px 4px 16px; margin-left: 52px; }
+.chart svg { display: block; width: 100%; height: 170px; overflow: visible; }
+.chart text { font: 400 11px var(--mono); fill: var(--print); }
+.hl { background: linear-gradient(transparent 20%, var(--yellow) 20% 85%, transparent 85%); padding: 0 2px; }
+@media (prefers-reduced-motion: no-preference) { .track .fill { animation: fill 700ms cubic-bezier(.2,.8,.2,1) both; } }
+@keyframes fill { from { transform: scaleX(0); } }
+</style>
+
+<div class="wrap">
+  <section class="intro">
+    <h1>A. Logbook</h1>
+    <p>The app as the notebook lifters already keep: ruled pages, a red margin, your numbers written in ink. Ticks are pen strokes, the streak is a tally, a new best gets the highlighter.</p>
+    <p class="printed">Sample numbers, not yours.</p>
+    <div class="theme" role="group" aria-label="Theme">
+      <button data-t="" aria-pressed="true">Phone setting</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button>
+    </div>
+  </section>
+
+  <p class="label">Today</p>
+  <div class="screen">
+    <div class="head">
+      <div class="m"></div>
+      <div class="date">Monday 30 Nov<span class="dot" title="Backed up 2 days ago"></span></div>
+      <button class="pageno" aria-label="Day 34 of 100, settings"><b>34</b><span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="2.3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>of 100</span></button>
+    </div>
+    <div class="row"><div class="m"></div><div class="c daynav"><button>‹ Sun</button><span></span><button disabled style="opacity:.3">Tue ›</button></div></div>
+    <div class="row"><div class="m">Streak</div><div class="c">
+      <div class="tally"><svg viewBox="0 0 74 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 3l-1 24M14 3l1 24M23 2v25M32 3l-1 24M1 22l38-14M50 3l1 24"/></svg><b>6 days, your best yet</b></div>
+      <div class="week"><span>T<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span>W<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span>T<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span>F<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span>S<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span>S<i><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l3 3 7-8"/></svg></i></span><span class="today">M<i></i></span></div>
+    </div></div>
+    <div class="row"><div class="m note-m">Coach<br>8:20p</div><div class="c note"><button class="more" aria-label="Coach menu">…</button>Six perfect days in a row, the longest you've gone. Bench went from <b>165</b> to <b>190 lb</b> since day <b>1</b>. Protein averaged <b>188 g</b> this week, right on target, and you're at <b>1,340 kcal</b> with room for a proper dinner.</div></div>
+    <div class="row"><div class="m"></div><div class="c printed">860 kcal to reach your range, 72 g protein to go.</div></div>
+
+    <div class="row fig-row"><div class="m">kcal</div><div class="c">
+      <div class="fig-line"><span class="big">1,340</span><span class="of">aim 2,200–2,400</span></div>
+      <div class="track"><div class="goal range" style="left:83.3%;width:7.6%"></div><div class="fill" style="width:55.8%;--c:var(--blue)"></div></div>
+    </div></div>
+    <div class="row fig-row"><div class="m">prot.</div><div class="c">
+      <div class="fig-line"><span class="big">118 g</span><span class="of">of 190 g</span></div>
+      <div class="track"><div class="goal" style="left:100%"></div><div class="fill" style="width:62%;--c:var(--green)"></div></div>
+      <div class="src">From Samsung Health, checked 8:14 pm</div>
+    </div></div>
+
+    <div class="row task"><div class="m"><span class="box"><span class="hatch" style="height:0"></span></span></div><div class="c"><span class="name">Work out</span><small>push, pull or legs</small></div></div>
+    <div class="row task"><div class="m"><span class="box"><span class="hatch" style="height:65%"></span></span></div><div class="c"><span class="name">Walk 8,000 steps</span><small>5,210</small></div></div>
+    <div class="row task done"><div class="m"><span class="box"><svg class="tick" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 16c3 2 5 5 6 8 4-9 9-16 16-21"/></svg></span></div><div class="c"><span class="name">Sleep 7 h</span><small>7 h 44 m</small></div></div>
+    <div class="row task"><div class="m"><span class="box"><span class="hatch" style="height:62%"></span></span></div><div class="c"><span class="name">Hit protein goal</span><small>118 of 190 g</small></div></div>
+    <div class="row task done"><div class="m"><span class="box"><svg class="tick" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 16c3 2 5 5 6 8 4-9 9-16 16-21"/></svg></span></div><div class="c"><span class="name">Drink 3 L of water</span></div></div>
+    <div class="row task"><div class="m"><span class="box"></span></div><div class="c"><span class="name">Read 10 pages</span></div></div>
+    <div class="row"><div class="m">lb</div><div class="c fig-line"><span class="big" style="font-size:24px">203.6</span><span class="of">−10.4 since day 1</span></div></div>
+    <div class="row"><div class="m"></div><div class="c"></div></div>
+    <div class="row"><div class="m"></div><div class="c"></div></div>
+    <button class="addw">+ Workout</button>
+    <nav class="tabs"><button class="on">Today</button><button>Stats</button><button>Progress</button><button>Goals</button></nav>
+  </div>
+
+  <p class="label">Workout remote</p>
+  <div class="screen">
+    <div class="sheet-top"><b>Push day</b><span class="printed">Today ×</span></div>
+    <div class="row"><div class="m"></div><div class="c gh">Chest</div></div>
+    <div class="row ex-open"><div class="m"></div><div class="c"><div class="ex-name">Bench press</div><div class="lasttime">last time 185×8, 185×8, 185×7 lb</div></div></div>
+    <div class="row set"><div class="m">1 <span class="mark-done">✓</span></div><div class="c"><span>190 × 8 <small>lb</small></span><small>Remove</small></div></div>
+    <div class="row set cur"><div class="m">2</div><div class="c"><span>190 × 8 <small>lb</small></span><small>Remove</small></div></div>
+    <div class="row ex-closed"><div class="m"></div><div class="c"><span>Incline dumbbell press</span><small>usually 3 × 80×10</small></div></div>
+    <div class="row"><div class="m"></div><div class="c gh">Triceps</div></div>
+    <div class="row ex-closed"><div class="m"></div><div class="c"><span>Tricep pushdown</span><small>usually 3 × 75×12</small></div></div>
+    <div class="remote">
+      <div class="r-head"><span>Set 2, Bench press</span></div>
+      <div class="vals">
+        <div class="val sel"><button aria-label="Less weight">−</button><div class="v"><b>190</b><span>lb</span></div><button aria-label="More weight">+</button></div>
+        <div class="val"><button aria-label="Fewer reps">−</button><div class="v"><b>8</b><span>reps</span></div><button aria-label="More reps">+</button></div>
+      </div>
+      <div class="check"><span><span class="up">▲ 2.7%</span> on set 2 last time, 185×8</span><span>In the green</span></div>
+      <div class="pad">
+        <button>1</button><button>2</button><button>3</button><button aria-label="Delete">⌫</button>
+        <button>4</button><button>5</button><button>6</button><button class="next">Reps →</button>
+        <button>7</button><button>8</button><button>9</button>
+        <button>.</button><button class="zero">0</button>
+      </div>
+      <div class="foot"><button>+ Set 3</button><button class="done">Done</button></div>
+    </div>
+  </div>
+
+  <p class="label">Stats, Sleep</p>
+  <div class="screen" id="stats">
+    <div class="head" style="padding-top:10px"><div class="m"></div><div class="date" style="font-size:22px;font-weight:700">Stats</div><button class="pageno"><b style="font-size:28px">34</b><span>of 100</span></button></div>
+    <nav class="sections"><button>Strength</button><button>Body</button><button>Heart</button><button class="on">Sleep</button><button>Energy</button><button>Food</button></nav>
+    <div class="row st open"><div class="m">avg</div><div class="c"><span>Sleep</span><span class="n">6 h 59 m</span><span class="g">goal 7 h</span></div></div>
+    <div class="chart" id="chart"></div>
+    <div class="row st"><div class="m">avg</div><div class="c"><span>Deep</span><span class="n">1 h 18 m</span><span class="g">19%</span></div></div>
+    <div class="row st"><div class="m">avg</div><div class="c"><span>REM</span><span class="n">1 h 26 m</span><span class="g">21%</span></div></div>
+    <div class="row st"><div class="m">avg</div><div class="c"><span>Light</span><span class="n">3 h 46 m</span><span class="g">54%</span></div></div>
+    <div class="row"><div class="m note-m">Coach</div><div class="c note">You slept <b>7 h 44 m</b> last night, <span class="hl">your longest since day 9</span>. The week sits a minute under your goal, so an earlier night or two would tip it over.</div></div>
+    <div class="row"><div class="m"></div><div class="c"></div></div>
+    <nav class="tabs"><button>Today</button><button class="on">Stats</button><button>Progress</button><button>Goals</button></nav>
+  </div>
+</div>
+
+<script>
+{
+  const root = document.documentElement;
+  document.querySelectorAll(".theme button").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.t) root.dataset.theme = b.dataset.t; else delete root.dataset.theme;
+    document.querySelectorAll(".theme button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  }));
+  let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const mins = Array.from({ length: 34 }, (_, i) => i === 33 ? 464 : Math.round(380 + rnd() * 95));
+  const box = document.getElementById("chart");
+  const draw = () => {
+    const W = box.clientWidth - 30, H = 170, top = 10, bot = 22, max = 600;
+    const y = (m) => top + (H - top - bot) * (1 - m / max);
+    const bw = W / mins.length;
+    let out = "";
+    [0, 300, 600].forEach((m) => { out += `<line x1="0" x2="${W}" y1="${y(m)}" y2="${y(m)}" stroke="var(--rule)"/><text x="${W + 4}" y="${y(m) + 4}">${m / 60}h</text>`; });
+    mins.forEach((m, i) => {
+      const x = i * bw + bw / 2, c = m >= 420 ? "var(--green)" : "var(--ink)";
+      out += `<line x1="${x}" x2="${x}" y1="${y(0)}" y2="${y(m)}" stroke="${c}" stroke-width="${Math.max(2, bw * 0.45)}" stroke-linecap="butt"/>`;
+    });
+    out += `<line x1="0" x2="${W}" y1="${y(420)}" y2="${y(420)}" stroke="var(--margin)" stroke-width="1.5"/><text x="${W + 4}" y="${y(420) + 4}" style="fill:var(--margin)">7h</text>`;
+    [1, 10, 20, 34].forEach((d) => { out += `<text x="${(d - 1) * bw + bw / 2}" y="${H - 4}" text-anchor="middle">${d}</text>`; });
+    box.innerHTML = `<svg viewBox="0 0 ${W + 30} ${H}" role="img" aria-label="Sleep each night, day 1 to 34, against the 7 hour goal">${out}</svg>`;
+  };
+  const ro = new ResizeObserver(draw); ro.observe(box);
+}
+</script>
