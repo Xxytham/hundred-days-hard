@@ -6,6 +6,8 @@ A gym tracker for a 100-day challenge, built for the owner and shared with frien
 3. **iPhone home-screen web app** for friends, at https://xxytham.github.io/hundred-days-hard/ (GitHub Pages, built by `web/build.sh`). Data lives in that phone's browser storage. The friends' download page is `/get/`.
 2. **Claude artifact (web).** https://claude.ai/artifact/XAhfUhWMsa4JCgrTkEJTEE, published from `app.html`. Data lives in the artifact's database under the owner's private `data/users/<id>/` path.
 
+**On the `redesign` branch:** read `REDESIGN.md` first (the plan, the feature list and the handoff notes), and load the `ui-unslop` and `unslop` skills (`.claude/skills/`) before changing anything the owner sees.
+
 The owner is not a programmer and talks to you from a phone. Keep explanations plain, test before shipping, and say what you could not test.
 
 ## Ground rules
