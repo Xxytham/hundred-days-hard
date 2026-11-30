@@ -5,9 +5,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..900&family=Schibsted+Grotesk:wght@400..900&display=swap">
 <style>
-/* Red-letter days (DESIGN.md): a tear-off day calendar on the wall. One sheet per day with its number printed huge,
-   a block underneath that thins as the days go, and a hundred squares filled in red for every day with all tasks done.
-   Red means done. Blue: not there yet / what you're editing. Green: goal met. Yellow: a new best (highlighter only). */
+/* Cross it off (DESIGN.md): a tear-off day calendar on the wall. One sheet per day with its number printed huge,
+   a block underneath that thins as the days go, and a hundred squares. Finish every task and the day is crossed off
+   with a red marker, and its square fills red. Red means done. Blue: not there yet / what you're editing.
+   Green: goal met. Yellow: a new best (highlighter only). */
 :root {
   --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
   --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
@@ -931,7 +932,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); }
 .toast button { flex: none; border: 0; background: none; color: inherit; padding: 4px 2px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 
-/* ===================== Red-letter days: Today, the workout sheet, toasts (chat 2 of the redesign) =====================
+/* ===================== Cross it off: Today, the workout sheet, toasts (chat 2 of the redesign) =====================
    Rules: DESIGN.md. Surfaces are the wall (page), paper (the day sheet and sheets that rise) and squares. Content sits
    straight on the wall in a printed grid: an 82 px label column and the content, rows split by hairlines. Square corners. */
 .btn { border-radius: 0; padding: 13px 16px; font-size: 15px; font-weight: 700; background: var(--ink); color: var(--bg); transition: transform 90ms ease; }
@@ -967,14 +968,21 @@ body.on-today .top { display: none; }
 .daynum { display: flex; align-items: flex-end; gap: 12px; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .daybig { position: relative; font-family: var(--font-display); font-weight: 900; font-size: 168px; line-height: 0.78; letter-spacing: -0.03em; color: var(--ink); }
 .daybig.w3 { font-size: 124px; }
-.daybig .ink { position: absolute; inset: 0; color: var(--red); clip-path: inset(130% -10% -30% -10%); }
-.day.red .daybig .ink { clip-path: inset(-30% -10% -30% -10%); transition: clip-path 900ms cubic-bezier(0.4, 0, 0.2, 1); }
+/* The cross: two strokes of red marker over the number. Drawn in place on the tap that finishes the day (.x-draw),
+   then it stays for the rest of the day (.done). */
+.xmark { position: absolute; left: -6%; top: -2%; width: 112%; height: 112%; overflow: visible; pointer-events: none; }
+.xmark path { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0.88; }
+.day.done .xmark path { stroke-dashoffset: 0; }
+.day.x-draw .xmark path { animation: x-stroke 210ms cubic-bezier(0.5, 0, 0.3, 1) both; }
+.day.x-draw .xmark .x2 { animation-delay: 300ms; }
+@keyframes x-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .daynum .of { padding-bottom: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--dim); }
 .daynum .of b { display: block; font-size: 17px; font-weight: 700; color: var(--ink); }
 .sh-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 14px; font-weight: 500; color: var(--dim); }
 .sh-foot b { color: var(--ink); font-weight: 700; }
 .sh-foot .rl { flex: none; color: var(--red); font-weight: 700; opacity: 0; }
-.day.red .sh-foot .rl { opacity: 1; transition: opacity 300ms ease 600ms; }
+.day.done .sh-foot .rl { opacity: 1; }
+.day.x-draw .sh-foot .rl { transition: opacity 300ms ease 600ms; }
 .stack { height: var(--h); margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
 .stack-shadow { height: 8px; background: linear-gradient(var(--press), transparent); }
 .sh-nav { display: flex; }
@@ -992,7 +1000,7 @@ body.on-today .top { display: none; }
 .cells i.p { background: color-mix(in srgb, var(--red) 28%, var(--sq)); }
 .cells i.t { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 .cells i.t.p { background: color-mix(in srgb, var(--red) 28%, var(--sq)); }
-.day.red .cells i.t { background: var(--red); box-shadow: none; transition: background-color 300ms ease 600ms; }
+.day.done .cells i.t { background: var(--red); box-shadow: none; }
 .hund p { margin: 10px 0 0; font-size: 14px; font-weight: 500; color: var(--dim); }
 .hund p b { font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1; color: var(--ink); margin-right: 6px; }
 
@@ -1137,7 +1145,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .toast button { font-weight: 800; letter-spacing: 0; text-transform: none; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .day.red .daybig .ink, .day.red .sh-foot .rl, .day.red .cells i.t, .check .check-mark, .btn, .key { transition: none !important; }
+  .day.x-draw .xmark path { animation: none !important; }
+  .day.x-draw .sh-foot .rl, .check .check-mark, .btn, .key { transition: none !important; }
   .check.pop .check-mark { animation: none; }
   .btn:active, .key:active, .sbtn:active, .fab-menu button:active { transform: none; }
 }
@@ -1255,13 +1264,9 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .bd .chg.down { background: none; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .dv-step .sbtn { transition: none; } }
 
-/* The red-letter celebration (celebrate()): a stamp, paper scraps, inside the day sheet only */
+/* Crossing off the day (celebrate()): paper scraps burst inside the day sheet */
 .dsheet { overflow: hidden; }
 .rl-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.stamp { position: absolute; right: 16px; top: 40%; display: grid; justify-items: center; gap: 1px; padding: 8px 14px 9px; transform: rotate(-8deg);
-  border: 3px solid var(--red); box-shadow: inset 0 0 0 2px var(--sheet), inset 0 0 0 4px var(--red); background: color-mix(in srgb, var(--sheet) 82%, transparent); color: var(--red); }
-.stamp b { font-size: 24px; font-weight: 900; line-height: 1.1; }
-.stamp small { font-size: 13px; font-weight: 700; }
 .scrap { position: absolute; display: block; }
 .scrap.red { background: var(--red); } .scrap.ink { background: var(--sheet-ink); } .scrap.sq { background: var(--sheet-edge); }
 </style>
@@ -2736,9 +2741,9 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 
   // ---------- the day sheet: a tear-off calendar page for the day you're on ----------
   // Its number prints huge, the block under it is as thick as the days left, and once every task is done the
-  // number inks red: a red-letter day. Under it, the hundred: one square per day, red for each red-letter day.
+  // day is crossed off in red marker. Under it, the hundred: one square per day, red for each day crossed off.
   let tickPop = ""; // the task just ticked by hand, so only its tick pops in
-  const sheetRed = {}; // whether each day's sheet showed red last time, so the red ink only runs when it just happened
+  const sheetRed = {}; // whether each day's sheet showed crossed off last time, so the cross is only drawn when it just happened
   let redRun = false;
   const BKDOT = (bk) => '<button class="bk-dot ' + bk.level + '" data-action="open-settings" data-to="st-backup" aria-label="' + esc(bk.text) + '. Open backup settings." title="' + esc(bk.text) + '"></button>';
   const GEAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.21 8.45 L18.47 8.51 L18.47 11.49 L16.21 11.55 L15.49 13.29 L17.04 14.94 L14.94 17.04 L13.29 15.49 L11.55 16.21 L11.49 18.47 L8.51 18.47 L8.45 16.21 L6.71 15.49 L5.06 17.04 L2.96 14.94 L4.51 13.29 L3.79 11.55 L1.53 11.49 L1.53 8.51 L3.79 8.45 L4.51 6.71 L2.96 5.06 L5.06 2.96 L6.71 4.51 L8.45 3.79 L8.51 1.53 L11.49 1.53 L11.55 3.79 L13.29 4.51 L14.94 2.96 L17.04 5.06 L15.49 6.71Z"/><circle cx="10" cy="10" r="2.6"/></svg>'; // a cog, so it can't pass for a sun
@@ -2746,25 +2751,25 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     const N = TOTAL(), n = dayNum(viewDate), inRange = n >= 1 && n <= N, bk = backupState();
     const done = doneOn(viewDate), left = tasks.length - done, red = tasks.length > 0 && left === 0;
     const was = sheetRed[viewDate];
-    redRun = red && was === false; // ticked the last one just now: draw it plain, then let the red run (reduced motion: no wipe, still the stamp)
+    redRun = red && was === false; // ticked the last one just now: draw it plain, then cross it off (reduced motion: the cross just appears)
     sheetRed[viewDate] = red;
     const big = inRange ? String(n) : String(parseISO(viewDate).getDate());
     const of = inRange ? "<b>Day</b>of " + N : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
     const foot = !tasks.length ? "No daily tasks yet"
       : red ? "<b>Every task done</b>"
-      : isToday ? "<b>" + left + (left === 1 ? " task" : " tasks") + "</b> to make it a red-letter day"
+      : isToday ? "<b>" + left + (left === 1 ? " task" : " tasks") + "</b> to go"
       : "<b>" + done + " of " + tasks.length + "</b> tasks done";
     const daysLeft = inRange ? N - n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / N) * 20)); // the block: about 20 px at the start, one page edge at the end
     const wd = (d) => (d === todayISO() ? "Today" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
     const prev = addDays(viewDate, -1), next = addDays(viewDate, 1);
-    return '<div class="day' + (red && !redRun ? " red" : "") + '" id="day-sheet">' +
+    return '<div class="day' + (red && !redRun ? " done" : "") + '" id="day-sheet">' +
       '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
         '<div class="sh-top"><span>' + fmtDate(viewDate, { weekday: "long", month: "long", day: "numeric" }) + (bk ? BKDOT(bk) : "") + "</span>" +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
-          '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + '<span class="ink">' + big + "</span></span>" +
+          '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + XMARK + "</span>" +
           '<span class="of">' + of + "</span></button>" +
-        '<div class="sh-foot"><span>' + foot + '</span><span class="rl">Red-letter day</span></div>' +
+        '<div class="sh-foot"><span>' + foot + '</span><span class="rl">Crossed off</span></div>' +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
       '<nav class="sh-nav" aria-label="Days"><button data-action="prev-day"' + (n <= 1 ? " disabled" : "") + ">‹ " + wd(prev) + "</button>" +
@@ -2783,66 +2788,62 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     let line = "";
     if (st && nT >= 1) {
       const cur = st.cur;
-      line = cur ? "<b>" + cur + "</b>" + (cur === 1 ? "red-letter day" : "red-letter days running") + (cur >= st.best && cur > 1 ? ", your best yet" : st.best > cur ? ", best " + st.best : "")
-        : st.best ? "Best run so far: <b>" + st.best + "</b>" + (st.best === 1 ? " red-letter day" : " red-letter days")
-        : "Every task done makes it a red-letter day";
+      line = cur ? "<b>" + cur + "</b>" + (cur === 1 ? "day crossed off" : "days crossed off in a row") + (cur >= st.best && cur > 1 ? ", your best yet" : st.best > cur ? ", best " + st.best : "")
+        : st.best ? "Best run so far: <b>" + st.best + "</b>" + (st.best === 1 ? " day" : " days in a row")
+        : "Finish every task to cross a day off";
     }
-    return '<div class="hund"><div class="cells" style="--cols:' + cols + '" role="img" aria-label="The ' + N + ' days: ' + (st ? st.cur : 0) + ' red-letter days running">' + cells.join("") + "</div>" +
+    return '<div class="hund"><div class="cells" style="--cols:' + cols + '" role="img" aria-label="The ' + N + ' days: ' + (st ? st.cur : 0) + ' days crossed off in a row">' + cells.join("") + "</div>" +
       (line ? "<p>" + line + "</p>" : "") + "</div>";
   }
-  // After a redraw: let the red run up the number if the day just became a red-letter day.
+  // After a redraw: cross the day off, if every task just got done.
   function runRed() {
     if (!redRun) return;
     redRun = false;
     const el = document.getElementById("day-sheet");
     if (!el) return;
     void el.offsetWidth;
-    el.classList.add("red");
-    buzz("confirm");
-    setTimeout(celebrate, reduceMotion ? 0 : 620);
+    el.classList.add("done", "x-draw");
+    if (reduceMotion) { buzz("start"); return; }
+    setTimeout(() => buzz("tick"), 60); // one buzz per stroke of the marker
+    setTimeout(() => buzz("start"), 360);
+    setTimeout(celebrate, 520);
   }
-  // The day's one big moment, kept inside the sheet: a red rubber stamp slams onto it, the sheet jolts, scraps of
-  // calendar paper burst out from under the stamp, then the streak number and today's square punch up. About 2.5 s,
-  // then the stamp lifts away. Nothing is saved. Reduced motion: the stamp just appears, with the buzz.
+  // The day's one big moment, kept inside the sheet: the red marker crosses the number off (two strokes, a buzz each,
+  // drawn by CSS), then the sheet jolts, scraps of calendar paper burst from the middle of the cross and fall, and the
+  // streak number and today's square punch up. About 1.5 s; the cross stays. Nothing is saved. Reduced motion: the cross
+  // just appears, with one buzz.
   function celebrate() {
-    const day = document.getElementById("day-sheet"), sh = day && day.querySelector(".dsheet");
-    if (!sh || !day.classList.contains("red")) return;
-    const st = streakInfo(), cur = st ? st.cur : 0, best = !!st && cur > 1 && cur >= st.best;
+    const day = document.getElementById("day-sheet"), sh = day && day.querySelector(".dsheet"), x = day && day.querySelector(".xmark");
+    if (!sh || !x || !day.classList.contains("done") || !sh.animate) return;
     const fx = document.createElement("div");
     fx.className = "rl-fx"; fx.setAttribute("aria-hidden", "true");
-    fx.innerHTML = '<div class="stamp"><b>Red-letter day</b><small>' + (best ? "New best, " + cur + " in a row" : cur > 1 ? cur + " in a row" : "Day " + dayNum(viewDate) + " done") + "</small></div>";
     sh.appendChild(fx);
-    const stamp = fx.firstChild, lift = (ms) => setTimeout(() => { if (!fx.isConnected) return; if (reduceMotion || !fx.animate) { fx.remove(); return; } fx.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => fx.remove(); }, ms);
-    if (reduceMotion || !stamp.animate) { buzz("start"); lift(2600); return; }
-    const T = "rotate(-8deg) ";
-    stamp.animate([{ opacity: 0, transform: T + "scale(2.6)" }, { opacity: 1, transform: T + "scale(0.92)", offset: 0.72 }, { opacity: 1, transform: T + "scale(1)" }],
-      { duration: 280, easing: "cubic-bezier(0.55, 0, 0.8, 0.2)", fill: "both" });
-    setTimeout(() => { // impact
-      buzz("start");
-      const block = day.querySelector(".block");
-      if (block) block.animate([{ transform: "none" }, { transform: "translateY(5px) rotate(0.5deg)" }, { transform: "translateY(-2px) rotate(-0.25deg)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
-      const fr = fx.getBoundingClientRect(), sr = stamp.getBoundingClientRect(), cx = sr.left + sr.width / 2 - fr.left, cy = sr.top + sr.height / 2 - fr.top;
-      let seed = Date.now() % 2147483646 + 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 26; i++) {
-        const b = document.createElement("i"), size = 5 + rnd() * 8, ang = rnd() * Math.PI * 2, sp = 60 + rnd() * 120;
-        b.className = "scrap " + ["red", "red", "ink", "sq"][i % 4];
-        b.style.cssText = "left:" + (cx - size / 2) + "px;top:" + (cy - size / 2) + "px;width:" + size + "px;height:" + size + "px";
-        fx.appendChild(b);
-        const dx = Math.cos(ang) * sp, dy = Math.sin(ang) * sp * 0.7, spin = (rnd() - 0.5) * 720;
-        b.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 },
-          { transform: "translate(" + dx * 0.75 + "px," + (dy * 0.75 - 26) + "px) rotate(" + spin * 0.6 + "deg)", opacity: 1, offset: 0.45 },
-          { transform: "translate(" + dx + "px," + (dy + 40) + "px) rotate(" + spin + "deg)", opacity: 0 }],
-          { duration: 800 + rnd() * 500, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" });
-      }
-    }, 200);
-    setTimeout(() => { // the streak and today's square punch up
+    const block = day.querySelector(".block");
+    if (block) block.animate([{ transform: "none" }, { transform: "translateY(5px) rotate(0.5deg)" }, { transform: "translateY(-2px) rotate(-0.25deg)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+    const fr = fx.getBoundingClientRect(), xr = x.getBoundingClientRect(), cx = xr.left + xr.width / 2 - fr.left, cy = xr.top + xr.height / 2 - fr.top;
+    let seed = (Date.now() % 2147483646) + 1;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 28; i++) {
+      const b = document.createElement("i"), size = 5 + rnd() * 9, ang = rnd() * Math.PI * 2, sp = 70 + rnd() * 130;
+      b.className = "scrap " + ["red", "red", "ink", "sq"][i % 4];
+      b.style.cssText = "left:" + (cx - size / 2) + "px;top:" + (cy - size / 2) + "px;width:" + size + "px;height:" + size + "px";
+      fx.appendChild(b);
+      const dx = Math.cos(ang) * sp, dy = Math.sin(ang) * sp * 0.7, spin = (rnd() - 0.5) * 720;
+      b.animate([{ transform: "translate(0,0) rotate(0)", opacity: 1 },
+        { transform: "translate(" + dx * 0.75 + "px," + (dy * 0.75 - 26) + "px) rotate(" + spin * 0.6 + "deg)", opacity: 1, offset: 0.45 },
+        { transform: "translate(" + dx + "px," + (dy + 40) + "px) rotate(" + spin + "deg)", opacity: 0 }],
+        { duration: 800 + rnd() * 500, easing: "cubic-bezier(0.2, 0.7, 0.4, 1)", fill: "forwards" });
+    }
+    setTimeout(() => {
       const n = day.querySelector(".hund p b"), sq = day.querySelector(".cells i.t");
       if (n) n.animate([{ transform: "scale(1.7)", color: "var(--red)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       if (sq) sq.animate([{ transform: "scale(2.2)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       buzz("tick");
-    }, 560);
-    lift(2700);
+    }, 360);
+    setTimeout(() => fx.remove(), 1600);
   }
+  // A hand-drawn cross: two slightly bowed strokes, the second a little shorter, as a marker would leave them
+  const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="M6 8 Q48 46 95 92"/><path class="x2" pathLength="1" d="M92 12 Q52 52 9 88"/></svg>';
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
     const el = document.querySelector("#day-sheet .block");

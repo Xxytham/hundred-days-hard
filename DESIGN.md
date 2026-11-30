@@ -1,4 +1,4 @@
-# Design: Red-letter days
+# Design: Cross it off
 
 The chosen direction for the redesign (picked by the owner in chat 1, 2026-11-30). Every screen follows these rules. When something isn't covered here, ask what a tear-off wall calendar printed with care would do, then add the answer to this file.
 
@@ -8,11 +8,11 @@ Reference mockup: `design/mockups/mock-calendar2.html` (published at https://cla
 
 A **tear-off day calendar** on the wall: one sheet per day, its number printed huge, a binding strip on top and a block underneath that gets thinner as the days go. Behind it, a **100-square wall chart** where each finished day is filled in.
 
-A day where every task is done is a **red-letter day**: its number inks red on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else.
+A day where every task is done gets **crossed off**: two strokes of red marker over its number on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else. (Chat 1 called this a "red-letter day"; the owner dropped that name in chat 2.)
 
 What it borrows from apps that do this well:
 - One hero per screen (Oura, Whoop): on Today, the day number; in the workout remote, the weight; in Stats, the section's headline figure.
-- A reward for a whole day, not every tap (Streaks' gold days): the red-letter day.
+- A reward for a whole day, not every tap (Streaks' gold days): crossing the day off.
 - A real-world convention done properly (Flighty's airport boards): paper, binding, perforation, print, all drawn with care rather than suggested.
 - A dark mode with its own idea: the room goes dark, the paper sheet stays paper.
 - Feel: keys give under the thumb, ticks pop in, each paired with a buzz.
@@ -47,7 +47,7 @@ Bumper-plate colours keep their meanings, red now means "done", and the neutrals
 | `--hair` | `#DEDDD9` | `#2A2B2F` | Hairline rules between rows |
 | `--sq` | `#EAE9E5` | `#22242A` | An empty square |
 | `--bind` | `#1A1A1A` | `#050505` | The binding strip |
-| `--red` | `#D4202C` | `#FF4B4B` | **Done.** A red-letter day (the day number, its square, the streak), a ticked task, the Done and Finish buttons, the active tab and section marker. Never for errors, warnings or "over". |
+| `--red` | `#D4202C` | `#FF4B4B` | **Done.** A day crossed off (the cross on the day number, its square, the streak), a ticked task, the Done and Finish buttons, the active tab and section marker. Never for errors, warnings or "over". |
 | `--blue` | `#1D4FD8` | `#6E95FF` | **Not there yet / the thing you're editing.** Calories under the range, a night under the sleep goal, the selected number in the remote, the pad's Next key |
 | `--green` | `#12804A` | `#3CC783` | **Goal met.** Calories in range, protein reached, sleep goal met, a lift that went up (▲) |
 | `--yellow` | `#F5C518` | `#FFD23F` | **A new best.** Drawn as a highlighter stroke under the words (`linear-gradient` from 55% down), never as a fill or a badge |
@@ -91,8 +91,8 @@ Square. Paper and printed squares have no radius. The only round things are the 
 
 These are the app's own marks. Use them instead of icons.
 
-- **The day number**: Bodoni, printed on the sheet. Ink → red for a red-letter day (a 900 ms wipe up from the bottom, `clip-path`; instant under reduced motion).
-- **A square**: one day. Empty `--sq`, red for a red-letter day, faded red for a partly done day, outlined in `--ink` (2 px) for today, filled by value colour in heatmaps.
+- **The day number**: Bodoni, printed on the sheet, always in ink. A finished day is crossed off with two red marker strokes over it (`.xmark`, drawn with `stroke-dashoffset`; instant under reduced motion).
+- **A square**: one day. Empty `--sq`, red for a day crossed off, faded red for a partly done day, outlined in `--ink` (2 px) for today, filled by value colour in heatmaps.
 - **A tick**: a square box that turns red with a white square-capped check stroke popping in (scale 0.6 → 1, 200 ms).
 - **The block**: days left, as stacked page edges.
 - **▲ ▼ =**: changes. ▲ green when up, ▼ in ink when down, = in `--dim`. No chips or arrows in circles.
@@ -117,8 +117,7 @@ These are the app's own marks. Use them instead of icons.
 
 The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
 
-- **The red-letter moment** (the one big moment): when the last task is ticked, the day number inks red bottom-up over 900 ms, then "Red-letter day" fades in on the sheet and today's square turns red. One "confirm" buzz.
-- **The celebration** (the owner asked for "big though contained, game style", chat 2): right after the red ink, a red rubber stamp "Red-letter day" (with "8 in a row" or "New best, 8 in a row") slams onto the sheet, the block jolts, about 26 scraps of calendar paper burst out from under it and fall, then the streak number and today's square punch up (`celebrate()`). Everything stays inside the day sheet, it plays only on the tap that finishes the day, and the stamp lifts away after about 2.7 s. Reduced motion: the stamp just appears. Buzzes: "start" on the stamp's impact, "tick" on the streak.
+- **Crossing off the day** (the one big moment; the owner asked for "big though contained, game style"): on the tap that finishes the last task, a red marker crosses the day number off in two quick strokes (210 ms each, a buzz each), then the sheet jolts, about 28 scraps of calendar paper burst from the middle of the cross and fall, and the streak number and today's square punch up (`runRed()` → `celebrate()`). All of it stays inside the day sheet and takes about 1.5 s; the cross stays for the rest of the day. Reduced motion: the cross just appears, with one buzz.
 - Number-pad keys and buttons press in (`scale(0.96)`, 90 ms) with a "tick" buzz.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
@@ -128,7 +127,7 @@ The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap
 ## Words
 
 Follow the `unslop` skill and the Words rules in `CLAUDE.md`. In this direction:
-- The calendar gives the app its words: "red-letter day", "6 red-letter days running", "4 tasks to make it a red-letter day", "Every task done". Don't stretch the metaphor further than that (no "tear off", "page" puns in labels).
+- The calendar gives the app its words: "crossed off", "6 days crossed off in a row", "4 tasks to go", "Every task done". Don't stretch the metaphor further than that (no "tear off", "page" puns in labels).
 - Labels name the thing: Calories, Protein, Weight, Coach, Still to go.
 - One short sentence beats a line of counts.
 
@@ -147,7 +146,7 @@ Visually the coach is not a card: its note sits in the printed grid with "Coach"
 | Day counter ring with gear | The day sheet: Bodoni day number, "Day of 100", gear glyph in the sheet's corner (tapping either opens Settings) |
 | Date and backup dot | Top line of the sheet: "Monday, 30 November" and the dot |
 | Day nav ‹ › | "‹ Sunday" and "Tuesday ›" under the block |
-| Streak with last 7 days | The hundred (20 × 5 squares) and "6 red-letter days running" under it |
+| Streak with last 7 days | The hundred (20 × 5 squares) and "6 days crossed off in a row" under it |
 | Coach card | Coach row in the printed grid |
 | Food boxes | Calories and Protein rows: Bodoni figure, aim on the right, a thin bar with the range bracket. Tapping the figure opens the pad, as now |
 | Daily tasks | Rows with a square box in the label column |
