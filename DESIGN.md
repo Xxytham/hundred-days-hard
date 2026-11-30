@@ -51,7 +51,7 @@ Bumper-plate colours keep their meanings, red now means "done", and the neutrals
 | `--blue` | `#1D4FD8` | `#6E95FF` | **Not there yet / the thing you're editing.** Calories under the range, a night under the sleep goal, the selected number in the remote, the pad's Next key |
 | `--green` | `#12804A` | `#3CC783` | **Goal met.** Calories in range, protein reached, sleep goal met, a lift that went up (▲) |
 | `--yellow` | `#F5C518` | `#FFD23F` | **A new best.** Drawn as a highlighter stroke under the words (`linear-gradient` from 55% down), never as a fill or a badge |
-| over / down | `--red` is taken | | "Over a limit" (calories over the range, sodium over) and "a lift went down" use **ink with a strike or ▼**, not red. Over-the-range calories: the bar's fill switches to `--ink` and runs past the range bracket. |
+| over / down | `--red` is taken | | "Over a limit" (calories over the range, sodium over) and "a lift went down" use **ink with a strike or ▼**, not red. Over-the-range calories: the bar's fill switches to `--ink` and runs past the range bracket. Decided in chat 2: the figure stays ink and the line under the coach says "350 kcal over your range", with "So far" in the label column. |
 
 Partly done days in the hundred are `--red` mixed 28% into `--sq`. Partly filled task boxes (self-ticking tasks on their way) fill from the bottom with `--red` mixed 30%, so "almost a tick" reads as almost red.
 
@@ -122,7 +122,7 @@ The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
 - Tabs and sheets as now (slide 200 ms, sheet rises).
-- Optional, chat 2 to decide: moving to the previous day lifts the sheet away like a page turned back (translate and a small rotate, 200 ms).
+- Moving between days (decided in chat 2): the new sheet settles in, from about 10 px above with a 1.2° tilt going back (a page put back on the pad), from just below going on. 200 ms, transform and opacity, off under reduced motion.
 
 ## Words
 

@@ -167,7 +167,7 @@ public class MainActivity extends Activity {
 
     private void applyTheme() {
         boolean dark = isDark();
-        int bg = dark ? Color.parseColor("#0F1215") : Color.parseColor("#EDF0F3");
+        int bg = dark ? Color.parseColor("#141518") : Color.parseColor("#F4F4F2");
         root.setBackgroundColor(bg);
         web.setBackgroundColor(bg);
         WindowInsetsController c = getWindow().getInsetsController();

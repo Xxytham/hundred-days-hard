@@ -39,13 +39,13 @@ Markup, CSS, class names, layout, copy, icons and animations can all change. Kee
 Tick each one when it's rebuilt in the new design and checked on a 412×915 screenshot. Chat 1 adds anything missing.
 
 ### Everywhere
-- [ ] Tabs: Today, Stats, Progress, Goals, with the slide between them
-- [ ] Day counter in the top corner (ring with the gear), opens Settings
-- [ ] Backup dot (green, yellow or red) next to the date, opens Settings → Backup
+- [x] Tabs: Today, Stats, Progress, Goals, with the slide between them
+- [x] Day counter in the top corner (ring with the gear), opens Settings
+- [x] Backup dot (green, yellow or red) next to the date, opens Settings → Backup
 - [ ] Update banner with the release's description and download progress
-- [ ] Toasts (with Undo where there is one), placed so they never cover a button
+- [x] Toasts (with Undo where there is one), placed so they never cover a button
 - [ ] Haptics on the same actions as now
-- [ ] Light and dark themes, reduced motion
+- [x] Light and dark themes, reduced motion
 - [ ] Back button closes the open thing first (pad, row, sheet, menu)
 - [ ] Update banner's other states: "Opening the installer…", "Tap Update on Android's prompt", allow installs then Try again, "Couldn't download it" / "Update cancelled" with Try again, and the "You already have the newest version" and "Updated" toasts
 - [ ] Restoring a backup merges, newest copy of each day wins; toasts "Restored N items", "Everything in that backup is already here", "That file isn't a 100 Days Hard backup"
@@ -68,50 +68,50 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] "You're set." summary with the plate, the targets and the number of tasks; a weight entered in setup becomes today's weigh-in
 
 ### Today
-- [ ] Date and moving between days
-- [ ] Streak with the last 7 days
-- [ ] Coach: first hello with I'm ready, the barbell loader with captions, words inking in, bold numbers, ⋯ menu (new note, minimize, turn off), minimized one-liner
-- [ ] Line under the coach: calories and protein still to go
-- [ ] Food: calories and protein bars that fill and count up, colour by status, tap to type with the pad, synced vs typed
-- [ ] Daily tasks checklist, self-ticking tasks with the filling checkbox, "still need …" workout hint
-- [ ] Body weight entry
-- [ ] Workout card once a workout exists, Edit workout, Breakdown
-- [ ] + button with the Push / Pull / Legs menu and when each was last done
-- [ ] One-time cards: add auto tasks, workouts a day, watch stats
-- [ ] Finish card at the end of the challenge, Start another round
-- [ ] Pull to refresh (APK with Samsung Health)
-- [ ] Today's number pad (Calories → Protein → OK, ▾ to put away)
-- [ ] Day bar outside the challenge: "Before the challenge" / "After the challenge"; viewing and editing a past day (prev/next, or from The N grid)
-- [ ] Food source line: from Samsung Health with when it was checked, waiting for Samsung Health, "Typed in by you" with Use Samsung Health numbers, the web's "Copy the day's totals" hint
-- [ ] Line under the coach when nothing is eaten yet, and "No calories were entered" on a past day
+- [x] Date and moving between days
+- [x] Streak with the last 7 days
+- [x] Coach: first hello with I'm ready, the barbell loader with captions, words inking in, bold numbers, ⋯ menu (new note, minimize, turn off), minimized one-liner
+- [x] Line under the coach: calories and protein still to go
+- [x] Food: calories and protein bars that fill and count up, colour by status, tap to type with the pad, synced vs typed
+- [x] Daily tasks checklist, self-ticking tasks with the filling checkbox, "still need …" workout hint
+- [x] Body weight entry
+- [x] Workout card once a workout exists, Edit workout, Breakdown
+- [x] + button with the Push / Pull / Legs menu and when each was last done
+- [x] One-time cards: add auto tasks, workouts a day, watch stats
+- [x] Finish card at the end of the challenge, Start another round
+- [x] Pull to refresh (APK with Samsung Health)
+- [x] Today's number pad (Calories → Protein → OK, ▾ to put away)
+- [x] Day bar outside the challenge: "Before the challenge" / "After the challenge"; viewing and editing a past day (prev/next, or from The N grid)
+- [x] Food source line: from Samsung Health with when it was checked, waiting for Samsung Health, "Typed in by you" with Use Samsung Health numbers, the web's "Copy the day's totals" hint
+- [x] Line under the coach when nothing is eaten yet, and "No calories were entered" on a past day
 - [ ] "Let Samsung Health tick steps, sleep and workouts" link when permission is missing
 - [ ] Restore card ("New here, or on a new phone?") while there's no data; "No daily tasks yet"
-- [ ] Body weight hint (+/− since day N, or the last weigh-in as a placeholder)
-- [ ] Workout card states: In progress with Continue workout vs Saved; each exercise with its sets, or "Bodyweight"
+- [x] Body weight hint (+/− since day N, or the last weigh-in as a placeholder)
+- [x] Workout card states: In progress with Continue workout vs Saved; each exercise with its sets, or "Bodyweight"
 - [ ] Coach states: Set up coach (download), getting ready, "Getting your latest numbers…", "Yesterday's note" / "An earlier note" (faded), "Couldn't write a note just now"
 - [ ] Workouts-a-day card picks 1 / 2 / 3; the auto-tasks card names what it adds
 - [ ] Finish card facts (perfect days, best streak, workouts, weight change, biggest gain) and Not now; Start another round sheet (30 / 75 / 100 or any number, Start day 1)
 
 ### Workout sheet
-- [ ] Group headings per day type, Other at the bottom, empty ones hidden
-- [ ] Collapsed exercise rows: not started vs started, "usually …" / "3 sets · best …"
-- [ ] Open exercise: last time, sets done, current set, Remove
-- [ ] The remote: set name, weight and reps (hold − / + to repeat), always-open pad, + Set N, Done
-- [ ] Live check line against last time (▲ ▼ =, "In the green", "N reps to match")
-- [ ] Nothing open: Start …, Up next · …, Finish workout
+- [x] Group headings per day type, Other at the bottom, empty ones hidden
+- [x] Collapsed exercise rows: not started vs started, "usually …" / "3 sets · best …"
+- [x] Open exercise: last time, sets done, current set, Remove
+- [x] The remote: set name, weight and reps (hold − / + to repeat), always-open pad, + Set N, Done
+- [x] Live check line against last time (▲ ▼ =, "In the green", "N reps to match")
+- [x] Nothing open: Start …, Up next · …, Finish workout
 - [ ] Try heavier
-- [ ] Holds: seconds, Time it with count-in, the clock and buzzes
+- [x] Holds: seconds, Time it with count-in, the clock and buzzes
 - [ ] Cable lb/kg toggle, assisted and bodyweight wording
-- [ ] + Add exercise, auto-sorting into groups with the toast, coach sorting with Undo
-- [ ] Reorder or remove: drag between groups, rename (Save button), remove with Undo
-- [ ] "Not push day? Discard" while nothing is logged
-- [ ] Breakdown after Finish: one sentence, the strip of marks, exercises / sets / weight moved, each exercise's best set against last time, New best tags
-- [ ] Reopening a saved workout shows the rest of the plan as not-started rows
+- [x] + Add exercise, auto-sorting into groups with the toast, coach sorting with Undo
+- [x] Reorder or remove: drag between groups, rename (Save button), remove with Undo
+- [x] "Not push day? Discard" while nothing is logged
+- [x] Breakdown after Finish: one sentence, the strip of marks, exercises / sets / weight moved, each exercise's best set against last time, New best tags
+- [x] Reopening a saved workout shows the rest of the plan as not-started rows
 - [ ] Renaming an exercise used elsewhere asks Everywhere / Just this workout / Cancel; taking a known name joins its history (toast)
-- [ ] Discard needs a second tap ("Tap again to discard"), then Undo
-- [ ] Sheet head: day type and "Today" or "Day N" when logging a past day; the hint line at the top changes with progress
-- [ ] Group headings show "N of M" done
-- [ ] Bottom button states: "Tap an exercise to start" (disabled), "Save changes" on a saved workout
+- [x] Discard needs a second tap ("Tap again to discard"), then Undo
+- [x] Sheet head: day type and "Today" or "Day N" when logging a past day; the hint line at the top changes with progress
+- [x] Group headings show "N of M" done
+- [x] Bottom button states: "Tap an exercise to start" (disabled), "Save changes" on a saved workout
 - [ ] A first-ever day type opens the add box by itself; a new exercise starts at 0 × 10
 - [ ] Cable exercises show the weight in the other unit too ("≈ 45 lb")
 - [ ] For 450 ms after the keyboard closes, taps on Finish, Discard, × and Remove are ignored; the + and the sticky bottom hide while typing a name
@@ -189,6 +189,7 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 
 Newest at the top. Each chat adds: date, what it did, what's next, anything the owner said that matters.
 
+- **2026-11-30, chat 2 (first pass done, waiting for the owner's verdict on the phone).** Bundled Bodoni Moda and Schibsted Grotesk (variable, latin, in `android/assets/fonts/` and `fonts.css`; Saira Condensed and Figtree files stay because `tools/make_icon.py` and the launch screen use Saira). New colour tokens on `:root` from DESIGN.md, with the old names (`--bg`, `--surface`, `--sunk`, `--muted`, `--line`) kept as aliases so the chat-3 screens still work; `.paper` remaps the tokens to print colours for anything on paper (the day sheet, every `.sheet`). `MainActivity` background colours now match the new wall (`#F4F4F2` / `#141518`); no other native change. **Today:** the old header is hidden on Today (`body.on-today`); `daySheetHTML()` draws the binding strip, the paper sheet (date, backup dot, gear, Bodoni day number, "4 tasks to make it a red-letter day"), the block (`--h` = days left, about 20 px at the start) and "‹ Sunday / Tuesday ›"; `hundredHTML()` the squares and "7 red-letter days running" (replaces `streakHTML()`, deleted). The red-letter moment: `sheetRed[date]` remembers what each sheet showed, so only a day that just became complete gets the 900 ms red wipe (`redRun`/`runRed()` after the redraw, one "confirm"). Everything below is a printed grid of `.pg` rows (82 px label column; **don't name a class `.r`**, the barbell plates and Progress use it). Coach is a row (`.coach-card.coach-row`; the Stats coach card still has the old look for chat 3), food rows have a Bodoni figure and a bar with a range bracket (`foodBoxes()`/`paintFood()` rewritten, fill scaled with `scaleX`), tasks have the square box in the label column with a white square-capped tick (`TICK`; `tickPop` pops only the one just ticked), weight and the workout card are rows, one-time cards and the restore card are rows labelled via `data-l`. Tabs are words only, + is a square "+ Workout" block, the pad and toasts are square, toasts sit above + Workout on Today. **Workout sheet:** paper with a perforated top (CSS mask), no grab handle, title in Bodoni; rows have a 70 px label column (group and "1 of 3" on the first row, "Set 1" on set rows; `exBlock(e, w, lab)`); the current set is printed in reverse; the remote shows weight and reps as big Bodoni figures with − / + under them (`dockVal()`; class `dv-w`/`dv-r`), Done and Finish are red (`.btn.done`), ▼ and "over" are ink, never red. Breakdown restyled (marks as squares, new best as a yellow highlighter). Reworded the " · " lines I touched ("1 of 5 exercises started, 2 sets logged", "3 sets, best …", "From Samsung Health, checked …"). **Decided:** going to the previous or next day animates (`turnSheet()`: the sheet settles in from above going back, from below going on, 200 ms, off under reduced motion); over the calorie range the bar turns ink and runs past the bracket, and the line says "350 kcal over your range" (written into DESIGN.md). Tested with Playwright at 412×915 and a fake bridge, light and dark and reduced motion, no page errors, plus a full workout run (pad, hold timer, add, rename, remove, finish, breakdown, reopen) that saves the same data as before. Not checked on screen: Try heavier, the cable lb/kg toggle, the rename "Everywhere?" question, a first-ever day type, Start another round sheet, coach download/error states, the restore card, the Samsung Health permission link; their styles follow the same rules but need a look. Test page for the owner: see the newest chat message (private Artifact with made-up data). **Next:** the owner's verdict on the phone, fixes, then tick the rest of Today and the workout sheet; then chat 3.
 - **2026-11-30, chat 1 (done).** The owner picked round two of the Calendar direction ("I like everything for now") and asked for a coach with more character: "not a drill sergeant, but an eloquent advisor". Wrote `DESIGN.md` (idea, surfaces, colour tokens and meanings, type, grid, marks, charts, motion, words, coach voice, and a table of how each current piece translates). Gave the coach its character in `app.html`: `COACH_VOICE`, shared by the Today note, the Stats notes and the first hello, new `VIBES` and `INTRO_FALLBACK`. Tested that the prompts build with a fake bridge and no page errors; the real wording from Gemini Nano can only be checked on the owner's phone. Next: chat 2 (Today and workouts) restyles in this design, starting with the fonts (bundle Bodoni Moda and Schibsted Grotesk), the colour tokens, the day sheet and the hundred, then the workout sheet and remote. Still open for chat 2: whether going to the previous day animates as a page turned back, and how "over the range" reads now that red means done (DESIGN.md says ink).
 - **2026-11-30, chat 1 (in progress).** Took 412×915 screenshots of the current app with made-up sample data, and added the missing features to the list above (update banner states, restore toasts, coach states, rename/discard details, empty states, Settings row states and more). Made three directions as mockups, each with Today, the workout remote and Stats → Sleep in light and dark; sources in `design/mockups/`, published as private Artifacts: A Logbook (ruled ledger paper, ink, tally marks, highlighter for bests) https://claude.ai/artifact/PoSzRrHH7mwPsUYTjmn5ex, B Plate rack (stamped steel, stencil numbers, food loaded as discs on a sleeve, bolts for the streak) https://claude.ai/artifact/7EtjjqPjArGG2djFNCASdo, C Wall calendar (100 squares crossed off in red, strict print grid, huge day number) https://claude.ai/artifact/L5BPkCDPqrAw4s2h92n7Nc. The owner liked C (Calendar) best but found it not special enough, with the dark mode too plain, and asked to learn from the best progress trackers and premium apps. Round two, `design/mockups/mock-calendar2.html`, https://claude.ai/artifact/2Y6JXmYUiEKQzVcac1fWgd, "Red-letter days": a tear-off day calendar sheet with a huge Bodoni Moda day number, a block that thins as days pass, the number inking red when every task is done (red-letter day), red squares in the hundred; dark mode keeps the paper sheet light in a dark room. Borrowed: one hero per screen (Oura), a reward for a whole day (Streaks' gold days), a real-world convention done properly (Flighty's airport boards). Next: the owner's verdict on round two, then `DESIGN.md`.
 - **2026-11-30, setup.** Made this branch, this plan and feature list, the `ui-unslop` skill and a repo copy of `unslop`. Nothing in the app has changed yet. Next: chat 1 (direction). The owner's words: "make it anew, with similar features… so it no longer resembles AI clichés", and it should steer away from cliché UI elements, not only cliché text. The owner likes the current look, so a direction that keeps the bumper-plate colours (with their meaning) is fine to offer, as long as it doesn't look like the usual kit.

@@ -1,30 +1,27 @@
 <title>100 Days Hard</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#14181D">
+<meta name="theme-color" content="#F4F4F2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500..900&family=Schibsted+Grotesk:wght@400..900&display=swap">
 <style>
-/* Layout: one-column phone app. Header with a weight-plate day counter in the corner,
-   stacked sections per tab, fixed bottom tab bar. Colors borrow from bumper plates
-   (25 kg red, 20 kg blue, 15 kg yellow, 10 kg green). */
+/* Red-letter days (DESIGN.md): a tear-off day calendar on the wall. One sheet per day with its number printed huge,
+   a block underneath that thins as the days go, and a hundred squares filled in red for every day with all tasks done.
+   Red means done. Blue: not there yet / what you're editing. Green: goal met. Yellow: a new best (highlighter only). */
 :root {
-  --bg: #EDF0F3;
-  --surface: #FFFFFF;
-  --sunk: #E2E6EB;
-  --ink: #14181D;
-  --muted: #5B6570;
-  --line: #D2D8DF;
-  --red: #CF2539;
-  --blue: #1D5BB8;
-  --yellow: #E1A006;
-  --green: #2A8653;
+  --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
+  --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
+  --red: #D4202C; --blue: #1D4FD8; --green: #12804A; --yellow: #F5C518;
+  --press: rgba(0, 0, 0, 0.06);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Older names, still used by the screens chat 3 restyles */
+  --bg: var(--wall); --surface: #FFFFFF; --sunk: var(--sq); --muted: var(--dim); --line: var(--hair);
   --on-color: #FFFFFF;
-  --backdrop: rgba(20, 24, 29, 0.45);
-  --font-display: "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --nav-h: 64px;
-  --radius: 14px;
+  --backdrop: rgba(18, 18, 18, 0.45);
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --font-body: "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --nav-h: 60px;
+  --radius: 0px;
   /* Motion: short, small, only on a tap, and only transform/opacity (see CLAUDE.md, Design) */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --t: 200ms;
@@ -32,15 +29,25 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0F1215; --surface: #191E24; --sunk: #232A31; --ink: #E8ECF0; --muted: #96A0AB;
-    --line: #2B333C; --red: #FF5263; --blue: #5E9CFF; --yellow: #FFC23A; --green: #4CC489;
-    --on-color: #0F1215; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
+    --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
+    --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
+    --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --press: rgba(255, 255, 255, 0.06);
+    --surface: #1C1D21; --on-color: #141518; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0F1215; --surface: #191E24; --sunk: #232A31; --ink: #E8ECF0; --muted: #96A0AB;
-  --line: #2B333C; --red: #FF5263; --blue: #5E9CFF; --yellow: #FFC23A; --green: #4CC489;
-  --on-color: #0F1215; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
+  --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
+  --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
+  --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --press: rgba(255, 255, 255, 0.06);
+  --surface: #1C1D21; --on-color: #141518; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
+}
+/* Paper: the day sheet and the sheets that rise over the page. It's paper in both themes, so it keeps the light
+   palette, with its own print colours (the room is dark, the sheet is still paper). */
+.paper {
+  --ink: var(--sheet-ink); --dim: var(--sheet-dim); --hair: var(--sheet-edge); --muted: var(--sheet-dim); --line: var(--sheet-edge);
+  --sq: color-mix(in srgb, var(--sheet-ink) 8%, var(--sheet)); --sunk: var(--sq); --surface: var(--sheet); --bg: var(--sheet);
+  --red: #D4202C; --blue: #1D4FD8; --green: #12804A; --yellow: #F5C518; --on-color: #FFFFFF; --press: rgba(0, 0, 0, 0.06);
+  color-scheme: light; background: var(--sheet) var(--grain); color: var(--sheet-ink);
 }
 
 * { box-sizing: border-box; }
@@ -48,7 +55,7 @@ html, body { background: var(--bg); }
 body {
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -68,9 +75,9 @@ button { cursor: pointer; }
 /* Header */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .top-text { min-width: 0; }
-.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-h1 { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1; margin: 2px 0 0; letter-spacing: 0.01em; text-wrap: balance; }
-h2 { font-family: var(--font-display); font-weight: 700; font-size: 20px; line-height: 1.1; margin: 0; letter-spacing: 0.02em; text-transform: uppercase; }
+.eyebrow { font-size: 14px; font-weight: 600; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: 36px; line-height: 1; margin: 2px 0 0; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
 /* Day counter: a gauge with a gap at the bottom where the settings gear sits */
 .plate { flex: none; width: 64px; height: 64px; border: 0; padding: 0; background: none; border-radius: 50%; }
 .gauge { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -353,18 +360,6 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .sessions li { display: flex; justify-content: space-between; gap: 8px; }
 .sessions .r { color: var(--muted); }
 @media (max-width: 360px) { .tick { grid-template-columns: minmax(0, 1fr) auto 60px; } .tick .spark { display: none; } }
-
-/* Streak strip */
-.streak { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.streak-num { display: flex; align-items: baseline; gap: 6px; }
-.streak-num b { font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 0.9; color: var(--red); }
-.streak-num span { font-family: var(--font-display); font-size: 18px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
-.week { display: flex; gap: 6px; }
-.week span { display: grid; justify-items: center; gap: 3px; font-size: 10px; font-weight: 700; color: var(--muted); }
-.week i { width: 18px; height: 18px; border-radius: 5px; background: var(--sunk); display: block; }
-.week i.full { background: var(--red); }
-.week i.partial { background: color-mix(in srgb, var(--blue) 55%, var(--sunk)); }
-.week i.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--ink); }
 
 /* Backup status dot by the date */
 .eyebrow { display: flex; align-items: center; gap: 8px; }
@@ -934,6 +929,330 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 .toast button { pointer-events: auto; }
 html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); }
 .toast button { flex: none; border: 0; background: none; color: inherit; padding: 4px 2px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===================== Red-letter days: Today, the workout sheet, toasts (chat 2 of the redesign) =====================
+   Rules: DESIGN.md. Surfaces are the wall (page), paper (the day sheet and sheets that rise) and squares. Content sits
+   straight on the wall in a printed grid: an 82 px label column and the content, rows split by hairlines. Square corners. */
+.btn { border-radius: 0; padding: 13px 16px; font-size: 15px; font-weight: 700; background: var(--ink); color: var(--bg); transition: transform 90ms ease; }
+.btn:active, .key:active, .sbtn:active, .fab-menu button:active { transform: scale(0.96); }
+.btn.secondary, .btn.danger { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.btn.go { background: var(--ink); color: var(--bg); }
+.btn:disabled { opacity: 0.4; }
+.linkbtn { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding: 8px 0; }
+.hint { font-size: 14px; color: var(--dim); }
+.field { border-radius: 0; border: 0; box-shadow: inset 0 -1px 0 var(--ink); background: transparent; padding: 10px 2px; }
+.field:focus { outline: 0; box-shadow: inset 0 -2px 0 var(--blue); }
+.pick button { border-radius: 0; border: 0; box-shadow: inset 0 0 0 1px var(--ink); background: transparent; color: var(--ink); }
+.pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.seg { border-radius: 0; padding: 0; background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+.seg button { border-radius: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.empty { font-size: 15px; color: var(--dim); }
+.num { font-variant-numeric: lining-nums; }
+
+body.on-today .top { display: none; }
+
+/* The day sheet on its block */
+.day { display: grid; }
+.block { position: relative; }
+.bind { height: 14px; background: var(--bind); position: relative; }
+.bind::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px; z-index: 2;
+  background: radial-gradient(circle at 5px -1px, transparent 3px, var(--sheet) 3.5px) 0 0 / 10px 6px repeat-x; }
+.dsheet { position: relative; z-index: 1; padding: 18px 18px 14px; }
+.sh-top { display: flex; justify-content: space-between; align-items: center; font-size: 15px; font-weight: 600; }
+.sh-top > span { display: flex; align-items: center; min-width: 0; }
+.gear { flex: none; border: 0; background: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; display: grid; place-items: center; color: var(--dim); }
+.gear svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: square; }
+.daynum { display: flex; align-items: flex-end; gap: 12px; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.daybig { position: relative; font-family: var(--font-display); font-weight: 900; font-size: 168px; line-height: 0.78; letter-spacing: -0.04em; font-variation-settings: "opsz" 96; color: var(--ink); }
+.daybig.w3 { font-size: 124px; }
+.daybig .ink { position: absolute; inset: 0; color: var(--red); clip-path: inset(100% 0 0 0); }
+.day.red .daybig .ink { clip-path: inset(0 0 0 0); transition: clip-path 900ms cubic-bezier(0.4, 0, 0.2, 1); }
+.daynum .of { padding-bottom: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--dim); }
+.daynum .of b { display: block; font-size: 17px; font-weight: 700; color: var(--ink); }
+.sh-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--hair); font-size: 14px; font-weight: 500; color: var(--dim); }
+.sh-foot b { color: var(--ink); font-weight: 700; }
+.sh-foot .rl { flex: none; color: var(--red); font-weight: 700; opacity: 0; }
+.day.red .sh-foot .rl { opacity: 1; transition: opacity 300ms ease 600ms; }
+.stack { height: var(--h); margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
+.stack-shadow { height: 8px; background: linear-gradient(var(--press), transparent); }
+.sh-nav { display: flex; }
+.sh-nav button { flex: 1; min-height: 44px; border: 0; background: none; padding: 0; font-size: 14px; font-weight: 600; text-align: left; color: var(--dim); }
+.sh-nav button:last-child { text-align: right; }
+.sh-nav button:disabled { opacity: 0.35; }
+.bk-dot { width: 28px; height: 28px; margin: -8px 0 -8px 2px; }
+.bk-dot.bad::before { box-shadow: none; }
+.bk-dot.warn::before { background: var(--yellow); }
+/* The hundred: one square per day */
+.hund { padding: 6px 0 0; }
+.cells { display: grid; grid-template-columns: repeat(var(--cols, 20), minmax(0, 1fr)); gap: 3px; }
+.cells i { aspect-ratio: 1; background: var(--sq); }
+.cells i.rd { background: var(--red); }
+.cells i.p { background: color-mix(in srgb, var(--red) 28%, var(--sq)); }
+.cells i.t { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
+.cells i.t.p { background: color-mix(in srgb, var(--red) 28%, var(--sq)); }
+.day.red .cells i.t { background: var(--red); box-shadow: none; transition: background-color 300ms ease 600ms; }
+.hund p { margin: 10px 0 0; font-size: 14px; font-weight: 500; color: var(--dim); }
+.hund p b { font-family: var(--font-display); font-weight: 800; font-size: 26px; line-height: 1; color: var(--ink); margin-right: 6px; }
+
+/* The printed grid */
+.grid { display: grid; }
+.pg { display: grid; grid-template-columns: 82px minmax(0, 1fr); border-top: 1px solid var(--hair); }
+.pg > .l { padding: 14px 8px 14px 0; font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--dim); }
+.pg > .l small { display: block; font-size: 13px; font-weight: 500; }
+.pg > .c { padding: 12px 0 13px; min-width: 0; }
+.pg .coach { margin: 1px 0 0; font-size: 16px; font-weight: 500; color: var(--ink); }
+.pg .coach strong { font-weight: 700; }
+.src-row { border-top: 0; }
+.src-row > .c { padding-top: 0; }
+.source { font-size: 13px; color: var(--dim); }
+/* Coach */
+.coach-card.coach-row { display: grid; gap: 0; padding: 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+.coach-row > .c { position: relative; }
+.coach-row .coach-dots { float: right; width: 44px; height: 32px; margin: -6px -10px 0 6px; border-radius: 0; color: var(--dim); }
+.coach-row .coach-dots svg { width: 16px; height: 16px; }
+.coach-row .coach-text { font-size: 17px; line-height: 1.52; }
+.coach-row .coach-text b { font-weight: 800; white-space: nowrap; }
+.coach-row .coach-text.muted { color: var(--dim); }
+.coach-row.busy .l small { color: var(--blue); }
+.coach-row .coach-menu { right: -2px; top: 30px; padding: 0; border-radius: 0; background: var(--wall); box-shadow: inset 0 0 0 1px var(--ink); }
+.coach-row .coach-menu button { border-radius: 0; padding: 13px 14px; border-top: 1px solid var(--hair); }
+.coach-row .coach-menu button:first-child { border-top: 0; }
+.coach-row .coach-menu button.danger { color: var(--ink); }
+.coach-row .coach-mini { font-size: 15px; padding: 2px 0; }
+.coach-row .bb-shaft { background: var(--ink); border-radius: 0; }
+.coach-row .bb i { border-radius: 0; }
+/* Calories and Protein */
+.tot-box { display: block; width: 100%; border: 0; padding: 0; background: none; text-align: left; color: var(--ink); font: inherit; touch-action: manipulation;
+  --c: color-mix(in srgb, var(--green) calc(var(--g, 0) * 100%), var(--blue)); height: auto; border-radius: 0; overflow: visible; }
+.tot-box[data-s="met"] { --c: var(--green); }
+.tot-box[data-s="over"] { --c: var(--ink); }
+.tot-box.pro { --c: var(--green); }
+.tot-box.editing { box-shadow: none; }
+.figs { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tot-n { display: inline-flex; align-items: baseline; gap: 4px; font-family: var(--font-display); font-weight: 800; font-size: 46px; line-height: 1; letter-spacing: -0.02em; }
+.tot-box.pro .tot-n { font-size: 36px; }
+.tot-n .u, .weight-row .u { font-family: var(--font-body); font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--dim); }
+.tot-num { position: static; inset: auto; display: inline; padding: 0; font: inherit; color: inherit; clip-path: none; }
+.tot-num.empty { color: var(--dim); opacity: 0.5; }
+.tot-edit { display: none; position: static; padding: 0; font: inherit; color: inherit; }
+.tot-box.editing .tot-num { display: none; }
+.tot-box.editing .tot-edit { display: inline; }
+.tot-box.editing .tot-n, .wbtn.editing { box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--blue) 70%, transparent); }
+.figs .t { font-size: 14px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.bar { position: relative; display: block; height: 8px; margin-top: 10px; background: var(--sq); }
+.tot-box.pro .bar { height: 5px; }
+.bar .tot-fill { position: absolute; inset: 0; clip-path: none; transform-origin: left center; transform: scaleX(var(--p, 0));
+  background: color-mix(in srgb, var(--c) calc(var(--fade-floor) + (100% - var(--fade-floor)) * var(--b, 1)), var(--sq)); transition: background-color 250ms ease, opacity 150ms ease; }
+.tot-box.editing .tot-fill { opacity: 0.25; }
+.bar .rg { position: absolute; top: -4px; bottom: -4px; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); }
+.bar .gl { position: absolute; top: -4px; bottom: -4px; right: 0; border-right: 2px solid var(--ink); }
+/* Tasks: the box sits in the label column */
+.tasks { display: grid; }
+.habit.task { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 0; min-height: 54px; padding: 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font-size: 16px; }
+.habit.task .l { display: flex; align-items: center; }
+.habit.task .habit-name { font-weight: 500; overflow-wrap: anywhere; padding: 12px 8px 12px 0; }
+.habit.task.done .habit-name { color: var(--dim); text-decoration: none; }
+.habit.task .habit-sub { font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.habit.task.done .habit-sub { color: var(--dim); }
+.check { position: relative; overflow: hidden; width: 28px; height: 28px; border: 0; border-radius: 0; background: var(--sq); display: block; }
+.check .check-mark { position: absolute; inset: 3px; width: 22px; height: 22px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; opacity: 0; transform: scale(0.6); }
+.habit.done .check, .habit.done .check.meter.full { background: var(--red); }
+.habit.done .check:not(.meter) .check-mark, .check.meter.full .check-mark { opacity: 1; transform: none; transition: opacity 160ms ease, transform var(--t) var(--ease); }
+.habit.done .check.meter:not(.full) { background: var(--sq); }
+.check.meter { border-color: transparent; }
+.check.meter .check-fill { position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(var(--p, 0)); background: color-mix(in srgb, var(--red) 30%, transparent); }
+.check.meter.full .check-fill { background: var(--red); }
+.check.pop .check-mark { animation: tick-in var(--t) var(--ease); }
+@keyframes tick-in { from { opacity: 0; transform: scale(0.6); } }
+/* Weight */
+.weight-row .figs { justify-content: flex-start; gap: 6px; }
+.weight-row .figs .t { margin-left: auto; }
+.wbtn { width: auto; height: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 32px; line-height: 1.2; }
+.wbtn .ph { color: var(--dim); opacity: 0.6; }
+/* The workout once there is one */
+.wk h2 { font-size: 26px; }
+.wk .l .w-status { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--dim); }
+.wk .l .w-status.draft { color: var(--blue); }
+.wk-list { list-style: none; margin: 8px 0 12px; padding: 0; }
+.wk-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.wk-list li:first-child { border-top: 0; }
+.wk-n { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.wk-n small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.wk-v { flex: none; font-weight: 600; }
+.wk .btn-row .btn { flex: 1; }
+/* One-time cards and the restore card: rows too, named in the label column */
+.notice { position: relative; display: grid; gap: 8px; padding: 13px 0 15px 82px; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+.notice::before { content: attr(data-l); position: absolute; left: 0; top: 14px; font-size: 13px; font-weight: 600; color: var(--dim); }
+.grid > .notice:first-child, .grid > .pg:first-child { border-top: 1px solid var(--hair); }
+/* The finish card: the whole challenge done, so its number is red */
+.finish { padding: 16px 0 4px; border-top: 2px solid var(--ink); border-radius: 0; background: none; color: var(--ink); }
+.finish .eyebrow { color: var(--dim); }
+.finish h2 { font-size: 44px; color: var(--red); }
+.finish-facts { gap: 0 14px; }
+.finish-facts > div { padding: 10px 0; border-top: 1px solid var(--hair); }
+.finish-facts dt { font-size: 13px; color: var(--dim); }
+.finish-facts dd { font-size: 19px; font-weight: 800; }
+.finish .btn { background: var(--ink); color: var(--bg); }
+.finish .btn.secondary { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.update { border-radius: 0; }
+
+/* Tabs: plain words on a rule; the current one heavier with a short red bar */
+.nav { background: var(--wall); border-top: 1px solid var(--ink); }
+.tab { font-size: 15px; font-weight: 600; color: var(--dim); position: relative; padding-bottom: 6px; }
+.tab svg { display: none; }
+.tab[aria-current="page"] { color: var(--ink); font-weight: 800; }
+.tab[aria-current="page"]::before { content: ""; position: absolute; left: 50%; top: -1px; width: 22px; margin-left: -11px; height: 4px; background: var(--red); }
+
+/* + Workout: a square ink block above the tab bar */
+.fab { width: auto; height: 52px; padding: 0 18px 0 14px; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
+.fab svg { width: 20px; height: 20px; stroke-width: 2.4; stroke-linecap: square; }
+.fab-menu { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); gap: 3px; }
+.fab-menu button { border-radius: 0; box-shadow: none; padding: 12px 16px; background: var(--ink); color: var(--bg); align-items: center; }
+.fab-menu b { font-size: 26px; letter-spacing: -0.01em; text-transform: none; }
+.fab-menu small { font-size: 13px; font-weight: 600; opacity: 0.75; }
+
+/* Pull to refresh: a small square that drops in from the top */
+.ptr { border-radius: 0; background: var(--wall); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.ptr svg { stroke-linecap: square; stroke-linejoin: miter; }
+.ptr.armed, .ptr.busy { color: var(--ink); }
+
+/* The number pad (Today's, and the workout remote's): squares; Next in blue */
+.keys { gap: 3px; }
+.key { height: 54px; border-radius: 0; background: var(--sq); font-family: var(--font-body); font-size: 26px; font-weight: 600; transition: transform 90ms ease; }
+.key:active { background: color-mix(in srgb, var(--ink) 12%, var(--sq)); }
+.key.fn { font-size: 15px; font-weight: 700; }
+.key.next { background: var(--blue); color: #FFFFFF; font-size: 17px; font-weight: 800; }
+.key.next:active { background: color-mix(in srgb, #000 15%, var(--blue)); }
+.key svg { stroke-linecap: square; stroke-linejoin: miter; stroke-width: 1.8; }
+.numpad { background: var(--wall); border-radius: 0; box-shadow: none; border-top: 1px solid var(--ink); gap: 10px; }
+.np-head { font-size: 14px; color: var(--dim); }
+.np-head b { font-family: var(--font-body); font-size: 16px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.np-v.fresh { border-radius: 0; background: color-mix(in srgb, var(--blue) 22%, transparent); }
+
+/* Toasts: a strip of ink, square, no icon; Undo in bold. On Today they sit above + Workout. */
+body.fab-on .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); }
+.toast { border-radius: 0; background: var(--ink); color: var(--wall); padding: 12px 16px; font-size: 15px; font-weight: 600; }
+.toast button { font-weight: 800; letter-spacing: 0; text-transform: none; text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .day.red .daybig .ink, .day.red .sh-foot .rl, .day.red .cells i.t, .check .check-mark, .btn, .key { transition: none !important; }
+  .check.pop .check-mark { animation: none; }
+  .btn:active, .key:active, .sbtn:active, .fab-menu button:active { transform: none; }
+}
+
+/* The workout sheet: a torn-off calendar page (paper, a perforated top edge), title in Bodoni.
+   Rows of a printed grid with a 70 px label column: the group on its first row, "Set 1" on set rows. */
+.sheet { border-radius: 0; padding-top: 18px; max-height: 94vh;
+  -webkit-mask: radial-gradient(circle at 5px 0, transparent 3px, #000 3.5px) 0 0 / 10px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat;
+          mask: radial-gradient(circle at 5px 0, transparent 3px, #000 3.5px) 0 0 / 10px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat; }
+.grab { display: none; }
+.sheet .panel-head h2, .ws-head h2 { font-size: 34px; line-height: 1; }
+.sheet .panel-head .meta { font-size: 14px; color: var(--dim); }
+.sheet-inner.ws { gap: 12px; }
+.sheet .hint b { color: var(--ink); }
+.wg { display: grid; gap: 0; }
+.wg + .wg { margin-top: 0; }
+.exr { display: grid; grid-template-columns: 70px minmax(0, 1fr); align-items: center; gap: 0; width: 100%; min-height: 50px; padding: 0;
+  border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; color: var(--ink); text-align: left; }
+.exr .l, .ex-head .l, .set-k { align-self: stretch; display: flex; flex-direction: column; justify-content: center; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--dim); }
+.exr .l small, .ex-head .l small { font-size: 13px; font-weight: 500; }
+.exr-name { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.exr.plan .exr-name { color: var(--ink); font-weight: 500; }
+.exr-sub { display: block; font-size: 13px; font-weight: 500; color: var(--dim); text-align: left; }
+.exr-name > span { min-width: 0; }
+.mk { width: 16px; height: 16px; border-radius: 0; border: 1px solid var(--dim); background: none; flex: none; }
+.mk.done { border: 0; background: var(--red); color: #FFFFFF; }
+.mk svg { width: 12px; height: 12px; stroke-width: 3.4; stroke-linecap: square; stroke-linejoin: miter; }
+/* The open exercise: its name larger, its sets below it, the set you're on printed in reverse */
+.ex { border: 0; border-top: 1px solid var(--hair); border-radius: 0; padding: 0; gap: 0; }
+.ex.open { margin: 0; padding: 0; gap: 0; border: 0; border-top: 2px solid var(--ink); border-radius: 0; background: none; box-shadow: none; }
+.ex-head, .ex.open .ex-head { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto auto; align-items: center; gap: 0; min-height: 52px; }
+.ex.open .ex-head .ex-name { padding: 10px 6px 10px 0; font-size: 21px; font-weight: 800; line-height: 1.2; }
+.ex-close { width: 44px; height: 44px; margin: 0 -10px 0 0; border-radius: 0; background: none; color: var(--ink); }
+.ex-close svg { stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.ex-tools { margin-right: 6px; }
+.ex-last { margin: -6px 0 10px 70px; font-size: 13px; color: var(--dim); }
+.try { margin: 0 0 10px 70px; padding: 10px 12px; border-radius: 0; border: 0; background: none; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.try b { color: var(--ink); font-size: 15px; }
+.try b::before { content: "▲ "; color: var(--green); }
+.try span { font-size: 13px; color: var(--dim); }
+.sets { display: grid; }
+.set-row, .set-cur { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; align-items: center; gap: 0; width: 100%; min-height: 46px; padding: 0; border: 0;
+  border-top: 1px solid var(--hair); border-radius: 0; background: none; text-align: left; color: var(--ink); font-size: 20px; font-weight: 800; }
+.sets > :first-child { border-top: 1px solid var(--hair); }
+.set-k { width: auto; height: auto; border-radius: 0; background: none; place-items: initial; }
+.set-row small, .set-cur small { font-size: 13px; font-weight: 600; color: var(--dim); }
+.set-edit { padding-right: 2px; }
+.set-edit svg { stroke: var(--dim); stroke-linecap: square; stroke-linejoin: miter; }
+.set-cur { margin: 0 -16px; padding: 0 16px; width: auto; grid-template-columns: 70px minmax(0, 1fr) auto; background: var(--sheet-ink); color: var(--sheet); }
+.set-cur .set-k, .set-cur small { color: var(--sheet); opacity: 0.7; }
+.set-cur .set-k { background: none; }
+.set-cur .set-del { color: var(--sheet); font-size: 14px; padding: 10px 0 10px 12px; }
+/* The remote, by your thumb */
+.sheet-foot { background: var(--sheet); border-top: 1px solid var(--ink); margin: 0 -16px; padding: 10px 16px 6px; }
+.dock { gap: 10px; }
+.dock-head { min-height: 30px; font-size: 14px; color: var(--dim); }
+.dock-head b { font-family: var(--font-body); font-size: 15px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.dock-vals { grid-template-columns: 1.25fr 1fr; gap: 16px; }
+.dv { display: grid; grid-template-columns: none; gap: 6px; height: auto; }
+.dv-num { display: grid; justify-items: start; justify-content: start; align-content: end; gap: 2px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
+.dv-num b { font-family: var(--font-display); font-weight: 900; font-size: 64px; line-height: 0.95; letter-spacing: -0.03em; }
+.dv-num.on b { box-shadow: inset 0 -7px 0 color-mix(in srgb, var(--blue) 70%, transparent); }
+.dv-num.on { box-shadow: none; }
+.dv-num small { font-size: 13px; font-weight: 600; color: var(--dim); }
+.dv-num .np-v.fresh { background: none; padding: 0; margin: 0; }
+.dv-step { display: grid; grid-template-columns: 1fr 1fr; box-shadow: inset 0 0 0 1px var(--ink); }
+.dv-step .sbtn { height: 44px; border-radius: 0; background: none; color: var(--ink); font-size: 24px; font-weight: 600; transition: transform 90ms ease; }
+.dv-step .sbtn + .sbtn { box-shadow: inset 1px 0 0 var(--ink); }
+.dock-cmp { margin: 0; font-size: 13px; color: var(--dim); }
+.dc-v { color: var(--ink); }
+.dc-v.up, .dc-r.up { color: var(--green); }
+.dc-v.down, .dc-r.down { color: var(--ink); }
+.dc-v.same { color: var(--dim); }
+.foot-row { grid-template-columns: 1fr 1.3fr; gap: 3px; }
+.foot-row .btn { height: 56px; padding: 0 12px; font-size: 17px; font-weight: 800; }
+.foot-row .btn.secondary { background: var(--sq); box-shadow: none; }
+.btn.done { background: var(--red); color: #FFFFFF; }
+.btn.up small { font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: 0.7; }
+.iso-btn { height: 36px; border-radius: 0; background: none; box-shadow: inset 0 0 0 1px var(--ink); font-size: 14px; }
+.iso-btn.on { background: var(--ink); color: var(--sheet); }
+.iso-btn svg { fill: currentColor; }
+.sheet .btn-row .btn { padding: 11px 14px; font-size: 14px; }
+/* Reorder or remove */
+.wedit { gap: 0; }
+.ex-ghead { margin: 0; padding: 14px 0 6px; font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--dim); }
+.ex-edit { gap: 0; padding: 0; border-top: 1px solid var(--hair); background: var(--sheet); }
+.ex-edit.lifted { scale: 1.02; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25), inset 0 0 0 1px var(--ink); }
+.ex-rename { font-size: 16px; font-weight: 600; }
+.ex-rename svg { stroke: var(--dim); stroke-linecap: square; }
+.grip { width: 44px; color: var(--dim); }
+.del { border-radius: 0; width: 44px; height: 44px; color: var(--ink); }
+.del:hover { background: var(--press); }
+.ex-ask { padding: 12px 0; }
+#wadd-form { padding: 12px 0 4px; border-top: 2px solid var(--ink); }
+#wadd-form label { font-size: 14px; font-weight: 600; color: var(--dim); }
+/* The breakdown after Finish */
+.bd-head { margin: 0; font-family: var(--font-body); font-size: 21px; font-weight: 800; line-height: 1.25; }
+.bd-strip { gap: 3px; margin-top: 0; }
+.bd-m { width: 28px; height: 28px; border-radius: 0; background: var(--sq); color: var(--dim); font-size: 12px; }
+.bd-m.up { background: var(--green); color: #FFFFFF; }
+.bd-m.pr { background: var(--green); color: #FFFFFF; box-shadow: inset 0 -6px 0 var(--yellow); }
+.bd-m.down { background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.bd .mini-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-top: 1px solid var(--hair); background: none; padding: 0; border-radius: 0; }
+.bd .mini-stats span { display: block; padding: 10px 0 10px 12px; border-left: 1px solid var(--hair); font-size: 13px; color: var(--dim); background: none; border-radius: 0; }
+.bd .mini-stats span:first-child { border-left: 0; padding-left: 0; }
+.bd .mini-stats b { display: block; font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+.bd-d { font-size: 13px; }
+.bd-d.down { color: var(--ink); }
+.bd-row { border-top: 1px solid var(--hair); padding: 12px 0; }
+.bd-row:first-child { border-top: 1px solid var(--hair); }
+.bd-name small { font-size: 13px; }
+.bd-pr { margin-left: 4px; padding: 0 2px; border-radius: 0; background: linear-gradient(transparent 55%, color-mix(in srgb, var(--yellow) 70%, transparent) 55%); color: var(--ink); font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; vertical-align: 0; }
+.bd .chg { padding: 0; border-radius: 0; background: none; color: var(--dim); font-size: 14px; font-weight: 700; }
+.bd .chg.up { background: none; color: var(--green); }
+.bd .chg.down { background: none; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .dv-step .sbtn { transition: none; } }
 </style>
 
 <div class="app">
@@ -950,17 +1269,13 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
 
 <nav class="nav" aria-label="Sections">
   <div class="nav-inner">
-    <button class="tab" data-action="tab" data-tab="today" aria-current="page">
-      <svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>Today
+    <button class="tab" data-action="tab" data-tab="today" aria-current="page">Today
     </button>
-    <button class="tab" data-action="tab" data-tab="stats">
-      <svg viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-6 4 3 7-8"/></svg>Stats
+    <button class="tab" data-action="tab" data-tab="stats">Stats
     </button>
-    <button class="tab" data-action="tab" data-tab="progress">
-      <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Progress
+    <button class="tab" data-action="tab" data-tab="progress">Progress
     </button>
-    <button class="tab" data-action="tab" data-tab="goals">
-      <svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg>Goals
+    <button class="tab" data-action="tab" data-tab="goals">Goals
     </button>
   </div>
 </nav>
@@ -969,11 +1284,11 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
 <div class="fab-wrap" id="fab-wrap">
   <div class="fab-scrim" data-action="fab-close"></div>
   <div class="fab-menu" id="fab-menu" aria-label="Pick a workout"></div>
-  <button class="fab" id="fab" data-action="fab" aria-expanded="false" aria-label="Log a workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="fab" id="fab" data-action="fab" aria-expanded="false" aria-label="Log a workout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Workout</span></button>
 </div>
 
 <div class="backdrop" id="backdrop" data-action="close-sheet" hidden></div>
-<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden></div>
+<div class="sheet paper" id="sheet" role="dialog" aria-modal="true" hidden></div>
 <div class="numpad" id="numpad" hidden></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <input type="file" id="restore-file" accept=".json,application/json,text/plain" hidden>
@@ -1538,6 +1853,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const inSetup = !S().setupDone && setupReady;
     document.body.classList.toggle("setup", inSetup);
     document.body.classList.toggle("fab-on", !inSetup && view === "today");
+    document.body.classList.toggle("on-today", !inSetup && view === "today");
     if (view !== "today" || inSetup) fabMenu(false);
     if (inSetup) { main.innerHTML = renderSetup(); setupDayHint(); return; }
     const bk = backupState(), dotEl = document.getElementById("bk-dot");
@@ -1553,7 +1869,8 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     main.innerHTML = view === "today" ? renderToday() : view === "stats" ? renderStats() : view === "progress" ? renderProgress() : view === "goals" ? renderGoals() : renderSettings();
     if (view === "settings") drawShareQR();
-    if (view === "today") { animateFood(); animateChecks(); }
+    if (view === "today") { animateFood(); animateChecks(); runRed(); }
+    tickPop = "";
   }
 
   // A new tab slides in from the side it sits on (a plain fade when coming from Settings).
@@ -1954,7 +2271,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   function coachHTML() {
     if (!bridge || !bridge.aiStatus || aiState === "none" || aiState === "checking" || aiState === "unavailable" || coachMode() === "off") return "";
     const min = coachMode() === "min", saved = coachSaved(), fresh = saved && saved.date === todayISO(), intro = coachIntro(), hello = aiState === "available" && !introStarted();
-    const when = coachBusy ? (coachTask === "intro" ? "Getting ready…" : "Writing…") : coachAwait ? "Getting your latest numbers…" : hello ? "Nice to meet you" : saved ? (fresh ? "Today, " + new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : saved.date === addDays(todayISO(), -1) ? "Yesterday's note" : "An earlier note") : aiState === "available" ? "On this phone" : "";
+    const when = coachBusy ? (coachTask === "intro" ? "Getting ready" : "Writing") : coachAwait ? "Checking" : hello ? "Hello" : saved ? (fresh ? new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : saved.date === addDays(todayISO(), -1) ? "Yesterday's note" : "An earlier note") : aiState === "available" ? "On this phone" : "";
     let body, shown;
     if (aiState === "downloadable") { shown = "setup"; body = min ? "" : '<p class="coach-text">Your coach runs on this phone with Gemini Nano, so your numbers never leave it. It needs a one-time download.</p><div class="btn-row"><button class="btn secondary" data-action="coach-setup">Set up coach</button></div>'; }
     else if (aiState === "downloading") { shown = "downloading"; body = min ? "" : '<p class="coach-text muted">Getting your coach ready. This can take a few minutes on Wi-Fi.</p>'; }
@@ -1974,10 +2291,10 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       (aiState === "available" && !coachBusy && !hello ? '<button role="menuitem" data-action="coach-refresh">Write a new note</button>' : "") +
       '<button role="menuitem" data-action="coach-mode" data-v="' + (min ? "on" : "min") + '">' + (min ? "Show in full" : "Minimize") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
-    return '<section class="coach-card' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="coach-head">' +
-      '<span class="coach-av">' + SPARK + '</span><span class="coach-who"><b>Coach</b>' + (when ? "<small>" + when + "</small>" : "") + "</span>" +
-      '<button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button></div>" + menu +
-      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div></section>";
+    // A row of the printed grid: "Coach" and when in the label column, the note beside it, ••• on the right.
+    return '<section class="pg coach-card coach-row' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="l">Coach' + (when ? "<small>" + when + "</small>" : "") + "</div>" +
+      '<div class="c"><button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button>" + menu +
+      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div></div></section>";
   }
   // Settings: on, minimized to one line, or off (installed app, on phones that can run the coach).
 
@@ -2015,19 +2332,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     }
     return { cur, best, todayDone: fullOn(t), left: tasksFor(t).length - doneOn(t) };
   }
-  function streakHTML() {
-    const st = streakInfo();
-    if (!st || dayNum(todayISO()) < 1) return "";
-    const t = todayISO();
-    const dots = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = addDays(t, -i), f = fracOn(d);
-      const cls = (f === 1 ? "full" : f > 0 ? "partial" : "") + (i === 0 ? " today" : "");
-      dots.push("<span><i class=\"" + cls + "\"></i>" + parseISO(d).toLocaleDateString(undefined, { weekday: "narrow" }) + "</span>");
-    }
-    return '<div class="streak"><div class="streak-num"><b class="num">' + st.cur + "</b><span>day streak</span></div>" +
-      '<div class="week" role="img" aria-label="Last 7 days of daily tasks">' + dots.join("") + "</div></div>";
-  }
+
 
   // ---------- app updates (installed app) ----------
   const REPO = "Xxytham/hundred-days-hard";
@@ -2256,19 +2561,26 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   // What each day's bars currently show. A new number (typed, or from Samsung Health) counts up from here.
   const foodShown = {};
   let foodAnim = null;
-  const totNums = (v) => '<span class="tot-num num' + (v === "" ? " empty" : "") + '" aria-hidden="true">' + (v === "" ? "0" : esc(v)) + '</span><span class="tot-num on num" aria-hidden="true">' + esc(v) + "</span>";
+  // Calories and Protein are rows of the printed grid: a Bodoni figure (tap it to type with the pad), the aim on the
+  // right, and a thin bar under it with the range drawn as a bracket. Blue on the way, green in the range or at the
+  // goal; past the range the fill turns ink and runs on past the bracket (red is taken: it means done).
+  const totNum = (v) => (v == null ? "" : fmt(v));
   function foodBoxes(day) {
     const sh = foodShown[viewDate] || { kcal: day.kcal ?? null, protein: day.protein ?? null };
-    const f = foodFill(sh), tg = TG(viewDate), lose = calAim(viewDate) === "lose", k = day.kcal ?? "", p = day.protein ?? "";
-    const showK = sh.kcal == null ? "" : String(Math.round(sh.kcal)), showP = sh.protein == null ? "" : String(Math.round(sh.protein));
-    return '<div class="totals">' +
-      '<div class="tot"><span class="tot-head"><span>Calories</span><span class="num">' + (lose ? fmt(calRange(viewDate)[0]) + "–" + fmt(calRange(viewDate)[1]) : "of " + fmt(tg.calorieGoal)) + "</span></span>" +
-        '<button class="tot-box' + (npOn("kcal") ? " editing" : "") + '" id="kcal-box" data-action="np-food" data-k="kcal" aria-label="Calories eaten: ' + (k === "" ? "none yet" : k) + '" data-s="' + f.kState + '" style="--p:' + f.kcal.toFixed(3) + ";--b:" + f.kBright.toFixed(3) + ";--g:" + f.kGreen.toFixed(3) + '"><i class="tot-fill"></i>' + totNums(showK) +
-        '<span class="tot-edit num">' + npShow("kcal", k) + "</span></button></div>" +
-      '<div class="tot"><span class="tot-head"><span>Protein</span><span class="num">of ' + fmt(tg.proteinGoal) + " g</span></span>" +
-        '<button class="tot-box pro' + (npOn("protein") ? " editing" : "") + '" id="protein-box" data-action="np-food" data-k="protein" aria-label="Protein eaten: ' + (p === "" ? "none yet" : p + " g") + '" style="--p:' + f.protein.toFixed(3) + ";--b:" + f.protein.toFixed(3) + '"><i class="tot-fill"></i>' + totNums(showP) +
-        '<span class="tot-edit num">' + npShow("protein", p) + "</span></button></div>" +
-      "</div>";
+    const f = foodFill(sh), tg = TG(viewDate), lose = calAim(viewDate) === "lose", k = day.kcal ?? "", p = day.protein ?? "", [lo, hi] = calRange(viewDate);
+    const scale = lose ? hi * 1.1 : tg.calorieGoal, at = (v) => (scale ? Math.min(100, (v / scale) * 100) : 100).toFixed(2) + "%";
+    const bracket = lose ? '<i class="rg" style="left:' + at(lo) + ";width:calc(" + at(hi) + " - " + at(lo) + ')"></i>' : '<i class="gl"></i>';
+    const row = (label, inner) => '<div class="pg food"><div class="l">' + label + '</div><div class="c">' + inner + "</div></div>";
+    const box = (key, id, label, val, shown, aim, style, extra, bar) =>
+      '<button class="tot-box' + (key === "protein" ? " pro" : "") + (npOn(key) ? " editing" : "") + '" id="' + id + '" data-action="np-food" data-k="' + key + '" aria-label="' + label + '"' + extra + ' style="' + style + '">' +
+        '<span class="figs"><span class="tot-n"><span class="tot-num num' + (shown === "" ? " empty" : "") + '">' + (shown === "" ? "0" : shown) + "</span>" +
+        '<span class="tot-edit num">' + npShow(key, val) + "</span>" + (key === "protein" ? '<span class="u">g</span>' : "") + "</span>" +
+        '<span class="t num">' + aim + "</span></span>" +
+        '<span class="bar"><i class="tot-fill"></i>' + bar + "</span></button>";
+    return row("Calories", box("kcal", "kcal-box", "Calories eaten: " + (k === "" ? "none yet" : k), k, totNum(sh.kcal), lose ? "aim " + fmt(lo) + "–" + fmt(hi) : "goal " + fmt(tg.calorieGoal),
+        "--p:" + f.kcal.toFixed(3) + ";--b:" + f.kBright.toFixed(3) + ";--g:" + f.kGreen.toFixed(3), ' data-s="' + f.kState + '"', bracket)) +
+      row("Protein", box("protein", "protein-box", "Protein eaten: " + (p === "" ? "none yet" : p + " g"), p, totNum(sh.protein), "of " + fmt(tg.proteinGoal) + " g",
+        "--p:" + f.protein.toFixed(3) + ";--b:" + f.protein.toFixed(3), "", '<i class="gl"></i>'));
   }
 
   // Paint the bars for some values, straight onto the page (no redraw).
@@ -2278,8 +2590,8 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const f = foodFill(v);
     const set = (box, p, val, bright) => {
       box.style.setProperty("--p", p.toFixed(4)); box.style.setProperty("--b", bright.toFixed(3));
-      const n = box.querySelectorAll(".tot-num"), txt = val == null ? "" : String(Math.round(val));
-      n[0].textContent = txt || "0"; n[0].classList.toggle("empty", !txt); n[1].textContent = txt;
+      const n = box.querySelector(".tot-num"), txt = totNum(val);
+      n.textContent = txt || "0"; n.classList.toggle("empty", !txt);
     };
     set(kb, f.kcal, v.kcal, f.kBright); set(pb, f.protein, v.protein, f.protein);
     kb.style.setProperty("--g", f.kGreen.toFixed(3));
@@ -2348,7 +2660,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   function sourceHTML(day, isToday) {
     if (health === "granted") {
       if (day.kcalSrc === "manual") return '<div class="source"><span>Typed in by you.</span><button class="linkbtn" data-action="use-health">Use Samsung Health numbers</button></div>';
-      return '<div class="source"><span>' + (day.kcalSrc === "health" ? "From Samsung Health" : "Waiting for Samsung Health") + (healthSyncedAt ? " · checked " + fmtTime(healthSyncedAt) : "") + "</span></div>";
+      return '<div class="source"><span>' + (day.kcalSrc === "health" ? "From Samsung Health" : "Waiting for Samsung Health") + (healthSyncedAt ? ", checked " + fmtTime(healthSyncedAt) : "") + "</span></div>";
     }
     if (health === "not_granted" || health === "denied") return '<div class="source"><button class="linkbtn" data-action="health-connect">Fill these in automatically from Samsung Health</button></div>';
     return isToday ? '<div class="source"><span>Copy the day\'s totals from Samsung Health.</span></div>' : "";
@@ -2364,61 +2676,125 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const tasks = tasksFor(viewDate), missing = healthMissing();
     const needsPerm = health !== "unavailable" && bridge && tasks.some((h) => (AUTO_IDS.includes(h.id) && missing.includes(h.id)) || (h.id === "workout" && (missing.includes("workouts") || missing.includes("distance"))));
     const habits = tasks.length
-      ? '<div class="list">' + tasks.map((h) => {
+      ? '<div class="tasks">' + tasks.map((h) => {
           const on = !!(day.habits && day.habits[h.id]);
           const st = TG(viewDate), m = METRICS[h.id], v = m ? m.value(day, st) : null, txt = m && v != null ? m.show(v, st, day) : "";
           const sub = txt ? '<small class="habit-sub num">' + esc(txt) + "</small>" : "";
           const pr = on ? 1 : taskProgress(h, day, st), meter = pr != null && (m || h.id === "protein");
           const shownP = meter ? ((checkShown[viewDate] || {})[h.id] ?? pr) : 0;
           const box = meter
-            ? '<span class="check meter' + (on && shownP >= 0.999 ? " full" : "") + '" data-k="' + h.id + '" data-p="' + pr.toFixed(4) + '" style="--p:' + shownP.toFixed(4) + '" aria-hidden="true"><i class="check-fill"></i><b class="check-mark">✓</b></span>'
-            : '<span class="check" aria-hidden="true">' + (on ? "✓" : "") + "</span>";
-          return '<button class="habit' + (on ? " done" : "") + '" data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '">' +
-            box + '<span class="habit-text"><span class="habit-name">' + esc(taskName(h, st)) + "</span>" + sub + "</span></button>";
+            ? '<span class="check meter' + (on && shownP >= 0.999 ? " full" : "") + '" data-k="' + h.id + '" data-p="' + pr.toFixed(4) + '" style="--p:' + shownP.toFixed(4) + '" aria-hidden="true"><i class="check-fill"></i>' + TICK + "</span>"
+            : '<span class="check' + (on && tickPop === h.id ? " pop" : "") + '" aria-hidden="true">' + TICK + "</span>";
+          // A row of the printed grid: the box in the label column, the task, and its live number on the right
+          return '<button class="habit task' + (on ? " done" : "") + '" data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '">' +
+            '<span class="l">' + box + '</span><span class="habit-name">' + esc(taskName(h, st)) + "</span>" + sub + "</button>";
         }).join("") + "</div>" +
-        (needsPerm ? '<button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button>' : "")
+        (needsPerm ? '<div class="pg"><div class="l"></div><div class="c"><button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button></div></div>' : "")
       : '<p class="empty">No daily tasks yet. Add them in Settings.</p>';
+
 
     const prevW = lastWeightBefore(viewDate);
     const wDelta = day.weight && prevW ? (day.weight - prevW.weight) : null;
 
     const restoreCard = !hasAnyData()
-      ? '<div class="notice"><b>New here, or on a new phone?</b><span class="hint">If you\'ve tracked before, bring your history back from a backup file.</span><div class="btn-row"><button class="btn" data-action="restore">Restore from backup</button></div></div>'
+      ? '<div class="notice" data-l="Restore"><b>New here, or on a new phone?</b><span class="hint">If you\'ve tracked before, bring your history back from a backup file.</span><div class="btn-row"><button class="btn" data-action="restore">Restore from backup</button></div></div>'
       : "";
 
+    const lab = (l, c, cls, extra) => '<div class="pg' + (cls ? " " + cls : "") + '"' + (extra || "") + '><div class="l">' + l + '</div><div class="c">' + c + "</div></div>";
+    const weightRow = lab("Weight",
+      '<div class="figs"><button class="wbtn' + (npOn("weight") ? " editing" : "") + '" id="weight" data-action="np-food" data-k="weight" aria-label="Body weight in ' + unit + '">' +
+        (npOn("weight") ? npShow("weight", day.weight ?? "") : day.weight != null ? esc(String(day.weight)) : '<span class="ph">' + (prevW ? prevW.weight : "0.0") + "</span>") + "</button>" +
+        '<span class="u">' + unit + '</span><span class="t num">' + (wDelta !== null ? (wDelta > 0 ? "+" : wDelta < 0 ? "−" : "") + Math.abs(wDelta).toFixed(1) + " since day " + dayNum(prevW.date) : prevW && !day.weight ? "last on day " + dayNum(prevW.date) : "") + "</span></div>", "weight-row");
+
     return (
-      '<div class="daybar">' +
-        '<button class="iconbtn" data-action="prev-day" aria-label="Previous day"' + (n <= 1 ? " disabled" : "") + ">‹</button>" +
-        '<span class="label">' + (n >= 1 && n <= TOTAL() ? "Day " + n + " of " + TOTAL() : n < 1 ? "Before the challenge" : "After the challenge") + "</span>" +
-        (isToday ? '<button class="iconbtn" aria-label="Next day" disabled>›</button>' : '<button class="iconbtn" data-action="next-day" aria-label="Next day">›</button>') +
-      "</div>" +
+      daySheetHTML(day, isToday, tasks) +
       (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : "") +
       (isToday ? finishHTML() : "") +
       (isToday ? offerHTML() || workoutOfferHTML() : "") +
-      (isToday ? streakHTML() : "") +
+      '<div class="grid">' +
       (isToday ? coachHTML() : "") +
-      (foodOn() ? '<p class="coach">' + coachLine(day, isToday) + "</p>" : "") +
+      (foodOn() ? lab(day.kcal == null ? "Food" : calStatus(day.kcal, viewDate).state === "under" || (day.protein || 0) < TG(viewDate).proteinGoal ? "Still to go" : "So far", '<p class="coach">' + coachLine(day, isToday) + "</p>") : "") +
       restoreCard +
-
-      (foodOn() ? '<section class="panel" aria-labelledby="h-cal">' +
-        '<div class="panel-head"><h2 id="h-cal">Food</h2><span class="meta">' + (isToday ? "Today's totals" : "Day totals") + "</span></div>" +
-        foodBoxes(day) +
-        sourceHTML(day, isToday) +
-      "</section>" : "") +
-
-      '<section class="panel" aria-labelledby="h-hab">' +
-        '<div class="panel-head"><h2 id="h-hab">Daily tasks</h2><span class="meta num">' + doneOn(viewDate) + " / " + tasks.length + "</span></div>" + habits +
-      "</section>" +
-
+      (foodOn() ? foodBoxes(day) + (sourceHTML(day, isToday) ? lab("", sourceHTML(day, isToday), "src-row") : "") : "") +
+      (tasks.length ? habits : lab("Tasks", habits)) +
       workoutPanel(day) +
-
-      '<section class="panel" aria-labelledby="h-w">' +
-        '<div class="panel-head"><h2 id="h-w">Body weight</h2></div>' +
-        '<div class="weight-row"><button class="field num wbtn' + (npOn("weight") ? " editing" : "") + '" id="weight" data-action="np-food" data-k="weight" aria-label="Body weight in ' + unit + '">' +
-          (npOn("weight") ? npShow("weight", day.weight ?? "") : day.weight != null ? esc(String(day.weight)) : '<span class="ph">' + (prevW ? prevW.weight : "0.0") + "</span>") + '</button><span class="hint">' + unit +
-        (wDelta !== null ? " · " + (wDelta > 0 ? "+" : "") + wDelta.toFixed(1) + " since day " + dayNum(prevW.date) : prevW && !day.weight ? " · last " + prevW.weight + " on day " + dayNum(prevW.date) : "") + "</span></div>" +
-      "</section>"
+      weightRow +
+      "</div>"
     );
+  }
+
+  // ---------- the day sheet: a tear-off calendar page for the day you're on ----------
+  // Its number prints huge, the block under it is as thick as the days left, and once every task is done the
+  // number inks red: a red-letter day. Under it, the hundred: one square per day, red for each red-letter day.
+  let tickPop = ""; // the task just ticked by hand, so only its tick pops in
+  const sheetRed = {}; // whether each day's sheet showed red last time, so the red ink only runs when it just happened
+  let redRun = false;
+  const BKDOT = (bk) => '<button class="bk-dot ' + bk.level + '" data-action="open-settings" data-to="st-backup" aria-label="' + esc(bk.text) + '. Open backup settings." title="' + esc(bk.text) + '"></button>';
+  const GEAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="2.8"/><path d="M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8"/></svg>';
+  function daySheetHTML(day, isToday, tasks) {
+    const N = TOTAL(), n = dayNum(viewDate), inRange = n >= 1 && n <= N, bk = backupState();
+    const done = doneOn(viewDate), left = tasks.length - done, red = tasks.length > 0 && left === 0;
+    const was = sheetRed[viewDate];
+    redRun = red && was === false && !reduceMotion; // ticked the last one just now: draw it plain, then let the red run
+    sheetRed[viewDate] = red;
+    const big = inRange ? String(n) : String(parseISO(viewDate).getDate());
+    const of = inRange ? "<b>Day</b>of " + N : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
+    const foot = !tasks.length ? "No daily tasks yet"
+      : red ? "<b>Every task done</b>"
+      : isToday ? "<b>" + left + (left === 1 ? " task" : " tasks") + "</b> to make it a red-letter day"
+      : "<b>" + done + " of " + tasks.length + "</b> tasks done";
+    const daysLeft = inRange ? N - n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / N) * 20)); // the block: about 20 px at the start, one page edge at the end
+    const wd = (d) => (d === todayISO() ? "Today" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
+    const prev = addDays(viewDate, -1), next = addDays(viewDate, 1);
+    return '<div class="day' + (red && !redRun ? " red" : "") + '" id="day-sheet">' +
+      '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
+        '<div class="sh-top"><span>' + fmtDate(viewDate, { weekday: "long", month: "long", day: "numeric" }) + (bk ? BKDOT(bk) : "") + "</span>" +
+          '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
+        '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
+          '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + '<span class="ink">' + big + "</span></span>" +
+          '<span class="of">' + of + "</span></button>" +
+        '<div class="sh-foot"><span>' + foot + '</span><span class="rl">Red-letter day</span></div>' +
+      "</div>" +
+      '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
+      '<nav class="sh-nav" aria-label="Days"><button data-action="prev-day"' + (n <= 1 ? " disabled" : "") + ">‹ " + wd(prev) + "</button>" +
+        "<button" + (isToday ? " disabled" : ' data-action="next-day"') + ">" + (isToday ? parseISO(next).toLocaleDateString(undefined, { weekday: "long" }) : wd(next)) + " ›</button></nav>" +
+      hundredHTML() + "</div>";
+  }
+  function hundredHTML() {
+    const N = TOTAL(), t = todayISO(), st = streakInfo(), nT = dayNum(t);
+    if (!S().habits.length || N > 400) return "";
+    const cells = [];
+    for (let i = 0; i < N; i++) {
+      const d = addDays(S().startDate, i), f = d > t ? 0 : fracOn(d);
+      cells.push('<i class="' + (f === 1 ? "rd" : f > 0 ? "p" : "") + (d === viewDate ? " t" : "") + '"></i>');
+    }
+    const cols = N >= 60 ? 20 : 10;
+    let line = "";
+    if (st && nT >= 1) {
+      const cur = st.cur;
+      line = cur ? "<b>" + cur + "</b>" + (cur === 1 ? "red-letter day" : "red-letter days running") + (cur >= st.best && cur > 1 ? ", your best yet" : st.best > cur ? ", best " + st.best : "")
+        : st.best ? "Best run so far: <b>" + st.best + "</b>" + (st.best === 1 ? " red-letter day" : " red-letter days")
+        : "Every task done makes it a red-letter day";
+    }
+    return '<div class="hund"><div class="cells" style="--cols:' + cols + '" role="img" aria-label="The ' + N + ' days: ' + (st ? st.cur : 0) + ' red-letter days running">' + cells.join("") + "</div>" +
+      (line ? "<p>" + line + "</p>" : "") + "</div>";
+  }
+  // After a redraw: let the red run up the number if the day just became a red-letter day.
+  function runRed() {
+    if (!redRun) return;
+    redRun = false;
+    const el = document.getElementById("day-sheet");
+    if (!el) return;
+    void el.offsetWidth;
+    el.classList.add("red");
+    buzz("confirm");
+  }
+  // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
+  function turnSheet(dir) {
+    const el = document.querySelector("#day-sheet .block");
+    if (reduceMotion || !el || !el.animate) return;
+    el.animate([{ opacity: 0.4, transform: "translateY(" + (dir < 0 ? -10 : 8) + "px) rotate(" + (dir < 0 ? -1.2 : 0.6) + "deg)" }, { opacity: 1, transform: "none" }],
+      { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
 
   // Goals are grouped automatically by name (Strength / Cardio / Body); "Group" in Edit overrides it.
@@ -2519,7 +2895,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const add = AUTO_IDS.filter((id) => !activeTasks().some((h) => h.id === id));
     if (!add.length) return "";
     const names = add.map((id) => "<b>" + esc(METRICS[id].label(S())) + "</b>");
-    return '<div class="notice"><b>New: tasks that tick themselves</b><span class="hint">Samsung Health can tick ' + names.join(" and ") + ' for you. They start counting today, so your streak is safe.</span>' +
+    return '<div class="notice" data-l="New"><b>Tasks that tick themselves</b><span class="hint">Samsung Health can tick ' + names.join(" and ") + ' for you. They start counting today, so your streak is safe.</span>' +
       '<div class="btn-row"><button class="btn" data-action="offer-add">Add them</button><button class="btn secondary" data-action="offer-skip">No thanks</button></div></div>';
   }
 
@@ -2528,7 +2904,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   function workoutOfferHTML() {
     if (S().workoutOffered || !bridge || health === "unavailable" || !S().setupDone || !activeTasks().some((h) => h.id === "workout")) return "";
     const n = woChoice || workoutsTarget();
-    return '<div class="notice"><b>Workouts from Samsung Health now count</b><span class="hint">Cardio from Samsung Health (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the Push, Pull or Legs you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
+    return '<div class="notice" data-l="New"><b>Workouts from Samsung Health now count</b><span class="hint">Cardio from Samsung Health (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the Push, Pull or Legs you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
       '<div class="pick">' + [1, 2, 3].map((v) => '<button data-action="wo-n" data-v="' + v + '" aria-pressed="' + (n === v) + '">' + v + " a day</button>").join("") + "</div>" +
       '<div class="btn-row"><button class="btn" data-action="wo-on">Turn on</button><button class="btn secondary" data-action="wo-skip">No thanks</button></div></div>';
   }
@@ -4140,14 +4516,14 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     if (!w) return "";
     const shown = w.saved ? w.exercises : w.exercises.filter((e) => exState(e) !== "plan");
     const list = shown.length
-      ? '<ul class="list">' + shown.map((e) =>
-          '<li class="row"><div class="row-main"><div class="row-title">' + esc(e.name) + '</div><div class="row-sub num">' + e.sets + (e.sets === 1 ? " set: " : " sets: ") + esc(setsText(e)) + "</div></div>" +
-          '<div class="row-val num">' + (e.weight > 0 ? fmtW(e.weight) + " " + e.unit : "Bodyweight") + "</div></li>").join("") + "</ul>"
+      ? '<ul class="wk-list">' + shown.map((e) =>
+          '<li><span class="wk-n">' + esc(e.name) + '<small class="num">' + esc(setsText(e)) + "</small></span>" +
+          '<span class="wk-v num">' + (e.weight > 0 ? fmtW(e.weight) + " " + e.unit : "Bodyweight") + "</span></li>").join("") + "</ul>"
       : '<p class="empty">' + (w.exercises.length ? "Nothing logged yet." : "No exercises yet.") + "</p>";
-    const body = list + (w.saved && shown.length ? '<div class="btn-row bd-btns"><button class="btn" data-action="open-breakdown">Breakdown</button><button class="btn secondary" data-action="open-workout">Edit workout</button></div>'
-      : '<button class="btn wide' + (w.saved ? " secondary" : "") + '" data-action="open-workout">' + (w.saved ? "Edit workout" : "Continue workout") + "</button>");
-    const status = '<span class="w-status ' + (w.saved ? "saved" : "draft") + '">' + (w.saved ? "Saved" : "In progress") + "</span>";
-    return '<section class="panel" aria-labelledby="h-ex"><div class="panel-head"><h2 id="h-ex">' + typeName(w.type) + " day</h2>" + status + "</div>" + body + "</section>";
+    const btns = w.saved && shown.length ? '<div class="btn-row"><button class="btn" data-action="open-breakdown">Breakdown</button><button class="btn secondary" data-action="open-workout">Edit workout</button></div>'
+      : '<div class="btn-row"><button class="btn' + (w.saved ? " secondary" : "") + '" data-action="open-workout">' + (w.saved ? "Edit workout" : "Continue workout") + "</button></div>";
+    return '<section class="pg wk" aria-labelledby="h-ex"><div class="l">Workout<small class="w-status ' + (w.saved ? "saved" : "draft") + '">' + (w.saved ? "Saved" : "In progress") + "</small></div>" +
+      '<div class="c"><h2 id="h-ex">' + typeName(w.type) + " day</h2>" + list + btns + "</div></section>";
   }
 
   // The + in the corner of Today. With no workout on the day it opens Push / Pull / Legs; otherwise it opens that workout.
@@ -4215,7 +4591,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
         (vol > 0 ? '<span><b class="num">' + fmt(Math.round(vol)) + "</b>" + U + " moved " + delta(vol, vol0) + "</span>" : "") + "</div>" +
       (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, day " + dayNum(last) + ".</p>" : "") +
       '<ul class="bd-list">' + list + "</ul>" +
-      '<div class="sheet-foot"><button class="btn wide" data-action="close-sheet">Done</button></div></div>';
+      '<div class="sheet-foot"><button class="btn wide done" data-action="close-sheet">Done</button></div></div>';
   }
   function showBreakdown(date) {
     const html = breakdownHTML(date);
@@ -4374,7 +4750,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     numpadEl.hidden = !on; document.body.classList.toggle("np-on", on);
     if (!on) { numpadEl.innerHTML = ""; return; }
     const name = { kcal: "Calories", protein: "Protein", weight: "Body weight" }[np.t];
-    numpadEl.innerHTML = '<div class="np-head"><b>' + name + "</b><span>" + (np.t === "weight" ? S().unit : np.t === "protein" ? "grams" : "kcal") + " · " + (viewDate === todayISO() ? "today" : "day " + dayNum(viewDate)) + "</span></div>" + npKeys(npNextLabel());
+    numpadEl.innerHTML = '<div class="np-head"><b>' + name + "</b><span>" + (np.t === "weight" ? S().unit : np.t === "protein" ? "grams" : "kcal") + (viewDate === todayISO() ? " today" : " on day " + dayNum(viewDate)) + "</span></div>" + npKeys(npNextLabel());
   }
   // Keep the box you're typing into above the pad
   function npReveal() {
@@ -4460,10 +4836,10 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   }
   function dockVal(e, k, f, cs) {
     const iso = isIso(e.name), lab = f === "w" ? "weight" : iso ? "time" : "reps", at = ' data-id="' + e.id + '" data-k="' + k + '" data-f="' + f + '"';
-    return '<div class="dv"><button class="sbtn" data-action="ex-step"' + at + ' data-d="-1" aria-label="Less ' + lab + '">−</button>' +
-      '<button class="dv-num' + (npOn("set", e.id, f) ? " on" : "") + '" data-action="np-set"' + at + ' aria-label="Type the ' + lab + '"><b class="num" id="dv-' + f + "-" + e.id + '">' + npShow("set", f === "w" ? fmtW(cs.w) : cs.r, e.id, f) + "</b>" +
-      "<small>" + (f === "w" ? e.unit + (isAssisted(e.name) ? " assist" : "") : iso ? (cs.r >= 60 ? "sec · " + fmtSec(cs.r) : "seconds") : "reps") + "</small></button>" +
-      '<button class="sbtn" data-action="ex-step"' + at + ' data-d="1" aria-label="More ' + lab + '">+</button></div>';
+    return '<div class="dv dv-' + f + '"><button class="dv-num' + (npOn("set", e.id, f) ? " on" : "") + '" data-action="np-set"' + at + ' aria-label="Type the ' + lab + '"><b class="num" id="dv-' + f + "-" + e.id + '">' + npShow("set", f === "w" ? fmtW(cs.w) : cs.r, e.id, f) + "</b>" +
+      "<small>" + (f === "w" ? e.unit + (isAssisted(e.name) ? " assist" : "") : iso ? (cs.r >= 60 ? "sec, " + fmtSec(cs.r) : "seconds") : "reps") + "</small></button>" +
+      '<span class="dv-step"><button class="sbtn" data-action="ex-step"' + at + ' data-d="-1" aria-label="Less ' + lab + '">−</button>' +
+      '<button class="sbtn" data-action="ex-step"' + at + ' data-d="1" aria-label="More ' + lab + '">+</button></span></div>';
   }
   // ---------- hold timer ----------
   // A hold can be timed instead of typed: tap Time it, get a 3-second count-in (a tick each second), then it counts up
@@ -4520,9 +4896,10 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       '<div class="dock-vals">' + dockVal(e, k, "w", cs) + dockVal(e, k, "r", cs) + "</div>" +
       '<p class="dock-cmp" id="dcmp-' + e.id + '">' + cmpLine(e) + "</p>" +
       (npOn("set", e.id, np && np.f) ? npKeys(npNextLabel()) : "") +
-      '<div class="foot-row"><button class="btn secondary" data-action="set-add" data-id="' + e.id + '">+ Set ' + (doneSets(e).length + 1) + '</button><button class="btn go" data-action="ex-done" data-id="' + e.id + '">Done ' + CHECK + "</button></div></div>";
+      '<div class="foot-row"><button class="btn secondary" data-action="set-add" data-id="' + e.id + '">+ Set ' + (doneSets(e).length + 1) + '</button><button class="btn done" data-action="ex-done" data-id="' + e.id + '">Done</button></div></div>';
   }
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const TICK = '<svg class="check-mark" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 11.5l4.5 4.5L18 6"/></svg>'; // square-capped, white on the red box
   // One step of − or + on a set's weight or reps; the number in the box updates in place.
   function stepOnce(btn) {
     const e = findEx(btn.dataset.id), f = btn.dataset.f, dir = +btn.dataset.d, cs = e && ensureSets(e)[+btn.dataset.k];
@@ -4564,11 +4941,11 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const same = l.every((x) => x.w === l[0].w && x.r === l[0].r);
     return "usually " + (same ? l.length + " × " + setTxt(l[0], e) : l.length + " sets, " + (isAssisted(e.name) ? "best " : "up to ") + setTxt(l.reduce((b, x) => { const bw = 1000; return setScore(e.name, x.w, x.r, bw) > setScore(e.name, b.w, b.r, bw) ? x : b; }), e));
   }
-  function exBlock(e, w) {
-    const st = exState(e), sets = doneSets(e);
+  function exBlock(e, w, lab) {
+    const st = exState(e), sets = doneSets(e), L = '<span class="l">' + (lab || "") + "</span>";
     if (wOpen !== e.id) {
-      const sub = st === "done" ? sets.length + (sets.length === 1 ? " set" : " sets") + " · best " + setTxt({ w: e.weight, r: e.reps }, e) + unitTail(e, e.weight > 0) : planText(e);
-      return '<button class="exr ' + st + '" data-action="ex-open" data-id="' + e.id + '">' + mark(st) + '<span class="exr-name">' + esc(e.name) + '</span><span class="exr-sub num">' + sub + "</span></button>";
+      const sub = st === "done" ? sets.length + (sets.length === 1 ? " set, best " : " sets, best ") + setTxt({ w: e.weight, r: e.reps }, e) + unitTail(e, e.weight > 0) : planText(e);
+      return '<button class="exr ' + st + '" data-action="ex-open" data-id="' + e.id + '">' + L + '<span class="exr-name">' + mark(st) + "<span>" + esc(e.name) + '<small class="exr-sub num">' + sub + "</small></span></span></button>";
     }
     // Open: the one you're doing. Its sets are what you did; the one you're on is highlighted, and the remote at the bottom changes it.
     // "Last time": the hints the workout started with, or (reopening a saved one) the session before this one
@@ -4576,11 +4953,11 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const ci = curIdx(e), hv = w.saved ? null : heavier(e);
     const seg = isCable(e.name) ? '<span class="seg sm" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
     const rows = sets.map((x, k) => {
-      if (k !== ci) return '<button class="set-row" data-action="set-go" data-id="' + e.id + '" data-k="' + k + '"><span class="set-k">' + (k + 1) + '</span><span class="num">' + setTxt(x, e) + unitTail(e, x.w > 0, true) + '</span><span class="set-edit">' + PENCIL + "</span></button>";
-      return '<div class="set-cur" aria-current="true"><span class="set-k">' + (k + 1) + '</span><span class="num" id="cur-' + e.id + '">' + curRow(e) + "</span>" +
+      if (k !== ci) return '<button class="set-row" data-action="set-go" data-id="' + e.id + '" data-k="' + k + '"><span class="set-k">Set ' + (k + 1) + '</span><span class="num">' + setTxt(x, e) + unitTail(e, x.w > 0, true) + '</span><span class="set-edit">' + PENCIL + "</span></button>";
+      return '<div class="set-cur" aria-current="true"><span class="set-k">Set ' + (k + 1) + '</span><span class="num" id="cur-' + e.id + '">' + curRow(e) + "</span>" +
         '<button class="linkbtn set-del" data-action="set-del" data-id="' + e.id + '">Remove</button></div>';
     }).join("");
-    return '<div class="ex open" data-id="' + e.id + '"><div class="ex-head"><button class="ex-name" data-action="ex-done" data-id="' + e.id + '" aria-expanded="true">' + esc(e.name) + "</button>" +
+    return '<div class="ex open" data-id="' + e.id + '"><div class="ex-head">' + L + '<button class="ex-name" data-action="ex-done" data-id="' + e.id + '" aria-expanded="true">' + esc(e.name) + "</button>" +
       (seg ? '<span class="ex-tools">' + seg + "</span>" : "") + '<button class="ex-close" data-action="ex-done" data-id="' + e.id + '" aria-label="Done with ' + esc(e.name) + '">' + CHEV_UP + "</button></div>" +
       '<p class="ex-last num">' + (last.length ? "Last time: " + withUnit(last, e) : "New. Next time your numbers will be here.") + "</p>" +
       (hv ? '<button class="try" data-action="try-heavier" data-id="' + e.id + '"><b>' + hv.text + "?</b><span>" + hv.why + "</span></button>" : "") +
@@ -4606,8 +4983,9 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       : gs.map((g) => {
           const list = shown.filter((e) => inGroup(e, g, own)), nDone = list.filter((e) => exState(e) === "done").length, label = sheetLabel(g, w.type);
           if (!list.length) return ""; // no "+ Add" per heading any more: an added exercise sorts itself
-          const head = label ? '<div class="wg-head"><h3>' + label + '</h3><span class="meta num">' + nDone + " of " + list.length + "</span></div>" : "";
-          return '<div class="wg">' + head + list.map((e) => exBlock(e, w)).join("") + "</div>";
+          // The group's name and "1 of 3" sit in the label column of its first row
+          const lab = label ? label + '<small class="num">' + nDone + " of " + list.length + "</small>" : "";
+          return '<div class="wg">' + list.map((e, i) => exBlock(e, w, i ? "" : lab)).join("") + "</div>";
         }).join("") + (wAddGroup != null ? addForm(w, !shown.length) : "");
     const nSets = w.exercises.reduce((a, e) => a + doneSets(e).length, 0), nEx = w.exercises.filter((e) => exState(e) !== "plan").length;
     const open = wOpen && !wEdit ? w.exercises.find((e) => e.id === wOpen) : null;
@@ -4622,21 +5000,21 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const intro = wEdit ? "Hold an exercise and drag it to move it" + (gs[0] ? ", or into another group" : "") + ". Tap a name to rename it."
       : !shown.length ? (prev ? "" : "First " + tn + " day. Add what you do, and each exercise sorts itself into its group. Next time it's your plan, with your weights and sets.")
       : w.saved ? "Saved. Tap an exercise to change it."
-      : nSets ? "<b>" + nEx + " of " + w.exercises.length + "</b> exercises · <b>" + nSets + "</b> " + (nSets === 1 ? "set" : "sets")
+      : nSets ? "<b>" + nEx + " of " + w.exercises.length + "</b> exercises started, <b>" + nSets + "</b> " + (nSets === 1 ? "set" : "sets") + " logged"
       : prev ? "Your usual " + tn + " day. Tap an exercise when you start it. Each set starts from last time, so just change what's different."
       : "Tap an exercise when you start it. Next time this is your plan.";
     const tools = (shown.length ? '<button class="btn secondary" data-action="w-edit">' + (wEdit ? "Done" : "Reorder or remove") + "</button>" : "") +
       (!wEdit && wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
       (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + (wConfirmDiscard ? "Tap again to discard" : "Not " + tn + " day? Discard") + "</button>" : ""); // gone once a set is logged
-    sheet.innerHTML = '<div class="sheet-inner"><div class="grab"></div>' +
-      '<div class="panel-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : "Day " + dayNum(viewDate)) + "</span></div>" +
+    sheet.innerHTML = '<div class="sheet-inner ws">' +
+      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : "Day " + dayNum(viewDate)) + "</span></div>" +
       (intro ? '<p class="hint">' + intro + "</p>" : "") + body +
       (tools ? '<div class="btn-row">' + tools + "</div>" : "") +
       // By your thumb: while an exercise is open, the remote; otherwise, start the next one or finish the workout.
       '<div class="sheet-foot">' + (open ? dockHTML(open)
         : up && !nSets ? '<button class="btn wide go" data-action="ex-open" data-id="' + up.id + '">Start ' + esc(up.name) + "</button>"
-        : up ? '<div class="foot-row"><button class="btn secondary up" data-action="ex-open" data-id="' + up.id + '"><small>Up next</small><span>' + esc(up.name) + '</span></button><button class="btn" data-action="w-save">Finish workout</button></div>'
-        : '<button class="btn wide" data-action="w-save"' + (nSets ? "" : " disabled") + ">" + (w.saved ? "Save changes" : nSets ? "Finish workout" : "Tap an exercise to start") + "</button>") + "</div>" +
+        : up ? '<div class="foot-row"><button class="btn secondary up" data-action="ex-open" data-id="' + up.id + '"><small>Up next</small><span>' + esc(up.name) + '</span></button><button class="btn done" data-action="w-save">Finish workout</button></div>'
+        : '<button class="btn wide' + (nSets ? " done" : "") + '" data-action="w-save"' + (nSets ? "" : " disabled") + ">" + (w.saved ? "Save changes" : nSets ? "Finish workout" : "Tap an exercise to start") + "</button>") + "</div>" +
       "</div>";
     sheet.scrollTop = scroll;
   }
@@ -4858,10 +5236,10 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
         break;
       }
       case "go-today": view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); break;
-      case "prev-day": viewDate = addDays(viewDate, -1); render(true); break;
-      case "next-day": if (viewDate < todayISO()) viewDate = addDays(viewDate, 1); render(true); break;
+      case "prev-day": viewDate = addDays(viewDate, -1); render(true); turnSheet(-1); break;
+      case "next-day": if (viewDate < todayISO()) { viewDate = addDays(viewDate, 1); render(true); turnSheet(1); } break;
       case "open-day": viewDate = el.dataset.date; view = "today"; render(true); window.scrollTo(0, 0); break;
-      case "toggle-habit": { checkQuick = true; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); render(true); break; }
+      case "toggle-habit": { checkQuick = true; tickPop = el.dataset.id; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); render(true); break; }
       case "open-settings": {
         view = "settings"; setOpen = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; render(true);
         const to = el.dataset.to && document.getElementById(el.dataset.to);
