@@ -1426,6 +1426,26 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .switch[aria-checked="true"] i { background: var(--wall); }
 .st-body { padding: 0 0 18px; }
 .st-sep { background: var(--hair); }
+
+/* Settings, round two: values on the right, no subtitles; fewer, fuller groups */
+.st-main { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 0; }
+div.st-main { cursor: default; }
+.st-title { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; }
+.st-val { flex: none; display: inline; font-size: 16px; font-weight: 600; color: var(--ink); text-align: right; }
+.st-val.muted { color: var(--dim); font-weight: 500; }
+.st-val.warn { color: var(--ink); text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.st-u { font-size: 13px; font-weight: 500; color: var(--dim); margin-left: 3px; }
+.st-line > .seg { flex: none; }
+.st-line > .seg button { padding: 7px 14px; }
+.st-line > .switch { margin-left: 12px; }
+.st-foot { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+.st-tasks .list { border-top: 0; }
+.st-tasks .row { min-height: 52px; padding: 4px 0; }
+.st-tasks .row:first-child { border-top: 0; }
+.row-auto { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.st-tasks #habit-form { display: flex; gap: 8px; padding: 10px 0 4px; border-top: 1px solid var(--hair); }
+.st-tasks #habit-form .field { flex: 1; }
+.st-body { gap: 10px; }
 </style>
 
 <div class="app">
@@ -4200,163 +4220,120 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
   // time (setOpen); Back closes it. The switch just toggled slides its knob (swJust), since a redraw makes a new one.
   let setOpen = null, swJust = "";
   const CHEV_R = '<svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  // A row: its name, its value on the right (or a switch, or a small control), and a chevron when tapping it opens
+  // more. Values are plain ("190 g", "8,000"); the name already says what they are.
   function stRow(k, title, value, body, opt) {
     opt = opt || {};
     const open = setOpen === k && !!body, sw = opt.sw;
-    const swHTML = sw ? '<span class="st-sep" aria-hidden="true"></span><button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
+    const swHTML = sw ? '<button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
+    const tail = sw || opt.ctl ? "" : body ? CHEV_R : "";
+    const main = '<span class="st-title">' + title + "</span>" + (value ? '<span class="st-val num' + (opt.muted ? " muted" : "") + (opt.warn ? " warn" : "") + '">' + value + "</span>" : "") + tail;
     return '<div class="st-item' + (open ? " open" : "") + '" id="st-' + k + '"><div class="st-line">' +
-      '<button class="st-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' +
-      '<span class="st-text"><span class="st-title">' + title + "</span>" +
-      (value ? '<span class="st-val' + (opt.muted ? " muted" : "") + '">' + (opt.dot != null ? '<i class="dot ' + opt.dot + '"></i>' : "") + value + "</span>" : "") + "</span>" +
-      (sw ? "" : CHEV_R) + "</button>" + swHTML + "</div>" +
+      (body ? '<button class="st-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' + main + "</button>" : '<div class="st-main">' + main + "</div>") +
+      swHTML + (opt.ctl || "") + "</div>" +
       (open ? '<div class="st-body">' + body + "</div>" : "") + "</div>";
   }
-  const stGroup = (label, rows) => { const r = rows.filter(Boolean); return r.length ? '<h2 class="st-label">' + label + '</h2><div class="st-group">' + r.join("") + "</div>" : ""; };
+  const stGroup = (label, rows, foot) => { const r = rows.filter(Boolean); return r.length ? '<h2 class="st-label">' + label + '</h2><div class="st-group">' + r.join("") + "</div>" + (foot ? '<p class="st-foot">' + foot + "</p>" : "") : ""; };
   const stDesc = (t) => '<p class="st-desc">' + t + "</p>";
   const stSeg = (opts) => '<span class="seg" role="group">' + opts.map(([action, attr, v, label, on]) => '<button data-action="' + action + '" ' + attr + '="' + v + '" aria-pressed="' + on + '">' + label + "</button>").join("") + "</span>";
   const stNum = (id, label, value, extra) => '<label class="st-field">' + label + '<input class="field num" id="' + id + '" type="number" ' + extra + ' value="' + value + '"></label>';
-  const LATER = " Changes count from today on; past days keep the goal they had.";
+  const U = (t) => '<small class="st-u">' + t + "</small>";
 
   function renderSettings() {
     const s = S(), lose = calAim() === "lose", hasHealth = bridge && health !== "unavailable", apk = mode === "apk";
-    const tasks = activeTasks();
-    const fo = foodOn();
-    const goals = stGroup("Goals", [
-      stRow("food", "Track food", fo ? "Calories and protein" : "Off, just workouts",
-        stDesc(fo ? "Calories and protein on Today, in Stats, on the widget and in the coach's notes. Turn it off to use the app just for workouts." : "Calories and protein are hidden everywhere. Turn it back on any time: anything logged before is still there.") +
-        stSeg([["food-mode", "data-v", "on", "On", fo], ["food-mode", "data-v", "off", "Off", !fo]]),
-        { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo }, muted: !fo }),
-      fo && stRow("cal", "Calorie goal", (lose ? "Lose fat · " + calGoalText() : "Build muscle · at least " + fmt(s.calorieGoal)) + " kcal",
-        stDesc((lose ? "Land anywhere in a 200-calorie range around this number." : "Eat at least this much each day.") + LATER) +
+    const tasks = activeTasks(), fo = foodOn();
+    // The daily targets: just the numbers
+    const targets = stGroup("Targets", [
+      fo && stRow("cal", "Calories", (lose ? fmt(calRange()[0]) + "–" + fmt(calRange()[1]) : fmt(s.calorieGoal) + "+") + U("kcal"),
         stSeg([["cal-aim", "data-v", "lose", "Lose fat", lose], ["cal-aim", "data-v", "build", "Build muscle", !lose]]) +
         stNum("set-kcal", lose ? "Middle of the range" : "At least", s.calorieGoal, 'inputmode="numeric" min="0" step="50"')),
-      fo && stRow("protein", "Protein", fmt(s.proteinGoal) + " g a day",
-        stDesc('"Hit protein goal" ticks itself once you reach this.' + LATER) + stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"')),
-      stRow("steps", "Steps", fmt(s.stepsTarget) + " a day",
-        stDesc((hasHealth ? "The steps task ticks itself when Samsung Health counts this many." : "Your daily steps target.") + LATER) + stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"')),
-      stRow("sleep", "Sleep", s.sleepTarget + " h a night",
-        stDesc((hasHealth ? "Counts the night that ends that morning, minus time awake." : "Your nightly sleep target.") + LATER) + stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"')),
-      stRow("workouts", "Workouts a day", String(workoutsTarget()),
-        stDesc(hasHealth ? esc(workoutRule()) : "How many workouts tick the workout task.") + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"')),
-      stRow("unit", "Weight unit", s.unit,
-        stDesc("For your body weight and your lifts. Cable machines can still use their own unit.") +
-        stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]])),
+      fo && stRow("protein", "Protein", fmt(s.proteinGoal) + U("g"), stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"')),
+      stRow("steps", "Steps", fmt(s.stepsTarget), stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"')),
+      stRow("sleep", "Sleep", s.sleepTarget + U("h"), stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"')),
+      stRow("workouts", "Workouts", String(workoutsTarget()),
+        (hasHealth && workoutsTarget() > 1 ? stDesc(esc(workoutRule())) : "") + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"')),
+    ], "A change counts from today; past days keep their targets.");
+    // Daily tasks: the list itself
+    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map((h) => '<li class="row"><div class="row-main"><div class="row-title">' + esc(taskName(h)) + "</div></div>" +
+        ((h.id === "workout" || METRICS[h.id] || h.id === "protein") && (hasHealth || h.id === "workout" || h.id === "protein") ? '<span class="row-auto">ticks itself</span>' : "") +
+        '<button class="del" data-action="del-habit" data-id="' + h.id + '" aria-label="Remove ' + esc(taskName(h)) + '">×</button></li>').join("") + "</ul>" +
+      '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add a task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>';
+    // How the app runs: food, units, coach, alerts, widget, Samsung Health
+    const m = coachMode(), coachOk = apk && ["available", "downloadable", "downloading"].includes(aiState);
+    const on = s.goalNotifs !== false, allowed = apk && bridge.notifyStatus ? bridge.notifyStatus() === "granted" : false, bg = apk && healthMissing().includes("background updates");
+    const hOn = health === "granted", missing = apk ? healthMissing() : [];
+    const tracking = stGroup("Tracking", [
+      stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
+      stRow("unit", "Weight in", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
+      coachOk && stRow("coach", "Coach", aiState === "downloadable" ? "Needs a download" : aiState === "downloading" ? "Getting ready" : m === "min" ? "One line" : "",
+        aiState === "downloadable" ? '<div class="btn-row"><button class="btn" data-action="coach-setup">Download the coach</button></div>'
+          : stSeg([["coach-mode", "data-v", "on", "In full", m === "on"], ["coach-mode", "data-v", "min", "One line", m === "min"], ["coach-mode", "data-v", "off", "Off", m === "off"]]),
+        { sw: aiState === "downloadable" ? null : { action: "coach-mode", v: m === "off" ? "on" : "off", on: m !== "off" } }),
+      apk && stRow("notifs", "Tell me when I hit a goal", on && !allowed ? "Blocked by Android" : "",
+        on && !allowed ? '<div class="btn-row"><button class="btn" data-action="notify-allow">Allow notifications</button></div>' : "",
+        { sw: { action: "goal-notifs", v: on ? "0" : "1", on }, warn: on && !allowed }),
+      apk && stRow("widget", "Home-screen widget", bg && hasHealth ? "Only when the app opens" : "",
+        stDesc("Hold the home screen, tap <b>Widgets</b>, then <b>100 Days Hard</b>.") +
+        (bg && hasHealth ? '<div class="btn-row"><button class="btn secondary" data-action="health-connect">Update it in the background</button></div>' : "")),
+      apk && hasHealth && stRow("health", "Samsung Health", hOn ? (missing.length ? "Partly shared" : "Connected") : "Not connected",
+        (hOn && missing.length ? stDesc("Not shared: " + esc(missing.join(", ")) + ".") : !hOn ? stDesc("In Samsung Health, open <b>Settings → Health Connect</b> and allow Nutrition, Weight, Steps, Sleep and Exercise. Then connect here.") : "") +
+        '<div class="btn-row">' + (hOn && !missing.length ? '<button class="btn secondary" data-action="health-sync">Check now</button>' : '<button class="btn" data-action="health-connect">' + (hOn ? "Allow the rest" : "Connect") + "</button>") +
+        '<button class="btn secondary" data-action="health-settings">Health Connect</button></div>', { warn: hOn && missing.length > 0 }),
     ]);
-    const taskRow = stGroup("Daily tasks", [
-      stRow("tasks", "Daily tasks", tasks.length + (tasks.length === 1 ? " task" : " tasks"),
-        '<ul class="list">' + tasks.map((h) => '<li class="row"><div class="row-main"><div class="row-title">' + esc(taskName(h)) + "</div>" + (h.id === "workout" ? '<div class="row-sub">' + (hasHealth ? esc(workoutRule()) : "Ticks itself when you save a workout") + "</div>" : METRICS[h.id] && hasHealth ? '<div class="row-sub">Ticks itself from Samsung Health</div>' : "") + '</div><button class="del" data-action="del-habit" data-id="' + h.id + '" aria-label="Remove ' + esc(taskName(h)) + '">×</button></li>').join("") + "</ul>" +
-        '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add a task, e.g. 10k steps" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form>' +
-        stDesc('"Hit protein goal" ticks itself at ' + fmt(s.proteinGoal) + ' g, and "Workout" when you save a workout. A new task counts from the day you add it; one you remove still counts on the days it was there.')),
-    ]);
-    let notif = "";
-    if (apk) {
-      const on = s.goalNotifs !== false, allowed = bridge.notifyStatus ? bridge.notifyStatus() === "granted" : false, bg = healthMissing().includes("background updates");
-      notif = stGroup("Notifications and widget", [
-        stRow("notifs", "Goal notifications", on ? (allowed ? "On" : "On, but Android hasn't allowed them yet") : "Off",
-          stDesc("A note when Samsung Health shows you've hit your protein, calories, steps or sleep goal while the app is closed.") +
-          (on && !allowed ? '<div class="btn-row"><button class="btn" data-action="notify-allow">Allow notifications</button></div>' : ""),
-          { sw: { action: "goal-notifs", v: on ? "0" : "1", on }, muted: !on }),
-        stRow("widget", "Home-screen widget", bg && health !== "unavailable" ? "Updates when you open the app" : "Updates about once an hour",
-          stDesc("Touch and hold your home screen, tap <b>Widgets</b>, then <b>100 Days Hard</b>.") +
-          (bg && health !== "unavailable" ? stDesc("To update about once an hour in the background, let Samsung Health share in the background.") + '<div class="btn-row"><button class="btn secondary" data-action="health-connect">Allow background updates</button></div>' : "")),
-      ]);
-    }
-    let coach = "";
-    if (apk && ["available", "downloadable", "downloading"].includes(aiState)) {
-      const m = coachMode();
-      coach = stGroup("Coach", [
-        stRow("coach", "Coach", aiState === "downloadable" ? "Needs a one-time download" : aiState === "downloading" ? "Getting ready…" : { on: "On", min: "Minimized to one line", off: "Off" }[m],
-          stDesc("A short note on Today, and under each Stats section, about your week, your daily tasks and your goals. Gemini Nano writes it on this phone, so nothing leaves it.") +
-          stSeg([["coach-mode", "data-v", "on", "On", m === "on"], ["coach-mode", "data-v", "min", "Minimized", m === "min"], ["coach-mode", "data-v", "off", "Off", m === "off"]]),
-          { sw: { action: "coach-mode", v: m === "off" ? "on" : "off", on: m !== "off" }, muted: m === "off" }),
-      ]);
-    }
     const ag = meAgeNow();
     if (ag != null) meAge = ag;
-    const about = stGroup("About you", [
-      stRow("about", "Sex and age", s.sex && ag != null ? (s.sex === "m" ? "Male" : "Female") + ", " + ag : "Not set",
-        stDesc("Used only on Stats → Strength, to compare your lifts with people your size and age. It stays on this phone.") + meCtl(), { muted: !(s.sex && ag != null) }),
+    const dayNow = Math.min(dayNum(todayISO()), TOTAL());
+    const you = stGroup("You and the challenge", [
+      stRow("about", "Age and sex", s.sex && ag != null ? ag + ", " + (s.sex === "m" ? "male" : "female") : "Not set", stDesc("Only used to compare your lifts in Stats.") + meCtl(), { muted: !(s.sex && ag != null) }),
+      stRow("length", "Challenge length", TOTAL() + U("days"), stNum("set-len", "Days", TOTAL(), 'inputmode="numeric" min="1" max="1000"')),
+      stRow("day", "Today is day", String(dayNow),
+        stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "short", month: "short", day: "numeric" }) + "; day " + TOTAL() + " is " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "short", month: "short", day: "numeric" }) + ".") +
+        stNum("set-day", "Day", dayNow, 'inputmode="numeric" min="1" max="' + TOTAL() + '"')),
+      stRow("round", "Start a new round", "", stDesc("Today becomes day 1. Your history stays.") + '<div class="btn-row"><button class="btn secondary" data-action="new-round">Start a new round</button></div>'),
     ]);
-    const challenge = stGroup("Challenge", [
-      stRow("length", "Challenge length", TOTAL() + " days",
-        stDesc("How many days this round lasts. The day counter and The " + TOTAL() + " grid follow it.") + stNum("set-len", "Days", TOTAL(), 'inputmode="numeric" min="1" max="1000"')),
-      stRow("day", "Today is day", String(Math.min(dayNum(todayISO()), TOTAL())),
-        stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) + ". Day " + TOTAL() + " lands on " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "long", month: "long", day: "numeric" }) + ".") +
-        stNum("set-day", "Day", Math.min(dayNum(todayISO()), TOTAL()), 'inputmode="numeric" min="1" max="' + TOTAL() + '"')),
-      stRow("round", "Start a new round", "",
-        stDesc("Makes today day 1 of a fresh round. Nothing is deleted: your history stays.") + '<div class="btn-row"><button class="btn secondary" data-action="new-round">Start a new round</button></div>'),
-    ]);
-    let healthG = "";
-    if (apk && health !== "unavailable") {
-      const on = health === "granted", missing = healthMissing();
-      healthG = stGroup("Samsung Health", [
-        stRow("health", "Samsung Health", on ? (missing.length ? "Connected, some data not shared" : "Connected") : "Not connected",
-          stDesc(on ? "Food, weight, steps, sleep and workouts fill in by themselves when you open the app." : "Connect to fill in food, weight, steps, sleep and workouts automatically.") +
-          (on && missing.length ? stDesc("Not shared yet: " + missing.join(", ") + ".") : "") +
-          '<div class="btn-row">' + (on && !missing.length ? '<button class="btn secondary" data-action="health-sync">Check now</button>' : '<button class="btn" data-action="health-connect">' + (on ? "Allow the rest" : "Connect Samsung Health") + "</button>") +
-          '<button class="btn secondary" data-action="health-settings">Health Connect settings</button></div>' +
-          '<ol class="steps"><li>In Samsung Health, open <b>Settings → Health Connect</b> and let Samsung Health share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.</li><li>Here, tap <b>Connect</b> and allow them.</li><li>Numbers you type in yourself always win over synced ones.</li></ol>',
-          { dot: on ? "ok" : "" }),
-      ]);
-    }
-    return goals + taskRow + notif + coach + about + challenge + healthG + stGroup("App", [updateRow(), shareRow(), backupRow()]);
+    return targets + taskList + tracking + you + stGroup("App", [updateRow(), shareRow(), backupRow()]);
   }
   function updateRow() {
-    if (isWebApp) return stRow("updates", "App updates", "Updates itself", stDesc("This app updates itself whenever you open it with an internet connection."));
+    if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
     const ver = bridge.appVersion();
-    const status = update ? "Version " + esc(update) + " is ready" + (updateAbout ? ": " + esc(updateAbout) : "") + ". You have " + esc(ver) + "."
-      : updateFailed ? "You have version " + esc(ver) + ". Couldn't check for a newer one just now."
-      : updateChecked ? "You have the latest version (" + esc(ver) + "). Checked " + fmtTime(updateChecked) + "."
-      : "You have version " + esc(ver) + ".";
-    return stRow("updates", "App updates", update ? "Version " + esc(update) + " is ready" : "Version " + esc(ver) + (updateChecked && !updateFailed ? ", up to date" : ""),
-      stDesc(status) +
+    return stRow("updates", "Updates", update ? "Version " + esc(update) + " is ready" : updateFailed ? "Couldn't check" : "Version " + esc(ver),
+      (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
       (updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
-        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to version " + esc(update) : "Reinstall the latest version") + "</button></div>") +
-      stDesc("The app downloads the update and Android asks you to confirm it. Your tracker stays as it is."),
-      { dot: update ? "warn" : updateChecked && !updateFailed ? "ok" : null });
+        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to version " + esc(update) : "Reinstall the latest version") + "</button></div>"),
+      { warn: !!update });
   }
   function shareRow() {
-    return stRow("share", "Share with friends", "Only the app, never your data",
-      stDesc("Only the app is shared. Your tracker stays on your phone, and each friend sets up their own.") +
+    return stRow("share", "Share with friends", "",
       '<div class="share-row"><div class="share-qr" id="share-qr" aria-label="QR code for the download page"></div>' +
       '<div class="form" style="flex:1;min-width:0"><span class="share-link" id="share-link">' + SHARE_URL + "</span>" +
       '<div class="btn-row">' + (bridge && bridge.shareText ? '<button class="btn" data-action="share-app">Share link</button>' : "") + '<button class="btn secondary" data-action="copy-link">Copy link</button></div></div></div>' +
-      stDesc("Send the link, or let a friend scan the code. The page walks them through it:") +
-      '<ol class="steps"><li><b>Android:</b> tap <b>Download for Android</b>, open the file, then tap <b>Install</b>.</li><li><b>iPhone:</b> open the link in Safari, tap <b>Open the app</b>, then <b>Share → Add to Home Screen</b>.</li></ol>', { muted: true });
+      stDesc("They get the app, not your data. The page shows them how to install it."));
   }
   function backupRow() {
-    let status, short, buttons = "", how = "";
+    let status, short, buttons = "";
     if (mode === "apk") {
       const info = apkBackupInfo(), at = info.at || lastFileBackup;
-      short = S().lastExport ? "Last sent off the phone " + fmtWhen(S().lastExport) : "Saved on the phone, not sent anywhere yet"; // matches the dot by the date
-      status = at
-        ? "Automatic backup is on. Every change is copied to <b>" + esc(info.path || "Download/100 Days Hard") + "</b> on this phone. Last copied " + fmtWhen(at) + "."
-        : "Automatic backup is on. A backup file appears in <b>Download/100 Days Hard</b> as soon as you log something.";
-      buttons = '<button class="btn" data-action="save-backup">Send a copy to Drive or email</button><button class="btn secondary" data-action="restore">Restore from file</button>';
-      how = '<ol class="steps"><li>The backup file updates by itself and stays on your phone even if you uninstall the app.</li><li>Once a week or so, tap <b>Send a copy</b> and pick Google Drive, so your history is safe if you lose the phone.</li><li>On a new phone or after reinstalling, tap <b>Restore from file</b> and pick the newest backup.</li></ol>';
+      const ago = S().lastExport ? Math.floor((Date.now() - S().lastExport) / 86400000) : null;
+      short = ago == null ? "Not sent off the phone yet" : "Sent " + (ago < 1 ? "today" : ago === 1 ? "yesterday" : ago + " days ago");
+      status = "Copied to <b>" + esc(info.path || "Download/100 Days Hard") + "</b> after every change" + (at ? ", last " + fmtWhen(at) : "") + ". Send a copy to Drive now and then, in case you lose the phone.";
+      buttons = '<button class="btn" data-action="save-backup">Send a copy</button><button class="btn secondary" data-action="restore">Restore from file</button>';
     } else if (mode === "claude") {
-      short = sync === "err" ? "Couldn't reach your account" : "Saved to your Claude account";
-      status = sync === "err"
-        ? "Couldn't reach your account just now. Changes are kept in this browser and will sync when it reconnects."
-        : "Automatic backup is on. Every change saves to your Claude account, so it's on any device where you open this link.";
+      short = sync === "err" ? "Not syncing" : "In your Claude account";
+      status = sync === "err" ? "Couldn't reach your account. Changes stay in this browser and sync when it reconnects." : "Every change saves to your Claude account.";
       if (downloads) buttons += '<button class="btn" data-action="save-backup">Save a backup file</button>';
       buttons += '<button class="btn secondary" data-action="restore">Restore from file</button>';
-      how = stDesc((S().lastExport ? "Last backup file saved " + fmtWhen(S().lastExport) + ". " : "") + "A backup file moves your history into the installed app, or back here from it.");
     } else if (isWebApp) {
-      short = S().lastExport ? "Last file " + fmtWhen(S().lastExport) : "Saved on this phone";
-      status = "Saved on this phone. " + (S().lastExport ? "Last backup file saved " + fmtWhen(S().lastExport) + "." : "Save a backup file now and then, in case the phone clears its storage.");
+      short = S().lastExport ? "Last file " + fmtWhen(S().lastExport) : "Only on this phone";
+      status = "Save a file now and then, in case the phone clears its storage. On iPhone, pick <b>Save to Files</b>.";
       buttons = '<button class="btn" data-action="save-backup">Save a backup file</button><button class="btn secondary" data-action="restore">Restore from file</button>';
-      how = stDesc("On iPhone, choose <b>Save to Files</b> and keep it in iCloud Drive.");
     } else {
       short = "This browser only";
-      status = "Saved in this browser only. Open the app from your Claude link to keep it in your account.";
+      status = "Open the app from your Claude link to keep it in your account.";
       buttons = '<button class="btn secondary" data-action="restore">Restore from file</button>';
     }
     const bk = backupState();
-    if (bk && mode !== "claude") how += stDesc("The dot next to the date shows this: green means a copy was sent off the phone in the last week, yellow after a week, red after two weeks or if there's no copy yet.");
-    const dot = mode === "claude" ? (sync === "ok" ? "ok" : sync === "err" ? "err" : "") : bk ? (bk.level === "ok" ? "ok" : bk.level === "bad" ? "err" : "warn") : "";
-    return stRow("backup", "Backup and restore", short, stDesc(status) + '<div class="btn-row">' + buttons + "</div>" + how, { dot });
+    return stRow("backup", "Backup", short, stDesc(status) + '<div class="btn-row">' + buttons + "</div>", { warn: mode === "claude" ? sync === "err" : !!bk && bk.level !== "ok" });
   }
 
   // ---------- exercise sheet ----------
@@ -5720,7 +5697,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       case "food-mode": {
         const on = el.dataset.v === "on";
         if (on) delete S().food; else S().food = false;
-        save("settings"); pushWidget(); toast(on ? "Food tracking is on" : "Food tracking is off. Just workouts now."); render(true); break;
+        save("settings"); pushWidget(); toast(on ? "Food tracking on" : "Food tracking off"); render(true); break;
       }
       case "cmp-sel": cmpSel = cmpSel === el.dataset.k ? null : el.dataset.k; render(true); break;
       case "me-sex": {
