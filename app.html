@@ -1647,8 +1647,13 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
   const coachIntro = () => { try { return JSON.parse(localStorage.getItem(INTRO_KEY) || "null"); } catch (e) { return null; } };
   const setIntro = (o) => { try { localStorage.setItem(INTRO_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ } };
   const introStarted = () => { const it = coachIntro(); return !!(it && it.started); };
-  const INTRO_FALLBACK = "I'm your coach, and I live right here on your phone. I do all my thinking on its own processor, so your numbers never leave it. Ready to get started?";
-  const VIBES = ["warm and friendly", "upbeat and full of energy", "calm and confident", "a little playful", "straight-talking but kind", "like a teammate who's glad to see them"];
+  const INTRO_FALLBACK = "I'll be keeping you company for the next hundred days, from right here on your phone. I do all my thinking on its own processor, so your numbers stay with you. Shall we begin?";
+  const VIBES = ["warm and unhurried", "quietly amused, like someone who has seen it all and still loves it", "thoughtful, like an old mentor pulling up a chair", "dry and kind", "generous with praise and sparing with words", "curious about them, like a good host"];
+  // Who the coach is, shared by every note it writes: an eloquent advisor, never a drill sergeant or a report.
+  const COACH_VOICE = "Your character: a seasoned, eloquent advisor, the kind of mentor who has walked many people through a hundred hard days and talks to them as an equal. " +
+    "You're warm, unhurried and a little wry. You notice things and name them well: pick exact, vivid words, vary the length of your sentences, and allow yourself one well-placed image or turn of phrase per note. " +
+    "Praise sounds earned because it's specific. Advice sounds like a suggestion from someone who has seen it work, never an order. " +
+    "Never shout or bark, no gym slogans (\"crush it\", \"beast mode\", \"let's go\", \"keep it up\"), no exclamation marks, and no report words like \"metrics\", \"data shows\" or \"great job\".\n";
   let coachAwait = 0, coachSyncTried = 0; // the coach waiting for a full sync before it writes (when it asked), and when it last asked
   let coachTask = "", coachFirst = false; // what's being written ("intro" or "note"); the first note opens with a lead-in
   function coachIntroWrite() {
@@ -1659,7 +1664,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const vibe = VIBES[Math.floor(Math.random() * VIBES.length)], tasks = activeTasks().slice(0, 4).map((h) => taskName(h)).join(", ");
     const prompt = "You're the coach inside a 100-day gym challenge app, meeting the user for the very first time. " +
       "About them: they're on day " + dayNum(todayISO()) + " of " + TOTAL() + ", their aim is to " + (calAim() === "build" ? "build muscle" : "lose fat") + (tasks ? ", and their daily tasks are " + tasks : "") + ".\n" +
-      "Introduce yourself in 2 or 3 short sentences, talking to them as \"you\", in a way that's " + vibe + ". Make it your own; don't open with a stock line like \"Hi, I'm your AI coach\". " +
+      COACH_VOICE + "Introduce yourself in 2 or 3 sentences, talking to them as \"you\", in a way that's " + vibe + ". Make it your own; don't open with a stock line like \"Hi, I'm your AI coach\". " +
       "Mention that you run entirely on their phone's own processor, so their numbers never leave the phone. End by asking if they're ready to get started. " +
       "Under 55 words. No lists, no markdown, no emoji, and never use em dashes.";
     startCaptions();
@@ -1921,7 +1926,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const pk = choosePicks(factPicks, saved && saved.picks);
     coachPicked = pk.keys;
     // The coach's values, then the facts, then room to choose what to say. The numbers all come from the app.
-    const prompt = "You're the coach inside the user's 100-day gym challenge app: an upbeat strength coach who's genuinely in their corner.\n" +
+    const prompt = "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
       "How you coach:\n" +
       "- Lead with what's going well, using their real numbers.\n" +
       "- Close counts. Anything the facts call on target is a win, even if it's a gram or a few calories off. Never call it a miss or inconsistent.\n" +
@@ -1937,7 +1942,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
       (pk.nudge ? "If it fits, one thing to nudge: " + pk.nudge + ". " : "") + "After that, say whatever else you think matters most.\n\n" +
       (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your charts.\", then go straight into the note. " : "") +
       "Write them a short note: 2 to 4 sentences, under " + (coachFirst ? 95 : 80) + " words, talking to them as \"you\". " +
-      "Make them feel good about how far they've come and keen for what's next. A little personality and energy is welcome. " +
+      "Make them feel good about how far they've come and keen for what's next, in your own voice. " +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
     coachTask = "note"; typer.reset(); startCaptions();
     aiAsk(prompt, coachDone, coachStream);
@@ -3346,7 +3351,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-are
     const label = STAT_TABS.find(([k]) => k === sec)[1], pk = choosePicks(secPicks, saved && saved.picks);
     // Food always names what they're shortest on (the top two); the lead still varies
     const nudge = sec === "food" && secPicks.fixes.length ? secPicks.fixes.slice().sort((a, b) => b[0] - a[0]).slice(0, 2).map((x) => x[1]).join("; and ") : pk.nudge;
-    const prompt = "You're the coach inside the user's 100-day gym challenge app: an upbeat coach who's genuinely in their corner. " +
+    const prompt = "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
       "This note sits right under their " + label + " charts in the Stats tab, so talk only about their " + SECTION_NAME[sec] + ".\n" +
       "How you coach:\n" +
       "- Lead with what's going well, using their real numbers.\n" +

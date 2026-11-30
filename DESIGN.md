@@ -1,0 +1,163 @@
+# Design: Red-letter days
+
+The chosen direction for the redesign (picked by the owner in chat 1, 2026-11-30). Every screen follows these rules. When something isn't covered here, ask what a tear-off wall calendar printed with care would do, then add the answer to this file.
+
+Reference mockup: `design/mockups/mock-calendar2.html` (published at https://claude.ai/artifact/2Y6JXmYUiEKQzVcac1fWgd). The earlier directions in `design/mockups/` were not picked; don't borrow from them unless this file says so.
+
+## The idea
+
+A **tear-off day calendar** on the wall: one sheet per day, its number printed huge, a binding strip on top and a block underneath that gets thinner as the days go. Behind it, a **100-square wall chart** where each finished day is filled in.
+
+A day where every task is done is a **red-letter day**: its number inks red on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else.
+
+What it borrows from apps that do this well:
+- One hero per screen (Oura, Whoop): on Today, the day number; in the workout remote, the weight; in Stats, the section's headline figure.
+- A reward for a whole day, not every tap (Streaks' gold days): the red-letter day.
+- A real-world convention done properly (Flighty's airport boards): paper, binding, perforation, print, all drawn with care rather than suggested.
+- A dark mode with its own idea: the room goes dark, the paper sheet stays paper.
+- Feel: keys give under the thumb, ticks pop in, each paired with a buzz.
+
+## Surfaces
+
+There are only three kinds of surface:
+
+| Surface | Token | What it is | Used for |
+|---|---|---|---|
+| **Wall** | `--wall` | The room the calendar hangs in | The page background. Most content sits straight on it, grouped by rules and the label column, never in cards. |
+| **Sheet** | `--sheet` + `--grain` | A sheet of calendar paper, with a faint grain | Today's day sheet, and the workout sheet (a torn-off page, with a perforated top edge). Nothing else. |
+| **Square** | `--sq` | One square of the hundred | Empty squares in the hundred and the heatmaps, task boxes, number-pad keys, unfilled bar tracks. |
+
+The day sheet sits on the **block**: a stack of hairline page edges whose height stands for the days left (about 13 px at day 34 of 100, down to a single edge on the last day).
+
+No other containers. No cards, no rounded panels, no shadows except the faint one under the block.
+
+## Colour
+
+Bumper-plate colours keep their meanings, red now means "done", and the neutrals come from paper and print.
+
+| Token | Light | Dark | Means |
+|---|---|---|---|
+| `--wall` | `#F4F4F2` | `#141518` | Page background |
+| `--sheet` | `#FFFFFF` | `#DCD8CF` | Calendar paper. In dark mode it stays a dimmed paper colour: the room is dark, the sheet is still paper |
+| `--sheet-ink` | `#121212` | `#141414` | Print on the sheet (same in both themes, because the sheet is paper in both) |
+| `--sheet-dim` | `#6B6B6B` | `#5E5B55` | Secondary print on the sheet |
+| `--sheet-edge` | `#E3E1DC` | `#A9A49A` | Page edges in the block, rules on the sheet |
+| `--ink` | `#121212` | `#ECEAE5` | Text on the wall |
+| `--dim` | `#63666A` | `#9A9893` | Labels in the label column, units, secondary lines. Used sparingly |
+| `--hair` | `#DEDDD9` | `#2A2B2F` | Hairline rules between rows |
+| `--sq` | `#EAE9E5` | `#22242A` | An empty square |
+| `--bind` | `#1A1A1A` | `#050505` | The binding strip |
+| `--red` | `#D4202C` | `#FF4B4B` | **Done.** A red-letter day (the day number, its square, the streak), a ticked task, the Done and Finish buttons, the active tab and section marker. Never for errors, warnings or "over". |
+| `--blue` | `#1D4FD8` | `#6E95FF` | **Not there yet / the thing you're editing.** Calories under the range, a night under the sleep goal, the selected number in the remote, the pad's Next key |
+| `--green` | `#12804A` | `#3CC783` | **Goal met.** Calories in range, protein reached, sleep goal met, a lift that went up (▲) |
+| `--yellow` | `#F5C518` | `#FFD23F` | **A new best.** Drawn as a highlighter stroke under the words (`linear-gradient` from 55% down), never as a fill or a badge |
+| over / down | `--red` is taken | | "Over a limit" (calories over the range, sodium over) and "a lift went down" use **ink with a strike or ▼**, not red. Over-the-range calories: the bar's fill switches to `--ink` and runs past the range bracket. |
+
+Partly done days in the hundred are `--red` mixed 28% into `--sq`. Partly filled task boxes (self-ticking tasks on their way) fill from the bottom with `--red` mixed 30%, so "almost a tick" reads as almost red.
+
+The grain is an inline SVG `feTurbulence` at 5% opacity on sheets only, never behind small text on the wall.
+
+## Type
+
+- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
+- **Schibsted Grotesk** (400 to 900): everything else, including working numbers inside sentences, lists, set rows ("190 × 8") and the number pad keys, because they must be read fast.
+- Bundle both in `android/assets/fonts*` and `tools/wrap_page.py` like the current fonts, so the APK works offline. Saira Condensed and Figtree go once nothing uses them.
+
+Sizes (four, plus the hero):
+
+| Role | Face | Size / weight |
+|---|---|---|
+| Hero number (day, remote weight) | Bodoni Moda | 168 px / 900 on the day sheet; 76–88 px elsewhere |
+| Figure (calories, weight, stats headline) | Bodoni Moda | 32–56 px / 800 |
+| Title (sheet title, sections) | Bodoni Moda 800 for a sheet title; Grotesk 800 21 px for an exercise | |
+| Body | Schibsted Grotesk | 16–17 px / 400–500 |
+| Label column, units, captions | Schibsted Grotesk | 13–14 px / 500–600, `--dim` |
+
+Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothing below 13 px.
+
+## Layout and grouping
+
+- **The printed grid.** Below the sheet and the hundred, content is a two-column grid: an 82 px **label column** (Coach, Still to go, Calories, Protein, Weight) and the content column. Rows are separated by `--hair` rules. Tasks use the label column for their box. Inside the workout sheet the label column is 70 px (Chest, Set 1, Set 2).
+- 14 px side gutter inside the screen (16 px safe-area minimum on the page).
+- Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
+- The bottom tab bar is plain words on a 1 px `--ink` rule; the active tab is heavier with a short red bar on the rule above it. No icons.
+- Section switchers (Stats sections, Push / Pull / Legs) are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
+
+## Corners and edges
+
+Square. Paper and printed squares have no radius. The only round things are the backup dot and the check strokes. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
+
+## Marks
+
+These are the app's own marks. Use them instead of icons.
+
+- **The day number**: Bodoni, printed on the sheet. Ink → red for a red-letter day (a 900 ms wipe up from the bottom, `clip-path`; instant under reduced motion).
+- **A square**: one day. Empty `--sq`, red for a red-letter day, faded red for a partly done day, outlined in `--ink` (2 px) for today, filled by value colour in heatmaps.
+- **A tick**: a square box that turns red with a white square-capped check stroke popping in (scale 0.6 → 1, 200 ms).
+- **The block**: days left, as stacked page edges.
+- **▲ ▼ =**: changes. ▲ green when up, ▼ in ink when down, = in `--dim`. No chips or arrows in circles.
+- **Highlighter**: a new best, in yellow under the words.
+- **The barbell loader** for the coach stays (it's about the app), restyled in ink and red.
+- Glyphs that are unavoidable (gear, ⌫, ✕, •••) are drawn as thin 1.6 px ink strokes, square caps. No icon sets, no emoji, no sparkles for the coach.
+
+## Numbers
+
+- Hero and figure numbers are Bodoni Moda with lining figures; working numbers in rows and sentences are Grotesk with `font-variant-numeric: tabular-nums` where they line up in columns.
+- Units sit small after the number in Grotesk (`203.6 lb`, `6h 59m` with h and m at half size in the Stats headline).
+- Keep thousands separators (1,340). Ranges use an en dash (2,200–2,400).
+- A number deserves size only when it's the answer to "how am I doing today". Everything else stays body size.
+
+## Charts
+
+- Day-by-day values are **squares of the hundred** (a 10 × 10 heatmap, colour by the stat's meaning, today outlined, future days empty), with a short key under it. Use this for sleep, steps, calories, protein, workouts.
+- Trends over time (weight, body fat, resting HR, strength) are **plain lines** in `--ink` with labelled ends and the goal as a 1 px rule, no fill underneath, no gridlines except the goal. Load the `dataviz` skill before drawing one.
+- Bars (food, a single goal) are 5–8 px flat strips on `--sq` with the goal drawn as a bracket (`--ink` 2 px ticks) and the fill scaled with `scaleX`.
+
+## Motion
+
+The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
+
+- **The red-letter moment** (the one big moment): when the last task is ticked, the day number inks red bottom-up over 900 ms, then "Red-letter day" fades in on the sheet and today's square turns red. One "confirm" buzz.
+- Number-pad keys and buttons press in (`scale(0.96)`, 90 ms) with a "tick" buzz.
+- A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
+- Food bars keep the 700 ms count-up (number, `clip-path`, colour).
+- Tabs and sheets as now (slide 200 ms, sheet rises).
+- Optional, chat 2 to decide: moving to the previous day lifts the sheet away like a page turned back (translate and a small rotate, 200 ms).
+
+## Words
+
+Follow the `unslop` skill and the Words rules in `CLAUDE.md`. In this direction:
+- The calendar gives the app its words: "red-letter day", "6 red-letter days running", "4 tasks to make it a red-letter day", "Every task done". Don't stretch the metaphor further than that (no "tear off", "page" puns in labels).
+- Labels name the thing: Calories, Protein, Weight, Coach, Still to go.
+- One short sentence beats a line of counts.
+
+## The coach's voice
+
+The coach is an **eloquent advisor**: a seasoned mentor who has walked many people through a hundred hard days and talks to them as an equal. Warm, unhurried, a little wry. Specific praise, suggestions rather than orders, one well-placed image or turn of phrase per note. Never a drill sergeant, never a report. No gym slogans, no exclamation marks.
+
+This lives in `COACH_VOICE` in `app.html`, shared by the Today note, the Stats notes and the first hello (whose moods come from `VIBES`). Change the coach's character there, not in each prompt. The facts, picks and rules about numbers are unchanged.
+
+Visually the coach is not a card: its note sits in the printed grid with "Coach" and the time in the label column, numbers in bold. No avatar, no sparkle, no gradient edge.
+
+## How the current pieces translate
+
+| Now | In this design |
+|---|---|
+| Day counter ring with gear | The day sheet: Bodoni day number, "Day of 100", gear glyph in the sheet's corner (tapping either opens Settings) |
+| Date and backup dot | Top line of the sheet: "Monday, 30 November" and the dot |
+| Day nav ‹ › | "‹ Sunday" and "Tuesday ›" under the block |
+| Streak with last 7 days | The hundred (20 × 5 squares) and "6 red-letter days running" under it |
+| Coach card | Coach row in the printed grid |
+| Food boxes | Calories and Protein rows: Bodoni figure, aim on the right, a thin bar with the range bracket. Tapping the figure opens the pad, as now |
+| Daily tasks | Rows with a square box in the label column |
+| Body weight | Weight row with a Bodoni figure |
+| + button | A square ink block "+ Workout" above the tab bar on the right (not round, not floating with a shadow) |
+| Workout sheet | A torn-off sheet (paper, perforated top), title in Bodoni |
+| Current set | The row printed in reverse (ink background, paper text) |
+| Remote | Bodoni weight and reps with a blue underline on the selected one, square − / + steppers, the pad as squares, + Set and a red Done |
+| Stats tiles | Section words on a rule; the section's headline figure; the hundred as a heatmap or a plain line; stage times as a three-column row |
+| Toasts | A strip of `--ink` with paper text, square, no icon; Undo in bold |
+
+## Review
+
+Before showing the owner anything, run the `ui-unslop` review pass on 412×915 screenshots in light and dark, and check that each new element traces back to a rule in this file.
