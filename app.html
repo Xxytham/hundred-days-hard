@@ -1325,6 +1325,107 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .tk i.on { background: var(--red); }
 .dsheet { padding-bottom: 18px; }
 .xmark path { stroke-width: 12; }
+
+/* ===================== Chat 3, first pass: Stats, and the panels everywhere =====================
+   Panels lose their card: a section is a zone opening with a 2 px ink rule and its name in Bodoni. */
+.panel { background: none; border-radius: 0; padding: 14px 0 0; border-top: 2px solid var(--ink); gap: 14px; }
+.panel-head h2 { font-size: 26px; }
+.panel-head .meta { font-size: 14px; color: var(--dim); }
+/* Stats: the sections as words on a rule */
+.secs { display: flex; justify-content: space-between; gap: 4px; border-bottom: 1px solid var(--ink); }
+.secs button { position: relative; flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; font-size: 15px; font-weight: 600; color: var(--dim); }
+.secs button[aria-selected="true"] { color: var(--ink); font-weight: 800; }
+.secs button[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--red); }
+.s-hero { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 4px 0 2px; }
+.s-hero b { font-family: var(--font-display); font-weight: 900; font-size: 76px; line-height: 0.9; letter-spacing: -0.03em; }
+.s-hero b.up { color: var(--green); }
+.s-hero span { padding-bottom: 8px; font-size: 15px; font-weight: 500; color: var(--dim); }
+/* Tiles become printed cells: two across, split by hairlines; the open one sits on a square of --sq */
+.body-grid { gap: 0; border-top: 1px solid var(--hair); }
+.body-tile { border: 0; border-radius: 0; background: none; padding: 12px 10px 12px 0; border-bottom: 1px solid var(--hair); box-shadow: none; }
+.body-grid > .body-tile:nth-of-type(even) { padding-left: 12px; border-left: 1px solid var(--hair); }
+.body-tile b { font-size: 30px; }
+.body-tile .down { color: var(--ink); }
+.body-tile.open, .body-tile.open.down { background: var(--sq); box-shadow: inset 0 3px 0 var(--ink); }
+.body-detail { padding: 14px 0 6px; border-bottom: 1px solid var(--hair); }
+.body-detail.tick-focus, .tick-focus { margin: 0; padding: 14px 0 8px; border-radius: 0; box-shadow: none; background: none; animation: none; }
+.food-split { margin: 0; font-size: 15px; }
+/* The coach under a section, like Today's: no card, no avatar */
+.coach-card.stat-coach { padding: 14px 0 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+.coach-av { display: none; }
+.coach-who b { font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+.coach-who small { font-size: 13px; color: var(--dim); }
+.coach-card.busy .coach-who small { color: var(--blue); }
+.stat-coach .coach-text { font-size: 17px; }
+.coach-menu { border-radius: 0; padding: 0; background: var(--wall); box-shadow: inset 0 0 0 1px var(--ink); }
+.coach-menu button { border-radius: 0; border-top: 1px solid var(--hair); padding: 13px 14px; }
+.coach-menu button:first-child { border-top: 0; }
+.coach-menu button.danger { color: var(--ink); }
+.bb-shaft { background: var(--ink); border-radius: 0; }
+.bb i { border-radius: 0; }
+/* Charts: no colour for its own sake; a falling line is ink, not red */
+.chart .sline.down { stroke: var(--ink); }
+.chart .sdot.down { stroke: var(--ink); }
+.chg { border-radius: 0; background: none; padding: 0; }
+.chg.up { background: none; color: var(--green); }
+.chg.down { background: none; color: var(--ink); }
+
+.chart .b.over { fill: var(--ink); }
+.chart [fill^="url(#"] { display: none; } /* plain lines, no shading underneath */
+.chart .mline.down, .chart .mdot.down { stroke: var(--ink); }
+.chart text { font-size: 11px; }
+
+.s-hero b small, .body-tile b small { font-family: var(--font-body); font-size: 0.32em; font-weight: 600; letter-spacing: 0; color: var(--dim); margin: 0; }
+.body-tile b small { font-size: 15px; }
+
+/* Header on the other tabs: a small tear-off sheet with the day, opening Settings */
+.top .plate { width: 58px; height: auto; border-radius: 0; display: grid; justify-items: center; padding: 0 0 6px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
+.mini-bind { display: block; width: 100%; height: 6px; margin-bottom: 4px; background: var(--bind); }
+.top .plate b { font-family: var(--font-display); font-size: 28px; font-weight: 900; line-height: 1; }
+.top .plate small { font-size: 11px; font-weight: 600; color: var(--sheet-dim); }
+.top .eyebrow { font-size: 14px; }
+/* Progress */
+.tick-group { font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); border-top: 1px solid var(--hair); }
+.tick-focus { --fc: var(--ink); box-shadow: inset 3px 0 0 var(--ink); padding-left: 12px; background: none; }
+.tick-focus.down { --fc: var(--ink); }
+.cell { border-radius: 0; font-weight: 600; }
+.cell.partial { background: color-mix(in srgb, var(--red) calc(var(--f) * 30% + 12%), var(--sunk)); color: var(--ink); }
+.cell.future { box-shadow: none; background: var(--sq); color: color-mix(in srgb, var(--dim) 50%, var(--sq)); opacity: 0.55; }
+.cell.today { box-shadow: inset 0 0 0 2px var(--ink); }
+.grid100 { gap: 3px; }
+.legend { font-size: 13px; }
+.legend i { border-radius: 0; }
+/* Goals: square marks; a reached step is a red box with a tick, the next one is outlined in ink */
+.goal-group-head { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.goal-bar, .goal-bar.big { border-radius: 0; background: var(--sq); height: 6px; }
+.goal-bar.big { height: 8px; }
+.goal-bar i { background: var(--red); }
+.mark { border-radius: 0; border-width: 1px; border-color: var(--dim); color: #FFFFFF; }
+.step.done .mark, .gs.cur .mark, .gs.fin .mark { background: var(--red); border-color: var(--red); }
+.gs.prev .mark { background: color-mix(in srgb, var(--red) 35%, var(--sq)); border-color: transparent; }
+.gs { border-radius: 0; }
+.gs.cur, .gs.next { box-shadow: inset 0 0 0 1px var(--hair); }
+.gs.next { box-shadow: inset 0 0 0 1px var(--ink); }
+.gs.next .mark { border-color: var(--ink); }
+.gs.fin { color: var(--red); }
+.gs.start { font-style: normal; }
+.step { border-radius: 0; }
+.step.next { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+.step.next .mark { border-color: var(--ink); }
+.step.done .step-text { text-decoration: none; }
+/* Settings: rows straight on the wall, groups named in Bodoni, a square switch (ink when on) */
+.st-label { margin: 26px 0 6px; font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -0.01em; text-transform: none; color: var(--ink); }
+.st-group { background: none; border-radius: 0; border-top: 2px solid var(--ink); }
+.st-item + .st-item::before { margin: 0; background: var(--hair); }
+.st-main { padding-left: 0 !important; }
+.st-val { color: var(--dim); font-size: 14px; }
+.st-chev { stroke: var(--ink); stroke-linecap: square; stroke-linejoin: miter; }
+.switch { width: 50px; height: 28px; margin-right: 0; border-radius: 0; background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.switch i { top: 5px; left: 5px; width: 18px; height: 18px; border-radius: 0; background: var(--ink); box-shadow: none; }
+.switch[aria-checked="true"] { background: var(--ink); box-shadow: none; }
+.switch[aria-checked="true"] i { background: var(--wall); }
+.st-body { padding: 0 0 18px; }
+.st-sep { background: var(--hair); }
 </style>
 
 <div class="app">
@@ -1933,7 +2034,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     if (bk) { dotEl.className = "bk-dot " + bk.level; dotEl.setAttribute("aria-label", bk.text + ". Open backup settings."); dotEl.title = bk.text; }
     const t = todayISO();
     const N = TOTAL(), n = Math.max(0, Math.min(N, dayNum(t)));
-    document.getElementById("plate").innerHTML = gaugeSVG(n, N, true);
+    document.getElementById("plate").innerHTML = '<span class="mini-bind"></span><b class="num">' + n + "</b><small>of " + N + "</small>"; // a small day sheet, like Today's
     document.getElementById("plate").setAttribute("aria-label", "Day " + n + " of " + N + ". Open settings.");
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false"));
     const title = { today: viewDate === t ? "Today" : "Day " + dayNum(viewDate), stats: "Stats", progress: "Progress", goals: "Goals", settings: "Settings" }[view];
@@ -2985,7 +3086,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       const gs = list.filter((g) => groupOf(g) === k).sort((a, b) => allDone(a) - allDone(b));
       if (!gs.length) return "";
       const d = gs.reduce((a, g) => a + g.steps.filter((x) => x.done).length, 0), t = gs.reduce((a, g) => a + g.steps.length, 0);
-      return '<div class="goal-group-head"><span>' + name + '</span><span class="num">' + d + " / " + t + "</span></div>" + '<div class="goal-list">' + gs.map(goalRow).join("") + "</div>";
+      return '<div class="goal-group-head"><span>' + name + '</span><span class="num">' + d + " of " + t + "</span></div>" + '<div class="goal-list">' + gs.map(goalRow).join("") + "</div>";
     }).join("");
     const templates = GOAL_TEMPLATES.filter(([name]) => !list.some((g) => g.name.toLowerCase() === name.toLowerCase()));
     const adder = (templates.length ? '<div class="pick">' + templates.map(([name]) => '<button data-action="add-template" data-name="' + esc(name) + '">+ ' + esc(name) + "</button>").join("") + "</div>" : "") +
@@ -3092,7 +3193,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       '<section class="panel" aria-labelledby="h-g"><div class="panel-head"><h2 id="h-g">The ' + N + '</h2><span class="meta num">' + (tn >= N ? "Finished" : (N - tn) + " days to go") + "</span></div>" +
         '<div class="mini-stats"><span><b class="num">' + complete + "</b>perfect days</span><span><b class=\"num\">" + streak + "</b>day streak</span>" + (foodOn() ? "<span><b class=\"num\">" + (kcalDays ? fmt(kcalSum / kcalDays) : "–") + "</b>avg kcal</span>" : "") + "</div>" +
         '<div class="grid100">' + cells.join("") + "</div>" +
-        '<div class="legend"><span><i style="background:var(--red)"></i>All tasks</span><span><i style="background:var(--blue)"></i>Some tasks</span><span><i style="background:var(--sunk)"></i>Nothing checked</span></div>' +
+        '<div class="legend"><span><i style="background:var(--red)"></i>All tasks</span><span><i style="background:color-mix(in srgb, var(--red) 35%, var(--sunk))"></i>Some tasks</span><span><i style="background:var(--sunk)"></i>Nothing checked</span></div>' +
         '<p class="empty">Tap a day to view or edit it.</p>' +
       "</section>"
     );
@@ -3489,6 +3590,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     energy: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>',
     food: '<svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/></svg>',
   };
+  // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
+  const unitSmall = (h) => h.replace(/ ?([A-Za-zµ]+(?:\/[A-Za-z]+)?) ?/g, (x, u) => "<small>" + (x[0] === " " ? "&nbsp;" : "") + u + (x.endsWith(" ") ? "&nbsp;" : "") + "</small>");
   function secHead(k, list) {
     if (k === "strength") {
       const age = meAgeNow(), weighed = Object.keys(state.days).some((d) => state.days[d].weight > 0);
@@ -3642,10 +3745,10 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       big = b.last.v.toFixed(m.dec) + "<small>" + m.unit() + "</small>";
       sub = b.pts.length > 1 ? signed(b.ch, m.dec, m.unit()) + " since day " + b.pts[0].n : "First reading";
       tone = b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down";
-      if (b.note) sub = b.note + " · " + sub;
+      if (b.note) sub = b.note + ", " + sub.charAt(0).toLowerCase() + sub.slice(1);
     } else {
-      big = b.avg == null ? "–" : esc(m.show(b.avg));
-      sub = (m.total ? "last 7 days" : "7-day average") + (b.goal ? (m.limit ? " · under " : " · goal ") + m.show(b.goal) : m.cal ? " · " + calGoalText() : "");
+      big = b.avg == null ? "–" : unitSmall(esc(m.show(b.avg)));
+      sub = (m.total ? "last 7 days" : "7-day average") + (b.goal ? (m.limit ? ", under " : ", goal ") + m.show(b.goal) : m.cal ? ", aim " + calGoalText() : "");
       tone = b.ok == null ? "" : b.ok ? "up" : "down";
     }
     return '<button class="body-tile' + cls + '" data-action="stat-sel" data-k="' + m.k + '" aria-expanded="' + open + '"><span class="body-name">' + m.name + '</span><b class="num">' + big + '</b><span class="num ' + tone + '">' + sub + "</span></button>";
@@ -3703,17 +3806,23 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     STATS.forEach((m) => { if (noFood && (m.cat === "food" || FOOD_STATS.includes(m.k))) return; const b = statData(m); if (b) (data[m.cat] = data[m.cat] || []).push(b); });
     const tabs = STAT_TABS.filter(([k]) => k === "strength" || data[k]);
     if (!tabs.some(([k]) => k === statTab)) statTab = "strength";
-    // The sections as a grid of tiles (three across, so nothing scrolls sideways), each with its headline number.
-    const chips = '<div class="stat-grid" role="tablist">' + tabs.map(([k, name]) => { const h = secHead(k, data[k]);
-      return '<button role="tab" data-action="stat-tab" data-k="' + k + '" aria-selected="' + (statTab === k) + '"><span class="sg-h">' + (SEC_ICON[k] || "") + name + '</span><b class="sg-v num ' + (h.tone || "") + '">' + esc(h.v) + '</b><small class="sg-s">' + esc(h.s) + "</small></button>"; }).join("") + "</div>";
-    if (statTab === "strength") return offer + chips + strengthStats() + scoachHTML("strength", null) + compareStats();
+    // The sections as words on a rule (the open one heavier, with a red bar), then the open section's headline as the
+    // screen's one big figure.
+    const hd = secHead(statTab, data[statTab]);
+    const chips = '<nav class="secs" role="tablist" aria-label="Sections">' + tabs.map(([k, name]) =>
+      '<button role="tab" data-action="stat-tab" data-k="' + k + '" aria-selected="' + (statTab === k) + '">' + name + "</button>").join("") + "</nav>" +
+      '<div class="s-hero"><b class="num ' + (hd.tone || "") + '">' + unitSmall(esc(hd.v)) + '</b><span>' + esc(hd.s) + "</span></div>";
+    if (statTab === "strength") { // the hero already shows the overall change when Compare isn't set up, so the panel doesn't repeat it
+      const ss = /^since day/.test(hd.s) ? strengthStats().replace(/<div class="big-stat">.*?<\/div>/, "") : strengthStats();
+      return offer + chips + ss + scoachHTML("strength", null) + compareStats();
+    }
     const list = data[statTab];
     if (statSel[statTab] === undefined) statSel[statTab] = list[0].m.k;
     const si = list.findIndex((b) => b.m.k === statSel[statTab]), rowEnd = si < 0 ? -1 : Math.min(list.length - 1, si | 1); // the open chart goes under its row of two
     const grid = list.map((b, i) => statTile(b, i === si) + (i === rowEnd ? statDetail(list[si]) : "")).join("");
     const extra = statTab === "heart" && !list.some((b) => b.m.k === "hrv") ? '<p class="hint">Samsung Health keeps HRV and stress to itself; it doesn\'t share them with other apps.</p>' : "";
     const split = statTab === "food" ? macroSplit() : null;
-    const head = split ? '<p class="hint num food-split">Calories from protein <b>' + split.p + "%</b> · carbs <b>" + split.c + "%</b> · fat <b>" + split.f + "%</b>, last 7 days</p>" : "";
+    const head = split ? '<p class="hint num food-split">Over the last 7 days, <b>' + split.p + "%</b> of calories came from protein, <b>" + split.c + "%</b> from carbs and <b>" + split.f + "%</b> from fat.</p>" : "";
     const html = offer + chips + '<section class="panel" aria-label="' + STAT_TABS.find(([k]) => k === statTab)[1] + '">' + head +
       '<div class="body-grid">' + grid + "</div>" + extra + "</section>";
     return html + (statTab === "energy" ? tntHTML() : "") + scoachHTML(statTab, list);
@@ -3883,7 +3992,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       '<button role="menuitem" data-action="coach-mode" data-v="' + (min ? "on" : "min") + '">' + (min ? "Show in full" : "Minimize") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
     return '<section class="coach-card stat-coach' + (min ? " min" : "") + (busy ? " busy" : "") + '" aria-label="Coach on your ' + label.toLowerCase() + '"><div class="coach-head">' +
-      '<span class="coach-av">' + SPARK + '</span><span class="coach-who"><b>Coach · ' + label + "</b>" + (when ? "<small>" + when + "</small>" : "") + "</span>" +
+      '<span class="coach-who"><b>Coach</b>' + (when ? "<small>" + when + "</small>" : "") + "</span>" +
       '<button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button></div>" + menu +
       '<div class="coach-body' + (enter ? " enter" : "") + '" id="scoach-body" aria-live="polite">' + body + "</div></section>";
   }
