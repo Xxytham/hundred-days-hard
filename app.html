@@ -1438,6 +1438,7 @@ div.st-main { cursor: default; }
 .st-line > .seg { flex: none; }
 .st-line > .seg button { padding: 7px 14px; }
 .st-line > .switch { margin-left: 12px; }
+.st-line > .st-sep { flex: none; width: 1px; height: 28px; margin: 0 0 0 14px; background: var(--hair); }
 .st-foot { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
 .st-tasks .list { border-top: 0; }
 .st-tasks .row { min-height: 52px; padding: 4px 0; }
@@ -4225,8 +4226,9 @@ div.st-main { cursor: default; }
   function stRow(k, title, value, body, opt) {
     opt = opt || {};
     const open = setOpen === k && !!body, sw = opt.sw;
-    const swHTML = sw ? '<button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
-    const tail = sw || opt.ctl ? "" : body ? CHEV_R : "";
+    // A row that opens and also has a switch shows both: a chevron after its name, then a thin line, then the switch
+    const swHTML = sw ? (body ? '<span class="st-sep" aria-hidden="true"></span>' : "") + '<button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
+    const tail = body ? CHEV_R : "";
     const main = '<span class="st-title">' + title + "</span>" + (value ? '<span class="st-val num' + (opt.muted ? " muted" : "") + (opt.warn ? " warn" : "") + '">' + value + "</span>" : "") + tail;
     return '<div class="st-item' + (open ? " open" : "") + '" id="st-' + k + '"><div class="st-line">' +
       (body ? '<button class="st-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' + main + "</button>" : '<div class="st-main">' + main + "</div>") +
