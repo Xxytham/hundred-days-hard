@@ -8,7 +8,7 @@ Reference mockup: `design/mockups/mock-calendar2.html` (published at https://cla
 
 A **tear-off day calendar** on the wall: one sheet per day, its number printed huge, a binding strip on top and a block underneath that gets thinner as the days go. Behind it, a **100-square wall chart** where each finished day is filled in.
 
-A day where every task is done gets **crossed off**: two strokes of red marker over its number on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else. (Chat 1 called this a "red-letter day"; the owner dropped that name in chat 2.)
+A day where every task is done gets **crossed off**: one stroke of red marker through its number on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else. (Chat 1 called this a "red-letter day"; the owner dropped that name in chat 2.)
 
 What it borrows from apps that do this well:
 - One hero per screen (Oura, Whoop): on Today, the day number; in the workout remote, the weight; in Stats, the section's headline figure.
@@ -91,7 +91,7 @@ Square. Paper and printed squares have no radius. The only round things are the 
 
 These are the app's own marks. Use them instead of icons.
 
-- **The day number**: Bodoni, printed on the sheet, always in ink. A finished day is crossed off with two red marker strokes over it (`.xmark`, drawn with `stroke-dashoffset`; instant under reduced motion).
+- **The day number**: Bodoni, printed on the sheet, always in ink. A finished day is struck through with one rising stroke of red marker (`.xmark`, drawn left to right with `stroke-dashoffset`; instant under reduced motion). No other words say it's done.
 - **A square**: one day. Empty `--sq`, red for a day crossed off, faded red for a partly done day, outlined in `--ink` (2 px) for today, filled by value colour in heatmaps.
 - **A tick**: a square box that turns red with a white square-capped check stroke popping in (scale 0.6 → 1, 200 ms).
 - **The block**: days left, as stacked page edges.
@@ -117,7 +117,7 @@ These are the app's own marks. Use them instead of icons.
 
 The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
 
-- **Crossing off the day** (the one big moment; the owner asked for "big though contained, game style"): on the tap that finishes the last task, a red marker crosses the day number off in two quick strokes (210 ms each, a buzz each), then the sheet jolts, about 28 scraps of calendar paper burst from the middle of the cross and fall, and the streak number and today's square punch up (`runRed()` → `celebrate()`). All of it stays inside the day sheet and takes about 1.5 s; the cross stays for the rest of the day. Reduced motion: the cross just appears, with one buzz.
+- **Crossing off the day** (the one big moment; the owner asked for "big though contained, game style"): on the tap that finishes the last task, a red marker strikes the day number through in one stroke (210 ms, a buzz as it lands), then the sheet jolts, about 28 scraps of calendar paper burst from the middle of the line and fall, and the streak number and today's square punch up (`runRed()` → `celebrate()`). All of it stays inside the day sheet and takes about 1.5 s; the line stays for the rest of the day. Reduced motion: the line just appears, with one buzz.
 - Number-pad keys and buttons press in (`scale(0.96)`, 90 ms) with a "tick" buzz.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
@@ -161,3 +161,15 @@ Visually the coach is not a card: its note sits in the printed grid with "Coach"
 ## Review
 
 Before showing the owner anything, run the `ui-unslop` review pass on 412×915 screenshots in light and dark, and check that each new element traces back to a rule in this file.
+
+## Today in zones (owner feedback, chat 2)
+
+The owner found one long list of "rule, label, rule" flat: "no way to feel like you have entered a different space". So Today is built from zones, each its own kind of space, each opening with its name in Bodoni (`.z`, `.z-head`):
+- **Coach** on the wall, the note at 18 px.
+- **Food** on a tinted band (`--sq`) that runs to both screen edges: the line of what's still to go, then Calories and Protein side by side.
+- **Tasks** on a sheet of paper with a perforated top (`.paper`), "3 of 6" in the corner.
+- **The workout** printed in reverse (`.rev`: `--rev`/`--rev-ink`, set on `:root`).
+- **Weight** on the wall.
+This replaces "no cards" for Today: these are surfaces from the calendar's world (wall, band, paper, reversed print), not rounded cards.
+
+The day sheet's top: the weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. The green backup dot is gone (the owner called it an AI cliché): nothing shows while backups are fine, and "Backup due" (yellow underline) or "Back up now" appears by the date when one is due. Same on the other tabs' header.

@@ -14,6 +14,7 @@
   --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
   --red: #D4202C; --blue: #1D4FD8; --green: #12804A; --yellow: #F5C518;
   --press: rgba(0, 0, 0, 0.06);
+  --rev: var(--ink); --rev-ink: var(--wall); /* for things printed in reverse */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   /* Older names, still used by the screens chat 3 restyles */
   --bg: var(--wall); --surface: #FFFFFF; --sunk: var(--sq); --muted: var(--dim); --line: var(--hair);
@@ -1269,6 +1270,61 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .rl-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
 .scrap { position: absolute; display: block; }
 .scrap.red { background: var(--red); } .scrap.ink { background: var(--sheet-ink); } .scrap.sq { background: var(--sheet-edge); }
+
+/* Today in zones (owner feedback: not one long ruled list). Each zone is its own kind of space: the coach on the wall,
+   food on a tinted band that runs edge to edge, the tasks on a sheet of paper, the workout printed in reverse, weight on
+   the wall again. Every zone opens with its name in Bodoni. */
+#main { gap: 22px; }
+.z { display: grid; gap: 12px; }
+.z-head { display: flex; align-items: baseline; gap: 10px; min-height: 32px; }
+.z-head h2 { font-size: 28px; }
+.z-meta { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--dim); }
+.z-coach .coach-dots { float: none; margin: -8px -12px -8px 0; }
+.z-coach .z-meta + .coach-dots { margin-left: 0; }
+.z-coach .z-head h2 + .coach-dots { margin-left: auto; }
+.coach-card.coach-row { border-top: 0; }
+.z-coach .coach-text { font-size: 18px; line-height: 1.5; }
+.z-coach .coach-menu { top: 40px; right: 0; }
+.coach-row.busy .z-meta { color: var(--blue); }
+.z-food { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 18px max(16px, env(safe-area-inset-left, 0px)) 16px; background: var(--sq); }
+.z-food .coach { margin: -4px 0 0; font-size: 16px; }
+.food2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
+.fz { display: grid; gap: 2px; align-content: start; }
+.fz-l { font-size: 14px; font-weight: 600; color: var(--dim); }
+.z-food .figs { flex-direction: column; align-items: flex-start; gap: 4px; }
+.z-food .figs .t { order: 3; font-size: 13px; }
+.z-food .bar { background: color-mix(in srgb, var(--ink) 10%, var(--sq)); }
+.z-food .tot-box.pro .tot-n, .z-food .tot-n { font-size: 44px; }
+.z-food .tot-box.pro .bar { height: 8px; }
+.z-food .source { margin-top: -2px; }
+.z-tasks { padding: 18px 16px 8px; gap: 4px;
+  -webkit-mask: radial-gradient(circle at 5px 0, transparent 3px, #000 3.5px) 0 0 / 10px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat;
+          mask: radial-gradient(circle at 5px 0, transparent 3px, #000 3.5px) 0 0 / 10px 6px repeat-x, linear-gradient(#000, #000) 0 6px / 100% 100% no-repeat; }
+.z-tasks .habit.task { grid-template-columns: 44px minmax(0, 1fr) auto; }
+.z-tasks .tasks > .habit:first-child { border-top: 0; }
+.z-tasks .linkbtn { justify-self: start; }
+.rev { background: var(--rev); color: var(--rev-ink); --ink: var(--rev-ink); --bg: var(--rev);
+  --dim: color-mix(in srgb, var(--rev-ink) 62%, var(--rev)); --hair: color-mix(in srgb, var(--rev-ink) 20%, var(--rev)); }
+.z-wk { padding: 16px 16px 16px; }
+.z-wk .wk-list { margin: 0 0 4px; }
+.z-wk .w-status { letter-spacing: 0; text-transform: none; font-weight: 600; }
+.z-wk .w-status.saved { color: var(--dim); } .z-wk .w-status.draft { color: color-mix(in srgb, var(--blue) 55%, var(--rev-ink)); }
+.z-wk .btn-row .btn { flex: 1; }
+.z-body .figs { justify-content: flex-start; gap: 6px; }
+.z-body .figs .t { margin-left: auto; }
+.z-body .u { font-size: 15px; font-weight: 500; color: var(--dim); }
+.z-body .wbtn { font-size: 44px; }
+/* The top: the weekday in bold, the date after it; task squares beside the number; a word only when a backup is due */
+.sh-date { display: flex; align-items: baseline; gap: 6px; font-size: 15px; font-weight: 500; color: var(--dim); }
+.sh-date b { font-weight: 800; color: var(--ink); }
+.bk-due { margin-left: auto; margin-right: 12px; border: 0; background: none; padding: 6px 0; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.bk-due.warn { text-decoration-color: var(--yellow); text-decoration-thickness: 3px; }
+.bk-due.bad { text-decoration-color: var(--ink); text-decoration-thickness: 2px; }
+.tk { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; max-width: 120px; }
+.tk i { width: 12px; height: 12px; background: var(--sq); }
+.tk i.on { background: var(--red); }
+.dsheet { padding-bottom: 18px; }
+.xmark path { stroke-width: 12; }
 </style>
 
 <div class="app">
@@ -1873,7 +1929,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     if (view !== "today" || inSetup) fabMenu(false);
     if (inSetup) { main.innerHTML = renderSetup(); setupDayHint(); return; }
     const bk = backupState(), dotEl = document.getElementById("bk-dot");
-    dotEl.hidden = !bk;
+    dotEl.hidden = !bk || bk.level === "ok"; // nothing to show while backups are fine
     if (bk) { dotEl.className = "bk-dot " + bk.level; dotEl.setAttribute("aria-label", bk.text + ". Open backup settings."); dotEl.title = bk.text; }
     const t = todayISO();
     const N = TOTAL(), n = Math.max(0, Math.min(N, dayNum(t)));
@@ -2308,9 +2364,9 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       '<button role="menuitem" data-action="coach-mode" data-v="' + (min ? "on" : "min") + '">' + (min ? "Show in full" : "Minimize") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
     // A row of the printed grid: "Coach" and when in the label column, the note beside it, ••• on the right.
-    return '<section class="pg coach-card coach-row' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="l">Coach' + (when ? "<small>" + when + "</small>" : "") + "</div>" +
-      '<div class="c"><button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button>" + menu +
-      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div></div></section>";
+    return '<section class="z z-coach coach-card coach-row' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="z-head"><h2>Coach</h2>' + (when ? '<span class="z-meta">' + when + "</span>" : "") +
+      '<button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button></div>" + menu +
+      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div></section>";
   }
   // Settings: on, minimized to one line, or off (installed app, on phones that can run the coach).
 
@@ -2586,7 +2642,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     const f = foodFill(sh), tg = TG(viewDate), lose = calAim(viewDate) === "lose", k = day.kcal ?? "", p = day.protein ?? "", [lo, hi] = calRange(viewDate);
     const scale = lose ? hi * 1.1 : tg.calorieGoal, at = (v) => (scale ? Math.min(100, (v / scale) * 100) : 100).toFixed(2) + "%";
     const bracket = lose ? '<i class="rg" style="left:' + at(lo) + ";width:calc(" + at(hi) + " - " + at(lo) + ')"></i>' : '<i class="gl"></i>';
-    const row = (label, inner) => '<div class="pg food"><div class="l">' + label + '</div><div class="c">' + inner + "</div></div>";
+    const row = (label, inner) => '<div class="fz"><span class="fz-l">' + label + "</span>" + inner + "</div>";
     const box = (key, id, label, val, shown, aim, style, extra, bar) =>
       '<button class="tot-box' + (key === "protein" ? " pro" : "") + (npOn(key) ? " editing" : "") + '" id="' + id + '" data-action="np-food" data-k="' + key + '" aria-label="' + label + '"' + extra + ' style="' + style + '">' +
         '<span class="figs"><span class="tot-n"><span class="tot-num num' + (shown === "" ? " empty" : "") + '">' + (shown === "" ? "0" : shown) + "</span>" +
@@ -2705,7 +2761,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
           return '<button class="habit task' + (on ? " done" : "") + '" data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '">' +
             '<span class="l">' + box + '</span><span class="habit-name">' + esc(taskName(h, st)) + "</span>" + sub + "</button>";
         }).join("") + "</div>" +
-        (needsPerm ? '<div class="pg"><div class="l"></div><div class="c"><button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button></div></div>' : "")
+        (needsPerm ? '<button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button>' : "")
       : '<p class="empty">No daily tasks yet. Add them in Settings.</p>';
 
 
@@ -2717,25 +2773,26 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       : "";
 
     const lab = (l, c, cls, extra) => '<div class="pg' + (cls ? " " + cls : "") + '"' + (extra || "") + '><div class="l">' + l + '</div><div class="c">' + c + "</div></div>";
-    const weightRow = lab("Weight",
-      '<div class="figs"><button class="wbtn' + (npOn("weight") ? " editing" : "") + '" id="weight" data-action="np-food" data-k="weight" aria-label="Body weight in ' + unit + '">' +
+    const zhead = (title, meta, id) => '<div class="z-head"><h2' + (id ? ' id="' + id + '"' : "") + ">" + title + "</h2>" + (meta ? '<span class="z-meta num">' + meta + "</span>" : "") + "</div>";
+    const weightRow = '<section class="z z-body" aria-labelledby="h-w">' + zhead("Weight", "", "h-w") +
+      ('<div class="figs"><button class="wbtn' + (npOn("weight") ? " editing" : "") + '" id="weight" data-action="np-food" data-k="weight" aria-label="Body weight in ' + unit + '">' +
         (npOn("weight") ? npShow("weight", day.weight ?? "") : day.weight != null ? esc(String(day.weight)) : '<span class="ph">' + (prevW ? prevW.weight : "0.0") + "</span>") + "</button>" +
-        '<span class="u">' + unit + '</span><span class="t num">' + (wDelta !== null ? (wDelta > 0 ? "+" : wDelta < 0 ? "−" : "") + Math.abs(wDelta).toFixed(1) + " since day " + dayNum(prevW.date) : prevW && !day.weight ? "last on day " + dayNum(prevW.date) : "") + "</span></div>", "weight-row");
+        '<span class="u">' + unit + '</span><span class="t num">' + (wDelta !== null ? (wDelta > 0 ? "+" : wDelta < 0 ? "−" : "") + Math.abs(wDelta).toFixed(1) + " since day " + dayNum(prevW.date) : prevW && !day.weight ? "last on day " + dayNum(prevW.date) : "") + "</span></div>") + "</section>";
 
     return (
       daySheetHTML(day, isToday, tasks) +
       (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : "") +
       (isToday ? finishHTML() : "") +
       (isToday ? offerHTML() || workoutOfferHTML() : "") +
-      '<div class="grid">' +
+      // Zones, each its own kind of space: the coach on the wall, food on a tinted band, the tasks on a sheet of
+      // paper, the workout printed in reverse, then weight.
       (isToday ? coachHTML() : "") +
-      (foodOn() ? lab(day.kcal == null ? "Food" : calStatus(day.kcal, viewDate).state === "under" || (day.protein || 0) < TG(viewDate).proteinGoal ? "Still to go" : "So far", '<p class="coach">' + coachLine(day, isToday) + "</p>") : "") +
       restoreCard +
-      (foodOn() ? foodBoxes(day) + (sourceHTML(day, isToday) ? lab("", sourceHTML(day, isToday), "src-row") : "") : "") +
-      (tasks.length ? habits : lab("Tasks", habits)) +
+      (foodOn() ? '<section class="z z-food" aria-labelledby="h-food">' + zhead("Food", isToday ? "today" : "day " + dayNum(viewDate), "h-food") +
+        '<p class="coach">' + coachLine(day, isToday) + "</p>" + '<div class="food2">' + foodBoxes(day) + "</div>" + sourceHTML(day, isToday) + "</section>" : "") +
+      '<section class="z z-tasks paper" aria-labelledby="h-tasks">' + zhead("Tasks", tasks.length ? doneOn(viewDate) + " of " + tasks.length : "", "h-tasks") + habits + "</section>" +
       workoutPanel(day) +
-      weightRow +
-      "</div>"
+      weightRow
     );
   }
 
@@ -2755,21 +2812,20 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     sheetRed[viewDate] = red;
     const big = inRange ? String(n) : String(parseISO(viewDate).getDate());
     const of = inRange ? "<b>Day</b>of " + N : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
-    const foot = !tasks.length ? "No daily tasks yet"
-      : red ? "<b>Every task done</b>"
-      : isToday ? "<b>" + left + (left === 1 ? " task" : " tasks") + "</b> to go"
-      : "<b>" + done + " of " + tasks.length + "</b> tasks done";
+    // One square per task beside the number, filling red as they're done (the line through the number says the rest)
+    const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h) => "<i" + (day.habits && day.habits[h.id] ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
+    // Backup: nothing while it's fine; a word to tap once a copy is due
+    const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + (bk.level === "bad" ? "Back up now" : "Backup due") + "</button>" : "";
     const daysLeft = inRange ? N - n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / N) * 20)); // the block: about 20 px at the start, one page edge at the end
     const wd = (d) => (d === todayISO() ? "Today" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
     const prev = addDays(viewDate, -1), next = addDays(viewDate, 1);
     return '<div class="day' + (red && !redRun ? " done" : "") + '" id="day-sheet">' +
       '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
-        '<div class="sh-top"><span>' + fmtDate(viewDate, { weekday: "long", month: "long", day: "numeric" }) + (bk ? BKDOT(bk) : "") + "</span>" +
+        '<div class="sh-top"><span class="sh-date"><b>' + parseISO(viewDate).toLocaleDateString(undefined, { weekday: "long" }) + "</b>" + parseISO(viewDate).toLocaleDateString(undefined, { month: "long", day: "numeric" }) + "</span>" + bkDue +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + XMARK + "</span>" +
-          '<span class="of">' + of + "</span></button>" +
-        '<div class="sh-foot"><span>' + foot + '</span><span class="rl">Crossed off</span></div>' +
+          '<span class="of">' + of + marks + "</span></button>" +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
       '<nav class="sh-nav" aria-label="Days"><button data-action="prev-day"' + (n <= 1 ? " disabled" : "") + ">‹ " + wd(prev) + "</button>" +
@@ -2804,9 +2860,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     void el.offsetWidth;
     el.classList.add("done", "x-draw");
     if (reduceMotion) { buzz("start"); return; }
-    setTimeout(() => buzz("tick"), 60); // one buzz per stroke of the marker
-    setTimeout(() => buzz("start"), 360);
-    setTimeout(celebrate, 520);
+    setTimeout(() => buzz("start"), 280); // as the stroke lands
+    setTimeout(celebrate, 300);
   }
   // The day's one big moment, kept inside the sheet: the red marker crosses the number off (two strokes, a buzz each,
   // drawn by CSS), then the sheet jolts, scraps of calendar paper burst from the middle of the cross and fall, and the
@@ -2843,7 +2898,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
     setTimeout(() => fx.remove(), 1600);
   }
   // A hand-drawn cross: two slightly bowed strokes, the second a little shorter, as a marker would leave them
-  const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="M6 8 Q48 46 95 92"/><path class="x2" pathLength="1" d="M92 12 Q52 52 9 88"/></svg>';
+  // One stroke of marker through the number, rising a little, as you'd strike a day off a calendar
+  const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="M1 60 Q46 52 99 41"/></svg>';
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
     const el = document.querySelector("#day-sheet .block");
@@ -4577,8 +4633,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
       : '<p class="empty">' + (w.exercises.length ? "Nothing logged yet." : "No exercises yet.") + "</p>";
     const btns = w.saved && shown.length ? '<div class="btn-row"><button class="btn" data-action="open-breakdown">Breakdown</button><button class="btn secondary" data-action="open-workout">Edit workout</button></div>'
       : '<div class="btn-row"><button class="btn' + (w.saved ? " secondary" : "") + '" data-action="open-workout">' + (w.saved ? "Edit workout" : "Continue workout") + "</button></div>";
-    return '<section class="pg wk" aria-labelledby="h-ex"><div class="l">Workout<small class="w-status ' + (w.saved ? "saved" : "draft") + '">' + (w.saved ? "Saved" : "In progress") + "</small></div>" +
-      '<div class="c"><h2 id="h-ex">' + typeName(w.type) + " day</h2>" + list + btns + "</div></section>";
+    return '<section class="z z-wk rev" aria-labelledby="h-ex"><div class="z-head"><h2 id="h-ex">' + typeName(w.type) + ' day</h2><span class="z-meta w-status ' + (w.saved ? "saved" : "draft") + '">' + (w.saved ? "Saved" : "In progress") + "</span></div>" +
+      list + btns + "</section>";
   }
 
   // The + in the corner of Today. With no workout on the day it opens Push / Pull / Legs; otherwise it opens that workout.
