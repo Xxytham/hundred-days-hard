@@ -1496,6 +1496,10 @@ div.st-main { cursor: default; }
 
 .tnt-pile { overflow: visible; }
 .tnt-pic { padding-top: 14px; }
+
+.tnt-cv { display: block; width: 100%; max-width: 100%; touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.tnt-cv.fizz { animation: fizz 80ms steps(2) infinite; }
+@media (prefers-reduced-motion: reduce) { .tnt-cv.fizz { animation: none; } }
 </style>
 
 <div class="app">
@@ -3562,30 +3566,164 @@ div.st-main { cursor: default; }
     return '<svg class="tnt-mtn" viewBox="0 0 ' + b + " " + H + '" style="width:' + Math.round(b * cell) + 'px" role="img" aria-label="' + n + " " + sym + 's"' + (action ? ' data-action="' + action + '"' : "") + ">" +
       rows.map((row) => '<g class="m-row" style="--i:' + row.r + '">' + Array.from({ length: row.k }, (_, j) => '<use href="#sym-' + sym + '" x="' + (row.x + j) + '" y="' + (H - (row.r + 1) * ratio) + '" width="1" height="' + ratio + '"/>').join("") + "</g>").join("") + "</svg>";
   }
-  // A heap of dynamite: sticks lying every which way in a rounded mound, more at the bottom. Drawn bottom layer first
-  // (each layer is a .m-row, so they rise in like the mountain did), with a seeded random so the heap looks the same
-  // every time. Inside the SVG one unit is about a stick's thickness; a stick is 3.4 long. The Easter egg flings each
-  // <use> as before.
-  function pile(n, action) {
-    const L = 3.4, T = 1;
+  // ---------- the TNT heap, drawn on one canvas ----------
+  // Sticks lie every which way in a rounded mound, more at the bottom. A canvas instead of SVG: each stick is drawn once
+  // into a small picture (the sprite) and stamped at its place and angle every frame, so a few hundred move smoothly
+  // on a phone, and the motion can be worked out frame by frame: they pour in from the top, the fuses light when you
+  // tap, and the blast sends them out in straight lines that kink when a shockwave or another stick knocks them.
+  // The heap's state (heap) outlives a redraw of Stats: a new canvas picks up where the old one was.
+  const STICK_L = 3.4; // a stick is 3.4 thicknesses long
+  function pileLayout(n) {
+    const L = STICK_L, T = 1;
     let layers = 1, base = 0, cap = 0;
     const perLayer = (k, nL, b) => Math.max(1, Math.floor((b * Math.pow(1 - k / (nL + 0.4), 0.5)) / (L * 0.62)));
     for (;; layers++) { base = Math.max(L * 1.4, layers * 1.45); cap = 0; for (let k = 0; k < layers; k++) cap += perLayer(k, layers, base); if (cap >= n) break; }
     let seed = 7 + n; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const W = base + L + 2, H = layers * T * 0.95 + 2.6, rows = [];
+    const W = base + L + 2, H = layers * T * 0.95 + 2.6, out = [];
     let left = n;
     for (let k = 0; k < layers && left > 0; k++) {
-      const c = Math.min(left, perLayer(k, layers, base)), wk = c * L * 0.62, x0 = (W - wk) / 2 - L / 2 + L * 0.31, y = H - 1.2 - k * T * 0.95, sticks = [];
+      const c = Math.min(left, perLayer(k, layers, base)), wk = c * L * 0.62, x0 = (W - wk) / 2 + L * 0.31, y = H - 1.2 - k * T * 0.95;
       for (let j = 0; j < c; j++) {
-        const x = x0 + j * L * 0.62 + (rnd() - 0.5) * 0.7, yy = y - T / 2 + (rnd() - 0.5) * 0.35, cx = x + L / 2, cy = yy + T / 2;
         const a = (rnd() - 0.5) * (rnd() < 0.15 ? 90 : 36) + (rnd() < 0.5 ? 180 : 0); // some point the other way, a few stick up
-        sticks.push('<g transform="rotate(' + a.toFixed(0) + " " + cx.toFixed(2) + " " + cy.toFixed(2) + ')"><use href="#sym-stick" x="' + x.toFixed(2) + '" y="' + yy.toFixed(2) + '" width="' + L + '" height="' + T + '"/></g>');
+        out.push({ x: x0 + j * L * 0.62 + (rnd() - 0.5) * 0.7, y: y + (rnd() - 0.5) * 0.35, a: (a * Math.PI) / 180, k, r: rnd() });
       }
-      rows.push('<g class="m-row" style="--i:' + k + '">' + sticks.join("") + "</g>");
       left -= c;
     }
-    const px = Math.min(22, 300 / W);
-    return '<svg class="tnt-mtn tnt-pile" viewBox="0 0 ' + W.toFixed(2) + " " + H.toFixed(2) + '" style="width:' + Math.round(W * px) + 'px" role="img" aria-label="A heap of ' + n + ' sticks of dynamite"' + (action ? ' data-action="' + action + '"' : "") + ">" + rows.join("") + "</svg>";
+    return { W, H, sticks: out };
+  }
+  const heap = { n: 0, cv: null, s: [], u: 0, w: 0, h: 0, top: 90, dpr: 1, sprite: null, mode: "rest", t0: 0, raf: 0, waves: [] };
+  const pileHTML = (n) => '<canvas class="tnt-cv" data-action="tnt-boom" role="img" aria-label="A heap of ' + n + ' sticks of dynamite"></canvas>';
+  // The stick, drawn once: label, bands, shading, end cap and an unlit fuse (34 × 10 units, like its SVG twin)
+  function stickSprite(w, h) {
+    const c = document.createElement("canvas"); c.width = Math.ceil(w); c.height = Math.ceil(h);
+    const g = c.getContext("2d"); g.scale(c.width / 34, c.height / 10);
+    const rr = (x, y, ww, hh, r, col, al) => { g.globalAlpha = al == null ? 1 : al; g.fillStyle = col; g.beginPath(); if (g.roundRect) g.roundRect(x, y, ww, hh, r); else g.rect(x, y, ww, hh); g.fill(); };
+    g.strokeStyle = "#3A2A1E"; g.lineWidth = 0.9; g.lineCap = "round"; g.beginPath(); g.moveTo(5, 5.6); g.bezierCurveTo(2.6, 5.6, 3.4, 2.6, 1.4, 1.6); g.stroke();
+    rr(4.6, 1.6, 27.6, 8, 2, "#C8191F"); rr(5.4, 2.5, 26, 1.7, 0.8, "#FF6A5E", 0.55); rr(5, 7.6, 26.8, 1.8, 0.9, "#7A0A10", 0.45);
+    rr(13.6, 1.6, 9.6, 8, 0, "#F3E7C8"); rr(15.2, 4.6, 6.4, 1.4, 0, "#C8191F");
+    rr(9.6, 1.6, 1.1, 8, 0, "#2A1A12", 0.7); rr(26.2, 1.6, 1.1, 8, 0, "#2A1A12", 0.7);
+    g.globalAlpha = 1; g.fillStyle = "#E8433C"; g.beginPath(); g.ellipse(32, 5.6, 1.2, 4, 0, 0, Math.PI * 2); g.fill();
+    return c;
+  }
+  // After Stats draws: size the canvas, lay out the heap if the count changed, and pour it in (or just draw it).
+  function heapAttach(n, pour) {
+    const cv = document.querySelector(".tnt-cv");
+    if (!cv) return;
+    // The canvas spans the whole card (room for the blast), with the heap centred at its foot
+    const cw = Math.max(200, Math.round((cv.parentNode && cv.parentNode.clientWidth) || 360));
+    const lay = n !== heap.n || cw !== heap.w ? pileLayout(n) : null;
+    if (lay) {
+      heap.n = n; heap.u = Math.min(22, 300 / lay.W); heap.w = cw; heap.h = lay.H * heap.u + heap.top;
+      const ox = (cw - lay.W * heap.u) / 2;
+      heap.s = lay.sticks.map((t) => ({ tx: ox + t.x * heap.u, ty: t.y * heap.u + heap.top, ta: t.a, k: t.k, r: t.r, x: ox + t.x * heap.u, y: t.y * heap.u + heap.top, a: t.a, al: 1 }));
+      heap.sprite = null; if (heap.mode !== "boom") heap.mode = "rest";
+    }
+    heap.dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.style.width = Math.round(heap.w) + "px"; cv.style.height = Math.round(heap.h) + "px";
+    cv.width = Math.round(heap.w * heap.dpr); cv.height = Math.round(heap.h * heap.dpr);
+    heap.cv = cv;
+    if (!heap.sprite) heap.sprite = stickSprite(STICK_L * heap.u * heap.dpr, heap.u * heap.dpr);
+    if (pour && !reduceMotion && heap.mode !== "boom" && heap.mode !== "fuse") heapPour();
+    else if (heap.raf) return; // already moving; the loop draws on the new canvas
+    else heapDraw(performance.now());
+  }
+  // Pouring in: bottom layer first, each stick dropping from above the heap, turning into place, with a small bounce
+  function heapPour() {
+    const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
+    const step = Math.min(14, 1100 / Math.max(1, heap.s.length));
+    order.forEach((i, o) => { const st = heap.s[i]; st.d = o * step; st.x0 = st.tx + (st.r - 0.5) * 30; st.y0 = -12 - st.r * 30; st.a0 = st.ta + (st.r - 0.5) * 3; st.al = 1; });
+    heap.mode = "pour"; heap.t0 = performance.now(); heapLoop();
+  }
+  function heapLoop() { if (!heap.raf) heap.raf = requestAnimationFrame(heapFrame); }
+  let heapLast = 0;
+  function heapFrame(now) {
+    heap.raf = 0;
+    const dt = Math.min(0.05, (now - (heapLast || now)) / 1000); heapLast = now;
+    const t = now - heap.t0, s = heap.s;
+    let busy = false;
+    if (heap.mode === "pour") {
+      const D = 420, B = 170;
+      s.forEach((st) => {
+        const lt = t - st.d;
+        if (lt < 0) { st.hide = true; busy = true; return; }
+        st.hide = false;
+        if (lt < D) { const p = lt / D; st.x = st.x0 + (st.tx - st.x0) * p; st.y = st.y0 + (st.ty - st.y0) * p * p; st.a = st.a0 + (st.ta - st.a0) * Math.min(1, p * 1.3); busy = true; }
+        else if (lt < D + B) { const q = (lt - D) / B; st.x = st.tx; st.a = st.ta; st.y = st.ty - Math.sin(Math.PI * q) * (1 - q) * heap.u * 0.45; busy = true; }
+        else { st.x = st.tx; st.y = st.ty; st.a = st.ta; }
+      });
+      if (!busy) heap.mode = "rest";
+    } else if (heap.mode === "fuse") busy = true;
+    else if (heap.mode === "boom") {
+      // shockwaves: the big one, and a few smaller ones where sticks go off; each pushes what its front passes
+      heap.waves.forEach((wv) => {
+        if (t < wv.at) return;
+        const r = ((t - wv.at) / wv.dur) * wv.R, r0 = wv.r || 0; wv.r = r;
+        if (r > wv.R) return;
+        s.forEach((st, i) => {
+          if (wv.hit[i] || st.al <= 0) return;
+          const dx = st.x - wv.x, dy = st.y - wv.y, d = Math.hypot(dx, dy) || 1;
+          if (d < r0 || d > r) return;
+          wv.hit[i] = 1;
+          const push = wv.push * (1 - d / wv.R);
+          st.vx = st.vx * 0.7 + (dx / d) * push; st.vy = st.vy * 0.7 + (dy / d) * push; // a knock: the straight line kinks
+          st.va = (st.r - 0.5) * 2.2; // and it tumbles a little, not a spin
+        });
+      });
+      s.forEach((st) => {
+        if (st.al <= 0) return;
+        if (st.kink && t > st.kink) { // two sticks clip each other: a small turn and a bit of speed lost
+          const ang = (st.r < 0.5 ? -1 : 1) * (0.18 + st.r * 0.35), c = Math.cos(ang), sn = Math.sin(ang);
+          const vx = st.vx * c - st.vy * sn, vy = st.vx * sn + st.vy * c; st.vx = vx * 0.8; st.vy = vy * 0.8; st.va = (st.r - 0.5) * 1.6; st.kink = 0;
+        }
+        const f = Math.exp(-1.7 * dt); st.vx *= f; st.vy *= f; st.va *= Math.exp(-2.5 * dt);
+        st.x += st.vx * dt; st.y += st.vy * dt; st.a += st.va * dt;
+        if (t > st.fade) st.al = Math.max(0, 1 - (t - st.fade) / 450);
+        if (st.al > 0) busy = true;
+      });
+      if (!busy) heap.mode = "gone";
+    }
+    if (!heap.cv || !heap.cv.isConnected) { // left Stats: settle the heap so it's whole next time
+      if (heap.mode === "pour") { s.forEach((st) => { st.x = st.tx; st.y = st.ty; st.a = st.ta; st.hide = false; }); heap.mode = "rest"; }
+      if (heap.mode === "rest" || heap.mode === "gone") return;
+    }
+    heapDraw(now);
+    if (busy) heapLoop();
+  }
+  function heapDraw(now) {
+    const cv = heap.cv; if (!cv || !cv.isConnected || !heap.sprite) return;
+    const g = cv.getContext("2d"), L = STICK_L * heap.u, T = heap.u, lit = heap.mode === "fuse";
+    g.setTransform(heap.dpr, 0, 0, heap.dpr, 0, 0); g.clearRect(0, 0, heap.w, heap.h);
+    if (heap.mode === "boom") heap.waves.forEach((wv) => { // the shockwave rings, fading as they spread
+      if (!wv.r || wv.r > wv.R) return;
+      g.globalAlpha = 0.35 * (1 - wv.r / wv.R); g.strokeStyle = "#FFB23F"; g.lineWidth = wv.big ? 3 : 1.5;
+      g.beginPath(); g.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); g.stroke();
+    });
+    heap.s.forEach((st) => {
+      if (st.hide || st.al <= 0) return;
+      g.globalAlpha = st.al; g.save(); g.translate(st.x, st.y); g.rotate(st.a);
+      g.drawImage(heap.sprite, -L / 2, -T / 2, L, T);
+      if (lit) { // a lit fuse: a flickering spark at its tip
+        const fx = -L / 2 + (1.2 / 34) * L, fy = -T / 2 + 0.14 * T, fl = 0.7 + Math.random() * 0.6;
+        g.globalAlpha = 0.45; g.fillStyle = "#FFB23F"; g.beginPath(); g.arc(fx, fy, T * 0.42 * fl, 0, Math.PI * 2); g.fill();
+        g.globalAlpha = 1; g.fillStyle = "#FFF3C4"; g.beginPath(); g.arc(fx, fy, T * 0.2 * fl, 0, Math.PI * 2); g.fill();
+      }
+      g.restore();
+    });
+    g.globalAlpha = 1;
+  }
+  // The blast: everything flies straight out from the bottom middle of the heap, fast, with a lift; shockwaves follow
+  function heapExplode() {
+    const cx = heap.w / 2, cy = heap.h - heap.u * 1.5, s = heap.s;
+    s.forEach((st) => {
+      st.hide = false; st.al = 1;
+      let dx = st.x - cx, dy = st.y - cy - heap.u * 2; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+      const sp = 420 + st.r * 620; st.vx = dx * sp; st.vy = dy * sp; st.va = 0;
+      st.kink = st.r < 0.4 ? 140 + st.r * 900 : 0; st.fade = 900 + st.r * 500;
+    });
+    const big = { x: cx, y: cy, at: 0, dur: 420, R: Math.max(heap.w, heap.h) * 0.9, push: 160, hit: {}, big: true };
+    const small = [0, 1, 2].map((j) => { const st = s[Math.floor(((j + 1) / 4) * s.length)] || s[0]; return { x: st.x, y: st.y, at: 140 + j * 110, dur: 260, R: heap.u * 9, push: 260, hit: {} }; });
+    heap.waves = [big, ...small];
+    heap.mode = "boom"; heap.t0 = performance.now(); heapLoop();
   }
   // Colors sit on the drawings themselves: page styles don't reach the copies <use> makes.
   const TNT_SYMS = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' +
@@ -3614,7 +3752,8 @@ div.st-main { cursor: default; }
     if (fuelView === "tnt") {
       // 1 kcal = 1 g of TNT. Single sticks (1 kg) for as long as they stay big enough to see, then crates (10 kg).
       const kg = kcal / 1000, per = kg <= 240 ? 1 : Math.ceil(kg / 240), sticks = Math.max(1, Math.round(kg / per));
-      pic = pile(sticks, "tnt-boom");
+      pic = pileHTML(sticks);
+      setTimeout(() => heapAttach(sticks, play), 0); // the canvas is drawn once it's on the page
       line = '<p class="tnt-line">' + num(kg, kg < 10 ? 1 : 0) + " kg of TNT" + (S().unit === "lb" ? ' <span class="tnt-dim">' + fmt(Math.round(kg * KG_TO_LB)) + " lb</span>" : "") + key("stick", per + " kg") + "</p>";
     } else {
       // 1 kcal warms 1 L of water by 1 °C: kettles from cold tap water to boiling, then bathtubs, then pools
@@ -3638,40 +3777,31 @@ div.st-main { cursor: default; }
   // the card jolting and the rest of the page knocked a little crooked. The pile rebuilds itself and the page eases back
   // straight after a few seconds. Nothing is changed or saved. No words, no emoji: the joke is that it just happens.
   let boomBusy = false;
-  function tntBoom(svg) {
-    if (boomBusy || !svg || !svg.isConnected) return;
+  function tntBoom(cv) {
+    if (boomBusy || !cv || !cv.isConnected || heap.mode === "pour") return;
     boomBusy = true;
-    const card = svg.closest(".tnt"), pic = svg.parentNode, fresh = svg.cloneNode(true);
-    if (!reduceMotion) svg.classList.add("fizz");
+    const card = cv.closest(".tnt");
+    // Half a second of fuse: every fuse lights and the heap shivers, ticks speeding up
+    if (!reduceMotion) { cv.classList.add("fizz"); heap.mode = "fuse"; heapLoop(); }
     [0, 170, 300, 390, 450].forEach((ms) => setTimeout(() => buzz("tick"), ms));
     setTimeout(() => {
-      svg.classList.remove("fizz");
+      if (heap.cv) heap.cv.classList.remove("fizz");
       try { if (bridge && bridge.boom) bridge.boom(); else if (navigator.vibrate) navigator.vibrate([60, 25, 220, 30, 140, 30, 80]); } catch (e) { /* no haptics here */ }
-      if (!svg.isConnected) { boomBusy = false; return; }
-      if (reduceMotion) { pic.replaceChild(fresh, svg); boomBusy = false; return; }
-      const fx = document.createElement("div");
+      if (!heap.cv || !heap.cv.isConnected) { heap.mode = "rest"; boomBusy = false; return; }
+      if (reduceMotion) { boomBusy = false; return; }
+      const pic = heap.cv.parentNode, fx = document.createElement("div");
       fx.className = "boom-fx";
       fx.innerHTML = '<i class="flash"></i><i class="smoke" style="--sx:-40px;--d:0ms"></i><i class="smoke" style="--sx:30px;--d:90ms"></i><i class="smoke" style="--sx:-5px;--d:180ms"></i>';
       pic.appendChild(fx);
-      // Every stick flies: outward from the middle, up, then down, spinning and fading. Inside the SVG, 1px is one stick wide.
-      const vb = svg.viewBox.baseVal, cx = vb.width / 2;
-      svg.querySelectorAll("use").forEach((u) => {
-        const x = +u.getAttribute("x") + 0.5 - cx, y = +u.getAttribute("y"), dx = x * (0.9 + Math.random() * 1.6) + (Math.random() - 0.5) * 6;
-        const up = -(3 + Math.random() * 7 + (vb.height - y) * 0.25), fall = 8 + Math.random() * 10, rot = (Math.random() - 0.5) * 900;
-        u.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + dx * 0.55 + "px," + up + "px) rotate(" + rot * 0.5 + "deg)", opacity: 1, offset: 0.4 },
-          { transform: "translate(" + dx + "px," + (up + fall) + "px) rotate(" + rot + "deg)", opacity: 0 }], { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
-      });
-      card.animate([{ transform: "none" }, { transform: "translate(-7px,3px) rotate(-0.7deg)" }, { transform: "translate(6px,-2px) rotate(0.5deg)" }, { transform: "translate(-3px,1px) rotate(-0.2deg)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
+      heapExplode();
+      if (card) card.animate([{ transform: "none" }, { transform: "translate(-7px,3px) rotate(-0.7deg)" }, { transform: "translate(6px,-2px) rotate(0.5deg)" }, { transform: "translate(-3px,1px) rotate(-0.2deg)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
       // The rest of the page gets knocked askew, then eases back
-      const hit = [...document.querySelectorAll("#main > section:not(.tnt), #main > .stat-grid > button, #main .body-tile, #hdr-title")];
+      const hit = [...document.querySelectorAll("#main > section:not(.tnt), #main > .s-hero, #main > .s-detail, #main .body-tile, #hdr-title")];
       hit.forEach((el) => {
         el.style.transition = "transform 420ms cubic-bezier(.2,1.5,.4,1)";
         el.style.transform = "translate(" + ((Math.random() - 0.5) * 12).toFixed(1) + "px," + ((Math.random() - 0.5) * 10).toFixed(1) + "px) rotate(" + ((Math.random() - 0.5) * 4).toFixed(2) + "deg)";
       });
-      setTimeout(() => { // the pile comes back
-        if (fx.isConnected) fx.remove();
-        if (svg.isConnected) { card.classList.add("tnt-anim"); pic.replaceChild(fresh, svg); }
-      }, 1700);
+      setTimeout(() => { if (fx.isConnected) fx.remove(); if (heap.cv && heap.cv.isConnected) heapPour(); else heap.mode = "rest"; }, 1700); // a fresh heap pours in
       setTimeout(() => { hit.forEach((el) => { el.style.transition = "transform 900ms cubic-bezier(.3,0,.2,1)"; el.style.transform = ""; }); }, 3400);
       setTimeout(() => { hit.forEach((el) => { el.style.transition = ""; }); boomBusy = false; }, 4400);
     }, 520);
