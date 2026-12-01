@@ -1472,6 +1472,27 @@ div.st-main { cursor: default; }
 .sheet.world > .sheet-inner { min-height: 100%; display: flex; flex-direction: column; gap: 12px; }
 .sheet.world .sheet-foot { margin-top: auto; }
 @media (prefers-reduced-motion: reduce) { .sheet.world { animation: none; } }
+
+/* Stats, round two */
+.secs { justify-content: flex-start; gap: 18px; overflow-x: auto; scrollbar-width: none; }
+.secs::-webkit-scrollbar { display: none; }
+.sgn { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; vertical-align: 0.18em; margin-right: 0.04em; }
+.s-detail .body-detail { padding-top: 2px; border-bottom: 0; }
+.s-detail .panel-head .body-name { visibility: hidden; }
+.chart .goal { stroke: var(--ink); stroke-dasharray: none; stroke-width: 1; opacity: 0.7; }
+.chart .range { display: none; }
+.chart .b { rx: 0; }
+.coach-card.busy .coach-who small { color: var(--dim); }
+/* Small − / + steppers outside the workout (age in Compare): square, outlined */
+.sbtn { border-radius: 0; background: none; box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
+.dv-step .sbtn { box-shadow: none; }
+.dv-step .sbtn + .sbtn { box-shadow: inset 1px 0 0 var(--ink); }
+
+.s-detail .body-detail > .panel-head { display: none; }
+.chart .b { fill: color-mix(in srgb, var(--ink) 45%, var(--wall)); }
+.chart .b.under { fill: var(--blue); }
+.cmp-lv { font-size: 17px; font-weight: 800; }
+.cmp-top { margin-top: -4px; }
 </style>
 
 <div class="app">
@@ -3305,7 +3326,7 @@ div.st-main { cursor: default; }
     const now = all[all.length - 1].v, dir = (v) => (v >= -0.05 ? "up" : "down");
     const parts = TYPES.filter((t) => sr[t.id].length).map((t) => '<span class="leg-' + t.id + '"><i></i>' + t.name + ' <b class="num">' + signed(sr[t.id][sr[t.id].length - 1].v, 0, "%") + "</b></span>").join("");
     return '<section class="panel" aria-labelledby="h-ss"><div class="panel-head"><h2 id="h-ss">Strength</h2><span class="meta">est. 1RM</span></div>' +
-      '<div class="big-stat"><b class="num ' + dir(now) + '">' + signed(now, 1, "%") + '</b><span>overall since day ' + all[0].n + "</span></div>" +
+      '<div class="big-stat"><b class="num ' + dir(now) + '">' + signSoft(signed(now, 1, "%")) + '</b><span>overall since day ' + all[0].n + "</span></div>" +
       lineChart([{ pts: all, cls: dir(now), fill: true }].concat(TYPES.map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, fmt: (v) => signed(v, 0, "%"), h: 170 }) +
       '<div class="chart-legend"><span class="leg-all"><i></i>Overall</span>' + parts + "</div></section>";
   }
@@ -3479,16 +3500,16 @@ div.st-main { cursor: default; }
     const cats = STD_CAT.map(([k, name]) => { const l = list.filter((c) => c.std.c === k); return l.length ? { k, name, p: Math.round(l.reduce((a, c) => a + c.p, 0) / l.length), n: l.length } : null; }).filter(Boolean);
     const top = cats.slice().sort((a, b) => b.p - a.p), bal = cats.length > 1 ? "Strongest: <b>" + top[0].name + "</b>. Most room to grow: <b>" + top[top.length - 1].name + "</b>." : "";
     const bar = (p, l) => '<span class="cmp-bar"><i class="lv' + l + '" style="transform:scaleX(' + (p / 100).toFixed(3) + ')"></i></span>';
-    const summary = '<div class="cmp-top"><div class="big-stat"><b class="num lvt' + lvl + '">' + nth(avg) + '</b><span>percentile</span></div><span class="cmp-badge lv' + lvl + '">' + STD_LV[lvl] + "</span></div>" +
+    const summary = '<div class="cmp-top"><span class="cmp-lv lvt' + lvl + '">' + STD_LV[lvl] + "</span></div>" +
       '<p class="hint">Stronger than about <b>' + avg + "%</b> of lifters your weight and age, on average across " + list.length + (list.length === 1 ? " exercise." : " exercises.") + "</p>" +
       (cats.length ? '<div class="cmp-cats">' + cats.map((c) => '<div class="cmp-cat"><span class="cmp-cat-h"><b>' + c.name + '</b><span class="num">' + nth(c.p) + "</span></span>" + bar(c.p, lvOf(c.p)) + "</div>").join("") + "</div>" + (bal ? '<p class="hint">' + bal + "</p>" : "") : "");
     if (cmpSel !== null && !list.some((c) => c.k === cmpSel)) cmpSel = null;
     const rows = list.map((c) => {
       const me = myTxt(c), open = cmpSel === c.k, avgTxt = stdTxt(c.std, c.lv[2]);
       const mine = c.best.e.name, bare = (t) => t.toLowerCase().replace(/[^a-z]/g, "").replace(/(es|s)$/, ""), same = bare(mine) === bare(c.std.n);
-      const youTxt = c.std.k ? "You: " + me.big : "Your est. max " + me.big;
+      const youTxt = c.std.k ? "You " + me.big : "Your est. max " + me.big;
       const row = '<button class="cmp-row" data-action="cmp-sel" data-k="' + c.k + '" aria-expanded="' + open + '"><span class="cmp-name">' + esc(mine) + (same ? "" : ' <span class="cmp-as">as ' + esc(c.std.n.toLowerCase()) + "</span>") +
-        '<small class="num">' + esc(youTxt) + " · average " + avgTxt + '</small></span><span class="cmp-p num lvt' + c.lvl + '">' + nth(c.p) + "</span>" + bar(c.p, c.lvl) + "</button>";
+        '<small class="num">' + esc(youTxt) + ", average " + avgTxt + '</small></span><span class="cmp-p num lvt' + c.lvl + '">' + nth(c.p) + "</span>" + bar(c.p, c.lvl) + "</button>";
       if (!open) return row;
       const next = c.lvl < 4 && c.p < 95 ? c.lvl + (c.p >= STD_P[c.lvl] ? 1 : 0) : null;
       const gap = next != null ? c.lvx[next] - c.best.v : 0;
@@ -3506,7 +3527,7 @@ div.st-main { cursor: default; }
       "). People who track their lifts are stronger than most, so the middle here is a regular gym-goer. Each uses your best set from your last 3 sessions of it. " +
       '<button class="linkbtn" data-action="open-settings" data-to="st-about">Change age or sex</button></p>';
     return '<section class="panel" aria-labelledby="h-cmp">' + head + summary + "</section>" +
-      '<section class="panel" aria-label="Your lifts, strongest first"><div class="panel-head"><h2>Your lifts</h2><span class="meta">strongest first</span></div><div class="cmp-list">' + rows + "</div>" + foot + "</section>";
+      '<section class="panel" aria-label="Your lifts"><div class="panel-head"><h2>Your lifts</h2></div><div class="cmp-list">' + rows + "</div>" + foot + "</section>";
   }
 
   // ---------- The TNTyler: everything eaten since day 1, in perspective (v0.31) ----------
@@ -3640,6 +3661,14 @@ div.st-main { cursor: default; }
     energy: '<svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg>',
     food: '<svg viewBox="0 0 24 24"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/></svg>',
   };
+  // A leading + or − in the text face: Bodoni's are hairlines
+  const signSoft = (h) => h.replace(/^([+−-])/, '<span class="sgn">$1</span>');
+  // The big figure for one stat: its latest reading (line stats) or this week's average (bar stats), and what it is
+  function statHero(b) {
+    const m = b.m, name = lowName(m.name);
+    if (m.kind === "line") return { v: b.last.v.toFixed(m.dec) + m.unit(), s: name + (b.pts.length > 1 ? ", " + signed(b.ch, m.dec, m.unit()) + " since day " + b.pts[0].n : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
+    return { v: b.avg == null ? "–" : m.show(b.avg), s: name + (m.total ? ", this week" : ", a day this week"), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
+  }
   // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
   const unitSmall = (h) => h.replace(/ ?([A-Za-zµ]+(?:\/[A-Za-z]+)?) ?/g, (x, u) => "<small>" + (x[0] === " " ? "&nbsp;" : "") + u + (x.endsWith(" ") ? "&nbsp;" : "") + "</small>");
   function secHead(k, list) {
@@ -3797,8 +3826,8 @@ div.st-main { cursor: default; }
       tone = b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down";
       if (b.note) sub = b.note + ", " + sub.charAt(0).toLowerCase() + sub.slice(1);
     } else {
-      big = b.avg == null ? "–" : unitSmall(esc(m.show(b.avg)));
-      sub = (m.total ? "last 7 days" : "7-day average") + (b.goal ? (m.limit ? ", under " : ", goal ") + m.show(b.goal) : m.cal ? ", aim " + calGoalText() : "");
+      big = b.avg == null ? "–" : signSoft(unitSmall(esc(m.show(b.avg))));
+      sub = b.goal ? (m.limit ? "under " : "goal ") + m.show(b.goal) : m.cal ? "aim " + calGoalText() : m.total ? "this week" : "";
       tone = b.ok == null ? "" : b.ok ? "up" : "down";
     }
     return '<button class="body-tile' + cls + '" data-action="stat-sel" data-k="' + m.k + '" aria-expanded="' + open + '"><span class="body-name">' + m.name + '</span><b class="num">' + big + '</b><span class="num ' + tone + '">' + sub + "</span></button>";
@@ -3825,7 +3854,7 @@ div.st-main { cursor: default; }
     ticks.forEach((v) => { s += '<line class="gridl' + (v === 0 && lo < 0 ? " zero" : "") + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="num" x="' + (L - 6) + '" y="' + (y(v) + 3).toFixed(1) + '" text-anchor="end">' + axis(v) + "</text>"; });
     if (m.cal && calAim() === "lose") {
       const [rlo, rhi] = calRange();
-      s += '<rect class="range" x="' + L + '" y="' + y(rhi).toFixed(1) + '" width="' + pw + '" height="' + (y(rlo) - y(rhi)).toFixed(1) + '"/>';
+      [rlo, rhi].forEach((v) => { s += '<line class="goal" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/>'; });
     } else if (goal) s += '<line class="goal" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(goal).toFixed(1) + '" y2="' + y(goal).toFixed(1) + '"/>';
     vals.forEach((v, i) => {
       const x = L + slot * i + (slot - bw) / 2;
@@ -3833,17 +3862,17 @@ div.st-main { cursor: default; }
         const dg = m.past && b.dates[i] === todayISO() ? null : m.goal ? m.goal(b.dates[i]) : goal; // each day against the goal it had then (food: today's still filling)
         const st = m.cal ? calStatus(v, b.dates[i]).state : m.signed ? (v * m.better() >= 0 ? "met" : "over") : dg ? (meets(v, dg) ? "met" : m.limit ? "over" : "") : "";
         const top = y(Math.max(v, 0)), bot = y(Math.min(v, 0));
-        s += '<rect class="b' + (st === "met" ? " met" : st === "over" ? " over" : "") + '" x="' + x.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, bot - top).toFixed(1) + '" rx="2"><title>Day ' + dayNum(b.dates[i]) + ": " + esc(m.show(v)) + "</title></rect>";
+        s += '<rect class="b' + (st === "met" ? " met" : st === "over" ? " over" : dg || m.cal ? " under" : "") + '" x="' + x.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, bot - top).toFixed(1) + '" rx="2"><title>Day ' + dayNum(b.dates[i]) + ": " + esc(m.show(v)) + "</title></rect>";
       }
-      const every = Math.max(1, Math.ceil(vals.length / 7));
-      if ((vals.length - 1 - i) % every === 0) s += '<text class="num" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle">' + dayNum(b.dates[i]) + "</text>";
+      if (i === 0 || i === vals.length - 1) s += '<text class="num" x="' + (i ? x + bw : x).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (i ? "end" : "start") + '">day ' + dayNum(b.dates[i]) + "</text>";
     });
     s += "</svg>";
     const logged = vals.filter((v) => v != null);
     const hit = goal || m.cal || m.signed ? b.dates.filter((d, i) => vals[i] != null && !(m.past && d === todayISO()) && (m.cal ? calStatus(vals[i], d).state === "met" : m.signed ? vals[i] * m.better() >= 0 : meets(vals[i], m.goal ? m.goal(d) : goal))).length : null;
     const counted = m.past ? b.dates.filter((d, i) => vals[i] != null && d !== todayISO()).length : logged.length;
-    return s + '<p class="hint num">Average ' + esc(m.show(logged.reduce((a, v) => a + v, 0) / logged.length)) +
-      (hit != null ? " · " + (m.cal && calAim() === "lose" ? "in range" : m.signed ? (calAim() === "build" ? "a surplus" : "a deficit") : m.limit ? "under the limit" : "goal met") + " on " + hit + " of " + counted + " days" : "") + ". Numbers under the bars are challenge days." + (m.foot ? m.foot() : "") + "</p>";
+    const what = m.cal && calAim() === "lose" ? "In range" : m.signed ? (calAim() === "build" ? "A surplus" : "A deficit") : m.limit ? "Under the limit" : "Goal met";
+    const cap = (hit != null ? what + " on " + hit + " of " + counted + " days." : "Average " + esc(m.show(logged.reduce((a, v) => a + v, 0) / logged.length)) + ".") + (m.foot ? m.foot() : "");
+    return s + '<p class="hint num">' + cap + "</p>";
   }
   const WATCH_STATS = ["body fat", "resting heart rate", "heart rate variability", "VO2 max", "heart rate", "blood oxygen", "BMR", "older history"];
   function renderStats() {
@@ -3858,23 +3887,26 @@ div.st-main { cursor: default; }
     if (!tabs.some(([k]) => k === statTab)) statTab = "strength";
     // The sections as words on a rule (the open one heavier, with a red bar), then the open section's headline as the
     // screen's one big figure.
-    const hd = secHead(statTab, data[statTab]);
+    // Strength's headline is the section's; elsewhere the big figure is the stat that's open (its chart under it), and
+    // the cells below are the section's other stats. Tap one to make it the big one.
+    const sList = statTab === "strength" ? null : data[statTab];
+    let si = sList ? sList.findIndex((b) => b.m.k === statSel[statTab]) : -1;
+    if (sList && si < 0) si = 0;
+    const hd = sList ? statHero(sList[si]) : secHead(statTab, data[statTab]);
     const chips = '<nav class="secs" role="tablist" aria-label="Sections">' + tabs.map(([k, name]) =>
       '<button role="tab" data-action="stat-tab" data-k="' + k + '" aria-selected="' + (statTab === k) + '">' + name + "</button>").join("") + "</nav>" +
-      '<div class="s-hero"><b class="num ' + (hd.tone || "") + '">' + unitSmall(esc(hd.v)) + '</b><span>' + esc(hd.s) + "</span></div>";
+      '<div class="s-hero"><b class="num ' + (hd.tone || "") + '">' + signSoft(unitSmall(esc(hd.v))) + '</b><span>' + esc(hd.s) + "</span></div>";
     if (statTab === "strength") { // the hero already shows the overall change when Compare isn't set up, so the panel doesn't repeat it
       const ss = /^since day/.test(hd.s) ? strengthStats().replace(/<div class="big-stat">.*?<\/div>/, "") : strengthStats();
       return offer + chips + ss + scoachHTML("strength", null) + compareStats();
     }
-    const list = data[statTab];
-    if (statSel[statTab] === undefined) statSel[statTab] = list[0].m.k;
-    const si = list.findIndex((b) => b.m.k === statSel[statTab]), rowEnd = si < 0 ? -1 : Math.min(list.length - 1, si | 1); // the open chart goes under its row of two
-    const grid = list.map((b, i) => statTile(b, i === si) + (i === rowEnd ? statDetail(list[si]) : "")).join("");
+    const list = sList;
+    const grid = list.filter((b, i) => i !== si).map((b) => statTile(b, false)).join("");
     const extra = statTab === "heart" && !list.some((b) => b.m.k === "hrv") ? '<p class="hint">Samsung Health keeps HRV and stress to itself; it doesn\'t share them with other apps.</p>' : "";
     const split = statTab === "food" ? macroSplit() : null;
     const head = split ? '<p class="hint num food-split">Over the last 7 days, <b>' + split.p + "%</b> of calories came from protein, <b>" + split.c + "%</b> from carbs and <b>" + split.f + "%</b> from fat.</p>" : "";
-    const html = offer + chips + '<section class="panel" aria-label="' + STAT_TABS.find(([k]) => k === statTab)[1] + '">' + head +
-      '<div class="body-grid">' + grid + "</div>" + extra + "</section>";
+    const html = offer + chips + '<div class="s-detail">' + statDetail(list[si]) + "</div>" +
+      (head || grid || extra ? '<section class="panel" aria-label="' + STAT_TABS.find(([k]) => k === statTab)[1] + '">' + head + (grid ? '<div class="body-grid">' + grid + "</div>" : "") + extra + "</section>" : "");
     return html + (statTab === "energy" ? tntHTML() : "") + scoachHTML(statTab, list);
   }
   // Where the week's calories came from (the 7 days before today with protein, carbs and fat all logged).
