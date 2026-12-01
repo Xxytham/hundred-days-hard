@@ -1510,9 +1510,11 @@ div.st-main { cursor: default; }
 .scr-break.out { opacity: 0; }
 .scr-break canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
 .scr-green { position: absolute; top: 0; bottom: 0; width: 2px; background: #19FF6A; box-shadow: 0 0 6px rgba(25, 255, 106, 0.6); }
+.scr-green-hdr { position: absolute; top: 0; width: 8px; height: 100vh; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
 .scr-glints { transition: opacity 300ms ease; }
 .scr-break.falling .scr-glints { opacity: 0; }
 .hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
+.hdr-hole, .hdr-glare { -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); mask: radial-gradient(circle, #000 35%, transparent 70%); } /* no square edges */
 .hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
 .hdr-flash { inset: 0; width: 100vw; height: 100vh; z-index: 36; object-fit: cover; transform: scale(2.2); }
 .hdr-glare { z-index: 36; width: 280px; height: 280px; transform: translate(-50%, -50%); }
@@ -3672,8 +3674,7 @@ div.st-main { cursor: default; }
       });
       if (!busy) heap.mode = "rest";
     } else if (heap.mode === "phys") {
-      const n = dt > 1 / 70 ? 2 : 1; // two smaller steps on a slow frame, so nothing tunnels
-      for (let k = 0; k < n; k++) busy = physStep(dt / n, now);
+      busy = physStep(dt, now);
     } else if (heap.mode === "fuse") { // burning down for 1.3 s, then sputtering as if it went out
       const ft = now - heap.fuseT0;
       heap.burn = Math.min(0.62, (ft / 1300) * 0.55 + (ft > 1300 ? (ft - 1300) / 6000 : 0));
@@ -3772,6 +3773,7 @@ div.st-main { cursor: default; }
   // A white glare encoded as HDR (PQ: a tiny core at about 1,600 nits in a soft halo below SDR white, so without HDR it's a soft glow, not a disc), so on an HDR screen the flash and the
   // smashed screen glow brighter than the page's white. Added with plus-lighter: its black adds nothing.
   const HDR_GLARE = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAI4AAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EATAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAJAbWRhdAoJGBm//26EiASCMqoEEUADyQABI+BhwJN4BECH4V7bGjSytoq8OcfFaCjqwbAkblXzG1r83SKeUGb87xp+qo0BPMQN7rmjC/HZT7AbWJXnB1nVmVYVrLKgs5L/Pe06a5xNWX0lz+YL8GMi2gZw6QYenJXjnOB6HAbIiFWBoJ2bPteMxte+flh/9pmYUnWHsz9Bf3cIp/y18pCnjzfOfDcd7G+9YKnDg1oHMJwllBDjuYyiylVEpkVWPaZtdIJ9808krxiEovCIJUpdUQHX7IvieWEpofHU7bVHv9BkeJgv2ONjxkoKH6Ge5IZ+7Qv6Q2JbTcJSbmQ90VZTlL4M+RAQ2PKej7C4V+onclFffNhLdB3yShxrFKl/K6EDSl5HW68UplK/N0ENMhZ3iAQjZpcLNMu2Kg4V8FzPDbzfP96cpoeHJYUPNk876FahdA15lgmhk+hkxNa8Hp33syjJjZJMFzEhtmaMAk7DI9ETVmmYdAHC1dnLQNSVqpAWnVjlTafmPwmtuHeGMJnI0iC9z5fzQnW/UPLf0OhdMLUcmUlnmYqklaJAWwFqjc/+jEbs2bTEtU8ZApk7dS6jDgnFehJppcjVjDeyiokn4Hubnx9fdKzinX1XRcpG2ytQwDdD0JAf54p7jVJvwQ4sIC0Lr7I6RJrAWDIlHnNZ4eezZr1IblUVs52c3PQkBTvAAcufFNthhGxnjANl5wlMlgSNQXJ6QO4rn5WmyM/Tq0OkWA/JuAIvhyAvKUA=";
+  const HDR_GREEN = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAtAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAQAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAA1bWRhdAoIOAy/t4SIBIgyIRKAAABAACAAPsie6vwhQXRQGh26BNNYMHIGh/DF18j9wA=="; // a green line in HDR (PQ, about 900 nits at its core)
   const hdrOn = (on) => { try { if (bridge && bridge.hdr) bridge.hdr(!!on); } catch (e) { /* not in this app version */ } };
   // Soft, lumpy puffs for fire and smoke, drawn once in a few colours: many overlapping blobs read as a fireball and a
   // cloud, where one big gradient circle looked like a slide transition.
@@ -3780,7 +3782,7 @@ div.st-main { cursor: default; }
     const c = document.createElement("canvas"); c.width = c.height = 96;
     const g = c.getContext("2d"); let seed = n * 31 + 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 14; i++) {
-      const a = rnd() * Math.PI * 2, d = rnd() * 22, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, r = 14 + rnd() * 20;
+      const a = rnd() * Math.PI * 2, d = rnd() * 14, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, r = 12 + rnd() * 20; // stays inside its 96 px square: no clipped, square edges
       const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace("A", "0.55")); gr.addColorStop(1, col.replace("A", "0"));
       g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
     }
@@ -3865,82 +3867,120 @@ div.st-main { cursor: default; }
       if (a && a.x != null) { imu.sx = -a.x; imu.sy = a.y; }
       if (heap.mode === "phys" && !heap.raf) { // asleep: wake on a tilt or a shake
         const moved = Math.hypot(imu.gx - imu.rest[0], imu.gy - imu.rest[1]) > 0.8 || Math.hypot(imu.sx, imu.sy) > 1.6;
-        if (moved) { heap.still = 0; heapLoop(); }
+        if (moved) { heap.still = 0; heap.s.forEach((st) => { st.zz = 0; }); heapLoop(); }
       }
     });
   }
+  // Each stick is two end points held a fixed distance apart (a Verlet rod), so it turns and rolls by itself. Every step
+  // the true closest points between nearby sticks are found and any overlap is pushed apart completely, several times
+  // over, so they can't slip into each other. Sticks touching something lose most of their speed, and stop dead when
+  // they're slow (friction), so the heap settles and holds. A fixed 120 steps a second.
+  const PH_DT = 1 / 120;
+  function rodFrom(st) { const hl = (STICK_L * heap.u - heap.u) / 2, c = Math.cos(st.a), sn = Math.sin(st.a), vx = (st.vx || 0) * PH_DT, vy = (st.vy || 0) * PH_DT;
+    st.x1 = st.x - c * hl; st.y1 = st.y - sn * hl; st.x2 = st.x + c * hl; st.y2 = st.y + sn * hl; st.p1x = st.x1 - vx; st.p1y = st.y1 - vy; st.p2x = st.x2 - vx; st.p2y = st.y2 - vy; }
+  function rodTo(st) { st.x = (st.x1 + st.x2) / 2; st.y = (st.y1 + st.y2) / 2; st.a = Math.atan2(st.y2 - st.y1, st.x2 - st.x1);
+    st.vx = ((st.x1 - st.p1x + st.x2 - st.p2x) / 2) / PH_DT; st.vy = ((st.y1 - st.p1y + st.y2 - st.p2y) / 2) / PH_DT; st.va = 0; }
   function physPour() {
     heapOverlayOff();
     const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
-    const now = performance.now(), step = Math.min(16, 1400 / Math.max(1, heap.s.length)), L = STICK_L * heap.u;
+    const now = performance.now(), step = Math.min(18, 1500 / Math.max(1, heap.s.length)), L = STICK_L * heap.u;
     order.forEach((i, o) => {
       const st = heap.s[i];
       st.spawn = now + o * step; st.hide = true; st.al = 1;
-      st.x = heap.w / 2 + (st.r - 0.5) * heap.w * 0.35; st.y = -L * 0.6; st.a = st.r * Math.PI * 2; st.vx = (st.r - 0.5) * 60; st.vy = 250; st.va = (st.r - 0.5) * 3;
+      st.x = heap.w / 2 + (st.r - 0.5) * heap.w * 0.3; st.y = -L * 0.6; st.a = st.r * Math.PI * 2; st.vx = (st.r - 0.5) * 40; st.vy = 220;
+      rodFrom(st);
     });
-    physStart();
+    physStart(true);
   }
-  function physStart() {
-    heap.s.forEach((st) => { if (st.vx == null || heap.mode !== "pour") { st.vx = st.vx || 0; st.vy = st.vy || 0; st.va = st.va || 0; } });
-    heap.mode = "phys"; heap.still = 0; imuListen(); heapLoop();
+  function physStart(poured) {
+    heap.s.forEach((st) => { st.zz = 0; });
+    if (!poured) heap.s.forEach((st) => { st.vx = 0; st.vy = 0; st.spawn = 0; rodFrom(st); });
+    heap.mode = "phys"; heap.still = 0; heap.acc = 0; imuListen(); heapLoop();
+  }
+  // Closest points between segments p1–q1 and p2–q2 (Ericson): their parameters s and t along each
+  function segClosest(ax, ay, bx, by, cx, cy, dx, dy) {
+    const d1x = bx - ax, d1y = by - ay, d2x = dx - cx, d2y = dy - cy, rx = ax - cx, ry = ay - cy;
+    const a = d1x * d1x + d1y * d1y, e = d2x * d2x + d2y * d2y, f = d2x * rx + d2y * ry, c = d1x * rx + d1y * ry, b = d1x * d2x + d1y * d2y, den = a * e - b * b;
+    let s = den > 1e-6 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0, t = (b * s + f) / e;
+    if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); }
+    return [s, t];
   }
   function physStep(dt, now) {
-    const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.52, L = STICK_L * heap.u, hl = L / 2 - r, Gs = 140;
-    const live = imu.live, gx = (live ? imu.gx : 0) * Gs + imu.sx * Gs * 1.3, gy = ((live ? imu.gy : 9.8) + 2.5) * Gs + imu.sy * Gs * 1.3;
-    const inv = 1, invI = 12 / (L * L + heap.u * heap.u), D = 10; // the floor rises a little at the edges
+    heap.acc = Math.min(0.05, (heap.acc || 0) + dt);
+    let moving = false;
+    while (heap.acc >= PH_DT) { heap.acc -= PH_DT; moving = physTick(now) || moving; }
+    heap.s.forEach((st) => { if (!st.spawn) rodTo(st); });
+    heap.still = moving ? 0 : (heap.still || 0) + 1;
+    if (heap.still > 30) { imu.rest = [imu.gx, imu.gy]; return false; }
+    return true;
+  }
+  function physTick(now) {
+    const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.5, L0 = STICK_L * heap.u - heap.u, Gs = 140, h2 = PH_DT * PH_DT;
+    const live = imu.live, gx = ((live ? imu.gx : 0) + imu.sx * 1.3) * Gs, gy = ((live ? imu.gy : 9.8) + 2.5 + imu.sy * 1.3) * Gs;
+    if (Math.hypot(imu.gx - (heap.g0 ? heap.g0[0] : imu.gx), imu.gy - (heap.g0 ? heap.g0[1] : imu.gy)) > 0.8 || Math.hypot(imu.sx, imu.sy) > 1.6) s.forEach((st) => { st.zz = 0; });
+    heap.g0 = [imu.gx, imu.gy];
     const act = [];
     s.forEach((st, i) => {
-      if (st.spawn && now < st.spawn) return;
-      if (st.hide) { st.hide = false; }
-      st.spawn = 0;
-      st.vx += (gx - 10 * (st.x - W / 2)) * dt; st.vy += gy * dt; // and a gentle pull to the middle keeps it a heap (a tilt beats it)
-      const f = Math.exp(-0.6 * dt); st.vx *= f; st.vy *= f; st.va *= Math.exp(-3.2 * dt);
-      st.x += st.vx * dt; st.y += st.vy * dt; st.a += st.va * dt;
-      act.push(i);
-    });
-    // contact between a body and a point: impulse along the normal, friction along it, and a nudge apart
-    const hit = (A, B, px, py, nx, ny, pen) => {
-      const rax = px - A.x, ray = py - A.y, rbx = B ? px - B.x : 0, rby = B ? py - B.y : 0;
-      const vax = A.vx - A.va * ray, vay = A.vy + A.va * rax, vbx = B ? B.vx - B.va * rby : 0, vby = B ? B.vy + B.va * rbx : 0;
-      const rvx = vbx - vax, rvy = vby - vay, vn = rvx * nx + rvy * ny;
-      const ran = rax * ny - ray * nx, rbn = rbx * ny - rby * nx;
-      if (vn < 0) {
-        const k = inv + ran * ran * invI + (B ? inv + rbn * rbn * invI : 0), j = (-(1.12) * vn) / k;
-        let tx = -ny, ty = nx; const vt = rvx * tx + rvy * ty; if (vt > 0) { tx = -tx; ty = -ty; }
-        const rat = rax * ty - ray * tx, rbt = rbx * ty - rby * tx, kt = inv + rat * rat * invI + (B ? inv + rbt * rbt * invI : 0);
-        const jt = Math.min(Math.abs(vt) / kt, 0.75 * j); // friction: high, so they hold together
-        const ix = nx * j + tx * jt, iy = ny * j + ty * jt;
-        A.vx -= ix * inv; A.vy -= iy * inv; A.va -= (rax * iy - ray * ix) * invI;
-        if (B) { B.vx += ix * inv; B.vy += iy * inv; B.va += (rbx * iy - rby * ix) * invI; }
+      if (st.spawn) { if (now < st.spawn) return; st.spawn = 0; st.hide = false; }
+      st.ox = st.x1; st.oy = st.y1; st.ox2 = st.x2; st.oy2 = st.y2;
+      if (st.zz > 20) { st.p1x = st.x1; st.p1y = st.y1; st.p2x = st.x2; st.p2y = st.y2; st.touch = 0; act.push(st); return; } // asleep: it stays put unless something moves it
+      const pull = st.touch ? 0 : -8 * (((st.x1 + st.x2) / 2) - W / 2); // gathers falling sticks into a heap; resting ones aren't dragged
+      for (const k of [1, 2]) {
+        const x = st["x" + k], y = st["y" + k], vx = (x - st["p" + k + "x"]) * 0.995, vy = (y - st["p" + k + "y"]) * 0.995;
+        st["p" + k + "x"] = x; st["p" + k + "y"] = y;
+        st["x" + k] = x + Math.max(-r, Math.min(r, vx + (gx + pull) * h2)); st["y" + k] = y + Math.max(-r, Math.min(r, vy + gy * h2)); // never further than half a stick's width a step: no tunnelling
       }
-      const c = Math.max(0, pen - 0.3) * (B ? 0.4 : 0.8);
-      A.x -= nx * c; A.y -= ny * c; if (B) { B.x += nx * c; B.y += ny * c; }
-    };
-    for (let it = 0; it < 4; it++) {
-      const cs = [], grid = new Map(), cell = r * 2;
-      act.forEach((i) => { const st = s[i], ca = Math.cos(st.a), sa = Math.sin(st.a); for (let k = -1; k <= 1; k++) { const cx = st.x + ca * hl * k, cy = st.y + sa * hl * k, ci = cs.length; cs.push([i, cx, cy]); const key = ((cx / cell) | 0) + 4000 * (((cy / cell) | 0) + 1000); (grid.get(key) || grid.set(key, []).get(key)).push(ci); } });
-      cs.forEach(([i, cx, cy], ci) => {
-        const A = s[i], gxk = (cx / cell) | 0, gyk = (cy / cell) | 0;
-        for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
-          const list = grid.get(gxk + ox + 4000 * (gyk + oy + 1000)); if (!list) continue;
-          list.forEach((cj) => {
-            if (cj <= ci) return; const [j, dx0, dy0] = cs[cj]; if (j === i) return;
-            const dx = dx0 - cx, dy = dy0 - cy, d2 = dx * dx + dy * dy; if (d2 >= cell * cell || d2 < 1e-6) return;
-            const d = Math.sqrt(d2); hit(A, s[j], cx + dx / 2, cy + dy / 2, dx / d, dy / d, cell - d);
-          });
+      st.touch = 0; act.push(st);
+    });
+    // nearby pairs, from a grid of the sticks' boxes
+    const cell = L0 + 2 * r, grid = new Map(), pairs = [];
+    act.forEach((st, i) => {
+      const x0 = Math.floor((Math.min(st.x1, st.x2) - r) / cell), x1 = Math.floor((Math.max(st.x1, st.x2) + r) / cell), y0 = Math.floor((Math.min(st.y1, st.y2) - r) / cell), y1 = Math.floor((Math.max(st.y1, st.y2) + r) / cell);
+      for (let gx2 = x0; gx2 <= x1; gx2++) for (let gy2 = y0; gy2 <= y1; gy2++) { const key = gx2 * 7919 + gy2; const l = grid.get(key); if (l) { l.forEach((j) => pairs.push(j * 4096 + i)); l.push(i); } else grid.set(key, [i]); }
+    });
+    const uniq = [...new Set(pairs)];
+    const D = 2 * r, Dq = D * D;
+    for (let it = 0; it < 6; it++) {
+      act.forEach((st) => { // the rod keeps its length
+        const dx = st.x2 - st.x1, dy = st.y2 - st.y1, d = Math.hypot(dx, dy) || 1, k = ((d - L0) / d) * 0.5;
+        st.x1 += dx * k; st.y1 += dy * k; st.x2 -= dx * k; st.y2 -= dy * k;
+      });
+      for (let q = 0; q < uniq.length; q++) {
+        const A = act[(uniq[q] / 4096) | 0], B = act[uniq[q] % 4096];
+        if (Math.max(A.x1, A.x2) + D < Math.min(B.x1, B.x2) || Math.max(B.x1, B.x2) + D < Math.min(A.x1, A.x2) || Math.max(A.y1, A.y2) + D < Math.min(B.y1, B.y2) || Math.max(B.y1, B.y2) + D < Math.min(A.y1, A.y2)) continue;
+        const [sa, tb] = segClosest(A.x1, A.y1, A.x2, A.y2, B.x1, B.y1, B.x2, B.y2);
+        const pax = A.x1 + (A.x2 - A.x1) * sa, pay = A.y1 + (A.y2 - A.y1) * sa, pbx = B.x1 + (B.x2 - B.x1) * tb, pby = B.y1 + (B.y2 - B.y1) * tb;
+        let nx = pbx - pax, ny = pby - pay; const d2 = nx * nx + ny * ny;
+        if (d2 >= Dq) continue;
+        const d = Math.sqrt(d2) || 1e-3; nx /= d; ny /= d; if (d2 < 1e-6) { nx = 0; ny = -1; }
+        const pen = (D - d) * 0.5, ka = 1 / ((1 - sa) * (1 - sa) + sa * sa), kb = 1 / ((1 - tb) * (1 - tb) + tb * tb);
+        A.x1 -= nx * pen * (1 - sa) * ka; A.y1 -= ny * pen * (1 - sa) * ka; A.x2 -= nx * pen * sa * ka; A.y2 -= ny * pen * sa * ka;
+        B.x1 += nx * pen * (1 - tb) * kb; B.y1 += ny * pen * (1 - tb) * kb; B.x2 += nx * pen * tb * kb; B.y2 += ny * pen * tb * kb;
+        A.touch = B.touch = 1;
+      }
+      act.forEach((st) => { // walls and floor, for both ends
+        for (const k of [1, 2]) {
+          const X = "x" + k, Y = "y" + k;
+          if (st[X] < r) { st[X] = r; st.touch = 1; } else if (st[X] > W - r) { st[X] = W - r; st.touch = 1; }
+          if (st[Y] > H - 2 - r) { st[Y] = H - 2 - r; st.touch = 1; }
         }
-        // the box: walls, and a floor that curves up at the edges
-        if (cx < r) hit(A, null, cx - r, cy, -1, 0, r - cx);
-        if (cx > W - r) hit(A, null, cx + r, cy, 1, 0, cx - (W - r));
-        const q = (cx - W / 2) / (W / 2), fy = H - 2 - D * q * q, sl = (-2 * D * q) / (W / 2), nl = Math.hypot(sl, 1);
-        if (cy > fy - r) hit(A, null, cx, cy + r, -sl / nl, 1 / nl, cy - (fy - r));
       });
     }
-    // asleep once it's all still for a moment (and the phone is)
-    let maxv = 0; act.forEach((i) => { const st = s[i]; maxv = Math.max(maxv, Math.hypot(st.vx, st.vy) + Math.abs(st.va) * L); });
-    heap.still = maxv < 14 && act.length === s.length ? (heap.still || 0) + 1 : 0;
-    if (heap.still > 45) { imu.rest = [imu.gx, imu.gy]; return false; }
-    return true;
+    // friction: anything touching loses most of its speed, and a slow one stops dead
+    let moving = false;
+    act.forEach((st) => {
+      for (const k of [1, 2]) {
+        const X = "x" + k, Y = "y" + k, PX = "p" + k + "x", PY = "p" + k + "y";
+        let vx = st[X] - st[PX], vy = st[Y] - st[PY];
+        if (st.touch) { vx *= 0.55; vy *= vy < 0 ? 0.55 : 0.9; if (vx * vx + vy * vy < 0.01) { vx = 0; vy = 0; } } // under ~12 px/s: it's resting
+        st[PX] = st[X] - vx; st[PY] = st[Y] - vy;
+      }
+      // how far it moved this step: a stick that's rested a moment goes to sleep, and wakes if it's pushed
+      const m = Math.max(Math.abs(st.x1 - st.ox), Math.abs(st.y1 - st.oy), Math.abs(st.x2 - st.ox2), Math.abs(st.y2 - st.oy2));
+      if (m < 0.12 && st.touch) st.zz = (st.zz || 0) + 1; else if (m > 0.3) st.zz = 0;
+      if (!(st.zz > 20)) moving = true;
+    });
+    return moving || act.length < s.length;
   }
   // For the blast the sticks move to a layer over the whole screen (screen coordinates), so nothing stops at the card's
   // edge: they fly fast (most phones show this at 90–120 Hz) and every one leaves the screen.
@@ -4020,7 +4060,7 @@ div.st-main { cursor: default; }
   // and at 2.05 s it goes off. The first time on a phone (hundred-days-hard.boomed, localStorage), it seems to have
   // broken the app: the screen is smashed (screenBreak), everything falls crooked and stays there, a scorch mark where the heap was. The
   // next tap anywhere puts it back together, piece by piece (that tap does nothing else), or it mends itself after 25 s.
-  const BOOMED_KEY = "hundred-days-hard.boomed";
+  const BOOMED_KEY = "hundred-days-hard.booms"; // how many blasts on this phone: the smash shows on the 1st, 4th, 7th…
   const FUSE_MS = 2050;
   let wreck = null;
   function tntBoom(cv) {
@@ -4036,7 +4076,7 @@ div.st-main { cursor: default; }
       if (!heap.cv || !heap.cv.isConnected) { heap.mode = "rest"; boomBusy = false; return; }
       if (reduceMotion) { boomBusy = false; return; }
       let first = false;
-      try { first = !localStorage.getItem(BOOMED_KEY); localStorage.setItem(BOOMED_KEY, String(Date.now())); } catch (e) { /* private mode: never the wreck */ }
+      try { const n = +localStorage.getItem(BOOMED_KEY) || 0; first = n % 3 === 0; localStorage.setItem(BOOMED_KEY, String(n + 1)); } catch (e) { /* private mode: never the wreck */ }
       physOn = !physOn; try { localStorage.setItem(PHYS_KEY, physOn ? "1" : "0"); } catch (e) { /* this session only */ }
       hdrOn(true); // for the glare, on screens that can (the installed app; browsers decide for themselves)
       const r = heap.cv.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.bottom - heap.u * 1.5;
@@ -4071,9 +4111,9 @@ div.st-main { cursor: default; }
     const el = document.createElement("div");
     el.className = "scr-break"; el.setAttribute("aria-hidden", "true");
     const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const gx = Math.round(Math.min(W - 14, Math.max(14, x + (x < W / 2 ? 1 : -1) * (W * 0.32)))); // the green line, off to one side
+    let gx = 16 + Math.random() * (W - 32); if (Math.abs(gx - x) < 50) gx = (gx + W * 0.45) % (W - 32) + 16; // the green line: somewhere new each time, not through the hole
     const glints = [0.6, 2.5, 4.4].map((a) => '<img class="hdr-hole" src="' + HDR_GLARE + '" alt="" style="left:' + (x + Math.cos(a) * 40).toFixed(0) + "px;top:" + (y + Math.sin(a) * 36).toFixed(0) + 'px">').join("");
-    el.innerHTML = '<i class="scr-green" style="left:' + gx + 'px"></i><div class="scr-glints">' + glints + "</div>";
+    el.innerHTML = '<i class="scr-green" style="left:' + gx.toFixed(0) + 'px"></i><img class="scr-green-hdr" src="' + HDR_GREEN + '" alt="" style="left:' + (gx - 3).toFixed(0) + 'px"><div class="scr-glints">' + glints + "</div>";
     el.prepend(cv); document.body.appendChild(el);
     // The damage, drawn once off screen
     const off = document.createElement("canvas"); off.width = cv.width; off.height = cv.height;
@@ -4084,7 +4124,6 @@ div.st-main { cursor: default; }
     for (let i = 0; i < NS; i++) angs.push((i / NS) * Math.PI * 2 + (R() - 0.5) * 0.25);
     angs.forEach((a) => { let px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 40; const pts = [[px, py]]; const len = 110 + R() * 160; for (let d = 0; d < len; d += 20) { px += Math.cos(a + (R() - 0.5) * 0.4) * 22; py += Math.sin(a + (R() - 0.5) * 0.4) * 22; pts.push([px, py]); } spokes.push(pts); });
     const shards = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 46 + R() * 80, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 6 + R() * 16, b = R() * 6; shards.push([[cx + Math.cos(b) * s, cy + Math.sin(b) * s], [cx + Math.cos(b + 2.2) * s * 0.7, cy + Math.sin(b + 2.2) * s * 0.7], [cx + Math.cos(b + 4) * s * 0.9, cy + Math.sin(b + 4) * s * 0.9]]); }
-    o.fillStyle = "rgba(255,255,255,0.05)"; o.beginPath(); o.arc(x, y, 150, 0, Math.PI * 2); o.fill(); // the glass catches a little light
     spokes.forEach((pts) => { o.strokeStyle = "rgba(255,255,255,0.75)"; o.lineWidth = 1.6; o.save(); o.translate(0.8, 0.8); path(o, pts); o.stroke(); o.restore(); o.strokeStyle = "rgba(10,10,14,0.9)"; o.lineWidth = 1; path(o, pts); o.stroke(); });
     [70, 120].forEach((rr) => { o.strokeStyle = "rgba(10,10,14,0.7)"; o.lineWidth = 1; o.beginPath(); for (let a = 0; a < Math.PI * 2; a += 0.35) { const r2 = rr + Math.sin(a * 7) * 8, qx = x + Math.cos(a) * r2, qy = y + Math.sin(a) * r2 * 0.9; a ? o.lineTo(qx, qy) : o.moveTo(qx, qy); } o.closePath(); o.stroke(); });
     shards.forEach((sh) => { o.fillStyle = "rgba(255,255,255,0.16)"; o.strokeStyle = "rgba(255,255,255,0.8)"; o.lineWidth = 1; path(o, sh, true); o.fill(); o.stroke(); });
