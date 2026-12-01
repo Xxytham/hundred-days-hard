@@ -1534,7 +1534,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
 .inline-num:focus { outline: 0; background: color-mix(in srgb, var(--blue) 14%, transparent); }
 
 /* TEMPORARY (redesign preview): the button and the bar for previewing setup */
-.dsheet .dbg-setup { position: absolute; right: 14px; bottom: 14px; border: 1px dashed var(--dim); background: none; padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.dsheet .dbg-setup { position: absolute; right: 58px; top: 12px; border: 1px dashed var(--dim); background: none; padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--dim); }
 .su-preview { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px dashed var(--dim); font-size: 14px; color: var(--dim); }
 
 .auto-tag { padding: 0; border-radius: 0; background: none; color: var(--dim); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
@@ -4352,7 +4352,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   const nutrOf = (d) => hOf(d).nutr || {};
   const nfmt = (v) => (v < 10 ? fmtW(v) : fmt(v));
   const niceStep = (x) => { const p = 10 ** Math.floor(Math.log10(Math.max(x, 1e-6))); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= x); };
-  const NUTR_FOOT = " Today is still filling, so the 7-day average leaves it out. Goals are adult recommended amounts (iron: 8 mg for men, 18 mg for women under 51).";
+  const NUTR_FOOT = "";
   const nutrStat = ([key, name, unit, g]) => ({
     k: "n-" + key, cat: "food", name, kind: "bar", nutr: key, unit, val: (d) => nutrOf(d)[key], show: (v) => nfmt(v) + " " + unit, past: true, near: 0.03,
     goal: g.min || g.max, limit: !!g.max, foot: () => NUTR_FOOT,
@@ -4483,7 +4483,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const hd = sList ? statHero(sList[si]) : secHead(statTab, data[statTab]);
     const chips = '<nav class="secs" role="tablist" aria-label="Sections">' + tabs.map(([k, name]) =>
       '<button role="tab" data-action="stat-tab" data-k="' + k + '" aria-selected="' + (statTab === k) + '">' + name + "</button>").join("") + "</nav>" +
-      '<div class="s-hero"><b class="num ' + (hd.tone || "") + '">' + signSoft(unitSmall(esc(hd.v))) + '</b><span>' + esc(hd.s) + "</span></div>";
+      (hd.v === "–" ? "" : '<div class="s-hero"><b class="num ' + (hd.tone || "") + '">' + signSoft(unitSmall(esc(hd.v))) + '</b><span>' + esc(hd.s) + "</span></div>"); // nothing to show yet: no big figure
     if (statTab === "strength") { // the hero already shows the overall change when Compare isn't set up, so the panel doesn't repeat it
       const ss = /^since day/.test(hd.s) ? strengthStats().replace(/<div class="big-stat">.*?<\/div>/, "") : strengthStats();
       return offer + chips + ss + scoachHTML("strength", null) + compareStats();
@@ -5819,7 +5819,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     return '<form class="form ex" id="wadd-form">' +
       '<label>Add an exercise<input class="field" id="wadd-name" placeholder="' + (empty ? GROUP_EG[g0] || "Squat" : "") + '" maxlength="60" autocomplete="off" enterkeyhint="done" required></label>' +
       '<div class="btn-row"><button class="btn" type="submit">Add</button>' + (w.exercises.length || wExtra.length ? '<button class="btn secondary" type="button" data-action="wadd-cancel">Cancel</button>' : "") + "</div>" +
-      '<p class="hint">It goes under the right heading by itself. Done it before? Your last sets load in. Leave weight at 0 for bodyweight moves.</p></form>';
+      "</form>";
   }
   function drawWorkout() {
     if (sheetMode === "breakdown") return; // the breakdown is up; a late redraw mustn't swap the workout back in
@@ -5847,7 +5847,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const order = gs.flatMap((g) => shown.filter((e) => inGroup(e, g, own))), from = Math.max(0, order.findIndex((e) => e.id === wLast));
     const up = open || wEdit || w.saved ? null : order.slice(from).concat(order.slice(0, from)).find((e) => exState(e) === "plan");
     const intro = wEdit ? "Hold an exercise and drag it to move it" + (gs[0] ? ", or into another group" : "") + ". Tap a name to rename it."
-      : !shown.length ? (prev ? "" : "First " + tn + " day. Add what you do, and each exercise sorts itself into its group. Next time it's your plan, with your weights and sets.")
+      : !shown.length ? (prev ? "" : "Your first " + tn + " day. What you add becomes your plan for next time.")
       : w.saved ? "Saved. Tap an exercise to change it."
       : nSets ? "<b>" + nEx + " of " + w.exercises.length + "</b> exercises started, <b>" + nSets + "</b> " + (nSets === 1 ? "set" : "sets") + " logged"
       : prev ? "Your usual " + tn + " day. Tap an exercise when you start it. Each set starts from last time, so just change what's different."

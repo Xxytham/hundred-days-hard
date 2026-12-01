@@ -15,7 +15,7 @@ All the work happens on the `redesign` branch. `main` keeps shipping the current
 | 1. Direction | Studies the current app with screenshots and checks this feature list against `app.html`, adding anything missing. Makes 2–3 clearly different directions as mockup pages the owner can open on the phone (publish each as a private Artifact and give the links), each showing Today, the workout remote and one Stats section in light and dark. The owner picks one (or mixes). Writes `DESIGN.md`: the reference, typefaces, colour tokens and what each colour means, corners, grouping, marks, numbers, motion, words. | The owner has picked a direction and `DESIGN.md` is committed. |
 | 2. Today and workouts | Restyles the screens used most: Today (date, backup dot, day counter, streak, coach, food, tasks, weight, workout card, the + menu, pull to refresh, the number pad), the workout sheet (log, remote, timer, reorder, add, rename, breakdown), toasts. | The owner has tried it as a test page on the phone and is happy. |
 | 3. Everything else | Stats (all sections, Compare, TNT and its Easter egg, coach notes), Progress, Goals, Settings, first-time setup, finish card, update banner, share and backup screens. Optionally the Android widget and the launch screen. | Every box in the feature list is ticked. |
-| 4. Test and ship | Full test pass (below), including the owner's real backup. Adds a one-time "what's new" screen. Merges into `main`, bumps `android/VERSION`, writes the changelog, pushes, checks the signed release, republishes the artifact. | The owner has the update on the phone. |
+| 4. Test and ship | First: redo everything outside the page in the new design (Android widget, launch screen and app icon, iPhone icons, the friends' download page `web/get/`), and remove the temporary setup preview. Then the full test pass (below), including the owner's real backup. Adds a one-time "what's new" screen. Merges into `main`, bumps `android/VERSION`, writes the changelog, pushes, checks the signed release, republishes the artifact. | The owner has the update on the phone. |
 
 A chat can stop partway. Before it ends, it writes what it did and what's next in **Handoff notes** at the bottom of this file and pushes, so the next chat carries on without the owner explaining anything.
 
@@ -44,17 +44,17 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [x] Backup dot (green, yellow or red) next to the date, opens Settings → Backup
 - [x] Update banner with the release's description and download progress
 - [x] Toasts (with Undo where there is one), placed so they never cover a button
-- [ ] Haptics on the same actions as now
+- [x] Haptics on the same actions as now
 - [x] Light and dark themes, reduced motion
-- [ ] Back button closes the open thing first (pad, row, sheet, menu)
+- [x] Back button closes the open thing first (pad, row, sheet, menu)
 - [x] Update banner's other states: "Opening the installer…", "Tap Update on Android's prompt", allow installs then Try again, "Couldn't download it" / "Update cancelled" with Try again, and the "You already have the newest version" and "Updated" toasts
-- [ ] Restoring a backup merges, newest copy of each day wins; toasts "Restored N items", "Everything in that backup is already here", "That file isn't a 100 Days Hard backup"
+- [x] Restoring a backup merges, newest copy of each day wins; toasts "Restored N items", "Everything in that backup is already here", "That file isn't a 100 Days Hard backup"
 - [ ] Goal-met toast while the app is open (protein, calories, steps, sleep), once per goal per day, held back while a bar or box is still filling
 - [ ] A new day at midnight saves yesterday's unfinished workout (toast), drops an empty one, and closes a sheet left open
 - [ ] Web version offline: changes kept in the browser and synced later (backup dot goes red)
-- [ ] Sheets lock the page behind them; tapping the backdrop closes them
-- [ ] Home-screen shortcuts (Push / Pull / Legs) start that workout, or open today's
-- [ ] Text selection, long-press menus and pinch-zoom off outside text boxes
+- [x] Sheets lock the page behind them; tapping the backdrop closes them
+- [x] Home-screen shortcuts (Push / Pull / Legs) start that workout, or open today's
+- [x] Text selection, long-press menus and pinch-zoom off outside text boxes
 
 ### First-time setup
 - [x] Welcome with an editable number of days, or restore a backup
@@ -84,13 +84,13 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [x] Day bar outside the challenge: "Before the challenge" / "After the challenge"; viewing and editing a past day (prev/next, or from The N grid)
 - [x] Food source line: from Samsung Health with when it was checked, waiting for Samsung Health, "Typed in by you" with Use Samsung Health numbers, the web's "Copy the day's totals" hint
 - [x] Line under the coach when nothing is eaten yet, and "No calories were entered" on a past day
-- [ ] "Let Samsung Health tick steps, sleep and workouts" link when permission is missing
+- [x] "Let Samsung Health tick steps, sleep and workouts" link when permission is missing
 - [ ] Restore card ("New here, or on a new phone?") while there's no data; "No daily tasks yet"
 - [x] Body weight hint (+/− since day N, or the last weigh-in as a placeholder)
 - [x] Workout card states: In progress with Continue workout vs Saved; each exercise with its sets, or "Bodyweight"
-- [ ] Coach states: Set up coach (download), getting ready, "Getting your latest numbers…", "Yesterday's note" / "An earlier note" (faded), "Couldn't write a note just now"
-- [ ] Workouts-a-day card picks 1 / 2 / 3; the auto-tasks card names what it adds
-- [ ] Finish card facts (perfect days, best streak, workouts, weight change, biggest gain) and Not now; Start another round sheet (30 / 75 / 100 or any number, Start day 1)
+- [x] Coach states: Set up coach (download), getting ready, "Getting your latest numbers…", "Yesterday's note" / "An earlier note" (faded), "Couldn't write a note just now"
+- [x] Workouts-a-day card picks 1 / 2 / 3; the auto-tasks card names what it adds
+- [x] Finish card facts (perfect days, best streak, workouts, weight change, biggest gain) and Not now; Start another round sheet (30 / 75 / 100 or any number, Start day 1)
 
 ### Workout sheet
 - [x] Group headings per day type, Other at the bottom, empty ones hidden
@@ -99,38 +99,38 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [x] The remote: set name, weight and reps (hold − / + to repeat), always-open pad, + Set N, Done
 - [x] Live check line against last time (▲ ▼ =, "In the green", "N reps to match")
 - [x] Nothing open: Start …, Up next · …, Finish workout
-- [ ] Try heavier
+- [x] Try heavier
 - [x] Holds: seconds, Time it with count-in, the clock and buzzes
-- [ ] Cable lb/kg toggle, assisted and bodyweight wording
+- [x] Cable lb/kg toggle, assisted and bodyweight wording
 - [x] + Add exercise, auto-sorting into groups with the toast, coach sorting with Undo
 - [x] Reorder or remove: drag between groups, rename (Save button), remove with Undo
 - [x] "Not push day? Discard" while nothing is logged
 - [x] Breakdown after Finish: one sentence, the strip of marks, exercises / sets / weight moved, each exercise's best set against last time, New best tags
 - [x] Reopening a saved workout shows the rest of the plan as not-started rows
-- [ ] Renaming an exercise used elsewhere asks Everywhere / Just this workout / Cancel; taking a known name joins its history (toast)
+- [x] Renaming an exercise used elsewhere asks Everywhere / Just this workout / Cancel; taking a known name joins its history (toast)
 - [x] Discard needs a second tap ("Tap again to discard"), then Undo
 - [x] Sheet head: day type and "Today" or "Day N" when logging a past day; the hint line at the top changes with progress
 - [x] Group headings show "N of M" done
 - [x] Bottom button states: "Tap an exercise to start" (disabled), "Save changes" on a saved workout
-- [ ] A first-ever day type opens the add box by itself; a new exercise starts at 0 × 10
-- [ ] Cable exercises show the weight in the other unit too ("≈ 45 lb")
+- [x] A first-ever day type opens the add box by itself; a new exercise starts at 0 × 10
+- [x] Cable exercises show the weight in the other unit too ("≈ 45 lb")
 - [ ] For 450 ms after the keyboard closes, taps on Finish, Discard, × and Remove are ignored; the + and the sticky bottom hide while typing a name
 
 ### Stats
-- [ ] Connect card for watch stats, Not now
+- [x] Connect card for watch stats, Not now
 - [x] Section tiles with icon and headline: Strength, Body, Heart, Sleep, Energy, Food
 - [x] Line stats (weight, body fat, BMR, resting HR, HRV, VO2 max, blood oxygen) with change since day 1, coloured by trend
 - [x] Bar stats (sleep and stages, calories eaten, protein, burned, eaten − burned, steps, workout minutes) with the 7-day average and goal line
 - [x] One tile open per section, its chart under it
 - [x] Strength trend chart; Compare: ask age and sex, overall percentile and level, Push/Pull/Legs/Core balance, Your lifts with the level ladder
-- [ ] Food: one tile per nutrient against its amount or limit, where the calories came from
+- [x] Food: one tile per nutrient against its amount or limit, where the calories came from
 - [ ] Energy: calories burned with its footnote when worked out
 - [x] All that fuel: TNT mountain or water, the toggle, count-up, and the Easter egg when the mountain is tapped (keep it hidden)
 - [x] Coach note under each section, with its menu
 - [x] A section appears only once it has data; Food tiles and food stats in Energy hide when Track food is off
-- [ ] Heart notes that Samsung Health doesn't share HRV or stress
-- [ ] Strength empty state; Compare's empty states (needs a weigh-in, no exercise has a standard yet) and its "Change age or sex" link
-- [ ] Food line on top: calories from protein, carbs and fat over the last 7 days
+- [x] Heart notes that Samsung Health doesn't share HRV or stress
+- [x] Strength empty state; Compare's empty states (needs a weigh-in, no exercise has a standard yet) and its "Change age or sex" link
+- [x] Food line on top: calories from protein, carbs and fat over the last 7 days
 
 ### Progress
 - [x] Strength tickers: Push / Pull / Legs toggle, grouped by muscle with each group's change, each exercise's chart (green and red stretches), upbeat line, "also on …", body weight note
@@ -149,24 +149,24 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 ### Settings
 - [x] Groups and rows with value, switch or chevron, one row open at a time
 - [x] Goals: Track food, calorie goal and aim, protein, steps, sleep, workouts a day, weight unit
-- [ ] Daily tasks: add, remove, rename
+- [x] Daily tasks: add and remove (there was never a rename; tasks are added and removed)
 - [x] Notifications and widget (APK)
 - [x] Coach: on / minimized / off, set up (download)
 - [x] Challenge: length, today is day, new round
 - [x] About you: age and sex
 - [x] Samsung Health (APK)
-- [ ] App: update, share with friends (link, QR, share, copy), backup (send a copy, restore, when last sent)
+- [x] App: update, share with friends (link, QR, share, copy), backup (send a copy, restore, when last sent)
 - [x] "Changes count from today on" for targets; "Today is day" shows the dates of day 1 and the last day
-- [ ] Goal notifications "On, but Android hasn't allowed them yet" with Allow notifications; widget "Allow background updates"
-- [ ] Samsung Health row: connected / partly shared (Allow the rest) / not connected, plus Check now, Health Connect settings and the how-to steps
+- [x] Goal notifications "On, but Android hasn't allowed them yet" with Allow notifications; widget "Allow background updates"
+- [x] Samsung Health row: connected / partly shared (Allow the rest) / not connected, plus Check now, Health Connect settings and the how-to steps
 - [x] Updates row: up to date with when it was checked, "Couldn't check", Reinstall the latest version, iPhone "Updates itself"
 - [x] Backup row differs by platform: APK file in Download, Claude account sync, iPhone Save to Files, browser only
 - [ ] Share: QR hidden if it can't load; "Link copied" / "Link selected" fallback; the Android and iPhone install steps
 
-### Outside the page (optional, chat 3)
+### Outside the page (required: the owner wants all of it redone, chat 4 before shipping)
 - [ ] Android widget (`res/layout/widget.xml`, `Widget.java`), only the views widgets allow
-- [ ] Launch screen and app icon (`tools/make_icon.py`), if the direction calls for it
-- [ ] iPhone icons in `web/icons/`, and the friends' page `web/get/index.html`
+- [ ] Launch screen and app icon (`tools/make_icon.py`) in the new direction
+- [ ] iPhone icons in `web/icons/`, and the friends' page `web/get/index.html` (the share screen friends land on)
 
 ## Test pass before shipping (chat 4)
 
@@ -189,6 +189,7 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 
 Newest at the top. Each chat adds: date, what it did, what's next, anything the owner said that matters.
 
+- **2026-12-01, chat 3 done; next is chat 4.** Worked through the unticked boxes with made-up scenarios (scratchpad `scenarios.js` + `scen.js`: each sets up sample data and a fake bridge, then screenshots one rare state) and a behaviour script (`beh.js`): Back closes the pad, the coach menu, the + menu, the workout sheet and a Settings row in turn and then hands Back to Android; an open sheet locks the page; tabs tick and tasks confirm through `haptic()`; a shortcut opens that workout (or today's if one exists); restore rejects a non-backup and says "already here" for the same data; no text selection outside inputs. Seen on screen: Stats' Food (tiles, the macro sentence), Heart (with the HRV note), Energy, the Connect card, Strength's and Compare's empty states; the coach's download, downloading, earlier-note and couldn't-write states; no tasks, the Samsung Health link, the workouts-a-day card, the finish card and Start another round; Try heavier, cable lb/kg with "≈ 88 lb", "lb assist", a first-ever day type, the rename question; Settings' blocked notifications, partly shared Samsung Health, Share with its QR, the widget row. Fixed on the way: the food chart's over-explaining footnote is gone, Strength shows no big figure until there's data, a first-ever day says one short line, the add box lost its paragraph, and the setup preview button moved next to the gear. **Still unticked, for chat 4's test pass:** the goal-met toast timing, the midnight rollover, the web version offline, the 450 ms keyboard guard, and everything under "Outside the page", which the owner now wants redone: the Android widget, the launch screen and app icon, the iPhone icons and the friends' download page. **Chat 4 must also:** remove the TEMPORARY setup preview (search "TEMPORARY"); check the native changes compile (`MainActivity`: the new wall colours and `hdr()`); add the new per-phone keys `hundred-days-hard.booms` and `.tntPhys` (and the coach note's `one` flag) to "What must not change"; drop Saira Condensed and Figtree from `fonts.css` once `tools/make_icon.py` no longer needs them; rewrite CLAUDE.md for the new design (zones, the workout room, the TNT canvas, the coach's One line, Settings' groups); rename the test page.
 - **2026-12-01, chat 3: the still-to-dos, and a temporary setup preview.** Checked and restyled: the update banner's states (an ink strip like the toasts; the download bar blue, "on its way"), Goals' add and edit forms and empty state (already in style; the page no longer says "Goals" twice: the panel opens with "3 of 7 steps reached"), Compare's open lift (a 3 px rule in its level's colour instead of a tinted rounded card; the ladder as square cells, the level you're at outlined in ink), setup's "AUTO" pills ("ticks itself" in grey) and the green dot by "Connected". Ticked the chat-3 items seen on 412×915 screenshots (renamed items: Stats sections are words plus the open stat as the big figure; Settings rows have no chevrons). Still unticked on purpose: Stats' Connect card, Food tiles and food line, the Heart note, Strength's and Compare's empty states, the Energy footnote, Settings' "Daily tasks: rename" (it never existed: tasks are added and removed), the notification-blocked and partly-shared Health states, Share (QR, copy fallback), the optional Android widget, launch screen and friends' page. **TEMPORARY, remove before shipping (chat 4):** a dashed "Preview setup" button in the corner of Today's day sheet (`data-action="setup-preview"`, `setupPreview`, `.dbg-setup`, `.su-preview`, a line in `__appBack`; all marked TEMPORARY in the code) runs setup over your data without saving anything: finishing, Exit or Back from the first step just closes it (checked: the stored data is byte-for-byte the same after a full run).
 - **2026-12-01, chat 3: setup and Progress touches.** The owner: "fine for now, hard to test the tilt stuff from the webpage, let's move on." Setup already follows the new style through the shared rules; added a small tear-off sheet (`miniSheet()`) at the top of the welcome and the "You're set" steps (replacing the ring there), the tappable numbers (`.inline-num`) are ink with a blue underline (blue = what you're editing), and setup's toasts sit above its buttons. Progress: Push / Pull / Legs are words on a rule (`.secs.types`, still `data-action="str-type"`, tapping the open one still folds the list), and "9 sessions, also on Push" loses its " · ". Still to look at: the update banner's states, Goals' add and edit forms, Compare's ladder detail, and ticking chat 3's feature list on screenshots.
 - **2026-12-01, chat 3: smash every third blast, a random HDR green line, steadier physics.** The owner: the app remembered it wasn't the first time, so no smash; show it every 3 times; place the green line less predictably; the live sticks never settled and ghosted into each other. Now the count of blasts is kept (`hundred-days-hard.booms`, replacing `.boomed`, which is no longer read) and the smash shows on the 1st, 4th, 7th… (checked: 1–4 gave smash, no, no, smash). The green line lands anywhere at least 16 px from the edges and 50 px from the hole, and has an HDR core (`HDR_GREEN`, a 334-byte PQ AVIF, about 900 nits, `plus-lighter`). Physics rewritten as Verlet rods (`rodFrom()`/`rodTo()`, `physTick()` at a fixed 120 Hz): two end points per stick held at a fixed length; exact closest points between segments (`segClosest()`, Ericson), each overlap pushed fully apart with the correction shared by where along each stick it touches; 6 passes a step; a step never moves an end more than half a stick's width (no tunnelling); touching sticks lose most of their speed and stop dead under about 12 px/s; the pull to the middle only acts on sticks in the air; a stick that rests for 20 steps sleeps and wakes when pushed, tilted or shaken; when all sleep the loop stops (checked: about 4 s after the pour). Also: smoke puffs no longer have clipped square edges, the HDR glints fade at their edges (`mask`), and the faint light circle behind the glass is gone.
