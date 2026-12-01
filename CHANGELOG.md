@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.0.1 · Stays upright
+- The app no longer turns sideways when you rotate the phone.
+- All six sections at the top of Stats now fit on one line, so there's nothing to scroll.
+- The TNT in Stats → Energy pours out in a stream from the top and spreads into its pile, instead of drifting down.
+
 ## v1.0 · A new look
 - 100 Days Hard now looks like a tear-off calendar on the wall. Each day is a sheet with its number printed big, and the hundred squares under it fill in as the days go.
 - Finish every task and the day gets crossed off with a stroke of red glass, and the small sheet in the corner of the other tabs is crossed off too. Red now only ever means done.

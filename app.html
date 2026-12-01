@@ -1518,8 +1518,9 @@ div.st-main { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .sheet.world { animation: none; } }
 
 /* Stats, round two */
-.secs { justify-content: flex-start; gap: 18px; overflow-x: auto; scrollbar-width: none; }
-.secs::-webkit-scrollbar { display: none; }
+/* Stats' sections: all of them on one line, spread across the width (no scrolling); the type shrinks a little on narrow phones */
+.secs { justify-content: space-between; gap: 0; overflow: visible; }
+.secs:not(.types) button { flex: 0 1 auto; min-width: 0; padding: 0 1px; font-size: clamp(13px, 3.75vw, 15.5px); white-space: nowrap; }
 .sgn { font-family: var(--font-body); font-weight: 600; font-size: 0.6em; vertical-align: 0.18em; margin-right: 0.04em; }
 .s-detail .body-detail { padding-top: 2px; border-bottom: 0; }
 .s-detail .panel-head .body-name { visibility: hidden; }
@@ -1553,8 +1554,9 @@ div.st-main { cursor: default; }
 .scr-break { position: fixed; inset: 0; z-index: 35; pointer-events: none; transition: opacity 1200ms ease; }
 .scr-break.out { opacity: 0; }
 .scr-break canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
-.scr-green { position: absolute; top: 0; bottom: 0; width: 2px; background: #19FF6A; box-shadow: 0 0 6px rgba(25, 255, 106, 0.6); }
-.scr-green-hdr { position: absolute; top: 0; width: 8px; height: 100vh; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
+.scr-green { position: absolute; top: 0; bottom: 0; width: 3px; background: #19FF6A; transform-origin: 50% 50%; }
+.scr-green.pink { background: #FF3DB8; }
+.scr-green-hdr { position: absolute; top: 0; width: 3px; height: 100vh; image-rendering: pixelated; transform-origin: 50% 50%; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
 .scr-glints { transition: opacity 300ms ease; }
 .scr-break.falling .scr-glints { opacity: 0; }
 .hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
@@ -3825,8 +3827,8 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (physOn && !reduceMotion) { physPour(); return; }
     heapOverlayOff();
     const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
-    const step = Math.min(14, 1100 / Math.max(1, heap.s.length));
-    order.forEach((i, o) => { const st = heap.s[i]; st.d = o * step; st.x0 = st.tx + (st.r - 0.5) * 30; st.y0 = -12 - st.r * 30; st.a0 = st.ta + (st.r - 0.5) * 3; st.al = 1; });
+    const step = Math.min(9, 900 / Math.max(1, heap.s.length)), sp = heap.w / 2;
+    order.forEach((i, o) => { const st = heap.s[i]; st.d = o * step; st.x0 = sp + (st.r - 0.5) * heap.u * 3; st.y0 = -60 - st.r * 20; st.a0 = st.ta + (st.r - 0.5) * 1.5 + Math.PI / 2 * (st.r > 0.5 ? 1 : -1) * 0.4; st.al = 1; });
     heap.mode = "pour"; heap.t0 = performance.now(); heapLoop();
   }
   function heapLoop() { if (!heap.raf) heap.raf = requestAnimationFrame(heapFrame); }
@@ -3837,13 +3839,13 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const t = now - heap.t0, s = heap.s;
     let busy = false;
     if (heap.mode === "pour") {
-      const D = 420, B = 170;
+      const D = 340, B = 110; // a quick fall (gravity: y grows with t²) that spills sideways as it lands, then a small settle
       s.forEach((st) => {
         const lt = t - st.d;
         if (lt < 0) { st.hide = true; busy = true; return; }
         st.hide = false;
-        if (lt < D) { const p = lt / D; st.x = st.x0 + (st.tx - st.x0) * p; st.y = st.y0 + (st.ty - st.y0) * p * p; st.a = st.a0 + (st.ta - st.a0) * Math.min(1, p * 1.3); busy = true; }
-        else if (lt < D + B) { const q = (lt - D) / B; st.x = st.tx; st.a = st.ta; st.y = st.ty - Math.sin(Math.PI * q) * (1 - q) * heap.u * 0.45; busy = true; }
+        if (lt < D) { const p = lt / D, sx = p < 0.55 ? 0 : Math.pow((p - 0.55) / 0.45, 0.6); st.x = st.x0 + (st.tx - st.x0) * sx; st.y = st.y0 + (st.ty - st.y0) * p * p; st.a = st.a0 + (st.ta - st.a0) * Math.min(1, p * 1.2); busy = true; }
+        else if (lt < D + B) { const q = (lt - D) / B; st.x = st.tx; st.a = st.ta; st.y = st.ty - Math.sin(Math.PI * q) * (1 - q) * heap.u * 0.2; busy = true; }
         else { st.x = st.tx; st.y = st.ty; st.a = st.ta; }
       });
       if (!busy) heap.mode = "rest";
@@ -3947,7 +3949,8 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   // A white glare encoded as HDR (PQ: a tiny core at about 1,600 nits in a soft halo below SDR white, so without HDR it's a soft glow, not a disc), so on an HDR screen the flash and the
   // smashed screen glow brighter than the page's white. Added with plus-lighter: its black adds nothing.
   const HDR_GLARE = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAI4AAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EATAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAJAbWRhdAoJGBm//26EiASCMqoEEUADyQABI+BhwJN4BECH4V7bGjSytoq8OcfFaCjqwbAkblXzG1r83SKeUGb87xp+qo0BPMQN7rmjC/HZT7AbWJXnB1nVmVYVrLKgs5L/Pe06a5xNWX0lz+YL8GMi2gZw6QYenJXjnOB6HAbIiFWBoJ2bPteMxte+flh/9pmYUnWHsz9Bf3cIp/y18pCnjzfOfDcd7G+9YKnDg1oHMJwllBDjuYyiylVEpkVWPaZtdIJ9808krxiEovCIJUpdUQHX7IvieWEpofHU7bVHv9BkeJgv2ONjxkoKH6Ge5IZ+7Qv6Q2JbTcJSbmQ90VZTlL4M+RAQ2PKej7C4V+onclFffNhLdB3yShxrFKl/K6EDSl5HW68UplK/N0ENMhZ3iAQjZpcLNMu2Kg4V8FzPDbzfP96cpoeHJYUPNk876FahdA15lgmhk+hkxNa8Hp33syjJjZJMFzEhtmaMAk7DI9ETVmmYdAHC1dnLQNSVqpAWnVjlTafmPwmtuHeGMJnI0iC9z5fzQnW/UPLf0OhdMLUcmUlnmYqklaJAWwFqjc/+jEbs2bTEtU8ZApk7dS6jDgnFehJppcjVjDeyiokn4Hubnx9fdKzinX1XRcpG2ytQwDdD0JAf54p7jVJvwQ4sIC0Lr7I6RJrAWDIlHnNZ4eezZr1IblUVs52c3PQkBTvAAcufFNthhGxnjANl5wlMlgSNQXJ6QO4rn5WmyM/Tq0OkWA/JuAIvhyAvKUA=";
-  const HDR_GREEN = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAtAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAQAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAA1bWRhdAoIOAy/t4SIBIgyIRKAAABAACAAPsie6vwhQXRQGh26BNNYMHIGh/DF18j9wA=="; // a green line in HDR (PQ, about 900 nits at its core)
+  const HDR_GREEN = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAfAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAnbWRhdAoIOAi/bwkQCRAyExAAAAAP+I9WVAuax12uFUxxwPA=";
+  const HDR_PINK = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAeAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAmbWRhdAoIOAi/bwkQCRAyEhAAAAAP+I/Ed65YwIegOeVa3w=="; // both solid 8×8 PQ (BT.2020) at about 950 nits, so the line has hard edges // a green line in HDR (PQ, about 900 nits at its core)
   const hdrOn = (on) => { try { if (bridge && bridge.hdr) bridge.hdr(!!on); } catch (e) { /* not in this app version */ } };
   // Soft, lumpy puffs for fire and smoke, drawn once in a few colours: many overlapping blobs read as a fireball and a
   // cloud, where one big gradient circle looked like a slide transition.
@@ -4049,7 +4052,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   // the true closest points between nearby sticks are found and any overlap is pushed apart completely, several times
   // over, so they can't slip into each other. Sticks touching something lose most of their speed, and stop dead when
   // they're slow (friction), so the heap settles and holds. A fixed 120 steps a second.
-  const PH_DT = 1 / 120;
+  const PH_DT = 1 / 240; // 240 steps a second: a step never moves a stick more than half its width, so this is what lets them fall fast
   function rodFrom(st) { const hl = (STICK_L * heap.u - heap.u) / 2, c = Math.cos(st.a), sn = Math.sin(st.a), vx = (st.vx || 0) * PH_DT, vy = (st.vy || 0) * PH_DT;
     st.x1 = st.x - c * hl; st.y1 = st.y - sn * hl; st.x2 = st.x + c * hl; st.y2 = st.y + sn * hl; st.p1x = st.x1 - vx; st.p1y = st.y1 - vy; st.p2x = st.x2 - vx; st.p2y = st.y2 - vy; }
   function rodTo(st) { st.x = (st.x1 + st.x2) / 2; st.y = (st.y1 + st.y2) / 2; st.a = Math.atan2(st.y2 - st.y1, st.x2 - st.x1);
@@ -4057,11 +4060,11 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   function physPour() {
     heapOverlayOff();
     const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
-    const now = performance.now(), step = Math.min(18, 1500 / Math.max(1, heap.s.length)), L = STICK_L * heap.u;
+    const now = performance.now(), step = Math.min(12, 1100 / Math.max(1, heap.s.length)), L = STICK_L * heap.u;
     order.forEach((i, o) => {
       const st = heap.s[i];
       st.spawn = now + o * step; st.hide = true; st.al = 1;
-      st.x = heap.w / 2 + (st.r - 0.5) * heap.w * 0.3; st.y = -L * 0.6; st.a = st.r * Math.PI * 2; st.vx = (st.r - 0.5) * 40; st.vy = 220;
+      st.x = heap.w / 2 + (st.r - 0.5) * heap.u * 4; st.y = -L * 0.6; st.a = (st.r - 0.5) * 0.5; st.vx = (st.r - 0.5) * 30; st.vy = 650; // a stream from one spout, lying flat so each clears the one before
       rodFrom(st);
     });
     physStart(true);
@@ -4089,7 +4092,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     return true;
   }
   function physTick(now) {
-    const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.5, L0 = STICK_L * heap.u - heap.u, Gs = 140, h2 = PH_DT * PH_DT;
+    const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.5, L0 = STICK_L * heap.u - heap.u, Gs = 300, h2 = PH_DT * PH_DT;
     const live = imu.live, gx = ((live ? imu.gx : 0) + imu.sx * 1.3) * Gs, gy = ((live ? imu.gy : 9.8) + 2.5 + imu.sy * 1.3) * Gs;
     if (Math.hypot(imu.gx - (heap.g0 ? heap.g0[0] : imu.gx), imu.gy - (heap.g0 ? heap.g0[1] : imu.gy)) > 0.8 || Math.hypot(imu.sx, imu.sy) > 1.6) s.forEach((st) => { st.zz = 0; });
     heap.g0 = [imu.gx, imu.gy];
@@ -4097,10 +4100,10 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     s.forEach((st, i) => {
       if (st.spawn) { if (now < st.spawn) return; st.spawn = 0; st.hide = false; }
       st.ox = st.x1; st.oy = st.y1; st.ox2 = st.x2; st.oy2 = st.y2;
-      if (st.zz > 20) { st.p1x = st.x1; st.p1y = st.y1; st.p2x = st.x2; st.p2y = st.y2; st.touch = 0; act.push(st); return; } // asleep: it stays put unless something moves it
-      const pull = st.touch ? 0 : -8 * (((st.x1 + st.x2) / 2) - W / 2); // gathers falling sticks into a heap; resting ones aren't dragged
+      if (st.zz > 40) { st.p1x = st.x1; st.p1y = st.y1; st.p2x = st.x2; st.p2y = st.y2; st.touch = 0; act.push(st); return; } // asleep: it stays put unless something moves it
+      const pull = st.touch ? 0 : -3 * (((st.x1 + st.x2) / 2) - W / 2); // gathers falling sticks into a heap; resting ones aren't dragged
       for (const k of [1, 2]) {
-        const x = st["x" + k], y = st["y" + k], vx = (x - st["p" + k + "x"]) * 0.995, vy = (y - st["p" + k + "y"]) * 0.995;
+        const x = st["x" + k], y = st["y" + k], vx = (x - st["p" + k + "x"]) * 0.9993, vy = (y - st["p" + k + "y"]) * 0.9993;
         st["p" + k + "x"] = x; st["p" + k + "y"] = y;
         st["x" + k] = x + Math.max(-r, Math.min(r, vx + (gx + pull) * h2)); st["y" + k] = y + Math.max(-r, Math.min(r, vy + gy * h2)); // never further than half a stick's width a step: no tunnelling
       }
@@ -4146,13 +4149,13 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       for (const k of [1, 2]) {
         const X = "x" + k, Y = "y" + k, PX = "p" + k + "x", PY = "p" + k + "y";
         let vx = st[X] - st[PX], vy = st[Y] - st[PY];
-        if (st.touch) { vx *= 0.55; vy *= vy < 0 ? 0.55 : 0.9; if (vx * vx + vy * vy < 0.01) { vx = 0; vy = 0; } } // under ~12 px/s: it's resting
+        if (st.touch) { vx *= 0.9; vy *= vy < 0 ? 0.75 : 0.98; if (vx * vx + vy * vy < 0.0016) { vx = 0; vy = 0; } } // low friction, so a heap slides and spreads like a poured liquid; under ~10 px/s it rests
         st[PX] = st[X] - vx; st[PY] = st[Y] - vy;
       }
       // how far it moved this step: a stick that's rested a moment goes to sleep, and wakes if it's pushed
       const m = Math.max(Math.abs(st.x1 - st.ox), Math.abs(st.y1 - st.oy), Math.abs(st.x2 - st.ox2), Math.abs(st.y2 - st.oy2));
-      if (m < 0.12 && st.touch) st.zz = (st.zz || 0) + 1; else if (m > 0.3) st.zz = 0;
-      if (!(st.zz > 20)) moving = true;
+      if (m < 0.06 && st.touch) st.zz = (st.zz || 0) + 1; else if (m > 0.15) st.zz = 0;
+      if (!(st.zz > 40)) moving = true;
     });
     return moving || act.length < s.length;
   }
@@ -4287,7 +4290,8 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     let gx = 16 + Math.random() * (W - 32); if (Math.abs(gx - x) < 50) gx = (gx + W * 0.45) % (W - 32) + 16; // the green line: somewhere new each time, not through the hole
     const glints = [0.6, 2.5, 4.4].map((a) => '<img class="hdr-hole" src="' + HDR_GLARE + '" alt="" style="left:' + (x + Math.cos(a) * 40).toFixed(0) + "px;top:" + (y + Math.sin(a) * 36).toFixed(0) + 'px">').join("");
-    el.innerHTML = '<i class="scr-green" style="left:' + gx.toFixed(0) + 'px"></i><img class="scr-green-hdr" src="' + HDR_GREEN + '" alt="" style="left:' + (gx - 3).toFixed(0) + 'px"><div class="scr-glints">' + glints + "</div>";
+    const pink = Math.random() < 0.5; // the dead column is green or pink, at random
+    el.innerHTML = '<i class="scr-green' + (pink ? " pink" : "") + '" style="left:' + gx.toFixed(0) + 'px"></i><img class="scr-green-hdr" src="' + (pink ? HDR_PINK : HDR_GREEN) + '" alt="" style="left:' + gx.toFixed(0) + 'px"><div class="scr-glints">' + glints + "</div>";
     el.prepend(cv); document.body.appendChild(el);
     // The damage, drawn once off screen
     const off = document.createElement("canvas"); off.width = cv.width; off.height = cv.height;
@@ -4346,6 +4350,11 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     document.removeEventListener("click", mendTap, true);
     clearTimeout(w.auto);
     heap.scorch = 0;
+    // The dead line shuts like elevator doors: both sides slide in to the middle, no fade
+    w.cracks.querySelectorAll(".scr-green, .scr-green-hdr").forEach((g) => {
+      if (g.animate && !reduceMotion) g.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(1.6)", offset: 0.15 }, { transform: "scaleX(0)" }], { duration: 300, easing: "cubic-bezier(0.55, 0, 0.8, 0.3)", fill: "forwards" });
+      else g.remove();
+    });
     if (heap.cv && heap.cv.isConnected && !reduceMotion) { heap.cv.classList.add("over"); heapPour(); } // the heap pours back over the hole…
     setTimeout(() => w.cracks.classList.add("out"), 350); // …and the damage fades out under it
     setTimeout(() => { w.cracks.remove(); hdrOn(false); document.querySelectorAll(".tnt-cv.over").forEach((c) => c.classList.remove("over")); }, 1700);
