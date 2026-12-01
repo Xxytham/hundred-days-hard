@@ -241,6 +241,9 @@ body.kb .fab-wrap { display: none; }
 .bd-m.up { background: var(--green); color: var(--on-color); } .bd-m.pr { background: var(--yellow); color: var(--on-color); } .bd-m.down { background: var(--red); color: var(--on-color); }
 .bd-name small b { color: var(--ink); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .bd-m { animation: none; } }
+.sheet.world.bd-intro { animation: none; }
+.sheet.bd-intro .bd-row, .sheet.bd-intro .bd-m { animation: none; }
+.bd-ghost { position: absolute; left: 0; right: 0; top: 0; z-index: 6; overflow: hidden; background: #141518; pointer-events: none; }
 .bd-head { margin: -4px 0 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1.15; }
 .bd .mini-stats span { position: relative; }
 .bd-d { display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -545,6 +548,9 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .gs.fin .mark { background: var(--green); border-color: var(--green); }
 .gs.start { background: none; box-shadow: none; color: var(--muted); font-weight: 600; font-style: italic; }
 .goal-count { font-weight: 700; display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.goal-head { min-height: 44px; }
+.goal-count .chev-box { display: grid; place-items: center; width: 40px; height: 36px; margin-right: -2px; border: 1px solid var(--ink); }
+.goal-count .chev-box .chev { stroke: var(--ink); }
 .chev { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; transition: transform 0.15s ease; }
 .goal.open .chev { transform: rotate(180deg); }
 .goal-bar { grid-column: 1 / -1; display: block; height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
@@ -974,7 +980,7 @@ body.on-today .top { display: none; }
 .xmark { position: absolute; left: -6%; top: -2%; width: 112%; height: 112%; overflow: visible; pointer-events: none; }
 .xmark path { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0.88; }
 .day.done .xmark path { stroke-dashoffset: 0; }
-.day.x-draw .xmark path { animation: x-stroke 210ms cubic-bezier(0.5, 0, 0.3, 1) both; }
+.day.x-draw .xmark path { animation: x-stroke 320ms cubic-bezier(0.55, 0, 0.25, 1) both; } /* the marker speeds up across, then eases off */
 .day.x-draw .xmark .x2 { animation-delay: 300ms; }
 @keyframes x-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .daynum .of { padding-bottom: 10px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--dim); }
@@ -3062,7 +3068,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const daysLeft = inRange ? N - n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / N) * 20)); // the block: about 20 px at the start, one page edge at the end
     const wd = (d) => (d === todayISO() ? "Today" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
     const prev = addDays(viewDate, -1), next = addDays(viewDate, 1);
-    return '<div class="day' + (red && !redRun ? " done" : "") + '" id="day-sheet">' +
+    return '<div class="day' + (red && !redRun && redHold !== viewDate ? " done" : "") + '" id="day-sheet">' +
       '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
         '<div class="sh-top"><span class="sh-date"><b>' + parseISO(viewDate).toLocaleDateString(undefined, { weekday: "long" }) + "</b>" + parseISO(viewDate).toLocaleDateString(undefined, { month: "long", day: "numeric" }) + "</span>" + bkDue +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
@@ -3081,7 +3087,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const cells = [];
     for (let i = 0; i < N; i++) {
       const d = addDays(S().startDate, i), f = d > t ? 0 : fracOn(d);
-      cells.push('<i class="' + (f === 1 ? "rd" : f > 0 ? "p" : "") + (d === viewDate ? " t" : "") + '"></i>');
+      cells.push('<i class="' + (f === 1 && redHold !== d ? "rd" : f > 0 ? "p" : "") + (d === viewDate ? " t" : "") + '"></i>'); // a day being crossed off fills at the punch
     }
     const cols = N >= 60 ? 20 : 10;
     let line = "";
@@ -3095,29 +3101,70 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       (line ? "<p>" + line + "</p>" : "") + "</div>";
   }
   // After a redraw: cross the day off, if every task just got done.
+  // Ticking the last task: the tick pops in, then the page glides up to the day sheet (accelerating, then easing in,
+  // like a camera moving to where the action is), the sheet presses down a touch as the marker lands, the stroke runs
+  // through the number and the sheet springs back, then celebrate(). While that runs the sheet and today's square are
+  // drawn as not done yet (redHold), so a redraw on the way can't give the moment away. A touch on the way skips the
+  // glide. Reduced motion: the cross just appears, with one buzz.
+  let redHold = "";
   function runRed() {
     if (!redRun) return;
     redRun = false;
     const el = document.getElementById("day-sheet");
     if (!el) return;
-    void el.offsetWidth;
-    el.classList.add("done", "x-draw");
-    if (reduceMotion) { buzz("start"); return; }
-    setTimeout(() => buzz("start"), 280); // as the stroke lands
-    setTimeout(celebrate, 300);
+    if (reduceMotion || !el.animate) { el.classList.add("done"); buzz("start"); return; }
+    const date = viewDate;
+    redHold = date;
+    setTimeout(() => cameraTo(document.getElementById("day-sheet"), () => {
+      redHold = "";
+      const d = document.getElementById("day-sheet");
+      if (!d || viewDate !== date || view !== "today") { render(); return; }
+      crossNow(d);
+    }), 240);
+  }
+  // Scroll the page so the element's top is in view, with an ease-in-out curve over a time that grows with the distance.
+  function cameraTo(el, done) {
+    const to = el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - 12) : 0, from = window.scrollY, dist = to - from;
+    if (Math.abs(dist) < 24) { setTimeout(done, 60); return; }
+    const dur = Math.min(1100, Math.max(650, 480 + Math.abs(dist) * 0.32)), t0 = performance.now();
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let stop = false;
+    const skip = () => { stop = true; };
+    window.addEventListener("touchstart", skip, { passive: true, once: true });
+    window.addEventListener("wheel", skip, { passive: true, once: true });
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      window.scrollTo(0, stop ? to : from + dist * ease(t));
+      if (t < 1 && !stop) requestAnimationFrame(step);
+      else { window.removeEventListener("touchstart", skip); window.removeEventListener("wheel", skip); setTimeout(done, stop ? 0 : 90); }
+    };
+    requestAnimationFrame(step);
+  }
+  // The marker landing: a small press, the stroke, a spring back, then the burst.
+  function crossNow(d) {
+    const block = d.querySelector(".block") || d;
+    const press = "translateY(3px) scale(0.988)";
+    block.animate([{ transform: "none" }, { transform: press }], { duration: 170, easing: "cubic-bezier(0.3, 0, 0.6, 1)", fill: "forwards" });
+    setTimeout(() => { d.classList.add("done", "x-draw"); }, 150);
+    setTimeout(() => {
+      buzz("start");
+      block.animate([{ transform: press }, { transform: "translateY(-4px) scale(1.008)", offset: 0.4 }, { transform: "none" }],
+        { duration: 460, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).onfinish = (e) => e.target.cancel();
+      celebrate(true);
+    }, 150 + 300);
   }
   // The day's one big moment, kept inside the sheet: the red marker crosses the number off (two strokes, a buzz each,
   // drawn by CSS), then the sheet jolts, scraps of calendar paper burst from the middle of the cross and fall, and the
   // streak number and today's square punch up. About 1.5 s; the cross stays. Nothing is saved. Reduced motion: the cross
   // just appears, with one buzz.
-  function celebrate() {
+  function celebrate(sprung) { // sprung: crossNow() already gave the sheet its press and spring
     const day = document.getElementById("day-sheet"), sh = day && day.querySelector(".dsheet"), x = day && day.querySelector(".xmark");
     if (!sh || !x || !day.classList.contains("done") || !sh.animate) return;
     const fx = document.createElement("div");
     fx.className = "rl-fx"; fx.setAttribute("aria-hidden", "true");
     sh.appendChild(fx);
     const block = day.querySelector(".block");
-    if (block) block.animate([{ transform: "none" }, { transform: "translateY(5px) rotate(0.5deg)" }, { transform: "translateY(-2px) rotate(-0.25deg)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
+    if (block && !sprung) block.animate([{ transform: "none" }, { transform: "translateY(5px) rotate(0.5deg)" }, { transform: "translateY(-2px) rotate(-0.25deg)" }, { transform: "none" }], { duration: 320, easing: "ease-out" });
     const fr = fx.getBoundingClientRect(), xr = x.getBoundingClientRect(), cx = xr.left + xr.width / 2 - fr.left, cy = xr.top + xr.height / 2 - fr.top;
     let seed = (Date.now() % 2147483646) + 1;
     const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -3135,7 +3182,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     setTimeout(() => {
       const n = day.querySelector(".hund p b"), sq = day.querySelector(".cells i.t");
       if (n) n.animate([{ transform: "scale(1.7)", color: "var(--red)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-      if (sq) sq.animate([{ transform: "scale(2.2)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (sq) { sq.classList.remove("p"); sq.classList.add("rd"); sq.animate([{ transform: "scale(2.2)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); }
       buzz("tick");
     }, 360);
     setTimeout(() => fx.remove(), 1600);
@@ -3185,9 +3232,10 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       else if (k === n) { cls = " fin"; body = '<span class="mark" aria-hidden="true">✓</span><span class="gs-t">All done</span>'; }
       else if (k === -1) { cls = " start"; body = '<span class="gs-t">Start</span>'; }
       else cls = " blank";
-      const tag = x && !x.done && i === 2 ? "button" : "span";
+      // The next step ticks it; the step you're on (the last one ticked) steps back to the one before
+      const act = x && !x.done && i === 2 ? "goal-tick" : x && x.done && i === 1 ? "goal-untick" : "", tag = act ? "button" : "span";
       slots.push("<" + tag + ' class="gs ' + (role === "off" ? (i < 0 ? "prev" : "next") + " off" : role) + cls + '" data-i="' + i + '" style="--i:' + i + '"' +
-        (tag === "button" ? ' data-action="goal-tick" data-g="' + g.id + '" data-s="' + x.id + '" aria-label="Tick ' + esc(x.text) + '"' : ' aria-hidden="' + (role === "off") + '"') + ">" + body + "</" + tag + ">");
+        (act ? ' data-action="' + act + '" data-g="' + g.id + '" data-s="' + x.id + '" aria-label="' + (act === "goal-tick" ? "Tick " : "Untick ") + esc(x.text) + '"' : ' aria-hidden="' + (role === "off") + '"') + ">" + body + "</" + tag + ">");
     }
     return '<div class="gstrip" id="gs-' + g.id + '">' + slots.join("") + "</div>";
   }
@@ -3213,7 +3261,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const pct = n ? done / n : 0;
     return '<div class="goal' + (open ? " open" : "") + '"><div class="goal-row" data-action="open-goal" data-g="' + g.id + '">' +
       '<button class="goal-head" data-action="open-goal" data-g="' + g.id + '" aria-expanded="' + open + '"><span class="goal-name">' + esc(g.name) + "</span>" +
-      '<span class="goal-count num">' + done + "/" + n + '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>' +
+      '<span class="goal-count num">' + done + "/" + n + '<span class="chev-box"><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></span></button>' +
       (n ? goalStrip(g) : '<span class="goal-next">No steps yet</span>') +
       '<span class="goal-bar" role="img" aria-label="' + Math.round(pct * 100) + '% of steps reached"><i style="transform:scaleX(' + pct.toFixed(3) + ')"></i></span></div>' +
       (open ? goalLadder(g) : "") + "</div>";
@@ -5018,7 +5066,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world"); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "bd-intro"); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -5460,12 +5508,101 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       '<ul class="bd-list">' + list + "</ul>" +
       '<div class="sheet-foot"><button class="btn wide done" data-action="close-sheet">Done</button></div></div>';
   }
-  function showBreakdown(date) {
+  function showBreakdown(date, intro) {
     const html = breakdownHTML(date);
     if (!html) return;
     sheetMode = "breakdown";
+    const play = !!intro && !reduceMotion && !!sheet.animate;
+    sheet.classList.toggle("bd-intro", play);
     sheet.classList.add("tall", "world"); sheet.hidden = backdrop.hidden = false;
     sheet.innerHTML = html; sheet.scrollTop = 0;
+    if (play) bdIntro(intro === true ? null : intro);
+  }
+  // The finish, played once after Finish workout. No confetti: the room's page slides up and out, the breakdown rises in
+  // behind it, then each part arrives in turn, unhurried, like a results screen at the end of a level: the title, the
+  // sentence, one mark per lift (a tick for each lift that went up), the totals counting up, every exercise in turn,
+  // the yellow highlighter sweeping under each New best, and Done last. A tap anywhere jumps to the end.
+  let bdEnd = null; // stops the finish sequence (a tap, closing the sheet, or its own end)
+  function bdIntro(ghost) {
+    const inner = sheet.querySelector(".sheet-inner");
+    if (!inner) return;
+    const anims = [], timers = [], counts = [];
+    const EASE = "cubic-bezier(0.16, 1, 0.3, 1)", H = sheet.clientHeight;
+    const later = (ms, f) => timers.push(setTimeout(f, ms));
+    const show = (el, at, dur, from) => { if (el) anims.push(el.animate([{ opacity: 0, transform: from || "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: dur, delay: at, easing: EASE, fill: "both" })); };
+    let t = 120;
+    if (ghost) {
+      const g = document.createElement("div"), cs = getComputedStyle(sheet);
+      g.className = "bd-ghost"; g.setAttribute("aria-hidden", "true");
+      g.style.cssText = "height:" + H + "px;padding:" + cs.paddingTop + " " + cs.paddingRight + " 0 " + cs.paddingLeft;
+      ghost.el.style.transform = "translateY(" + -ghost.top + "px)";
+      g.appendChild(ghost.el); sheet.appendChild(g);
+      const slide = g.animate([{ transform: "none" }, { transform: "translateY(-" + H + "px)" }], { duration: 640, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
+      slide.onfinish = () => g.remove();
+      anims.push(slide, inner.animate([{ transform: "translateY(" + H + "px)" }, { transform: "none" }], { duration: 640, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "both" }));
+      t = 560;
+    }
+    show(inner.querySelector(".ws-head h2"), t, 620, "translateY(22px)");
+    show(inner.querySelector(".ws-head .meta"), t + 120, 500);
+    show(inner.querySelector(".bd-head"), t + 300, 640);
+    t += 620;
+    inner.querySelectorAll(".bd-m").forEach((m, i) => {
+      const at = t + i * 120;
+      anims.push(m.animate([{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "scale(1.15)", offset: 0.6 }, { opacity: 1, transform: "none" }], { duration: 460, delay: at, easing: "ease-out", fill: "both" }));
+      if (m.classList.contains("up") || m.classList.contains("pr")) later(at + 260, () => buzz("tick"));
+    });
+    t += Math.min(inner.querySelectorAll(".bd-m").length, 14) * 120 + 200;
+    inner.querySelectorAll(".bd > .hint, .sheet-inner > .hint").forEach((h) => show(h, t, 600));
+    inner.querySelectorAll(".mini-stats > span").forEach((sp, i) => {
+      const at = t + 120 + i * 180, b = sp.querySelector("b"), d = sp.querySelector(".bd-d");
+      show(sp, at, 600);
+      if (d) show(d, at + 1000, 500, "translateY(6px)");
+      if (b) {
+        const end = parseInt(b.textContent.replace(/[^\d]/g, ""), 10) || 0, txt = b.textContent;
+        b.textContent = "0";
+        const c = { b, txt, done: false };
+        counts.push(c);
+        later(at, () => {
+          const t0 = performance.now(), step = (now) => {
+            if (c.done) return;
+            const k = Math.min(1, (now - t0) / 1000), v = end * (1 - Math.pow(1 - k, 3));
+            b.textContent = k < 1 ? fmt(v) : txt;
+            if (k < 1) requestAnimationFrame(step); else c.done = true;
+          };
+          requestAnimationFrame(step);
+        });
+      }
+    });
+    t += 900;
+    inner.querySelectorAll(".bd-row").forEach((row, i) => {
+      const at = t + Math.min(i, 12) * 140;
+      show(row, at, 640, "translateY(18px)");
+      const chg = row.querySelector(".chg");
+      if (chg) show(chg, at + 220, 480, "translateX(-8px)");
+      const pr = row.querySelector(".bd-pr");
+      if (pr) {
+        anims.push(pr.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 520, delay: at + 420, easing: "cubic-bezier(0.6, 0, 0.3, 1)", fill: "both" }));
+        later(at + 640, () => buzz("confirm"));
+      }
+    });
+    t += Math.min(inner.querySelectorAll(".bd-row").length, 13) * 140 + 400;
+    show(inner.querySelector(".sheet-foot"), t, 600, "translateY(24px)");
+    // A tap during it skips to the end (and doesn't press anything)
+    const skip = (ev) => {
+      ev.stopPropagation(); ev.preventDefault();
+      end();
+    };
+    const end = () => {
+      bdEnd = null;
+      sheet.removeEventListener("click", skip, true);
+      timers.forEach(clearTimeout);
+      anims.forEach((a) => { try { a.finish(); } catch (e) { /* removed */ } });
+      counts.forEach((c) => { c.done = true; c.b.textContent = c.txt; });
+      sheet.classList.remove("bd-intro");
+    };
+    sheet.addEventListener("click", skip, true);
+    bdEnd = end;
+    later(t + 650, end);
   }
   function finishWorkout(date) {
     const d = getDay(date), w = d.workout;
@@ -6321,7 +6458,10 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         const r = finishWorkout(viewDate);
         if (!r) break;
         buzz("confirm");
-        if (r.first) { closeSheet(); render(true); showBreakdown(viewDate); } // finishing: here's what changed
+        if (r.first) { // finishing: the workout slides up and away and its breakdown comes in behind it
+          const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
+          closeSheet(); render(true); showBreakdown(viewDate, ghost || true);
+        }
         else { closeSheet(); render(true); toast(typeName(r.type) + " day updated"); }
         break;
       }
@@ -6353,6 +6493,22 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
           if (!st2 || !st2.done) return;
           st2.done = false; st2.doneDay = null;
           buzz("tick"); save("goals"); slideThenRender(g2, -1);
+        });
+        break;
+      }
+      case "goal-untick": { // tapping the step you're on takes it back, so the one before is current again (Undo re-ticks it)
+        if (gsBusy || Date.now() - lastScroll < 300) break;
+        const g = findGoal(el.dataset.g), st = g && g.steps.find((x) => x.id === el.dataset.s);
+        if (!st || !st.done) break;
+        const day = st.doneDay;
+        st.done = false; st.doneDay = null;
+        buzz("tick"); save("goals"); slideThenRender(g, -1);
+        const prev = g.steps.filter((x) => x.done).pop(), gid = g.id, sid = st.id;
+        toast(g.name + (prev ? ": back at " + prev.text : ": back to the start"), () => {
+          const g2 = findGoal(gid), st2 = g2 && g2.steps.find((x) => x.id === sid);
+          if (!st2 || st2.done) return;
+          st2.done = true; st2.doneDay = day;
+          buzz("tick"); save("goals"); slideThenRender(g2, 1);
         });
         break;
       }
