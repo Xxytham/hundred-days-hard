@@ -356,7 +356,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .chart .sdot.down { stroke: var(--red); }
 .str-note { margin: 0; font-size: 14px; color: var(--muted); }
 .str-note b { color: var(--ink); }
-.str-what { display: inline-block; margin-right: 8px; padding: 2px 6px; border-radius: 5px; background: var(--sunk); color: var(--ink); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.str-what { display: block; margin: 0 0 2px; padding: 0; background: none; color: var(--dim); font-size: 13px; font-weight: 600; } /* what the number is, in words (no chip, no capitals) */
 .chart .g-up stop { stop-color: var(--green); }
 .chart .g-down stop { stop-color: var(--red); }
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
@@ -1367,6 +1367,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .chart .sline.down { stroke: var(--ink); }
 .chart .sdot.down { stroke: var(--ink); }
 .chg { border-radius: 0; background: none; padding: 0; }
+/* Nothing below 13 px (DESIGN.md, Type) */
+.chg, .tick-name small, .tick-val small, .mini-stats span, .cmp-as, .body-tile > .num { font-size: 13px; }
 .chg.up { background: none; color: var(--green); }
 .chg.down { background: none; color: var(--ink); }
 
@@ -1840,10 +1842,10 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const say = fresh.filter((g) => !sent.split(",").includes(g));
     if (!say.length || document.visibilityState !== "visible" || !S().setupDone) return;
     const d = peekDay(t), h = hOf(d);
-    const line = { protein: fmt(d.protein) + " g of protein. Protein goal hit, nice work!", calories: calAim() === "build" ? "Calorie goal reached. That's fuel for growing!" : "Right in your calorie range. Nicely judged!",
-      steps: fmt(h.steps) + " steps. Step goal crushed!", sleep: hm(h.sleepMin) + " of sleep. Well rested!" };
+    const line = { protein: fmt(d.protein) + " g of protein, your goal for the day.", calories: calAim() === "build" ? "Calorie goal reached for the day." : "Right inside your calorie range.",
+      steps: fmt(h.steps) + " steps, past your goal.", sleep: hm(h.sleepMin) + " of sleep, your goal met." };
     const names = { protein: "protein", calories: "calorie", steps: "step", sleep: "sleep" };
-    toast(say.length === 1 ? line[say[0]] : "You hit your " + say.map((g) => names[g]).join(say.length === 2 ? " and " : ", ").replace(/, (?=[^,]*$)/, " and ") + " goals. Great work!");
+    toast(say.length === 1 ? line[say[0]] : "You hit your " + say.map((g) => names[g]).join(say.length === 2 ? " and " : ", ").replace(/, (?=[^,]*$)/, " and ") + " goals.");
     if (!checkAnim && !foodAnim) buzz("confirm"); // a filling checkbox or food bar buzzes as it gets there instead
   }
   function pushWidget() {
@@ -4783,7 +4785,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const rows = m.pts.slice(-6).map((p, i, arr) => {
       const idx = m.pts.length - arr.length + i;
       const c = idx > 0 && m.pts[idx - 1].score > 0 ? ((p.score - m.pts[idx - 1].score) / m.pts[idx - 1].score) * 100 : null;
-      return '<li><span>Day ' + p.n + " · " + (Object.keys(m.types).length > 1 ? typeName(p.t) + " · " : "") + ptText(p, unit) + " · " + p.s + (p.s === 1 ? " set" : " sets") + '</span><span class="r num">' + (bw || viaBody ? "" : "est. " + Math.round(p.score) + " ") + '<span class="chg ' + chgClass(c) + '">' + (c == null ? "First" : chgText(c)) + "</span></span></li>";
+      return '<li><span>Day ' + p.n + (Object.keys(m.types).length > 1 ? ", " + typeName(p.t).toLowerCase() : "") + ": " + ptText(p, unit) + ", " + p.s + (p.s === 1 ? " set" : " sets") + '</span><span class="r num">' + (bw || viaBody ? "" : "est. " + Math.round(p.score) + " ") + '<span class="chg ' + chgClass(c) + '">' + (c == null ? "First" : chgText(c)) + "</span></span></li>";
     }).reverse().join("");
     const last = pts[pts.length - 1];
     const how = last.iso ? '<p class="hint">Counts how long you held it' + (last.kind === "weight" ? " times the weight" : " with your body weight that day (" + fmtW(last.bw) + " " + unit + " on day " + last.n + ")" + (last.kind === "assist" ? " minus the assist" : last.w > 0 ? " plus the added weight" : "")) + ". The chart shows the change since your first session." + (last.kind === "weight" ? "" : " Log a weigh-in on Today to keep it right.") + "</p>"
@@ -4832,7 +4834,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       const row = '<button class="tick" data-action="str-sel" data-k="' + esc(m.k) + '" aria-expanded="' + open + '">' +
         '<span class="tick-name">' + esc(m.name) + "<small>" + m.pts.length + " session" + (m.pts.length === 1 ? "" : "s") + (also.length ? ", also on " + also.join(" & ") : "") + "</small></span>" +
         sparkline(m.pts, cls) +
-        '<span class="tick-val num">' + (last.kind === "body" && !(last.w > 0) ? (last.iso ? fmtSec(last.r) : last.r + " reps") : (last.kind === "body" ? "+" : "") + fmtW(last.rawW) + " " + last.rawU + (last.kind === "assist" ? " assist" : "")) + "<small>" + (last.kind === "body" && !(last.w > 0) ? "" : (last.iso ? fmtSec(last.r) : "× " + last.r) + " · ") + last.s + (last.s === 1 ? " set" : " sets") + "</small></span>" +
+        '<span class="tick-val num">' + (last.kind === "body" && !(last.w > 0) ? (last.iso ? fmtSec(last.r) : last.r + " reps") : (last.kind === "body" ? "+" : "") + fmtW(last.rawW) + " " + last.rawU + (last.kind === "assist" ? " assist" : "")) + "<small>" + (last.kind === "body" && !(last.w > 0) ? "" : (last.iso ? fmtSec(last.r) : "× " + last.r) + ", ") + last.s + (last.s === 1 ? " set" : " sets") + "</small></span>" +
         '<span class="chg ' + cls + '">' + chgText(c) + "</span></button>";
       const item = open ? '<div class="tick-focus ' + (cls === "down" ? "down" : "up") + '">' + row + strengthChart(m) + "</div>" : row;
       if (!m.g || (i > 0 && list[i - 1].g === m.g)) return item;
@@ -5411,7 +5413,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const delta = (a, b) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "%" : "same") + "</small>" : "");
     // One sentence, then a mark per lift (green up, yellow a new best, red down, grey the same or new) instead of a list of counts
     const comp = rows.filter((r) => r.prev).length;
-    const head = !comp ? "Your first " + typeName(w.type).toLowerCase() + " day" : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
+    const head = !comp ? (lastW ? "All new lifts this time" : "Your first " + typeName(w.type).toLowerCase() + " day") : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
     const strip = rows.length > 1 ? '<div class="bd-strip" role="img" aria-label="' + up + " up, " + down + " down, " + prs + " new bests" + '">' + rows.map((r, j) => {
       const k = r.pr ? "pr" : r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
       return '<i class="bd-m ' + k + '" style="--i:' + j + '">' + (k === "up" || k === "pr" ? "▲" : k === "down" ? "▼" : k === "new" ? "+" : "=") + "</i>"; }).join("") + "</div>" : "";
