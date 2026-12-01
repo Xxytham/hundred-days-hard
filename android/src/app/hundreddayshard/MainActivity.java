@@ -23,6 +23,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
@@ -65,6 +66,15 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private FrameLayout root;
+    private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
+
+    private void pushInsets() {
+        if (web == null) return;
+        final String code = String.format(java.util.Locale.US,
+                "(function(s){s.setProperty('--sat','%.1fpx');s.setProperty('--sab','%.1fpx');})(document.documentElement.style)",
+                insetTop, insetBottom);
+        runOnUiThread(() -> web.evaluateJavascript(code, null));
+    }
     private SharedPreferences prefs;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private boolean loaded = false;
@@ -75,6 +85,14 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         if (getActionBar() != null) getActionBar().hide();
         getWindow().setDecorFitsSystemWindows(false);
+        // Edge to edge, into the camera cutout too: the page draws under the status and navigation bars (full-screen
+        // effects reach every edge) and keeps its own content clear of them with the sizes passed in pushInsets().
+        WindowManager.LayoutParams lp = getWindow().getAttributes();
+        lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        getWindow().setAttributes(lp);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarContrastEnforced(false);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
 
         root = new FrameLayout(this);
@@ -97,11 +115,17 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Keep the page clear of the status bar, navigation bar and keyboard.
+        // The keyboard still shrinks the page (the page watches for that); the bars don't: their sizes go to the page
+        // as CSS properties (--sat, --sab), which it uses wherever it would use the browser's safe areas.
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             Insets ime = insets.getInsets(WindowInsets.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+            boolean kb = ime.bottom > 0;
+            v.setPadding(bars.left, 0, bars.right, kb ? ime.bottom : 0);
+            float d = getResources().getDisplayMetrics().density;
+            insetTop = bars.top / d;
+            insetBottom = kb ? 0 : bars.bottom / d;
+            pushInsets();
             return WindowInsets.CONSUMED;
         });
 
@@ -113,7 +137,7 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageFinished(WebView view, String url) { loaded = true; }
+            public void onPageFinished(WebView view, String url) { loaded = true; pushInsets(); }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 

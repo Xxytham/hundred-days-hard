@@ -10,6 +10,9 @@
    with a red marker, and its square fills red. Red means done. Blue: not there yet / what you're editing.
    Green: goal met. Yellow: a new best (highlighter only). */
 :root {
+  /* Screen edges to keep clear of: the browser's safe areas, or, in the Android app (which draws edge to edge, under
+     the status and navigation bars), the bar sizes MainActivity sets on <html> as these same properties */
+  --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
   --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
   --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
   --red: #D4202C; --blue: #1D4FD8; --green: #12804A; --yellow: #F5C518;
@@ -60,9 +63,9 @@ body {
   font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.45;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 12px calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 28px);
+  padding-left: max(16px, var(--sal));
+  padding-right: max(16px, var(--sar));
+  padding-block: calc(12px + var(--sat)) calc(var(--nav-h) + var(--sab) + 28px);
   -webkit-tap-highlight-color: transparent;
   /* An app, not a page: no text selection or long-press menus, except where you type */
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
@@ -114,13 +117,13 @@ h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-h
 
 /* Workout button: a + in the bottom corner of Today that opens Push / Pull / Legs */
 .sbtn:active { transform: scale(0.97); }
-body.fab-on { padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 96px); }
+body.fab-on { padding-bottom: calc(var(--nav-h) + var(--sab) + 96px); }
 .fab-wrap { display: none; }
 body.fab-on .fab-wrap { display: block; }
 body.kb .fab-wrap { display: none; }
-.fab, .fab-menu { position: fixed; z-index: 25; right: max(16px, env(safe-area-inset-right, 0px), calc((100vw - 560px) / 2)); }
+.fab, .fab-menu { position: fixed; z-index: 25; right: max(16px, var(--sar), calc((100vw - 560px) / 2)); }
 .fab {
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 16px);
+  bottom: calc(var(--nav-h) + var(--sab) + 16px);
   width: 58px; height: 58px; border: 0; border-radius: 50%; padding: 0;
   background: var(--red); color: var(--on-color); display: grid; place-items: center;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
@@ -129,7 +132,7 @@ body.kb .fab-wrap { display: none; }
 .fab:active { transform: scale(0.95); }
 .fab-wrap.open .fab svg { transform: rotate(45deg); }
 .fab-menu {
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 86px);
+  bottom: calc(var(--nav-h) + var(--sab) + 86px);
   display: grid; gap: 8px; justify-items: end; visibility: hidden; transition: visibility 0s linear 120ms;
 }
 .fab-wrap.open .fab-menu { visibility: visible; transition-delay: 0s; }
@@ -291,14 +294,14 @@ body.kb .fab-wrap { display: none; }
 /* Today's pad: fixed at the bottom of the screen, over the tab bar */
 .numpad {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 27; display: grid; gap: 8px;
-  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  padding: 12px max(16px, var(--sar)) calc(12px + var(--sab)) max(16px, var(--sal));
   background: var(--surface); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.22); animation: up var(--t) var(--ease);
 }
 .numpad > * { width: 100%; max-width: 560px; margin: 0 auto; }
 .np-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .np-head b { font-family: var(--font-display); font-size: 16px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); }
 body.np-on .fab-wrap { display: none; }
-body.np-on { padding-bottom: calc(340px + env(safe-area-inset-bottom, 0px)); } /* room to scroll the last box above the pad */
+body.np-on { padding-bottom: calc(340px + var(--sab)); } /* room to scroll the last box above the pad */
 @media (prefers-reduced-motion: reduce) { .numpad { animation: none; } }
 .foot-row .btn { padding: 14px 12px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn.go { background: var(--green); color: var(--on-color); }
@@ -306,7 +309,7 @@ body.np-on { padding-bottom: calc(340px + env(safe-area-inset-bottom, 0px)); } /
 .wedit { display: grid; gap: 6px; }
 .ex-ghead { padding: 10px 2px 2px; transition: transform 160ms var(--ease); }
 .sbtn:disabled { opacity: 0.35; }
-.sheet-foot { display: grid; gap: 8px; position: sticky; bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); background: var(--surface); padding-block: 10px 6px; }
+.sheet-foot { display: grid; gap: 8px; position: sticky; bottom: calc(-16px - var(--sab)); background: var(--surface); padding-block: 10px 6px; }
 .sheet.typing .sheet-foot { display: none; }
 
 .three { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 10px; }
@@ -895,9 +898,9 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .nav {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
   background: var(--surface); border-top: 1px solid var(--line);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: max(16px, var(--sal));
+  padding-right: max(16px, var(--sar));
+  padding-bottom: var(--sab);
 }
 .nav-inner { max-width: 560px; margin: 0 auto; height: var(--nav-h); display: grid; grid-template-columns: repeat(4, 1fr); }
 .tab { border: 0; background: none; display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
@@ -907,7 +910,7 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 
 /* Pull down on Today to refresh from Samsung Health */
 .ptr {
-  position: fixed; z-index: 26; top: 6px; left: 50%; width: 40px; height: 40px; margin-left: -20px;
+  position: fixed; z-index: 26; top: calc(6px + var(--sat)); left: 50%; width: 40px; height: 40px; margin-left: -20px;
   border-radius: 50%; background: var(--surface); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   display: grid; place-items: center; color: var(--muted); pointer-events: none;
   opacity: 0; transform: translateY(-56px);
@@ -927,10 +930,10 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 31;
   background: var(--surface); border-radius: 18px 18px 0 0;
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-left: max(16px, var(--sal));
+  padding-right: max(16px, var(--sar));
   padding-top: 10px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(16px + var(--sab));
   max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
   animation: up 0.22s ease-out;
 }
@@ -943,7 +946,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 40;
-  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+  bottom: calc(var(--nav-h) + var(--sab) + 12px);
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px;
   font-size: 14px; font-weight: 600; width: max-content; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 14px;
@@ -953,7 +956,7 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
    at the top, clear of the remote and the keys. */
 .toast { pointer-events: none; }
 .toast button { pointer-events: auto; }
-html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 10px); }
+html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--sat) + 10px); }
 .toast button { flex: none; border: 0; background: none; color: inherit; padding: 4px 2px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ===================== Cross it off: Today, the workout sheet, toasts (chat 2 of the redesign) =====================
@@ -1007,8 +1010,14 @@ body.on-today .top { display: none; }
 .xg i { position: absolute; left: 5.357%; top: 1.786%; width: 89.286%; height: 89.286%; font-style: normal; color: var(--ink); white-space: nowrap; }
 .xg-edge i { transform: translate(2%, -3.5%) scale(1.035); filter: blur(2.4px); }
 .xg-core i { transform: translate(1.2%, -2%) scale(1.02); filter: blur(0.5px); }
-.day.x-draw .xglass { animation: xg-wipe 320ms cubic-bezier(0.55, 0, 0.25, 1) both; }
-@keyframes xg-wipe { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
+.xglass { overflow: hidden; }
+.xg-in { position: absolute; inset: 0; }
+/* The reveal: the window slides in from the left while its contents slide the other way, so the glass stays put and
+   is uncovered left to right. Transforms only, so the blurred layers are drawn once and the phone just moves them. */
+.day.x-draw .xglass, .day.x-draw .xg-in { will-change: transform; animation: xg-win 320ms cubic-bezier(0.55, 0, 0.25, 1) both; }
+.day.x-draw .xg-in { animation-name: xg-con; }
+@keyframes xg-win { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes xg-con { from { transform: translateX(100%); } to { transform: none; } }
 .day.done .xmark path { stroke-dashoffset: 0; }
 .day.x-draw .xmark path { animation: x-stroke 320ms cubic-bezier(0.55, 0, 0.25, 1) both; } /* the marker speeds up across, then eases off */
 .day.x-draw .xmark .x2 { animation-delay: 300ms; }
@@ -1154,7 +1163,7 @@ body.on-today .top { display: none; }
 /* + Workout: a square ink block above the tab bar */
 .fab { width: auto; height: 52px; padding: 0 18px 0 14px; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .fab svg { width: 20px; height: 20px; stroke-width: 2.4; stroke-linecap: square; }
-.fab-menu { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); gap: 3px; }
+.fab-menu { bottom: calc(var(--nav-h) + var(--sab) + 80px); gap: 3px; }
 .fab-menu button { border-radius: 0; box-shadow: none; padding: 12px 16px; background: var(--ink); color: var(--bg); align-items: center; }
 .fab-menu b { font-size: 26px; letter-spacing: -0.01em; text-transform: none; }
 .fab-menu small { font-size: 13px; font-weight: 600; opacity: 0.75; }
@@ -1178,12 +1187,12 @@ body.on-today .top { display: none; }
 .np-v.fresh { border-radius: 0; background: color-mix(in srgb, var(--blue) 22%, transparent); }
 
 /* Toasts: a strip of ink, square, no icon; Undo in bold. On Today they sit above + Workout. */
-html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 80px); }
+html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h) + var(--sab) + 80px); }
 .toast { border-radius: 0; background: var(--ink); color: var(--wall); padding: 12px 16px; font-size: 15px; font-weight: 600; }
 .toast button { font-weight: 800; letter-spacing: 0; text-transform: none; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .day.x-draw .xmark path, .day.x-draw .xglass { animation: none !important; }
+  .day.x-draw .xmark path, .day.x-draw .xglass, .day.x-draw .xg-in { animation: none !important; }
   .day.x-draw .sh-foot .rl, .check .check-mark, .btn, .key { transition: none !important; }
   .check.pop .check-mark { animation: none; }
   .btn:active, .key:active, .sbtn:active, .fab-menu button:active { transform: none; }
@@ -1238,7 +1247,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .set-cur .set-k { background: none; }
 .set-cur .set-del { color: var(--sheet); font-size: 14px; padding: 10px 0 10px 12px; }
 /* The remote, by your thumb */
-.sheet-foot { background: var(--sheet); border-top: 1px solid var(--ink); margin: 0 -16px; padding: 10px 16px 6px; }
+.sheet-foot { background: var(--sheet); border-top: 1px solid var(--ink); margin: 0 -16px; padding: 10px 16px calc(6px + var(--sab)); } /* the bottom bar sits above the phone's navigation bar */
 .dock { gap: 10px; }
 .dock-head { min-height: 30px; font-size: 14px; color: var(--dim); }
 .dock-head b { font-family: var(--font-body); font-size: 15px; font-weight: 800; letter-spacing: 0; text-transform: none; }
@@ -1323,7 +1332,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .z-coach .coach-text { font-size: 18px; line-height: 1.5; }
 .z-coach .coach-menu { top: 40px; right: 0; }
 .coach-row.busy .z-meta { color: var(--blue); }
-.z-food { margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 18px max(16px, env(safe-area-inset-left, 0px)) 16px; background: var(--sq); }
+.z-food { margin: 0 calc(-1 * max(16px, var(--sal))); padding: 18px max(16px, var(--sal)) 16px; background: var(--sq); }
 .z-food .coach { margin: -4px 0 0; font-size: 16px; }
 .food2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; }
 .fz { display: grid; gap: 2px; align-content: start; }
@@ -1500,10 +1509,10 @@ div.st-main { cursor: default; }
   --surface: #141518; --bg: #141518; --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --on-color: #141518; --press: rgba(255, 255, 255, 0.06);
   color-scheme: dark; background: #141518; color: #ECEAE5;
   top: 0; max-height: none; height: 100%; -webkit-mask: none; mask: none; animation: world-in 220ms var(--ease);
-  padding-top: calc(env(safe-area-inset-top, 0px) + 8px);
+  padding-top: calc(var(--sat) + 8px);
 }
 @keyframes world-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
-.sheet.world .ws-head { position: sticky; top: calc(-8px - env(safe-area-inset-top, 0px)); z-index: 4; margin: -8px -16px 0; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; background: #141518; border-bottom: 1px solid #2A2B2F; align-items: center; }
+.sheet.world .ws-head { position: sticky; top: calc(-8px - var(--sat)); z-index: 4; margin: -8px -16px 0; padding: calc(var(--sat) + 10px) 16px 10px; background: #141518; border-bottom: 1px solid #2A2B2F; align-items: center; }
 .sheet.world .ws-head h2 { font-size: 34px; }
 .ws-x { flex: none; width: 44px; height: 44px; margin: -6px -10px -6px 4px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; }
 .ws-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }
@@ -1562,8 +1571,9 @@ div.st-main { cursor: default; }
 .hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
 .hdr-hole, .hdr-glare { -webkit-mask: radial-gradient(circle, #000 35%, transparent 70%); mask: radial-gradient(circle, #000 35%, transparent 70%); } /* no square edges */
 .hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
-.hdr-flash { inset: 0; width: 100vw; height: 100vh; z-index: 36; object-fit: cover; transform: scale(2.2); }
-.hdr-glare { z-index: 36; width: 280px; height: 280px; transform: translate(-50%, -50%); }
+.hdr-dip { position: fixed; inset: 0; z-index: 33; pointer-events: none; opacity: 0; }
+.hdr-glare { z-index: 36; width: 360px; height: 360px; transform: translate(-50%, -50%); }
+.hdr-glare.core { width: 200px; height: 200px; }
 
 /* Setup: the small day sheet at the top; messages above the buttons */
 .su-sheet { width: 72px; display: grid; justify-items: center; padding: 0 0 8px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
@@ -1575,7 +1585,7 @@ div.st-main { cursor: default; }
 .su-sheet b { font-family: var(--font-display); font-size: 36px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
-body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
+body.setup .toast { bottom: calc(var(--sab) + 150px); }
 /* Progress: Push / Pull / Legs as words on a rule */
 .secs.types { justify-content: flex-start; gap: 22px; margin-top: -4px; }
 .secs.types button[aria-pressed="true"] { color: var(--ink); font-weight: 800; }
@@ -3188,6 +3198,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (reduceMotion || !el.animate) { el.classList.add("done"); buzz("start"); return; }
     const date = viewDate;
     redHold = date;
+    const blk = el.querySelector(".block"); if (blk) blk.style.willChange = "transform";
     setTimeout(() => cameraTo(document.getElementById("day-sheet"), () => {
       redHold = "";
       const d = document.getElementById("day-sheet");
@@ -3195,23 +3206,20 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       crossNow(d);
     }), 240);
   }
-  // Scroll the page so the element's top is in view, with an ease-in-out curve over a time that grows with the distance.
+  // Bring the element's top into view with a glide that speeds up, then eases in, over a time that grows with the
+  // distance. Smooth on a phone: the real scroll jumps at once and the page is moved back up there by a transform that
+  // then runs to zero (the compositor animates it, not the page's main thread). A touch on the way finishes it.
   function cameraTo(el, done) {
     const to = el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - 12) : 0, from = window.scrollY, dist = to - from;
-    if (Math.abs(dist) < 24) { setTimeout(done, 60); return; }
-    const dur = Math.min(1100, Math.max(650, 480 + Math.abs(dist) * 0.32)), t0 = performance.now();
-    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-    let stop = false;
-    const skip = () => { stop = true; };
+    const m = document.getElementById("main");
+    if (Math.abs(dist) < 24 || !m || !m.animate) { if (Math.abs(dist) >= 24) window.scrollTo(0, to); setTimeout(done, 60); return; }
+    const dur = Math.min(1100, Math.max(650, 480 + Math.abs(dist) * 0.32));
+    m.style.willChange = "transform";
+    window.scrollTo(0, to);
+    const a = m.animate([{ transform: "translateY(" + dist + "px)" }, { transform: "none" }], { duration: dur, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+    const skip = () => a.finish();
     window.addEventListener("touchstart", skip, { passive: true, once: true });
-    window.addEventListener("wheel", skip, { passive: true, once: true });
-    const step = (now) => {
-      const t = Math.min(1, (now - t0) / dur);
-      window.scrollTo(0, stop ? to : from + dist * ease(t));
-      if (t < 1 && !stop) requestAnimationFrame(step);
-      else { window.removeEventListener("touchstart", skip); window.removeEventListener("wheel", skip); setTimeout(done, stop ? 0 : 90); }
-    };
-    requestAnimationFrame(step);
+    a.onfinish = () => { window.removeEventListener("touchstart", skip); m.style.willChange = ""; setTimeout(done, 90); };
   }
   // The marker landing: a small press, the stroke, a spring back, then the burst.
   function crossNow(d) {
@@ -3224,6 +3232,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       block.animate([{ transform: press }, { transform: "translateY(-4px) scale(1.008)", offset: 0.4 }, { transform: "none" }],
         { duration: 460, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).onfinish = (e) => e.target.cancel();
       celebrate(true);
+      setTimeout(() => { const b = document.querySelector("#day-sheet .block"); if (b) b.style.willChange = ""; }, 1600);
     }, 150 + 300);
   }
   // The day's one big moment, kept inside the sheet: the red marker crosses the number off (two strokes, a buzz each,
@@ -3270,7 +3279,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   const XPATH = "M1 60 Q46 52 99 41";
   const xgMask = (w, feather) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><filter id="f" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="' + feather + '"/></filter><path d="' + XPATH + '" fill="none" stroke="#fff" stroke-width="' + w + '" stroke-linecap="round" filter="url(#f)"/></svg>') + '")';
   const XG_EDGE = xgMask(12, 0.5), XG_CORE = xgMask(6, 1);
-  const xglass = (big) => '<span class="xglass" aria-hidden="true"><span class="xg xg-edge" style="--m:' + esc(XG_EDGE) + '"><i>' + big + '</i></span><span class="xg xg-core" style="--m:' + esc(XG_CORE) + '"><i>' + big + "</i></span></span>";
+  const xglass = (big) => '<span class="xglass" aria-hidden="true"><span class="xg-in"><span class="xg xg-edge" style="--m:' + esc(XG_EDGE) + '"><i>' + big + '</i></span><span class="xg xg-core" style="--m:' + esc(XG_CORE) + '"><i>' + big + "</i></span></span></span>";
   const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="' + XPATH + '"/><path class="xs" pathLength="1" d="M2 64.5 Q46 56.5 98 45.5"/><path class="xh" pathLength="1" d="M3 55.6 Q46 47.6 97 36.6"/></svg>';
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
@@ -3949,6 +3958,9 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   // A white glare encoded as HDR (PQ: a tiny core at about 1,600 nits in a soft halo below SDR white, so without HDR it's a soft glow, not a disc), so on an HDR screen the flash and the
   // smashed screen glow brighter than the page's white. Added with plus-lighter: its black adds nothing.
   const HDR_GLARE = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAI4AAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EATAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAJAbWRhdAoJGBm//26EiASCMqoEEUADyQABI+BhwJN4BECH4V7bGjSytoq8OcfFaCjqwbAkblXzG1r83SKeUGb87xp+qo0BPMQN7rmjC/HZT7AbWJXnB1nVmVYVrLKgs5L/Pe06a5xNWX0lz+YL8GMi2gZw6QYenJXjnOB6HAbIiFWBoJ2bPteMxte+flh/9pmYUnWHsz9Bf3cIp/y18pCnjzfOfDcd7G+9YKnDg1oHMJwllBDjuYyiylVEpkVWPaZtdIJ9808krxiEovCIJUpdUQHX7IvieWEpofHU7bVHv9BkeJgv2ONjxkoKH6Ge5IZ+7Qv6Q2JbTcJSbmQ90VZTlL4M+RAQ2PKej7C4V+onclFffNhLdB3yShxrFKl/K6EDSl5HW68UplK/N0ENMhZ3iAQjZpcLNMu2Kg4V8FzPDbzfP96cpoeHJYUPNk876FahdA15lgmhk+hkxNa8Hp33syjJjZJMFzEhtmaMAk7DI9ETVmmYdAHC1dnLQNSVqpAWnVjlTafmPwmtuHeGMJnI0iC9z5fzQnW/UPLf0OhdMLUcmUlnmYqklaJAWwFqjc/+jEbs2bTEtU8ZApk7dS6jDgnFehJppcjVjDeyiokn4Hubnx9fdKzinX1XRcpG2ytQwDdD0JAf54p7jVJvwQ4sIC0Lr7I6RJrAWDIlHnNZ4eezZr1IblUVs52c3PQkBTvAAcufFNthhGxnjANl5wlMlgSNQXJ6QO4rn5WmyM/Tq0OkWA/JuAIvhyAvKUA=";
+  // The fireball: a 128×128 PQ AVIF, white-hot at the top of the PQ range (10,000 nits; the screen shows its own
+  // peak) fading through yellow to orange and black, so it only adds light where the blast is.
+  const HDR_BLAST = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAMZAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAMhbWRhdAoJOBm//28JEAkQMosGESACCBgRI+v/wNF5JM5HiCc6wPIGU9SkDzo8kaUhamoH4PZFDOtsj6fzHlMTFX9Xyi3sHJKq9/D6P6XEUoz5/5XS0Si+r7IAp+y33fVBOJ26Am9M0AYoKeJZU8TkwA0W0o+LZ416UspnA26PDekPfDn/zd6UIBsTmxsZP76C+6l5jeZMDD6Pt/SFSI42IJT3+i7gn8YTGPbOc8dhmaw1t1y9TBwDNNXHc3rjqdEZUdSfknD/lfWA5Hl2VN1QmCQQvVm+sWaK5YKq9OMyy5yJXp28MN0CAI40gcF/B/60isALfAZ5L9PRx7X9NCQjEgpXGjO528GlrLIDuJh5sncbN3L3nz2aCTN4VmhHtOKsUkpiLglBaxOyw44f6vhN1qyKC+sbXWCVYU527Mky3cJUYNWS3c9pkCKJ/dpmqVHMGS5QXSL2lITkPyq4oXP9i0+B7znGKlMaPeNmEywtkqs6Ym4vBDR21f/54VN8Dt5WS91mTuLUouh5eSz5nHPQrRILIr3FVL+Jthnh/8Eylm54SVxHm2ZcN+/8kegE3EUlYKtAlzJs7mfECP3s9OhdGY57BH2+iB8V+P743EfldQUnc4e8vHR/FKSiZvB/mXjqaFBsXP75KxzVH0dw/hD9nc0MGaHHoraoAsperW9gKVh7Neu7H6vL9oQRq5Ezey2csnclcOa++RmelEBn9S79OHo1j1mX9VnKgxHre+mN6VQyV+H8n1W6B0Yr32WMYH5nO/sNvS+M/TPTvs/jRguY/54/XFuAwYlrCt0l51FjO+HeU+U5x2q6hXIX2ONtGRogUT4MdxxTSzOGitl71cj2EVmX+FD8MfDraZDd8dR4zrBJIPFHl2ig+GpAaKp7kvdjoNuUkdSPgLgJiAi8WwXuZew/5X4c7qteBdFrjKRAQPYjBc7dZaPLqO9wPicM86GfC8HkdBzEIXMEyUx+AYE3zKP2X6P2yA9ucPfvXEnCpaD8hz4t9XGQfLkY7sObUNk1M0/zQxnImx4DKyvk2SdTGIgnngHVjfsoGVT1WMQ=";
   const HDR_GREEN = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAfAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAnbWRhdAoIOAi/bwkQCRAyExAAAAAP+I9WVAuax12uFUxxwPA=";
   const HDR_PINK = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAeAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAmbWRhdAoIOAi/bwkQCRAyEhAAAAAP+I/Ed65YwIegOeVa3w=="; // both solid 8×8 PQ (BT.2020) at about 950 nits, so the line has hard edges // a green line in HDR (PQ, about 900 nits at its core)
   const hdrOn = (on) => { try { if (bridge && bridge.hdr) bridge.hdr(!!on); } catch (e) { /* not in this app version */ } };
@@ -4016,16 +4028,21 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     });
     g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
   }
-  // The HDR flash over the whole screen and a glare at the blast point, brighter than white on an HDR screen
+  // The blast's light: no white-out of the whole screen. The fireball blazes at the blast point as bright as the screen
+  // goes (HDR), and for that moment everything else dips dark, so the contrast does the rest; then it swells, cools
+  // and fades while the page comes back up.
   function hdrFlash(x, y) {
-    const f = document.createElement("img"); f.className = "hdr-flash"; f.src = HDR_GLARE; f.alt = "";
-    const gl = document.createElement("img"); gl.className = "hdr-glare"; gl.src = HDR_GLARE; gl.alt = ""; gl.style.left = x + "px"; gl.style.top = y + "px";
-    document.body.append(f, gl);
-    if (f.animate) {
-      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
-      gl.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.5)" }, { opacity: 0.9, transform: "translate(-50%,-50%) scale(1.5)", offset: 0.25 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.9)" }], { duration: 700, easing: "ease-out", fill: "forwards" });
+    const dip = document.createElement("div"); dip.className = "hdr-dip";
+    dip.style.background = "radial-gradient(circle at " + x + "px " + y + "px, transparent 60px, rgba(0,0,0,0.78) 260px)";
+    const gl = document.createElement("img"); gl.className = "hdr-glare"; gl.src = HDR_BLAST; gl.alt = ""; gl.style.left = x + "px"; gl.style.top = y + "px";
+    const core = document.createElement("img"); core.className = "hdr-glare core"; core.src = HDR_BLAST; core.alt = ""; core.style.left = x + "px"; core.style.top = y + "px";
+    document.body.append(dip, gl, core);
+    if (gl.animate) {
+      dip.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 1100, easing: "ease-out", fill: "forwards" });
+      gl.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.35)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1.25)", offset: 0.22 }, { opacity: 0.55, transform: "translate(-50%,-50%) scale(1.6)", offset: 0.55 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.9)" }], { duration: 1000, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+      core.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.6)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(0.9)", offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(0.5)" }], { duration: 520, easing: "ease-out", fill: "forwards" });
     }
-    setTimeout(() => { f.remove(); gl.remove(); }, 760);
+    setTimeout(() => { dip.remove(); gl.remove(); core.remove(); }, 1150);
   }
   // ---------- the live heap: after a blast, the sticks come back as physics objects ----------
   // Once you've blown it up, the next heap is live: every stick is a rigid rod (three circles along it) that collides with
@@ -4094,6 +4111,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   function physTick(now) {
     const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.5, L0 = STICK_L * heap.u - heap.u, Gs = 300, h2 = PH_DT * PH_DT;
     const live = imu.live, gx = ((live ? imu.gx : 0) + imu.sx * 1.3) * Gs, gy = ((live ? imu.gy : 9.8) + 2.5 + imu.sy * 1.3) * Gs;
+    const gl = Math.hypot(gx, gy) || 1, ux = gx / gl, uy = gy / gl; // which way is down right now
     if (Math.hypot(imu.gx - (heap.g0 ? heap.g0[0] : imu.gx), imu.gy - (heap.g0 ? heap.g0[1] : imu.gy)) > 0.8 || Math.hypot(imu.sx, imu.sy) > 1.6) s.forEach((st) => { st.zz = 0; });
     heap.g0 = [imu.gx, imu.gy];
     const act = [];
@@ -4101,11 +4119,13 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       if (st.spawn) { if (now < st.spawn) return; st.spawn = 0; st.hide = false; }
       st.ox = st.x1; st.oy = st.y1; st.ox2 = st.x2; st.oy2 = st.y2;
       if (st.zz > 40) { st.p1x = st.x1; st.p1y = st.y1; st.p2x = st.x2; st.p2y = st.y2; st.touch = 0; act.push(st); return; } // asleep: it stays put unless something moves it
-      const pull = st.touch ? 0 : -3 * (((st.x1 + st.x2) / 2) - W / 2); // gathers falling sticks into a heap; resting ones aren't dragged
+      // gathers falling sticks into a heap, across gravity only (so it never holds back a fall, whichever way is down);
+      // resting ones aren't dragged
+      const op = st.touch ? 0 : (((st.x1 + st.x2) / 2) - W / 2) * -uy + (((st.y1 + st.y2) / 2) - H / 2) * ux, pullX = -3 * op * -uy, pullY = -3 * op * ux;
       for (const k of [1, 2]) {
         const x = st["x" + k], y = st["y" + k], vx = (x - st["p" + k + "x"]) * 0.9993, vy = (y - st["p" + k + "y"]) * 0.9993;
         st["p" + k + "x"] = x; st["p" + k + "y"] = y;
-        st["x" + k] = x + Math.max(-r, Math.min(r, vx + (gx + pull) * h2)); st["y" + k] = y + Math.max(-r, Math.min(r, vy + gy * h2)); // never further than half a stick's width a step: no tunnelling
+        st["x" + k] = x + Math.max(-r, Math.min(r, vx + (gx + pullX) * h2)); st["y" + k] = y + Math.max(-r, Math.min(r, vy + (gy + pullY) * h2)); // never further than half a stick's width a step: no tunnelling
       }
       st.touch = 0; act.push(st);
     });
@@ -4149,7 +4169,13 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       for (const k of [1, 2]) {
         const X = "x" + k, Y = "y" + k, PX = "p" + k + "x", PY = "p" + k + "y";
         let vx = st[X] - st[PX], vy = st[Y] - st[PY];
-        if (st.touch) { vx *= 0.9; vy *= vy < 0 ? 0.75 : 0.98; if (vx * vx + vy * vy < 0.0016) { vx = 0; vy = 0; } } // low friction, so a heap slides and spreads like a poured liquid; under ~10 px/s it rests
+        if (st.touch) {
+          // Friction measured against gravity's real direction (the phone can be on its side or upside down): moving
+          // with gravity barely slows, bouncing against it loses more, sliding across it loses a little
+          const along = vx * ux + vy * uy, ax = vx - along * ux, ay = vy - along * uy, f = along > 0 ? 0.98 : 0.75;
+          vx = along * f * ux + ax * 0.9; vy = along * f * uy + ay * 0.9;
+          if (vx * vx + vy * vy < 0.0016) { vx = 0; vy = 0; } // under ~10 px/s it rests
+        }
         st[PX] = st[X] - vx; st[PY] = st[Y] - vy;
       }
       // how far it moved this step: a stick that's rested a moment goes to sleep, and wakes if it's pushed

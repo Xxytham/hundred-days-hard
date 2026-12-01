@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.2 · Smoother, edge to edge
+- Ticking your last task now glides up to the day smoothly, and the cross-off plays without stutter.
+- The app now uses the whole screen, up behind the status bar and the navigation bar, while its buttons and text stay clear of them.
+- Tipping the phone makes the TNT pile fall and slide properly in any direction.
+- Something in Stats → Energy got brighter.
+
 ## v1.0.1 · Stays upright
 - The app no longer turns sideways when you rotate the phone.
 - All six sections at the top of Stats now fit on one line, so there's nothing to scroll.
