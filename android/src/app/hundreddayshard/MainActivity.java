@@ -539,6 +539,22 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
+        /** The blast's shake, scaled by how big it is (0 to 1): a small pile is a short thump, a big one a long, heavy
+         *  rumble at full strength. Pages from before this method call boom() instead. */
+        @JavascriptInterface
+        public void boomPower(float p) {
+            try {
+                float k = Math.max(0f, Math.min(1f, p));
+                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v == null || !v.hasVibrator()) return;
+                float len = 0.6f + k * 0.9f, amp = 0.5f + k * 0.5f;
+                long[] t = {0, (long) (60 * len), 25, (long) (220 * len), (long) (140 * len), (long) (120 * len), (long) (160 * len * k)};
+                int[] a = {0, Math.round(255 * Math.min(1f, amp + 0.2f)), 0, Math.round(210 * amp), Math.round(140 * amp), Math.round(90 * amp), Math.round(45 * amp)};
+                v.vibrate(v.hasAmplitudeControl() ? android.os.VibrationEffect.createWaveform(t, a, -1) : android.os.VibrationEffect.createWaveform(new long[] {0, (long) (60 * len), 25, (long) (300 * len)}, -1));
+            } catch (Exception ignored) { }
+        }
+
         /** The Easter egg's smashed screen: HDR on for its glare (brighter than the page's white), off again after. */
         @JavascriptInterface
         public void hdr(boolean on) {

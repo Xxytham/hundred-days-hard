@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.5 · It grows with you
+- The more you eat, the more there is in Stats → Energy, and the more it can do. Handle with care.
+
 ## v1.0.4 · Brighter still
 - Something in Stats → Energy is a lot brighter now, and there's more than one way to set it off.
 
