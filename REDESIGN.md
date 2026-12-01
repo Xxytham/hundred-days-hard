@@ -42,12 +42,12 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [x] Tabs: Today, Stats, Progress, Goals, with the slide between them
 - [x] Day counter in the top corner (ring with the gear), opens Settings
 - [x] Backup dot (green, yellow or red) next to the date, opens Settings → Backup
-- [ ] Update banner with the release's description and download progress
+- [x] Update banner with the release's description and download progress
 - [x] Toasts (with Undo where there is one), placed so they never cover a button
 - [ ] Haptics on the same actions as now
 - [x] Light and dark themes, reduced motion
 - [ ] Back button closes the open thing first (pad, row, sheet, menu)
-- [ ] Update banner's other states: "Opening the installer…", "Tap Update on Android's prompt", allow installs then Try again, "Couldn't download it" / "Update cancelled" with Try again, and the "You already have the newest version" and "Updated" toasts
+- [x] Update banner's other states: "Opening the installer…", "Tap Update on Android's prompt", allow installs then Try again, "Couldn't download it" / "Update cancelled" with Try again, and the "You already have the newest version" and "Updated" toasts
 - [ ] Restoring a backup merges, newest copy of each day wins; toasts "Restored N items", "Everything in that backup is already here", "That file isn't a 100 Days Hard backup"
 - [ ] Goal-met toast while the app is open (protein, calories, steps, sleep), once per goal per day, held back while a bar or box is still filling
 - [ ] A new day at midnight saves yesterday's unfinished workout (toast), drops an empty one, and closes a sheet left open
@@ -57,15 +57,15 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 - [ ] Text selection, long-press menus and pinch-zoom off outside text boxes
 
 ### First-time setup
-- [ ] Welcome with an editable number of days, or restore a backup
-- [ ] "Today is day n" with the last day's date
-- [ ] Targets: Lose fat / Build muscle, Suggest for me (with what's missing), I know my numbers
-- [ ] Daily tasks: presets plus custom
-- [ ] Samsung Health step (APK only), done
-- [ ] Progress dots across the steps and a Back button on each
-- [ ] Units (lb/ft or kg/cm) on the targets step; Suggest for me asks sex, age, weight, height, body fat range and activity, then shows a suggestion with "change it after two weeks"
-- [ ] Tasks step marks self-ticking tasks as auto and has an "Add your own task" box
-- [ ] "You're set." summary with the plate, the targets and the number of tasks; a weight entered in setup becomes today's weigh-in
+- [x] Welcome with an editable number of days, or restore a backup
+- [x] "Today is day n" with the last day's date
+- [x] Targets: Lose fat / Build muscle, Suggest for me (with what's missing), I know my numbers
+- [x] Daily tasks: presets plus custom
+- [x] Samsung Health step (APK only), done
+- [x] Progress dots across the steps and a Back button on each
+- [x] Units (lb/ft or kg/cm) on the targets step; Suggest for me asks sex, age, weight, height, body fat range and activity, then shows a suggestion with "change it after two weeks"
+- [x] Tasks step marks self-ticking tasks as auto and has an "Add your own task" box
+- [x] "You're set." summary with the plate, the targets and the number of tasks; a weight entered in setup becomes today's weigh-in
 
 ### Today
 - [x] Date and moving between days
@@ -118,49 +118,49 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 
 ### Stats
 - [ ] Connect card for watch stats, Not now
-- [ ] Section tiles with icon and headline: Strength, Body, Heart, Sleep, Energy, Food
-- [ ] Line stats (weight, body fat, BMR, resting HR, HRV, VO2 max, blood oxygen) with change since day 1, coloured by trend
-- [ ] Bar stats (sleep and stages, calories eaten, protein, burned, eaten − burned, steps, workout minutes) with the 7-day average and goal line
-- [ ] One tile open per section, its chart under it
-- [ ] Strength trend chart; Compare: ask age and sex, overall percentile and level, Push/Pull/Legs/Core balance, Your lifts with the level ladder
+- [x] Section tiles with icon and headline: Strength, Body, Heart, Sleep, Energy, Food
+- [x] Line stats (weight, body fat, BMR, resting HR, HRV, VO2 max, blood oxygen) with change since day 1, coloured by trend
+- [x] Bar stats (sleep and stages, calories eaten, protein, burned, eaten − burned, steps, workout minutes) with the 7-day average and goal line
+- [x] One tile open per section, its chart under it
+- [x] Strength trend chart; Compare: ask age and sex, overall percentile and level, Push/Pull/Legs/Core balance, Your lifts with the level ladder
 - [ ] Food: one tile per nutrient against its amount or limit, where the calories came from
 - [ ] Energy: calories burned with its footnote when worked out
-- [ ] All that fuel: TNT mountain or water, the toggle, count-up, and the Easter egg when the mountain is tapped (keep it hidden)
-- [ ] Coach note under each section, with its menu
-- [ ] A section appears only once it has data; Food tiles and food stats in Energy hide when Track food is off
+- [x] All that fuel: TNT mountain or water, the toggle, count-up, and the Easter egg when the mountain is tapped (keep it hidden)
+- [x] Coach note under each section, with its menu
+- [x] A section appears only once it has data; Food tiles and food stats in Energy hide when Track food is off
 - [ ] Heart notes that Samsung Health doesn't share HRV or stress
 - [ ] Strength empty state; Compare's empty states (needs a weigh-in, no exercise has a standard yet) and its "Change age or sex" link
 - [ ] Food line on top: calories from protein, carbs and fat over the last 7 days
 
 ### Progress
-- [ ] Strength tickers: Push / Pull / Legs toggle, grouped by muscle with each group's change, each exercise's chart (green and red stretches), upbeat line, "also on …", body weight note
-- [ ] The N grid with perfect days, streak and average kcal
-- [ ] Tap a day in The N grid to open it on Today; legend (all tasks / some / nothing); "N days to go" or "Finished"
-- [ ] Tapping the selected Push / Pull / Legs again folds the list; a type's empty state; the summary line ("Push strength is up 3.2% …")
+- [x] Strength tickers: Push / Pull / Legs toggle, grouped by muscle with each group's change, each exercise's chart (green and red stretches), upbeat line, "also on …", body weight note
+- [x] The N grid with perfect days, streak and average kcal
+- [x] Tap a day in The N grid to open it on Today; legend (all tasks / some / nothing); "N days to go" or "Finished"
+- [x] Tapping the selected Push / Pull / Legs again folds the list; a type's empty state; the summary line ("Push strength is up 3.2% …")
 
 ### Goals
-- [ ] Overall bar, goals grouped into Strength / Cardio / Body
-- [ ] Collapsed row with the strip of three and tap to tick, sliding along, Undo
-- [ ] Open ladder hardest at the top, add and edit goals and steps
-- [ ] Empty state explaining ladders, with goal ideas to add in one tap and an "add your own" box
-- [ ] Edit mode: add a harder step, remove steps, focus note, group override, "Tap again to delete" then a "Goal deleted" toast
-- [ ] Done steps show "Day N"; finished goals sort to the bottom of their group; each group heading has its own count
+- [x] Overall bar, goals grouped into Strength / Cardio / Body
+- [x] Collapsed row with the strip of three and tap to tick, sliding along, Undo
+- [x] Open ladder hardest at the top, add and edit goals and steps
+- [x] Empty state explaining ladders, with goal ideas to add in one tap and an "add your own" box
+- [x] Edit mode: add a harder step, remove steps, focus note, group override, "Tap again to delete" then a "Goal deleted" toast
+- [x] Done steps show "Day N"; finished goals sort to the bottom of their group; each group heading has its own count
 
 ### Settings
-- [ ] Groups and rows with value, switch or chevron, one row open at a time
-- [ ] Goals: Track food, calorie goal and aim, protein, steps, sleep, workouts a day, weight unit
+- [x] Groups and rows with value, switch or chevron, one row open at a time
+- [x] Goals: Track food, calorie goal and aim, protein, steps, sleep, workouts a day, weight unit
 - [ ] Daily tasks: add, remove, rename
-- [ ] Notifications and widget (APK)
-- [ ] Coach: on / minimized / off, set up (download)
-- [ ] Challenge: length, today is day, new round
-- [ ] About you: age and sex
-- [ ] Samsung Health (APK)
+- [x] Notifications and widget (APK)
+- [x] Coach: on / minimized / off, set up (download)
+- [x] Challenge: length, today is day, new round
+- [x] About you: age and sex
+- [x] Samsung Health (APK)
 - [ ] App: update, share with friends (link, QR, share, copy), backup (send a copy, restore, when last sent)
-- [ ] "Changes count from today on" for targets; "Today is day" shows the dates of day 1 and the last day
+- [x] "Changes count from today on" for targets; "Today is day" shows the dates of day 1 and the last day
 - [ ] Goal notifications "On, but Android hasn't allowed them yet" with Allow notifications; widget "Allow background updates"
 - [ ] Samsung Health row: connected / partly shared (Allow the rest) / not connected, plus Check now, Health Connect settings and the how-to steps
-- [ ] Updates row: up to date with when it was checked, "Couldn't check", Reinstall the latest version, iPhone "Updates itself"
-- [ ] Backup row differs by platform: APK file in Download, Claude account sync, iPhone Save to Files, browser only
+- [x] Updates row: up to date with when it was checked, "Couldn't check", Reinstall the latest version, iPhone "Updates itself"
+- [x] Backup row differs by platform: APK file in Download, Claude account sync, iPhone Save to Files, browser only
 - [ ] Share: QR hidden if it can't load; "Link copied" / "Link selected" fallback; the Android and iPhone install steps
 
 ### Outside the page (optional, chat 3)
@@ -189,6 +189,7 @@ Tick each one when it's rebuilt in the new design and checked on a 412×915 scre
 
 Newest at the top. Each chat adds: date, what it did, what's next, anything the owner said that matters.
 
+- **2026-12-01, chat 3: the still-to-dos, and a temporary setup preview.** Checked and restyled: the update banner's states (an ink strip like the toasts; the download bar blue, "on its way"), Goals' add and edit forms and empty state (already in style; the page no longer says "Goals" twice: the panel opens with "3 of 7 steps reached"), Compare's open lift (a 3 px rule in its level's colour instead of a tinted rounded card; the ladder as square cells, the level you're at outlined in ink), setup's "AUTO" pills ("ticks itself" in grey) and the green dot by "Connected". Ticked the chat-3 items seen on 412×915 screenshots (renamed items: Stats sections are words plus the open stat as the big figure; Settings rows have no chevrons). Still unticked on purpose: Stats' Connect card, Food tiles and food line, the Heart note, Strength's and Compare's empty states, the Energy footnote, Settings' "Daily tasks: rename" (it never existed: tasks are added and removed), the notification-blocked and partly-shared Health states, Share (QR, copy fallback), the optional Android widget, launch screen and friends' page. **TEMPORARY, remove before shipping (chat 4):** a dashed "Preview setup" button in the corner of Today's day sheet (`data-action="setup-preview"`, `setupPreview`, `.dbg-setup`, `.su-preview`, a line in `__appBack`; all marked TEMPORARY in the code) runs setup over your data without saving anything: finishing, Exit or Back from the first step just closes it (checked: the stored data is byte-for-byte the same after a full run).
 - **2026-12-01, chat 3: setup and Progress touches.** The owner: "fine for now, hard to test the tilt stuff from the webpage, let's move on." Setup already follows the new style through the shared rules; added a small tear-off sheet (`miniSheet()`) at the top of the welcome and the "You're set" steps (replacing the ring there), the tappable numbers (`.inline-num`) are ink with a blue underline (blue = what you're editing), and setup's toasts sit above its buttons. Progress: Push / Pull / Legs are words on a rule (`.secs.types`, still `data-action="str-type"`, tapping the open one still folds the list), and "9 sessions, also on Push" loses its " · ". Still to look at: the update banner's states, Goals' add and edit forms, Compare's ladder detail, and ticking chat 3's feature list on screenshots.
 - **2026-12-01, chat 3: smash every third blast, a random HDR green line, steadier physics.** The owner: the app remembered it wasn't the first time, so no smash; show it every 3 times; place the green line less predictably; the live sticks never settled and ghosted into each other. Now the count of blasts is kept (`hundred-days-hard.booms`, replacing `.boomed`, which is no longer read) and the smash shows on the 1st, 4th, 7th… (checked: 1–4 gave smash, no, no, smash). The green line lands anywhere at least 16 px from the edges and 50 px from the hole, and has an HDR core (`HDR_GREEN`, a 334-byte PQ AVIF, about 900 nits, `plus-lighter`). Physics rewritten as Verlet rods (`rodFrom()`/`rodTo()`, `physTick()` at a fixed 120 Hz): two end points per stick held at a fixed length; exact closest points between segments (`segClosest()`, Ericson), each overlap pushed fully apart with the correction shared by where along each stick it touches; 6 passes a step; a step never moves an end more than half a stick's width (no tunnelling); touching sticks lose most of their speed and stop dead under about 12 px/s; the pull to the middle only acts on sticks in the air; a stick that rests for 20 steps sleeps and wakes when pushed, tilted or shaken; when all sleep the loop stops (checked: about 4 s after the pour). Also: smoke puffs no longer have clipped square edges, the HDR glints fade at their edges (`mask`), and the faint light circle behind the glass is gone.
 - **2026-12-01, chat 3: the smashed screen, shorter.** The owner: replace the broken-TV effect with a single green line off to the side, and keep the crack only briefly; as you look at it, it falls apart. `screenBreak()` now: the hole, shards and fractures (drawn once to an offscreen canvas) flicker in and hold for 1.3 s, then break into 28 wedges (between the fracture spokes, inner and outer) that drop off the screen one by one, clipped from the drawing, each with its own fling, spin and gravity; the rim glints fade as it goes. All that stays is one 2 px green line (`.scr-green`) about a third of the screen away from the blast, until the tap that mends it. The colour stripes, stuck pixels and ink bleed are gone.

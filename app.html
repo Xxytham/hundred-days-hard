@@ -1532,6 +1532,28 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
 
 .inline-num { color: var(--ink); background: none; border: 0; border-bottom: 4px solid var(--blue); border-radius: 0; box-shadow: none; }
 .inline-num:focus { outline: 0; background: color-mix(in srgb, var(--blue) 14%, transparent); }
+
+/* TEMPORARY (redesign preview): the button and the bar for previewing setup */
+.dsheet .dbg-setup { position: absolute; right: 14px; bottom: 14px; border: 1px dashed var(--dim); background: none; padding: 6px 10px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.su-preview { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1px dashed var(--dim); font-size: 14px; color: var(--dim); }
+
+.auto-tag { padding: 0; border-radius: 0; background: none; color: var(--dim); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.pick button[aria-pressed="true"] .auto-tag { background: none; color: color-mix(in srgb, var(--bg) 75%, transparent); }
+
+.update-bar { border-radius: 0; height: 4px; }
+.update-bar i { background: var(--blue); }
+
+.goal-sum { margin: 0; font-size: 15px; color: var(--dim); }
+.goal-sum b { font-family: var(--font-display); font-size: 30px; font-weight: 800; color: var(--ink); margin-right: 4px; }
+
+/* Compare, squared: the open lift gets a 3 px rule in its level's colour, the ladder is printed squares */
+.cmp-bar, .cmp-bar i { border-radius: 0; }
+.cmp-open { margin: 0; padding: 0 0 12px 12px; border-radius: 0; background: none; box-shadow: inset 3px 0 0 var(--fc); }
+.cmp-ladder { gap: 3px; }
+.cmp-step { border-radius: 0; padding: 8px 2px; }
+.cmp-step small { font-size: 12px; }
+.cmp-step.here { box-shadow: inset 0 0 0 2px var(--ink); outline: 0; }
+.cmp-name small { font-size: 13px; }
 </style>
 
 <div class="app">
@@ -2129,7 +2151,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const a = document.activeElement;
     if (!force && a && main.contains(a) && (a.tagName === "INPUT" || a.tagName === "SELECT")) { deferred = true; return; }
     deferred = false;
-    const inSetup = !S().setupDone && setupReady;
+    const inSetup = (!S().setupDone || setupPreview) && setupReady;
     document.body.classList.toggle("setup", inSetup);
     document.body.classList.toggle("fab-on", !inSetup && view === "today");
     document.body.classList.toggle("on-today", !inSetup && view === "today");
@@ -2706,6 +2728,9 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
 
   // ---------- first-time setup ----------
   let setupStep = 0;
+  // TEMPORARY (redesign preview, remove before shipping): the day sheet's "Preview setup" button runs setup on top of
+  // your data without saving anything; finishing or Exit just closes it.
+  let setupPreview = false;
   const freshDraft = () => ({ len: 100, day: 1, kcal: 2500, protein: 150, unit: "lb", tasks: DEFAULT_HABITS.map((h) => h.id), custom: [],
     mode: "suggest", sex: "", age: "", heightFt: "", heightIn: "", heightCm: "", weight: "", bodyFat: "unsure", activity: "", aim: "" });
   const draft = freshDraft();
@@ -2790,21 +2815,22 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       const all = TASK_PRESETS.concat(draft.custom);
       const auto = (id) => id === "protein" || id === "workout" || (AUTO_IDS.includes(id) && bridge && health !== "unavailable");
       body = bar + '<h1 class="setup-title">Daily tasks</h1><p class="setup-lead">Do all of them to keep your streak. Tap to remove any you don\'t want, or add your own.</p>' +
-        '<div class="pick">' + all.map((t) => '<button data-action="su-task" data-id="' + t.id + '" aria-pressed="' + draft.tasks.includes(t.id) + '">' + esc(t.name) + (auto(t.id) ? ' <span class="auto-tag">auto</span>' : "") + "</button>").join("") + "</div>" +
-        (bridge && health !== "unavailable" ? '<p class="hint"><span class="auto-tag">auto</span> tasks tick themselves from Samsung Health or when you save a workout.</p>' : "") +
+        '<div class="pick">' + all.map((t) => '<button data-action="su-task" data-id="' + t.id + '" aria-pressed="' + draft.tasks.includes(t.id) + '">' + esc(t.name) + (auto(t.id) ? ' <span class="auto-tag">ticks itself</span>' : "") + "</button>").join("") + "</div>" +
+        (bridge && health !== "unavailable" ? '<p class="hint">Tasks marked <span class="auto-tag">ticks itself</span> tick themselves from Samsung Health or when you save a workout.</p>' : "") +
         '<form class="inline" id="su-task-form"><input class="field" id="su-task-new" placeholder="Add your own task" maxlength="60" autocomplete="off"><button class="btn secondary" type="submit">Add</button></form>' + nav();
     } else if (key === "health") {
       const on = health === "granted";
       body = bar + '<h1 class="setup-title">Samsung Health</h1><p class="setup-lead">Food, weight, steps, sleep and workouts from Samsung Health fill in here by themselves, and tick your tasks.</p>' +
-        (on ? '<div class="sync"><span class="dot ok"></span><span>Connected.</span></div>' : '<ol class="steps"><li>In Samsung Health, open <b>Settings → Health Connect</b> and let it share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.</li><li>Then tap <b>Connect</b> below and allow them.</li></ol><button class="btn wide" data-action="health-connect">Connect Samsung Health</button>') +
+        (on ? '<p class="sync"><b>Connected.</b></p>' : '<ol class="steps"><li>In Samsung Health, open <b>Settings → Health Connect</b> and let it share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.</li><li>Then tap <b>Connect</b> below and allow them.</li></ol><button class="btn wide" data-action="health-connect">Connect Samsung Health</button>') +
         nav(on ? "Next" : "Skip for now");
     } else {
       body = '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
         '<h1 class="setup-title">You\'re set.</h1><p class="setup-lead">Aiming for <b>' + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day, with " + draft.tasks.length + " daily tasks. Tap the day counter in the corner any time for settings, backups and sharing.</p></div>" + nav("Start day " + draft.day);
     }
-    return '<div class="setup-wrap">' + body + "</div>";
+    return '<div class="setup-wrap">' + (setupPreview ? '<div class="su-preview"><span>Setup preview. Nothing you pick here is saved.</span><button class="linkbtn" data-action="setup-preview-exit">Exit</button></div>' : "") + body + "</div>";
   }
   function finishSetup() {
+    if (setupPreview) { setupPreview = false; setupStep = 0; Object.assign(draft, freshDraft()); view = "today"; render(true); window.scrollTo(0, 0); toast("Setup preview closed. Nothing changed"); return; }
     const s = S();
     s.startDate = addDays(todayISO(), -(draft.day - 1));
     s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; s.unit = draft.unit; s.totalDays = draft.len;
@@ -3038,6 +3064,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + XMARK + "</span>" +
           '<span class="of">' + of + marks + "</span></button>" +
+        '<button class="dbg-setup" data-action="setup-preview">Preview setup</button>' + // TEMPORARY (redesign preview)
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
       '<nav class="sh-nav" aria-label="Days"><button data-action="prev-day"' + (n <= 1 ? " disabled" : "") + ">‹ " + wd(prev) + "</button>" +
@@ -3202,7 +3229,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const templates = GOAL_TEMPLATES.filter(([name]) => !list.some((g) => g.name.toLowerCase() === name.toLowerCase()));
     const adder = (templates.length ? '<div class="pick">' + templates.map(([name]) => '<button data-action="add-template" data-name="' + esc(name) + '">+ ' + esc(name) + "</button>").join("") + "</div>" : "") +
       '<form class="inline" id="goal-form"><input class="field" id="new-goal" placeholder="e.g. Plank, bench press" maxlength="40" autocomplete="off"><button class="btn" type="submit">Add</button></form>';
-    return '<section class="panel" aria-labelledby="h-gl"><div class="panel-head"><h2 id="h-gl">Goals</h2>' + (list.length ? '<span class="meta num">' + reached + " / " + total + " steps</span>" : "") + "</div>" +
+    return '<section class="panel" aria-label="Goals">' + (list.length ? '<p class="goal-sum num"><b>' + reached + " of " + total + "</b> steps reached</p>" : "") +
       (list.length
         ? '<span class="goal-bar big" role="img" aria-label="' + Math.round(total ? (reached / total) * 100 : 0) + '% of all steps"><i style="transform:scaleX(' + (total ? reached / total : 0).toFixed(3) + ')"></i></span>' + groups +
           (newGoalOpen ? '<div class="goal-new">' + adder + "</div>" : "") +
@@ -6109,6 +6136,8 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         break;
       }
       case "setup-back": setupStep = Math.max(0, setupStep - 1); render(true); break;
+      case "setup-preview": setupPreview = true; setupStep = 0; Object.assign(draft, freshDraft()); render(true); window.scrollTo(0, 0); break; // TEMPORARY
+      case "setup-preview-exit": setupPreview = false; setupStep = 0; Object.assign(draft, freshDraft()); render(true); window.scrollTo(0, 0); break; // TEMPORARY
       case "su-unit": draft.unit = el.dataset.unit || el.dataset.v; render(true); break;
       case "su-bf": draft.bodyFat = el.dataset.v; render(true); break;
       case "cal-aim": setTargets({ calorieAim: el.dataset.v }); render(true); break;
@@ -6523,6 +6552,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
+    if (setupPreview) { if (setupStep > 0) setupStep--; else setupPreview = false; render(true); return true; } // TEMPORARY
     if (!S().setupDone && setupReady) {
       if (setupStep > 0) { setupStep--; render(true); return true; }
       return false;
