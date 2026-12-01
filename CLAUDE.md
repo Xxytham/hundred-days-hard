@@ -102,7 +102,7 @@ Tabs: **Today**, **Stats**, **Progress**, **Goals**, plain words on an ink rule 
 
 ```
 settings: { startDate, totalDays, calorieGoal, calorieAim: "lose"|"build", proteinGoal, stepsTarget, sleepTarget, workoutsTarget, unit: "lb"|"kg",
-            habits: [{id, name, addedOn?, removedOn?, off?: [[from, to]]}], targetLog?: [{ from, calorieGoal, calorieAim, proteinGoal, stepsTarget, sleepTarget, workoutsTarget }], coach?: "min"|"off", plans?: { push|pull|legs: [{ name, group }] }, setupDone, groupsSorted?, othersSorted?, watchOffer?, goalNotifs? (false = off), notifAsked?, autoOffered?, workoutOffered?, finishDismissed?, rounds?: [{startDate, totalDays}], lastExport?, sex?: "m"|"f", birthYear?, food? (false = workouts only), updatedAt }
+            habits: [{id, name, addedOn?, removedOn?, off?: [[from, to]]}], targetLog?: [{ from, calorieGoal, calorieAim, proteinGoal, stepsTarget, sleepTarget, workoutsTarget }], coach?: "min"|"off", plans?: { push|pull|legs: [{ name, group }] }, setupDone, groupsSorted?, othersSorted?, watchOffer?, goalNotifs? (false = off), notifAsked?, autoOffered?, workoutOffered?, finishDismissed?, rounds?: [{startDate, totalDays}], lastExport?, sex?: "m"|"f", birthYear?, food? (false = workouts only), seenRedesign? (the one-time what's new sheet was shown; unset = not yet, set at the end of setup), updatedAt }
 goals:    { updatedAt, list: [{ id, name, focus, group?, steps: [{ id, text, done, doneDay }] }] }
 days["YYYY-MM-DD"]: {
   kcal, protein, kcalSrc: null|"manual"|"health", weight, habits: {habitId: bool},
