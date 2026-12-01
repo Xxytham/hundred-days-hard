@@ -515,6 +515,15 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
 
+        /** The Easter egg's smashed screen: HDR on for its glare (brighter than the page's white), off again after. */
+        @JavascriptInterface
+        public void hdr(boolean on) {
+            if (Build.VERSION.SDK_INT < 26) return;
+            runOnUiThread(() -> {
+                try { getWindow().setColorMode(on ? android.content.pm.ActivityInfo.COLOR_MODE_HDR : android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT); } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public void saveBackup(String json) {
             io.execute(() -> writeBackup(json));

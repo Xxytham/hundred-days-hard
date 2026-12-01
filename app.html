@@ -1501,14 +1501,21 @@ div.st-main { cursor: default; }
 .tnt-cv.fizz { animation: fizz 80ms steps(2) infinite; }
 @media (prefers-reduced-motion: reduce) { .tnt-cv.fizz { animation: none; } }
 
-.cracks { position: fixed; inset: 0; z-index: 35; pointer-events: none; color: var(--ink); transition: opacity 360ms ease; }
-.cracks svg { display: block; }
-.cracks path { fill: none; stroke-linejoin: miter; }
-.cracks .ln path { stroke: currentColor; stroke-width: 1.3; opacity: 0.8; }
-.cracks .hl path { stroke: var(--wall); stroke-width: 3; opacity: 0.7; transform: translate(1px, 1px); }
-.cracks.out { opacity: 0; }
 
 .tnt-ov { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 34; pointer-events: none; }
+
+/* The smashed screen and the HDR glare (see screenBreak, hdrFlash) */
+.tnt-cv.over { position: relative; z-index: 37; }
+.scr-break { position: fixed; inset: 0; z-index: 35; pointer-events: none; transition: opacity 1200ms ease; }
+.scr-break.out { opacity: 0; }
+.scr-break canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+.scr-lines i { position: absolute; top: 0; bottom: 0; display: block; }
+.scr-lines i.h { left: 0; right: 0; top: auto; bottom: auto; }
+.hdr-stripe, .hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
+.hdr-stripe { top: 0; width: 5px; height: 100vh; }
+.hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
+.hdr-flash { inset: 0; width: 100vw; height: 100vh; z-index: 36; object-fit: cover; transform: scale(2.2); }
+.hdr-glare { z-index: 36; width: 280px; height: 280px; transform: translate(-50%, -50%); }
 </style>
 
 <div class="app">
@@ -3600,7 +3607,7 @@ div.st-main { cursor: default; }
     }
     return { W, H, sticks: out };
   }
-  const heap = { n: 0, cv: null, s: [], u: 0, w: 0, h: 0, top: 90, dpr: 1, sprite: null, mode: "rest", t0: 0, raf: 0, waves: [] };
+  const heap = { fx: [], n: 0, cv: null, s: [], u: 0, w: 0, h: 0, top: 90, dpr: 1, sprite: null, mode: "rest", t0: 0, raf: 0, waves: [] };
   const pileHTML = (n) => '<canvas class="tnt-cv" data-action="tnt-boom" role="img" aria-label="A heap of ' + n + ' sticks of dynamite"></canvas>';
   // The stick, drawn once: label, bands, shading, end cap and an unlit fuse (34 × 10 units, like its SVG twin)
   function stickSprite(w, h) {
@@ -3697,7 +3704,8 @@ div.st-main { cursor: default; }
         else if (t > 2600) st.al = 0;
         if (st.al > 0) busy = true;
       });
-      if (!busy) { heap.mode = "gone"; heapOverlayOff(); }
+      fxStep(dt); if (heap.fx.length) busy = true;
+      if (!busy) { heap.mode = "gone"; heapOverlayOff(); if (!wreck) hdrOn(false); }
     }
     if ((!heap.cv || !heap.cv.isConnected) && !heap.ov) { // left Stats: settle the heap so it's whole next time
       if (heap.mode === "pour") { s.forEach((st) => { st.x = st.tx; st.y = st.ty; st.a = st.ta; st.hide = false; }); heap.mode = "rest"; }
@@ -3722,12 +3730,16 @@ div.st-main { cursor: default; }
     if (heap.ov) {
       const g = heap.ov.getContext("2d");
       g.setTransform(heap.dpr, 0, 0, heap.dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
-      heap.waves.forEach((wv) => { // the shockwave rings, fading as they spread
+      fxDraw(g, "back");
+      heap.waves.forEach((wv) => { // the shockwave: a thin hot edge with a faint haze behind it
         if (!wv.r || wv.r > wv.R) return;
-        g.globalAlpha = 0.35 * (1 - wv.r / wv.R); g.strokeStyle = "#FFB23F"; g.lineWidth = wv.big ? 3 : 1.5;
-        g.beginPath(); g.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); g.stroke();
+        const q = 1 - wv.r / wv.R; g.globalCompositeOperation = "lighter";
+        g.globalAlpha = 0.5 * q; g.strokeStyle = "#FFE2A8"; g.lineWidth = wv.big ? 2 : 1; g.beginPath(); g.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = 0.12 * q; g.lineWidth = wv.big ? 14 : 6; g.beginPath(); g.arc(wv.x, wv.y, Math.max(0, wv.r - 6), 0, Math.PI * 2); g.stroke();
+        g.globalCompositeOperation = "source-over";
       });
       heapSticks(g);
+      fxDraw(g, "front");
     }
   }
   function heapSticks(g) {
@@ -3751,6 +3763,85 @@ div.st-main { cursor: default; }
     });
     g.globalAlpha = 1;
   }
+  // A white glare encoded as HDR (PQ: a tiny core at about 1,600 nits in a soft halo below SDR white, so without HDR it's a soft glow, not a disc), so on an HDR screen the flash and the
+  // smashed screen glow brighter than the page's white. Added with plus-lighter: its black adds nothing.
+  const HDR_GLARE = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAI4AAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EATAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAJAbWRhdAoJGBm//26EiASCMqoEEUADyQABI+BhwJN4BECH4V7bGjSytoq8OcfFaCjqwbAkblXzG1r83SKeUGb87xp+qo0BPMQN7rmjC/HZT7AbWJXnB1nVmVYVrLKgs5L/Pe06a5xNWX0lz+YL8GMi2gZw6QYenJXjnOB6HAbIiFWBoJ2bPteMxte+flh/9pmYUnWHsz9Bf3cIp/y18pCnjzfOfDcd7G+9YKnDg1oHMJwllBDjuYyiylVEpkVWPaZtdIJ9808krxiEovCIJUpdUQHX7IvieWEpofHU7bVHv9BkeJgv2ONjxkoKH6Ge5IZ+7Qv6Q2JbTcJSbmQ90VZTlL4M+RAQ2PKej7C4V+onclFffNhLdB3yShxrFKl/K6EDSl5HW68UplK/N0ENMhZ3iAQjZpcLNMu2Kg4V8FzPDbzfP96cpoeHJYUPNk876FahdA15lgmhk+hkxNa8Hp33syjJjZJMFzEhtmaMAk7DI9ETVmmYdAHC1dnLQNSVqpAWnVjlTafmPwmtuHeGMJnI0iC9z5fzQnW/UPLf0OhdMLUcmUlnmYqklaJAWwFqjc/+jEbs2bTEtU8ZApk7dS6jDgnFehJppcjVjDeyiokn4Hubnx9fdKzinX1XRcpG2ytQwDdD0JAf54p7jVJvwQ4sIC0Lr7I6RJrAWDIlHnNZ4eezZr1IblUVs52c3PQkBTvAAcufFNthhGxnjANl5wlMlgSNQXJ6QO4rn5WmyM/Tq0OkWA/JuAIvhyAvKUA=";
+  const hdrOn = (on) => { try { if (bridge && bridge.hdr) bridge.hdr(!!on); } catch (e) { /* not in this app version */ } };
+  // Soft, lumpy puffs for fire and smoke, drawn once in a few colours: many overlapping blobs read as a fireball and a
+  // cloud, where one big gradient circle looked like a slide transition.
+  let fxSpr = null;
+  function puff(col, n) {
+    const c = document.createElement("canvas"); c.width = c.height = 96;
+    const g = c.getContext("2d"); let seed = n * 31 + 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 14; i++) {
+      const a = rnd() * Math.PI * 2, d = rnd() * 22, x = 48 + Math.cos(a) * d, y = 48 + Math.sin(a) * d, r = 14 + rnd() * 20;
+      const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col.replace("A", "0.55")); gr.addColorStop(1, col.replace("A", "0"));
+      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+    return c;
+  }
+  const fxSprites = () => fxSpr || (fxSpr = {
+    fire: [puff("rgba(255,252,235,A)", 1), puff("rgba(255,214,90,A)", 2), puff("rgba(255,128,30,A)", 3), puff("rgba(200,40,20,A)", 4)],
+    smoke: [puff("rgba(70,66,62,A)", 5), puff("rgba(110,104,98,A)", 6), puff("rgba(50,46,44,A)", 7)],
+  });
+  function blastParticles(cx, cy) {
+    let seed = (Date.now() % 2147483646) + 1; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const fx = [], dir = (min, max, up) => { const a = R() * Math.PI * 2, v = min + R() * (max - min); return [Math.cos(a) * v, Math.sin(a) * v - (up || 0)]; };
+    for (let i = 0; i < 90; i++) { const [vx, vy] = dir(120, 900, 120); fx.push({ k: "fire", x: cx, y: cy, vx, vy, s: 16 + R() * 44, life: 0.3 + R() * 0.5, age: 0, sp: R() * 4 | 0, rot: R() * 6 }); }
+    for (let i = 0; i < 130; i++) { const [vx, vy] = dir(900, 2600, 200); fx.push({ k: "spark", x: cx, y: cy, vx, vy, life: 0.2 + R() * 0.45, age: 0, w: 1 + R() * 1.6 }); }
+    for (let i = 0; i < 45; i++) { const [vx, vy] = dir(300, 1000, 500); fx.push({ k: "ember", x: cx, y: cy, vx, vy, life: 0.7 + R() * 0.8, age: 0, s: 1.5 + R() * 2.5 }); }
+    for (let i = 0; i < 34; i++) { const [vx, vy] = dir(500, 1600, 400); fx.push({ k: "chip", x: cx, y: cy, vx, vy, life: 0.9 + R() * 0.5, age: 0, s: 2 + R() * 4, rot: R() * 6, va: (R() - 0.5) * 30 }); }
+    for (let i = 0; i < 46; i++) { const [vx, vy] = dir(40, 260, 70); fx.push({ k: "smoke", x: cx + (R() - 0.5) * 30, y: cy + (R() - 0.5) * 20, vx, vy, s: 26 + R() * 54, life: 1.3 + R() * 1.1, age: -(0.05 + R() * 0.2), sp: R() * 3 | 0, rot: R() * 6 }); }
+    return fx;
+  }
+  function fxStep(dt) {
+    heap.fx = heap.fx.filter((p) => {
+      p.age += dt; if (p.age < 0) return true;
+      const t = p.age / p.life; if (t >= 1) return false;
+      const drag = p.k === "smoke" ? 1.6 : p.k === "fire" ? 4.2 : p.k === "spark" ? 1.2 : 0.8, grav = p.k === "ember" ? 1300 : p.k === "chip" ? 1700 : p.k === "spark" ? 700 : p.k === "smoke" ? -40 : -120;
+      const f = Math.exp(-drag * dt); p.vx *= f; p.vy = p.vy * f + grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.va) p.rot += p.va * dt;
+      return true;
+    });
+  }
+  function fxDraw(g, layer) {
+    const sp = fxSprites();
+    heap.fx.forEach((p) => {
+      if (p.age < 0) return;
+      const t = p.age / p.life;
+      if (layer === "back" && p.k === "smoke") {
+        const s = p.s * (1 + t * 2.2); g.globalCompositeOperation = "source-over"; g.globalAlpha = 0.7 * Math.pow(1 - t, 1.4) * Math.min(1, t * 6);
+        g.save(); g.translate(p.x, p.y); g.rotate(p.rot + t); g.drawImage(sp.smoke[p.sp], -s / 2, -s / 2, s, s); g.restore();
+      } else if (layer === "front") {
+        if (p.k === "fire") { // white-hot, then yellow, orange, red, as it cools and grows
+          const s = p.s * (0.7 + t * 1.8), i = Math.min(3, Math.floor(t * 4 + (p.sp % 2) * 0.4));
+          g.globalCompositeOperation = "lighter"; g.globalAlpha = Math.pow(1 - t, 1.2);
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.drawImage(sp.fire[i], -s / 2, -s / 2, s, s); g.restore();
+        } else if (p.k === "spark") {
+          g.globalCompositeOperation = "lighter"; g.globalAlpha = 1 - t; g.strokeStyle = t < 0.4 ? "#FFF1C2" : "#FF9A3C"; g.lineWidth = p.w; g.lineCap = "round";
+          g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x - p.vx * 0.022, p.y - p.vy * 0.022); g.stroke();
+        } else if (p.k === "ember") {
+          g.globalCompositeOperation = "lighter"; g.globalAlpha = (1 - t) * (0.6 + Math.random() * 0.4); g.fillStyle = "#FF8A2A";
+          g.beginPath(); g.arc(p.x, p.y, p.s, 0, Math.PI * 2); g.fill();
+        } else if (p.k === "chip") {
+          g.globalCompositeOperation = "source-over"; g.globalAlpha = 1 - t * t; g.fillStyle = "#2A1E18";
+          g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.66); g.restore();
+        }
+      }
+    });
+    g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  }
+  // The HDR flash over the whole screen and a glare at the blast point, brighter than white on an HDR screen
+  function hdrFlash(x, y) {
+    const f = document.createElement("img"); f.className = "hdr-flash"; f.src = HDR_GLARE; f.alt = "";
+    const gl = document.createElement("img"); gl.className = "hdr-glare"; gl.src = HDR_GLARE; gl.alt = ""; gl.style.left = x + "px"; gl.style.top = y + "px";
+    document.body.append(f, gl);
+    if (f.animate) {
+      f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
+      gl.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.5)" }, { opacity: 0.9, transform: "translate(-50%,-50%) scale(1.5)", offset: 0.25 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.9)" }], { duration: 700, easing: "ease-out", fill: "forwards" });
+    }
+    setTimeout(() => { f.remove(); gl.remove(); }, 760);
+  }
   // For the blast the sticks move to a layer over the whole screen (screen coordinates), so nothing stops at the card's
   // edge: they fly fast (most phones show this at 90–120 Hz) and every one leaves the screen.
   function heapOverlayOff() { if (heap.ov) { heap.ov.remove(); heap.ov = null; } }
@@ -3770,6 +3861,7 @@ div.st-main { cursor: default; }
     const big = { x: cx, y: cy, at: 0, dur: 360, R: Math.max(innerWidth, innerHeight) * 0.9, push: 380, hit: {}, big: true };
     const small = [0, 1, 2].map((j) => { const st = s[Math.floor(((j + 1) / 4) * s.length)] || s[0]; return { x: st.x, y: st.y, at: 60 + j * 70, dur: 200, R: heap.u * 10, push: 600, hit: {} }; });
     heap.waves = [big, ...small];
+    heap.fx = blastParticles(cx, cy); hdrFlash(cx, cy);
     heap.mode = "boom"; heap.t0 = performance.now(); heapLoop();
   }
   // Colors sit on the drawings themselves: page styles don't reach the copies <use> makes.
@@ -3826,7 +3918,7 @@ div.st-main { cursor: default; }
   let boomBusy = false;
   // The fuse burns for 1.3 s (ticks speeding up, the heap shivering), then sputters and goes quiet as if it fizzled,
   // and at 2.05 s it goes off. The first time on a phone (hundred-days-hard.boomed, localStorage), it seems to have
-  // broken the app: the screen cracks, everything falls crooked and stays there, a scorch mark where the heap was. The
+  // broken the app: the screen is smashed (screenBreak), everything falls crooked and stays there, a scorch mark where the heap was. The
   // next tap anywhere puts it back together, piece by piece (that tap does nothing else), or it mends itself after 25 s.
   const BOOMED_KEY = "hundred-days-hard.boomed";
   const FUSE_MS = 2050;
@@ -3844,10 +3936,7 @@ div.st-main { cursor: default; }
       if (reduceMotion) { boomBusy = false; return; }
       let first = false;
       try { first = !localStorage.getItem(BOOMED_KEY); localStorage.setItem(BOOMED_KEY, String(Date.now())); } catch (e) { /* private mode: never the wreck */ }
-      const pic = heap.cv.parentNode, fx = document.createElement("div");
-      fx.className = "boom-fx";
-      fx.innerHTML = '<i class="flash"></i><i class="smoke" style="--sx:-40px;--d:0ms"></i><i class="smoke" style="--sx:30px;--d:90ms"></i><i class="smoke" style="--sx:-5px;--d:180ms"></i>';
-      pic.appendChild(fx);
+      hdrOn(true); // for the glare, on screens that can (the installed app; browsers decide for themselves)
       const r = heap.cv.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.bottom - heap.u * 1.5;
       heapExplode();
       if (card) card.animate([{ transform: "none" }, { transform: "translate(-7px,3px) rotate(-0.7deg)" }, { transform: "translate(6px,-2px) rotate(0.5deg)" }, { transform: "translate(-3px,1px) rotate(-0.2deg)" }, { transform: "none" }], { duration: 460, easing: "ease-out" });
@@ -3858,35 +3947,71 @@ div.st-main { cursor: default; }
       };
       if (first) { // the wreck: it stays broken until you tap
         hit.forEach((el) => knock(el, 2.6));
-        wreck = { hit, cracks: cracksAt(bx, by) };
-        setTimeout(() => { if (fx.isConnected) fx.remove(); heap.mode = "gone"; heapOverlayOff(); heap.scorch = 1; heapDraw(performance.now()); }, 1500);
+        wreck = { hit, cracks: screenBreak(bx, by) };
+        setTimeout(() => { heap.scorch = 1; if (heap.mode !== "boom") heapDraw(performance.now()); }, 1400);
         setTimeout(() => { if (!wreck) return; document.addEventListener("click", mendTap, true); }, 900);
         wreck.auto = setTimeout(() => mend(), 25000);
         return;
       }
       hit.forEach((el) => knock(el, 1));
-      setTimeout(() => { if (fx.isConnected) fx.remove(); if (heap.cv && heap.cv.isConnected) heapPour(); else heap.mode = "rest"; }, 1700); // a fresh heap pours in
+      setTimeout(() => { if (heap.cv && heap.cv.isConnected) heapPour(); else heap.mode = "rest"; hdrOn(false); }, 2300); // a fresh heap pours in once the smoke clears
       setTimeout(() => { hit.forEach((el) => { el.style.transition = "transform 900ms cubic-bezier(.3,0,.2,1)"; el.style.transform = ""; }); }, 3400);
       setTimeout(() => { hit.forEach((el) => { el.style.transition = ""; }); boomBusy = false; }, 4400);
     }, FUSE_MS);
   }
-  // Cracks across the screen from the blast: a few jagged lines out to the edges, with short branches
-  function cracksAt(x, y) {
-    const W = innerWidth, H = innerHeight;
-    let seed = 99; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const lines = [];
-    for (let i = 0; i < 7; i++) {
-      let a = (i / 7) * Math.PI * 2 + rnd() * 0.6, px = x, py = y, d = "M" + px.toFixed(0) + " " + py.toFixed(0);
-      for (let k = 0; k < 14 && px > -20 && px < W + 20 && py > -20 && py < H + 20; k++) {
-        a += (rnd() - 0.5) * 0.7; const len = 26 + rnd() * 50; px += Math.cos(a) * len; py += Math.sin(a) * len; d += " L" + px.toFixed(0) + " " + py.toFixed(0);
-        if (rnd() < 0.25) { const b = a + (rnd() < 0.5 ? -1 : 1) * (0.6 + rnd() * 0.6), l2 = 20 + rnd() * 40; lines.push("M" + px.toFixed(0) + " " + py.toFixed(0) + " l" + (Math.cos(b) * l2).toFixed(0) + " " + (Math.sin(b) * l2).toFixed(0)); }
-      }
-      lines.push(d);
-    }
+  // The first blast smashes the screen, like a TV or a phone hit hard: a black hole punched through where the heap was,
+  // glass shards and a spiderweb of fractures round it, dead ink bleeding out from the hole, and the panel's lines gone
+  // wrong: stripes of pure colour down the whole screen, a band of stuck pixels, and HDR glare at the hole's edge and
+  // down two stripes (at full brightness on an HDR screen). It flickers as it breaks; the bleed spreads for 2 s.
+  function screenBreak(x, y) {
+    const W = innerWidth, H = innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
+    let seed = 4242; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const el = document.createElement("div");
-    el.className = "cracks"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<svg width="' + W + '" height="' + H + '"><g class="hl">' + lines.map((d) => '<path d="' + d + '"/>').join("") + '</g><g class="ln">' + lines.map((d) => '<path d="' + d + '"/>').join("") + "</g></svg>";
-    document.body.appendChild(el);
+    el.className = "scr-break"; el.setAttribute("aria-hidden", "true");
+    const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const lines = document.createElement("div"); lines.className = "scr-lines";
+    el.append(cv, lines); document.body.appendChild(el);
+    // The panel's lines: thin full-height stripes of pure colour, a couple across, and a band of stuck pixels
+    const cols = ["#FF00FF", "#00FFFF", "#00FF66", "#FFFFFF", "#FFEA00", "#3D5BFF"];
+    let html = "";
+    for (let i = 0; i < 11; i++) { const sx = i < 6 ? x + (R() - 0.5) * 120 : R() * W; html += '<i style="left:' + sx.toFixed(0) + "px;width:" + (1 + R() * 3).toFixed(1) + "px;background:" + cols[i % cols.length] + ";opacity:" + (0.55 + R() * 0.45).toFixed(2) + '"></i>'; }
+    for (let i = 0; i < 3; i++) html += '<i class="h" style="top:' + (y + (R() - 0.5) * 240).toFixed(0) + "px;height:" + (1 + R() * 2).toFixed(1) + "px;background:" + cols[(i * 2 + 1) % cols.length] + '"></i>';
+    for (let i = 0; i < 2; i++) html += '<img class="hdr-stripe" src="' + HDR_GLARE + '" alt="" style="left:' + (x + (i ? 34 : -46)).toFixed(0) + 'px">';
+    [0.6, 2.5, 4.4].forEach((a) => { html += '<img class="hdr-hole" src="' + HDR_GLARE + '" alt="" style="left:' + (x + Math.cos(a) * 40).toFixed(0) + "px;top:" + (y + Math.sin(a) * 36).toFixed(0) + 'px">'; }); // glints on the broken rim
+    lines.innerHTML = html;
+    const g = cv.getContext("2d"); g.scale(dpr, dpr);
+    const band = { x: x - 70 - R() * 40, w: 16 + R() * 14 }, cells = [];
+    for (let yy = 0; yy < H; yy += 4) if (R() < 0.7) cells.push([band.x + Math.floor(R() * band.w / 4) * 4, yy, cols[Math.floor(R() * cols.length)]]);
+    // The hole and the glass around it
+    const hole = []; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r = 26 + R() * 22; hole.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
+    const spokes = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + R() * 0.3; let px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 40; const pts = [[px, py]]; const len = 90 + R() * 190; for (let d = 0; d < len; d += 18 + R() * 16) { px += Math.cos(a + (R() - 0.5) * 0.5) * 22; py += Math.sin(a + (R() - 0.5) * 0.5) * 22; pts.push([px, py]); } spokes.push(pts); }
+    const shards = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 46 + R() * 70, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 6 + R() * 16, b = R() * 6; shards.push([[cx + Math.cos(b) * s, cy + Math.sin(b) * s], [cx + Math.cos(b + 2.2) * s * 0.7, cy + Math.sin(b + 2.2) * s * 0.7], [cx + Math.cos(b + 4) * s * 0.9, cy + Math.sin(b + 4) * s * 0.9]]); }
+    const blobs = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2; blobs.push([a, 0.3 + R() * 0.9, 18 + R() * 34]); }
+    const path = (pts, close) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
+    const t0 = performance.now();
+    const draw = (now) => {
+      const k = Math.min(1, (now - t0) / 2000), grow = 0.35 + 0.65 * (1 - Math.pow(1 - k, 2));
+      g.clearRect(0, 0, W, H);
+      cells.forEach(([cx, cy, c]) => { g.fillStyle = c; g.globalAlpha = 0.85; g.fillRect(cx, cy, 4, 4); });
+      g.globalAlpha = 1;
+      // dead ink bleeding out of the hole, its edge a thin rainbow
+      blobs.forEach(([a, d, r], i) => {
+        const bx = x + Math.cos(a) * d * 90 * grow, by = y + Math.sin(a) * d * 70 * grow, rr = r * grow;
+        g.fillStyle = "hsl(" + ((i * 47) % 360) + ",90%,55%)"; g.globalAlpha = 0.55; g.beginPath(); g.arc(bx, by, rr + 2.5, 0, Math.PI * 2); g.fill();
+      });
+      g.globalAlpha = 1;
+      blobs.forEach(([a, d, r]) => { const bx = x + Math.cos(a) * d * 90 * grow, by = y + Math.sin(a) * d * 70 * grow; g.fillStyle = "#0A0612"; g.beginPath(); g.arc(bx, by, r * grow, 0, Math.PI * 2); g.fill(); });
+      // the spiderweb of fractures, each a dark line with a glint beside it
+      spokes.forEach((pts) => { g.lineJoin = "miter"; g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 1.6; g.save(); g.translate(0.8, 0.8); path(pts); g.stroke(); g.restore(); g.strokeStyle = "rgba(10,10,14,0.9)"; g.lineWidth = 1; path(pts); g.stroke(); });
+      [70, 120].forEach((rr) => { g.strokeStyle = "rgba(10,10,14,0.7)"; g.lineWidth = 1; g.beginPath(); for (let a = 0; a < Math.PI * 2; a += 0.35) { const r2 = rr + Math.sin(a * 7) * 8; const qx = x + Math.cos(a) * r2, qy = y + Math.sin(a) * r2 * 0.9; a ? g.lineTo(qx, qy) : g.moveTo(qx, qy); } g.stroke(); });
+      shards.forEach((sh) => { g.fillStyle = "rgba(255,255,255,0.16)"; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1; path(sh, true); g.fill(); g.stroke(); });
+      // the hole itself: black, with a ragged bright rim
+      g.fillStyle = "#000"; path(hole, true); g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 1.4; path(hole, true); g.stroke();
+      if (k < 1 && el.isConnected) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+    if (el.animate) el.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }, { opacity: 0.8 }, { opacity: 1 }], { duration: 520, easing: "steps(7)" }); // it flickers as it breaks
     return el;
   }
   function mendTap(ev) { ev.preventDefault(); ev.stopPropagation(); mend(); } // this tap only mends
@@ -3895,7 +4020,10 @@ div.st-main { cursor: default; }
     const w = wreck; wreck = null;
     document.removeEventListener("click", mendTap, true);
     clearTimeout(w.auto);
-    w.cracks.classList.add("out"); setTimeout(() => w.cracks.remove(), 400);
+    heap.scorch = 0;
+    if (heap.cv && heap.cv.isConnected && !reduceMotion) { heap.cv.classList.add("over"); heapPour(); } // the heap pours back over the hole…
+    setTimeout(() => w.cracks.classList.add("out"), 350); // …and the damage fades out under it
+    setTimeout(() => { w.cracks.remove(); hdrOn(false); document.querySelectorAll(".tnt-cv.over").forEach((c) => c.classList.remove("over")); }, 1700);
     w.hit.forEach((el, i) => setTimeout(() => { // piece by piece, each clicking back into place
       el.style.transition = "transform 340ms cubic-bezier(.2,1.4,.4,1)"; el.style.transform = "";
       if (i % 2 === 0) buzz("tick");
@@ -3903,8 +4031,7 @@ div.st-main { cursor: default; }
     const done = 80 + w.hit.length * 70 + 360;
     setTimeout(() => {
       w.hit.forEach((el) => { el.style.transition = ""; });
-      heap.scorch = 0;
-      if (heap.cv && heap.cv.isConnected) heapPour(); else heap.mode = "rest";
+      if (!heap.cv || !heap.cv.isConnected) heap.mode = "rest";
       boomBusy = false;
     }, done);
   }
