@@ -384,6 +384,23 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .last-day { display: grid; gap: 2px; padding-top: 8px; }
 .last-day b { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1.05; }
 .need { color: var(--red); font-weight: 600; }
+.su-grid { display: grid; }
+.su-r { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: center; min-height: 64px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.su-r:last-child { border-bottom: 1px solid var(--hair); }
+.su-l { font-size: 14px; font-weight: 600; color: var(--dim); }
+.su-l small { display: block; font-size: 13px; font-weight: 500; }
+.su-r.su-top { align-items: start; padding: 12px 0; }
+.su-r.su-top .su-l { padding-top: 8px; }
+.su-r .pick { margin: 0; }
+.su-stp { display: inline-grid; grid-template-columns: 48px minmax(104px, auto) 48px; align-items: center; justify-self: start; }
+.su-stp .sbtn { width: 48px; height: 48px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font-size: 22px; font-weight: 500; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.su-stp .sbtn:active { transform: scale(0.96); }
+.su-stp b { text-align: center; font-family: var(--font-display); font-size: 34px; font-weight: 800; line-height: 1; padding: 0 10px; white-space: nowrap; }
+.su-w { display: grid; grid-template-columns: 120px auto; align-items: baseline; gap: 4px 8px; }
+.su-w .field { font-family: var(--font-display); font-size: 30px; font-weight: 800; padding: 4px 0; }
+.su-u { font-size: 15px; color: var(--dim); }
+.su-w small { grid-column: 1 / -1; }
+.su-need { margin: 0; padding: 4px 0 4px 12px; border-left: 3px solid var(--blue); font-size: 15px; color: var(--ink); }
 .suggest { display: grid; gap: 4px; padding: 12px 0 0; border-top: 2px solid var(--ink); } /* printed under a rule, like Today's zones: no card */
 .suggest b { font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1.05; }
 
@@ -2742,7 +2759,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   // ---------- first-time setup ----------
   let setupStep = 0;
   const freshDraft = () => ({ len: 100, day: 1, kcal: 2500, protein: 150, unit: "lb", tasks: DEFAULT_HABITS.map((h) => h.id), custom: [],
-    mode: "suggest", sex: "", age: "", heightFt: "", heightIn: "", heightCm: "", weight: "", bodyFat: "unsure", activity: "", aim: "" });
+    mode: "suggest", sex: "", age: 18, heightFt: 5, heightIn: 9, heightCm: 175, weight: "", hTouched: false, wTouched: false, bodyFat: "unsure", activity: "", aim: "" });
   const draft = freshDraft();
   // Starting targets: Katch-McArdle when body fat is known, otherwise Mifflin-St Jeor; times activity; times the goal.
   const ACTIVITY = { low: ["Mostly sitting", 1.4], mid: ["Pretty active", 1.55], high: ["Very active", 1.75] };
@@ -2773,9 +2790,33 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     return { kcal, protein };
   }
   const calText = (aim, kcal) => (aim === "lose" ? fmt(kcal - 100) + "–" + fmt(kcal + 100) + " kcal" : "at least " + fmt(kcal) + " kcal");
+  // Setup's body rows: height as 5′ 9″ (or 175 cm), steps of an inch (or a centimetre); a weight guess from the height
+  // (a BMI of 25 for men, 24 for women or unset) until you type your own.
+  const suHeightTxt = () => (draft.unit === "lb" ? (+draft.heightFt || 0) + "′ " + (+draft.heightIn || 0) + "″" : (+draft.heightCm || 0) + " cm");
+  function suGuessWeight() {
+    if (draft.wTouched) return;
+    const m = (draft.unit === "lb" ? ((+draft.heightFt || 0) * 12 + (+draft.heightIn || 0)) * 2.54 : +draft.heightCm) / 100;
+    const kg = (draft.sex === "m" ? 25 : 24) * m * m;
+    draft.weight = m > 1 ? (draft.unit === "lb" ? Math.round(kg * KG_TO_LB) : Math.round(kg)) : "";
+  }
+  function suStep(k, d) {
+    if (k === "age") draft.age = Math.max(13, Math.min(100, (+draft.age || 18) + d));
+    else if (draft.unit === "lb") { const t = Math.max(48, Math.min(96, (+draft.heightFt || 0) * 12 + (+draft.heightIn || 0) + d)); draft.heightFt = Math.floor(t / 12); draft.heightIn = t % 12; draft.hTouched = true; }
+    else { draft.heightCm = Math.max(120, Math.min(230, (+draft.heightCm || 170) + d)); draft.hTouched = true; }
+    suPaint();
+  }
+  // Repaint the body rows in place (no redraw, so a held button keeps its press)
+  function suPaint() {
+    const a = document.getElementById("su-v-age"), h = document.getElementById("su-v-h"), w = document.getElementById("su-weight"), r = document.getElementById("su-result");
+    if (a) a.textContent = draft.age;
+    if (h) h.textContent = suHeightTxt();
+    suGuessWeight();
+    if (w && !draft.wTouched && document.activeElement !== w) w.value = draft.weight;
+    if (r) r.innerHTML = suggestionHTML();
+  }
   function suggestionHTML() {
     const t = suggestTargets();
-    if (!t) return '<p class="hint need">Still need: ' + suggestCheck().need.join(", ") + ".</p>";
+    if (!t) return '<p class="su-need">Still need ' + suggestCheck().need.join(", ") + ".</p>";
     return '<div class="suggest"><span class="hint">Suggested for ' + (draft.aim === "lose" ? "losing fat" : "building muscle") + '</span><b class="num">' + calText(draft.aim, t.kcal) + "</b><b class=\"num\">" + t.protein + " g protein</b>" +
       '<span class="hint">' + (draft.aim === "lose" ? "Land anywhere in the range each day." : "Eat at least this much each day.") + " If your weight isn't moving the way you want after two weeks, change it in Settings.</span></div>";
   }
@@ -2804,14 +2845,22 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         (draft.aim ? '<span class="hint">' + (draft.aim === "lose" ? "You'll get a 200-calorie range to land in each day." : "You'll get a number to reach each day.") + "</span>" : "") + "</div>";
       let inner;
       if (draft.mode === "suggest") {
-        const num = (id, label, val, attrs) => '<label class="form"><span class="hint">' + label + '</span><input class="field num" id="' + id + '" type="number" inputmode="decimal" value="' + esc(val) + '" ' + (attrs || "") + "></label>";
-        inner = aimPick + unitSeg +
-          '<div class="form"><span class="hint">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
-          '<div class="two">' + num("su-age", "Age", draft.age, 'min="13" max="100"') + num("su-weight", "Weight (" + draft.unit + ")", draft.weight, 'min="30" max="700" step="0.1"') + "</div>" +
-          (draft.unit === "lb" ? '<div class="two">' + num("su-hft", "Height (feet)", draft.heightFt, 'min="3" max="8"') + num("su-hin", "and inches", draft.heightIn, 'min="0" max="11"') + "</div>"
-            : '<div class="two">' + num("su-hcm", "Height (cm)", draft.heightCm, 'min="120" max="230"') + "<span></span></div>") +
-          '<div class="form"><span class="hint">Body fat, if you know it</span>' + pick("su-bf", BODYFAT, draft.bodyFat) + "</div>" +
-          '<div class="form"><span class="hint">Activity level</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
+        suGuessWeight();
+        // A printed grid like Today's: the label on the left, one control each. Age and height are steppers you can
+        // hold; weight is one box that starts at a guess from your height until you type your own.
+        const stp = (k, val, label) => '<span class="su-stp" role="group" aria-label="' + label + '"><button class="sbtn su-step" data-action="su-step" data-k="' + k + '" data-d="-1" aria-label="Less">−</button>' +
+          '<b class="num" id="su-v-' + k + '">' + val + '</b><button class="sbtn su-step" data-action="su-step" data-k="' + k + '" data-d="1" aria-label="More">+</button></span>';
+        inner = aimPick +
+          '<div class="su-grid">' +
+          '<div class="su-r"><span class="su-l">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
+          '<div class="su-r"><span class="su-l">Age</span>' + stp("age", draft.age, "Age") + "</div>" +
+          '<div class="su-r"><span class="su-l">Height</span>' + stp("h", suHeightTxt(), "Height") + "</div>" +
+          '<div class="su-r"><span class="su-l">Weight</span><span class="su-w"><input class="field num" id="su-weight" type="number" inputmode="decimal" min="30" max="700" step="0.1" value="' + esc(draft.weight) + '" aria-label="Weight in ' + draft.unit + '">' +
+            '<span class="su-u">' + draft.unit + '</span><small class="hint" id="su-wnote">' + (draft.wTouched ? "" : "A guess from your height. Make it yours.") + "</small></span></div>" +
+          '<div class="su-r"><span class="su-l">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>" +
+          '<div class="su-r su-top"><span class="su-l">Body fat<small>optional</small></span>' + pick("su-bf", BODYFAT, draft.bodyFat) + "</div>" +
+          '<div class="su-r su-top"><span class="su-l">Activity</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
+          "</div>" +
           '<div id="su-result">' + suggestionHTML() + "</div>";
       } else {
         inner = aimPick +
@@ -2843,7 +2892,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     const s = S();
     s.startDate = addDays(todayISO(), -(draft.day - 1));
     s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; s.unit = draft.unit; s.totalDays = draft.len;
-    if (draft.mode === "suggest" && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
+    if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
     s.setupDone = true; s.seenRedesign = true; // a fresh install never saw the old look
@@ -5937,6 +5986,17 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (n) { holdEnded = Date.now(); holdKey = k; save(viewDate); drawWorkout(); }
   };
   ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, endHold));
+  // Setup's age and height steppers repeat while held, getting quicker; the release isn't one more tap.
+  let suHold = null, suHoldEnded = 0;
+  document.addEventListener("pointerdown", (ev) => {
+    const b = ev.target.closest(".su-step");
+    if (!b) return;
+    clearTimeout(suHold && suHold.t);
+    suHold = { b, n: 0 };
+    const rep = () => { if (!suHold) return; suStep(suHold.b.dataset.k, +suHold.b.dataset.d); suHold.n++; buzz("tick"); suHold.t = setTimeout(rep, Math.max(70, 170 - suHold.n * 8)); };
+    suHold.t = setTimeout(rep, 380);
+  });
+  ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => { if (!suHold) return; clearTimeout(suHold.t); if (suHold.n) suHoldEnded = Date.now(); suHold = null; }));
   sheet.addEventListener("click", (ev) => { const b = ev.target.closest('[data-action="ex-step"]'); if (b && Date.now() - holdEnded < 400 && stepKey(b) === holdKey) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   const CHEV_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
   const mark = (st, label) => '<span class="mk ' + st + '">' + (st === "done" ? CHECK : label || "") + "</span>";
@@ -6219,7 +6279,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "fab", "fab-close", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo"]);
   document.addEventListener("click", (ev) => {
@@ -6294,11 +6354,20 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         break;
       }
       case "setup-back": setupStep = Math.max(0, setupStep - 1); render(true); break;
-      case "su-unit": draft.unit = el.dataset.unit || el.dataset.v; render(true); break;
+      case "su-unit": {
+        const u = el.dataset.unit || el.dataset.v;
+        if (u !== draft.unit) {
+          if (u === "kg") { draft.heightCm = Math.round(((+draft.heightFt || 0) * 12 + (+draft.heightIn || 0)) * 2.54); if (draft.wTouched && +draft.weight) draft.weight = Math.round(+draft.weight / KG_TO_LB * 10) / 10; }
+          else { const t = Math.round((+draft.heightCm || 0) / 2.54); draft.heightFt = Math.floor(t / 12); draft.heightIn = t % 12; if (draft.wTouched && +draft.weight) draft.weight = Math.round(+draft.weight * KG_TO_LB); }
+          draft.unit = u;
+        }
+        render(true); break;
+      }
+      case "su-step": if (Date.now() - suHoldEnded > 400) suStep(el.dataset.k, +el.dataset.d); break;
       case "su-bf": draft.bodyFat = el.dataset.v; render(true); break;
       case "cal-aim": setTargets({ calorieAim: el.dataset.v }); render(true); break;
       case "su-mode": draft.mode = el.dataset.v; render(true); break;
-      case "su-sex": draft.sex = el.dataset.v; render(true); break;
+      case "su-sex": draft.sex = el.dataset.v; if (!draft.hTouched) { if (draft.unit === "lb") { draft.heightFt = 5; draft.heightIn = draft.sex === "f" ? 4 : 9; } else draft.heightCm = draft.sex === "f" ? 163 : 175; } render(true); break;
       case "su-activity": draft.activity = el.dataset.v; render(true); break;
       case "su-aim": draft.aim = el.dataset.v; render(true); break;
       case "su-len": draft.len = +el.dataset.v; draft.day = Math.min(draft.day, draft.len); render(true); break;
@@ -6666,6 +6735,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (t.id === "su-kcal") { const r = document.getElementById("su-range"); if (r) r.textContent = "Your range: " + calText("lose", draft.kcal) + "."; }
     else if (["su-age", "su-hft", "su-hin", "su-hcm", "su-weight"].includes(t.id)) {
       draft[{ "su-age": "age", "su-hft": "heightFt", "su-hin": "heightIn", "su-hcm": "heightCm", "su-weight": "weight" }[t.id]] = t.value;
+      if (t.id === "su-weight") { draft.wTouched = true; const n = document.getElementById("su-wnote"); if (n) n.textContent = ""; }
       const r = document.getElementById("su-result"); if (r) r.innerHTML = suggestionHTML();
     }
   });
