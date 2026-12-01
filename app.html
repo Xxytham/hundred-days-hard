@@ -5539,6 +5539,25 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     syncEx(e);
     return e;
   }
+  // A draft's "last time" hints are copied when the workout starts, so they go stale: history logged or saved after that
+  // (yesterday's workout finished for you the next morning, an earlier day filled in), or a row renamed to a name you've
+  // used before, left them empty ("new") or old. Each time the sheet opens (and after a rename), every exercise not
+  // started yet takes them afresh from the last time it was done, in its own unit; a started one only fills them if
+  // empty. Returns true if anything changed.
+  function freshHints(e) {
+    const pv = prevExercise(e.name);
+    if (!pv) return false;
+    const sets = doneSets(pv.e).map((x) => ({ w: half(toUnit(x.w, pv.e.unit || S().unit, e.unit || S().unit)), r: x.r }));
+    if (!sets.length) return false;
+    const same = (a, b) => a.length === b.length && a.every((x, i) => x.w === b[i].w && x.r === b[i].r);
+    if (exState(e) !== "plan") {
+      if (e.last && e.last.length) return false;
+      e.last = sets; return true;
+    }
+    if (e.last && same(e.last, sets)) return false;
+    e.last = sets; e.setList = [{ w: sets[0].w, r: sets[0].r, done: false }]; syncEx(e);
+    return true;
+  }
   // A brand-new exercise gets sorted once by the coach (Gemini Nano, on the phone): if it thinks the exercise
   // belongs in another group, it moves it and says so, with Undo. Never again after that, and never over a move you made.
   const AI_GROUP = { chest: /\bchest|\bpec/, triceps: /tricep/, shoulders: /shoulder|\bdelt/, back: /\bback\b|\blats?\b/, biceps: /bicep/, forearms: /forearm|\bgrip/,
@@ -5848,7 +5867,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const w = peekDay(viewDate).workout;
     wEdit = false; wConfirmDiscard = false; renaming = renameAsk = null;
     fixGroups(w);
-    if (!w.saved) w.exercises.forEach(prepDraftEx);
+    if (!w.saved) { w.exercises.forEach(prepDraftEx); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
     wExtra = w.saved && GROUPS[w.type] && isLatest(w.type, viewDate)
       ? planFor(w.type).filter((x) => !w.exercises.some((e) => exKey(e.name) === exKey(x.name))).map((x) => newEx(x.name, w.type, x.group)) : [];
     wAddGroup = sheetEx(w).length ? null : "";
@@ -6148,8 +6167,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const withUnit = (sets, e) => sets.map((x) => setTxt(x, e)).join(", ") + unitTail(e, sets.some((x) => x.w > 0));
   // What an exercise you haven't started usually is: "3 × 30×12", or the set count and the top set when they differ.
   function planText(e) {
-    const l = e.last && e.last.length ? e.last : null;
-    if (!l || !prevExercise(e.name)) return "new";
+    const l = lastSetsOf(e);
+    if (!l.length) return "new";
     const same = l.every((x) => x.w === l[0].w && x.r === l[0].r);
     return "usually " + (same ? l.length + " × " + setTxt(l[0], e) : l.length + " sets, " + (isAssisted(e.name) ? "best " : "up to ") + setTxt(l.reduce((b, x) => { const bw = 1000; return setScore(e.name, x.w, x.r, bw) > setScore(e.name, b.w, b.r, bw) ? x : b; }), e));
   }
@@ -6281,7 +6300,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const hit = wk.exercises.filter((x) => (everywhere ? exKey(x.name) === old : x.id === id));
       if (!hit.length) return;
       hit.forEach((x) => (x.name = to));
-      mergeSame(wk); save(d); n++;
+      mergeSame(wk);
+      if (!wk.saved && d === viewDate) wk.exercises.forEach(freshHints); // a known name brings its last time with it
+      save(d); n++;
     });
     if (everywhere) {
       // The plans follow too (one entry per name), so the old name doesn't come back as a separate exercise
@@ -6290,7 +6311,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         S().plans[t] = (S().plans[t] || []).map((x) => (exKey(x.name) === old ? { ...x, name: to } : x)).filter((x) => { const k = exKey(x.name); if (seen.has(k)) return false; seen.add(k); return true; });
       });
       save("settings");
-      if (!findEx(id)) e.name = to; // a not-yet-done row on screen
+      if (!findEx(id)) { e.name = to; freshHints(e); } // a not-yet-done row on screen
     }
     toast(joins ? "Joined with " + to + "'s history" : everywhere && n > 1 ? "Renamed in " + n + " workouts" : "Renamed to " + to);
   }

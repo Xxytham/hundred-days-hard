@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.6 · Last time, every time
+- An exercise you've done before no longer shows as "new" in a workout. Its "usually" line and starting numbers now always come from the last time you did it, even if that was logged after the workout was started or you renamed it to a name you'd used before.
+
 ## v1.0.5 · It grows with you
 - The more you eat, the more there is in Stats → Energy, and the more it can do. Handle with care.
 
