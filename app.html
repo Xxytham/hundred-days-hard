@@ -996,6 +996,19 @@ body.on-today .top { display: none; }
    then it stays for the rest of the day (.done). */
 .xmark { position: absolute; left: -6%; top: -2%; width: 112%; height: 112%; overflow: visible; pointer-events: none; }
 .xmark path { fill: none; stroke: var(--red); stroke-width: 8; stroke-linecap: round; stroke-dasharray: 1 2; stroke-dashoffset: 1; opacity: 0.88; }
+/* The glass: the tint lets the refracted number show through; a light catch on the top rim, a shadow on the bottom */
+.xmark .x1 { opacity: 0.52; mix-blend-mode: multiply; }
+.xmark .xh { stroke: #FFFFFF; opacity: 0.55; }
+.xmark .xs { stroke: #7A0E16; opacity: 0.22; }
+.xglass { position: absolute; left: -6%; top: -2%; width: 112%; height: 112%; pointer-events: none; visibility: hidden; }
+.day.done .xglass { visibility: visible; }
+.xg { position: absolute; inset: 0; overflow: hidden; background: var(--sheet) var(--grain);
+  -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; mask: var(--m) 0 0 / 100% 100% no-repeat; }
+.xg i { position: absolute; left: 5.357%; top: 1.786%; width: 89.286%; height: 89.286%; font-style: normal; color: var(--ink); white-space: nowrap; }
+.xg-edge i { transform: translate(2%, -3.5%) scale(1.035); filter: blur(2.4px); }
+.xg-core i { transform: translate(1.2%, -2%) scale(1.02); filter: blur(0.5px); }
+.day.x-draw .xglass { animation: xg-wipe 320ms cubic-bezier(0.55, 0, 0.25, 1) both; }
+@keyframes xg-wipe { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
 .day.done .xmark path { stroke-dashoffset: 0; }
 .day.x-draw .xmark path { animation: x-stroke 320ms cubic-bezier(0.55, 0, 0.25, 1) both; } /* the marker speeds up across, then eases off */
 .day.x-draw .xmark .x2 { animation-delay: 300ms; }
@@ -1170,7 +1183,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .toast button { font-weight: 800; letter-spacing: 0; text-transform: none; text-underline-offset: 3px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .day.x-draw .xmark path { animation: none !important; }
+  .day.x-draw .xmark path, .day.x-draw .xglass { animation: none !important; }
   .day.x-draw .sh-foot .rl, .check .check-mark, .btn, .key { transition: none !important; }
   .check.pop .check-mark { animation: none; }
   .btn:active, .key:active, .sbtn:active, .fab-menu button:active { transform: none; }
@@ -1349,6 +1362,7 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .tk i.on { background: var(--red); }
 .dsheet { padding-bottom: 18px; }
 .xmark path { stroke-width: 12; }
+.xmark .xh { stroke-width: 1.2; } .xmark .xs { stroke-width: 1.6; }
 
 /* ===================== Chat 3, first pass: Stats, and the panels everywhere =====================
    Panels lose their card: a section is a zone opening with a 2 px ink rule and its name in Bodoni. */
@@ -1408,6 +1422,10 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .top .plate { width: 58px; height: auto; border-radius: 0; display: grid; justify-items: center; padding: 0 0 6px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
 .mini-bind { display: block; width: 100%; height: 6px; margin-bottom: 4px; background: var(--bind); }
 .top .plate b { font-family: var(--font-display); font-size: 28px; font-weight: 900; line-height: 1; }
+.top .plate b { position: relative; }
+.mini-x { position: absolute; left: -12%; top: 4%; width: 124%; height: 100%; overflow: visible; pointer-events: none; }
+.mini-x path { fill: none; stroke: #D4202C; stroke-width: 11; stroke-linecap: round; opacity: 0.8; }
+.mini-x .xh { stroke: #FFFFFF; stroke-width: 2; opacity: 0.6; }
 .top .plate small { font-size: 11px; font-weight: 600; color: var(--sheet-dim); }
 .top .eyebrow { font-size: 14px; }
 /* Progress */
@@ -2189,8 +2207,9 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (bk) { dotEl.className = "bk-dot " + bk.level; dotEl.setAttribute("aria-label", bk.text + ". Open backup settings."); dotEl.title = bk.text; }
     const t = todayISO();
     const N = TOTAL(), n = Math.max(0, Math.min(N, dayNum(t)));
-    document.getElementById("plate").innerHTML = '<span class="mini-bind"></span><b class="num">' + n + "</b><small>of " + N + "</small>"; // a small day sheet, like Today's
-    document.getElementById("plate").setAttribute("aria-label", "Day " + n + " of " + N + ". Open settings.");
+    const crossed = n >= 1 && tasksFor(t).length > 0 && fullOn(t) && redHold !== t;
+    document.getElementById("plate").innerHTML = '<span class="mini-bind"></span><b class="num">' + n + (crossed ? '<svg class="mini-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + XPATH + '"/><path class="xh" d="M2 56 Q46 48 98 37"/></svg>' : "") + "</b><small>of " + N + "</small>"; // a small day sheet, like Today's, crossed off once the day is
+    document.getElementById("plate").setAttribute("aria-label", "Day " + n + " of " + N + (crossed ? ", crossed off" : "") + ". Open settings.");
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false"));
     const title = { today: viewDate === t ? "Today" : "Day " + dayNum(viewDate), stats: "Stats", progress: "Progress", goals: "Goals", settings: "Settings" }[view];
     document.getElementById("hdr-title").textContent = title;
@@ -3125,7 +3144,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
         '<div class="sh-top"><span class="sh-date"><b>' + parseISO(viewDate).toLocaleDateString(undefined, { weekday: "long" }) + "</b>" + parseISO(viewDate).toLocaleDateString(undefined, { month: "long", day: "numeric" }) + "</span>" + bkDue +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
-          '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + XMARK + "</span>" +
+          '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span>" +
           '<span class="of">' + of + marks + "</span></button>" +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
@@ -3241,7 +3260,16 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   }
   // A hand-drawn cross: two slightly bowed strokes, the second a little shorter, as a marker would leave them
   // One stroke of marker through the number, rising a little, as you'd strike a day off a calendar
-  const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="M1 60 Q46 52 99 41"/></svg>';
+  // The stroke is a band of red glass laid over the number (like Apple's liquid glass): inside it the number shows
+  // through slightly shifted and enlarged, as if refracted, sharp in the middle and blurring towards the edges, with a
+  // red tint, a light catch along the top and a faint shadow along the bottom. Built from two copies of the number,
+  // each on paper and masked to the band (xglass: a wide feathered mask with heavy blur, then a narrower one with
+  // a light blur), then the tint and the rims (XMARK). All share one path, so they line up at any size.
+  const XPATH = "M1 60 Q46 52 99 41";
+  const xgMask = (w, feather) => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><filter id="f" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="' + feather + '"/></filter><path d="' + XPATH + '" fill="none" stroke="#fff" stroke-width="' + w + '" stroke-linecap="round" filter="url(#f)"/></svg>') + '")';
+  const XG_EDGE = xgMask(12, 0.5), XG_CORE = xgMask(6, 1);
+  const xglass = (big) => '<span class="xglass" aria-hidden="true"><span class="xg xg-edge" style="--m:' + esc(XG_EDGE) + '"><i>' + big + '</i></span><span class="xg xg-core" style="--m:' + esc(XG_CORE) + '"><i>' + big + "</i></span></span>";
+  const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="' + XPATH + '"/><path class="xs" pathLength="1" d="M2 64.5 Q46 56.5 98 45.5"/><path class="xh" pathLength="1" d="M3 55.6 Q46 47.6 97 36.6"/></svg>';
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
     const el = document.querySelector("#day-sheet .block");

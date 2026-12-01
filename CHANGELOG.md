@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.0 · A new look
+- 100 Days Hard now looks like a tear-off calendar on the wall. Each day is a sheet with its number printed big, and the hundred squares under it fill in as the days go.
+- Finish every task and the day gets crossed off with a stroke of red glass, and the small sheet in the corner of the other tabs is crossed off too. Red now only ever means done.
+- Workouts open in a dark room of their own, and finishing one shows your results one line at a time. Tap to skip.
+- Goals: tap the step you're on to go back to the one before. The square arrow on the right opens the whole ladder.
+- A new icon, launch screen and home-screen widget to match.
+- Everything you logged stays as it was: streaks, charts, plans and goals.
+
 ## v0.33.1 · A calmer breakdown
 - The workout breakdown now opens with one short sentence, like "Stronger on 5 of 7 lifts", and a row of little marks, one per lift: green for up, yellow for a new best, red for down.
 - Each lift shows today's best set and what it was last time, without the clutter.
