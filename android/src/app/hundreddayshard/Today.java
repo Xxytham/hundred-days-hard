@@ -149,7 +149,7 @@ final class Today {
         }
         PendingIntent open = PendingIntent.getActivity(c, 3, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat_plate).setColor(0xFFCF2539)
+        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFD4202C)
                 .setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).build();
         nm.notify(goal.hashCode(), n);
     }

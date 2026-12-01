@@ -7,15 +7,24 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.Locale;
 
-/** Home-screen widget: challenge day, streak, calories and protein against their goals, and the next goal step. */
+/** Home-screen widget, a small day sheet: the day number (crossed off once every task is done), one square per task,
+ *  calories and protein against their goals, the streak and the next goal step. */
 public class Widget extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -33,30 +42,45 @@ public class Widget extends AppWidgetProvider {
         if (ids == null || ids.length == 0) return;
         JSONObject s = Today.read(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        float dp = c.getResources().getDisplayMetrics().density;
         int day = Today.dayNumber(s), total = s.optInt("total", 100);
-        boolean setUp = s.has("startDate");
-        v.setTextViewText(R.id.w_day, setUp ? "Day " + Math.max(1, Math.min(day, total)) : "100 Days Hard");
-        v.setTextViewText(R.id.w_of, setUp ? "of " + total : "");
-        int streak = Today.today().equals(s.optString("date")) ? s.optInt("streak", 0) : s.optInt("streakYesterday", s.optInt("streak", 0));
-        v.setTextViewText(R.id.w_streak, streak > 0 ? streak + "-day streak" : "");
+        boolean setUp = s.has("startDate"), isToday = Today.today().equals(s.optString("date"));
+        int shown = Math.max(1, Math.min(day, total));
+        int done = isToday ? s.optInt("tasksDone", 0) : 0, tasks = s.optInt("tasksTotal", 0);
+        boolean crossed = setUp && tasks > 0 && done >= tasks;
+
+        v.setImageViewBitmap(R.id.w_num, dayNumber(c, setUp ? String.valueOf(shown) : "100", crossed, dp));
+        v.setContentDescription(R.id.w_num, setUp ? "Day " + shown + (crossed ? ", crossed off" : "") : "100 Days Hard");
+        LocalDate now = LocalDate.now();
+        v.setTextViewText(R.id.w_date, now.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.getDefault())
+                + "  " + now.getDayOfMonth() + " " + now.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault()));
+        v.setTextViewText(R.id.w_of, setUp ? "Day of " + total : "Open the app to start");
+        if (tasks > 0) {
+            v.setImageViewBitmap(R.id.w_tasks, taskSquares(c, done, tasks, dp));
+            v.setContentDescription(R.id.w_tasks, done + " of " + tasks + " tasks done");
+            v.setViewVisibility(R.id.w_tasks, View.VISIBLE);
+        } else v.setViewVisibility(R.id.w_tasks, View.GONE);
+
+        int streak = isToday ? s.optInt("streak", 0) : s.optInt("streakYesterday", s.optInt("streak", 0));
+        v.setTextViewText(R.id.w_streak, streak == 1 ? "1 day crossed off" : streak + " days crossed off in a row");
+        v.setViewVisibility(R.id.w_streak, streak > 0 ? View.VISIBLE : View.GONE);
 
         double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 2500), protein = Today.num(s, "protein"), pg = s.optDouble("proteinGoal", 150);
         boolean lose = !"build".equals(s.optString("aim"));
         double scale = lose ? (goal + 100) * 1.1 : goal;
         String state = lose ? (kcal > goal + 100 ? "over" : kcal >= goal - 100 ? "met" : "under") : (kcal >= goal ? "met" : "under");
         v.setTextViewText(R.id.w_kcal, String.format(Locale.US, "%,d", Math.round(kcal)));
-        v.setTextViewText(R.id.w_kcal_goal, lose ? String.format(Locale.US, " / %,d–%,d", Math.round(goal - 100), Math.round(goal + 100)) : String.format(Locale.US, " / %,d", Math.round(goal)));
         v.setProgressBar(R.id.w_kcal_bar, 1000, (int) Math.min(1000, scale > 0 ? kcal / scale * 1000 : 0), false);
         v.setTextViewText(R.id.w_protein, Math.round(protein) + " g");
-        v.setTextViewText(R.id.w_protein_goal, " / " + Math.round(pg) + " g");
         v.setProgressBar(R.id.w_protein_bar, 1000, (int) Math.min(1000, pg > 0 ? protein / pg * 1000 : 0), false);
         if (Build.VERSION.SDK_INT >= 31) {
-            int color = "over".equals(state) ? 0xFFFF5263 : "met".equals(state) ? 0xFF4CC489 : 0xFF5E9CFF;
+            // DESIGN.md: blue = not there yet, green = goal met, over the range = ink (red only ever means done)
+            int color = "over".equals(state) ? INK : "met".equals(state) ? c.getColor(R.color.w_green) : c.getColor(R.color.w_blue);
             v.setColorStateList(R.id.w_kcal_bar, "setProgressTintList", ColorStateList.valueOf(color));
         }
         // Food tracking switched off in the app: no calorie or protein rows
         int food = s.optBoolean("food", true) ? View.VISIBLE : View.GONE;
-        for (int id : new int[] {R.id.w_kcal_row, R.id.w_kcal_bar, R.id.w_protein_row, R.id.w_protein_bar}) v.setViewVisibility(id, food);
+        for (int id : new int[] {R.id.w_food, R.id.w_kcal_row, R.id.w_kcal_bar, R.id.w_protein_row, R.id.w_protein_bar}) v.setViewVisibility(id, food);
         String next = s.optString("nextGoal", "");
         v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
         v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
@@ -65,5 +89,56 @@ public class Widget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.w_root, open);
         m.updateAppWidget(ids, v);
+    }
+
+    private static final int INK = 0xFF121212, RED = 0xFFD4202C;
+    private static Typeface bodoni;
+
+    /** The day number in Bodoni Moda, as on Today's sheet (widgets can't use the app's fonts, so it's drawn as a picture),
+     *  struck through with one rising stroke of red marker when every task is done (the same curve as the app's .xmark). */
+    static Bitmap dayNumber(Context c, String text, boolean crossed, float dp) {
+        if (bodoni == null) {
+            try { bodoni = c.getResources().getFont(R.font.bodoni_figures); } catch (Exception e) { bodoni = Typeface.SERIF; }
+        }
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(bodoni);
+        p.setColor(INK);
+        float h = 62 * dp;                       // the ImageView's height
+        p.setTextSize(h * 1.02f);
+        Rect b = new Rect();
+        p.getTextBounds(text, 0, text.length(), b);
+        int w = Math.max(1, (int) Math.ceil(p.measureText(text) + 4 * dp));
+        Bitmap bm = Bitmap.createBitmap(w, (int) h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        float base = (h + b.height()) / 2f;     // centre the figures' height in the picture
+        cv.drawText(text, 2 * dp, base, p);
+        if (crossed) {
+            Paint m = new Paint(Paint.ANTI_ALIAS_FLAG);
+            m.setStyle(Paint.Style.STROKE);
+            m.setStrokeCap(Paint.Cap.ROUND);
+            m.setStrokeWidth(h * 0.09f);
+            m.setColor(RED);
+            m.setAlpha(225);
+            Path path = new Path();
+            path.moveTo(w * 0.04f, h * 0.62f);
+            path.quadTo(w * 0.46f, h * 0.54f, w * 0.96f, h * 0.42f);
+            cv.drawPath(path, m);
+        }
+        return bm;
+    }
+
+    /** One small square per task, red when done, like the squares beside the number on Today's sheet. */
+    static Bitmap taskSquares(Context c, int done, int total, float dp) {
+        int n = Math.min(total, 12);
+        float sz = 10 * dp, gap = 3 * dp;
+        Bitmap bm = Bitmap.createBitmap((int) Math.ceil(n * sz + (n - 1) * gap), (int) sz, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        Paint p = new Paint();
+        for (int i = 0; i < n; i++) {
+            p.setColor(i < done ? RED : c.getColor(R.color.w_track));
+            float x = i * (sz + gap);
+            cv.drawRect(x, 0, x + sz, sz, p);
+        }
+        return bm;
     }
 }

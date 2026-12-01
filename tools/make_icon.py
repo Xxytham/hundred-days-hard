@@ -1,137 +1,147 @@
-"""Draws the app icon: a red bumper plate with two grip handles, a steel hub and "100" in Saira Condensed.
-Writes Android vector drawables (full color, and single color for themed icons) and an SVG preview.
-Usage: python3 tools/make_icon.py android/assets/fonts/<Saira Condensed 800>.woff2 android/res preview.svg  (needs fonttools, brotli)"""
-import math, sys
+"""Draws the app icon in the "Cross it off" design: a sheet of a tear-off day calendar with its binding strip on top,
+"100" printed in Bodoni Moda (weight 900, its sturdy text cut), one rising stroke of red marker through it,
+and the block of page edges underneath.
+
+Writes:
+  drawable/ic_app.xml          adaptive icon foreground (the background is @color/icon_bg, the paper)
+  drawable/ic_app_mono.xml     single colour, for themed icons (Android 13+)
+  drawable/ic_stat.xml         notification icon (the same single colour shape, filling 24dp)
+  drawable/ic_splash.xml       launch screen: a small whole sheet hanging on the wall (light)
+  drawable-night/ic_splash.xml the same in dark mode (the room goes dark, the paper stays paper)
+  font/bodoni_figures.ttf      Bodoni Moda 900, digits only, for the widget's day number and figures (widgets can't
+                               use web fonts, so Widget.java draws them as pictures with this file)
+  <preview>.svg                preview of the icon in a circle, a rounded square and themed
+  <preview>-icon.svg           the full-bleed square icon (rendered to PNG for web/icons/)
+
+Usage: python3 tools/make_icon.py android/assets/fonts/BodoniModa-latin.woff2 android/res preview.svg
+(needs fonttools and brotli: pip install fonttools brotli)"""
+import os, sys
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
-from fontTools.pens.boundsPen import BoundsPen
 
 FONT, OUT_RES, OUT_SVG = sys.argv[1], sys.argv[2], sys.argv[3]
-C = 54.0          # adaptive icon canvas is 108 x 108; keep the plate inside the 66-wide safe circle
-R = 32.5
 
-def text_path(txt, cx, cy, cap_h):
-    f = TTFont(FONT); gs = f.getGlyphSet(); cmap = f.getBestCmap(); upm = f["head"].unitsPerEm
-    cap = f["OS/2"].sCapHeight or 0.7 * upm
-    s = cap_h / cap
-    names = [cmap[ord(ch)] for ch in txt]
-    track = -0.01 * upm
-    width = sum(gs[n].width for n in names) + track * (len(names) - 1)
-    pen = SVGPathPen(gs)
+# The design's tokens (DESIGN.md)
+PAPER, PAPER_DARK = "#FFFFFF", "#DCD8CF"
+INK, BIND = "#121212", "#1A1A1A"
+EDGE, EDGE_DARK = "#E3E1DC", "#A9A49A"
+RED = "#D4202C"
+EDGE_ICON = "#CFCCC5"  # the page edges a shade darker than on screen, so they survive at icon size
+
+font = instancer.instantiateVariableFont(TTFont(FONT), {"wght": 900, "opsz": 11})
+GS, CMAP, CAP = font.getGlyphSet(), font.getBestCmap(), font["OS/2"].sCapHeight
+
+
+def text_path(txt, cx, cy, cap_h, track=-0.02):
+    """Outline of txt with its cap height centred on (cx, cy)."""
+    s = cap_h / CAP
+    names = [CMAP[ord(ch)] for ch in txt]
+    upm = font["head"].unitsPerEm
+    width = sum(GS[n].width for n in names) + track * upm * (len(names) - 1)
+    pen = SVGPathPen(GS)
     x = cx - width * s / 2
     for n in names:
-        # font units are y-up; flip and place the baseline so the cap height is centered on cy
-        tp = TransformPen(pen, (s, 0, 0, -s, x, cy + cap_h / 2))
-        gs[n].draw(tp)
-        x += (gs[n].width + track) * s
+        GS[n].draw(TransformPen(pen, (s, 0, 0, -s, x, cy + cap_h / 2)))
+        x += (GS[n].width + track * upm) * s
     return pen.getCommands()
 
-def circle(cx, cy, r):
-    return f"M{cx - r:.2f},{cy:.2f} a{r:.2f},{r:.2f} 0 1,0 {2*r:.2f},0 a{r:.2f},{r:.2f} 0 1,0 {-2*r:.2f},0 Z"
 
-def slot(angle_deg, r_in, r_out, half_span_deg):
-    """A kidney-shaped grip handle: a band between two radii with rounded ends."""
-    a1, a2 = math.radians(angle_deg - half_span_deg), math.radians(angle_deg + half_span_deg)
-    rc = (r_in + r_out) / 2; cap = (r_out - r_in) / 2
-    P = lambda r, a: (C + r * math.cos(a), C + r * math.sin(a))
-    o1, o2, i2, i1 = P(r_out, a1), P(r_out, a2), P(r_in, a2), P(r_in, a1)
-    large = 1 if 2 * half_span_deg > 180 else 0
-    return (f"M{o1[0]:.2f},{o1[1]:.2f} A{r_out},{r_out} 0 {large},1 {o2[0]:.2f},{o2[1]:.2f} "
-            f"A{cap},{cap} 0 0,1 {i2[0]:.2f},{i2[1]:.2f} A{r_in},{r_in} 0 {large},0 {i1[0]:.2f},{i1[1]:.2f} "
-            f"A{cap},{cap} 0 0,1 {o1[0]:.2f},{o1[1]:.2f} Z")
+def rect(x, y, w, h):
+    return f"M{x:.2f},{y:.2f} h{w:.2f} v{h:.2f} h{-w:.2f} Z"
 
-def arc(r, a_from, a_to):
-    a1, a2 = math.radians(a_from), math.radians(a_to)
-    p1 = (C + r * math.cos(a1), C + r * math.sin(a1)); p2 = (C + r * math.cos(a2), C + r * math.sin(a2))
-    return f"M{p1[0]:.2f},{p1[1]:.2f} A{r},{r} 0 0,1 {p2[0]:.2f},{p2[1]:.2f}"
 
-handles = slot(0, 21.0, 27.6, 27) + " " + slot(180, 21.0, 27.6, 27)
-digits = text_path("100", C, C - 19.0, 11.6)
-plate = circle(C, C, R)
-hub_r, cap_r, hole_r = 7.2, 5.6, 2.3
-TILT = 40  # turned clockwise a little, like a plate leaning on a rack
+def mark(x1, y1, x2, y2):
+    """The red marker stroke, the same rising curve as the app's .xmark (M1 60 Q46 52 99 41 in a 100 box)."""
+    qx, qy = x1 + (x2 - x1) * 0.455, y1 + (y2 - y1) * 0.42
+    return f"M{x1:.2f},{y1:.2f} Q{qx:.2f},{qy:.2f} {x2:.2f},{y2:.2f}"
 
-# ---------- full color (dark background layer behind it) ----------
-def grad_linear(x1, y1, x2, y2, stops):
-    items = "".join(f'<item android:offset="{o}" android:color="{c}"/>' for o, c in stops)
-    return (f'<aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="{x1}" android:startY="{y1}" '
-            f'android:endX="{x2}" android:endY="{y2}">{items}</gradient></aapt:attr>')
 
-BG = "#14181D"
-layers = [
-    # rubber face: matte, with only a faint fall-off of light
-    ("path", dict(d=plate), grad_linear(30, 22, 78, 86, [(0, "#E2304A"), (1, "#B51F33")])),
-    ("path", dict(d=circle(C, C, R - 0.9), stroke="#94172A", sw="1.2", fill="none"), None),
-    ("path", dict(d=circle(C, C, 11.2), stroke="#A21C2F", sw="1.0", fill="none"), None),
-    # grip handles cut through the plate, so the background shows
-    ("path", dict(d=handles, fill=BG), None),
-    ("path", dict(d=digits, fill="#FFFFFF"), None),
-    # slim steel sleeve: brushed, no shine spots
-    ("path", dict(d=circle(C, C, hub_r)), grad_linear(47, 47, 61, 61, [(0, "#E6EAEE"), (1, "#8E979F")])),
-    ("path", dict(d=circle(C, C, cap_r), stroke="#6F7880", sw="0.6", fill="none"), None),
-    ("path", dict(d=circle(C, C, hole_r), fill=BG), None),
-]
+# ---------- the launcher icon: the whole icon is the sheet, so any mask shape crops it cleanly ----------
+# Adaptive icons are 108 x 108; a launcher shows the middle 72 (18..90) and keeps the middle 66 safe.
+NUM = text_path("100", 54, 56, 21)
+icon = [
+    dict(d=rect(0, 0, 108, 33), fill=BIND),                      # binding strip
+    dict(d=rect(0, 33, 108, 1.2), fill="#000000", alpha=0.18),   # its shadow on the paper
+    dict(d=NUM, fill=INK),
+    dict(d=mark(34, 63.5, 76, 48), stroke=RED, sw=4.6, cap=True, alpha=0.9),
+] + [dict(d=rect(0, y, 108, 0.9), fill=EDGE_ICON) for y in (79.0, 81.6, 84.2, 86.8, 89.4)]  # block of page edges
 
-def vector(layers, size=108):
+# One colour can't show red over ink, so the themed icon keeps the binding and the number and leaves out the stroke.
+mono = [dict(d=rect(0, 18, 108, 15) + " " + NUM, fill="#FFFFFF")]
+
+
+# ---------- the launch screen: a small whole sheet on the wall (the system shows the middle 72 in a circle) ----------
+def splash(paper, edge):
+    x, w, top, bind, paper_h = 32, 44, 26, 7, 46
+    num = text_path("100", 54, top + bind + paper_h / 2 + 0.5, 12.5)
+    out = [dict(d=rect(x, top + bind + paper_h + 1.4 * i + 0.4, w, 0.9), fill=edge) for i in range(4)]
+    out += [
+        dict(d=rect(x, top + bind, w, paper_h), fill=paper),
+        dict(d=rect(x - 1, top, w + 2, bind), fill=BIND),
+        dict(d=num, fill=INK),
+        dict(d=mark(x + 8, top + bind + paper_h * 0.63, x + w - 8, top + bind + paper_h * 0.38), stroke=RED, sw=3.4, cap=True, alpha=0.9),
+    ]
+    return out
+
+
+def vector(layers, size=108, scale=1.0, note="the app icon"):
     out = ['<?xml version="1.0" encoding="utf-8"?>',
-           '<!-- Generated by tools/make_icon.py: a red bumper plate with grip handles, a steel hub and "100". -->',
-           '<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"',
+           f'<!-- Generated by tools/make_icon.py: {note}. Edit the script, not this file. -->',
+           '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
            f'    android:width="{size}dp" android:height="{size}dp" android:viewportWidth="108" android:viewportHeight="108">']
-    out.append(f'    <group android:pivotX="54" android:pivotY="54" android:rotation="{TILT}">')
-    for _, a, g in layers:
+    if scale != 1:
+        out.append(f'    <group android:pivotX="54" android:pivotY="54" android:scaleX="{scale}" android:scaleY="{scale}">')
+    for a in layers:
         attrs = f'android:pathData="{a["d"]}"'
-        if "fill" in a and a["fill"] != "none": attrs += f' android:fillColor="{a["fill"]}"'
-        if "stroke" in a: attrs += f' android:strokeColor="{a["stroke"]}" android:strokeWidth="{a["sw"]}"'
-        if a.get("cap"): attrs += ' android:strokeLineCap="round"'
-        if a.get("alpha"): attrs += f' android:strokeAlpha="{a["alpha"]}"'
-        if a.get("evenodd"): attrs += ' android:fillType="evenOdd"'
-        if g: out.append(f'    <path {attrs}>{g}</path>')
-        else: out.append(f'    <path {attrs}/>')
-    out.append("    </group>")
+        if "fill" in a:
+            attrs += f' android:fillColor="{a["fill"]}"'
+            if "alpha" in a: attrs += f' android:fillAlpha="{a["alpha"]}"'
+        if "stroke" in a:
+            attrs += f' android:strokeColor="{a["stroke"]}" android:strokeWidth="{a["sw"]}"'
+            if a.get("cap"): attrs += ' android:strokeLineCap="round"'
+            if "alpha" in a: attrs += f' android:strokeAlpha="{a["alpha"]}"'
+        out.append(f'    <path {attrs}/>')
+    if scale != 1: out.append("    </group>")
     out.append("</vector>\n")
     return "\n".join(out)
 
-open(OUT_RES + "/drawable/ic_plate.xml", "w").write(vector(layers))
 
-# ---------- single color: the system tints it to match the wallpaper (themed icons) ----------
-mono = [
-    ("path", dict(d=plate + " " + handles + " " + digits + " " + circle(C, C, hub_r + 0.9), fill="#FFFFFF", evenodd=True), None),
-    ("path", dict(d=circle(C, C, hub_r) + " " + circle(C, C, hole_r), fill="#FFFFFF", evenodd=True), None),
-]
-open(OUT_RES + "/drawable/ic_plate_mono.xml", "w").write(vector(mono))
-# status bar icon for notifications: the same single-color plate, enlarged to fill a 24dp box
-stat = vector(mono, 24).replace('android:rotation="', 'android:scaleX="1.55" android:scaleY="1.55" android:rotation="')
-open(OUT_RES + "/drawable/ic_stat_plate.xml", "w").write(stat)
-
-# ---------- SVG preview of both ----------
-def svg_layers(layers, bg):
-    s = [f'<rect width="108" height="108" fill="{bg}"/><g transform="rotate({TILT} 54 54)">']
-    gid = 0
-    for _, a, g in layers:
-        extra = ""
-        fill = a.get("fill", "none")
-        if g:
-            gid += 1
-            import re
-            sx, sy, ex, ey = re.findall(r'android:(?:start|end)[XY]="([\d.]+)"', g)
-            stops = re.findall(r'offset="([\d.]+)" android:color="(#\w+)"', g)
-            s.append(f'<defs><linearGradient id="g{gid}" gradientUnits="userSpaceOnUse" x1="{sx}" y1="{sy}" x2="{ex}" y2="{ey}">' +
-                     "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in stops) + "</linearGradient></defs>")
-            fill = f"url(#g{gid})"
-        if "stroke" in a: extra += f' stroke="{a["stroke"]}" stroke-width="{a["sw"]}"'
-        if a.get("cap"): extra += ' stroke-linecap="round"'
-        if a.get("alpha"): extra += f' stroke-opacity="{a["alpha"]}"'
-        if a.get("evenodd"): extra += ' fill-rule="evenodd"'
-        s.append(f'<path d="{a["d"]}" fill="{fill}"{extra}/>')
-    s.append("</g>")
+def svg(layers, bg=None):
+    s = [f'<rect width="108" height="108" fill="{bg}"/>'] if bg else []
+    for a in layers:
+        if "stroke" in a:
+            s.append(f'<path d="{a["d"]}" fill="none" stroke="{a["stroke"]}" stroke-width="{a["sw"]}"'
+                     f'{" stroke-linecap=\"round\"" if a.get("cap") else ""} stroke-opacity="{a.get("alpha", 1)}"/>')
+        else:
+            s.append(f'<path d="{a["d"]}" fill="{a["fill"]}" fill-opacity="{a.get("alpha", 1)}"/>')
     return "".join(s)
+
+
+os.makedirs(OUT_RES + "/drawable-night", exist_ok=True)
+open(OUT_RES + "/drawable/ic_app.xml", "w").write(vector(icon, note="a day calendar sheet, 100 crossed off"))
+open(OUT_RES + "/drawable/ic_app_mono.xml", "w").write(vector(mono, note="single colour icon for themed icons"))
+open(OUT_RES + "/drawable/ic_stat.xml", "w").write(vector(mono, 24, 1.45, "notification icon"))
+open(OUT_RES + "/drawable/ic_splash.xml", "w").write(vector(splash(PAPER, EDGE), note="launch screen sheet, light"))
+open(OUT_RES + "/drawable-night/ic_splash.xml", "w").write(vector(splash(PAPER_DARK, EDGE_DARK), note="launch screen sheet, dark"))
+
 open(OUT_SVG, "w").write(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 108" width="1360" height="432">'
-    f'<g><clipPath id="m1"><circle cx="54" cy="54" r="40"/></clipPath><g clip-path="url(#m1)">{svg_layers(layers, BG)}</g></g>'
-    f'<g transform="translate(116,0)"><clipPath id="m2"><rect x="14" y="14" width="80" height="80" rx="22"/></clipPath><g clip-path="url(#m2)">{svg_layers(layers, BG)}</g></g>'
-    f'<g transform="translate(232,0)"><clipPath id="m3"><circle cx="54" cy="54" r="40"/></clipPath><g clip-path="url(#m3)"><rect width="108" height="108" fill="#DCE7D5"/>'
-    + svg_layers(mono, "#DCE7D5").replace('fill="#FFFFFF"', 'fill="#2F4A2A"') + "</g></g></svg>")
-print("ok")
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 108" width="1824" height="432">'
+    f'<clipPath id="m1"><circle cx="54" cy="54" r="36"/></clipPath><g clip-path="url(#m1)">{svg(icon, PAPER)}</g>'
+    f'<g transform="translate(116,0)"><clipPath id="m2"><rect x="18" y="18" width="72" height="72" rx="20"/></clipPath><g clip-path="url(#m2)">{svg(icon, PAPER)}</g></g>'
+    f'<g transform="translate(232,0)"><clipPath id="m3"><circle cx="54" cy="54" r="36"/></clipPath><g clip-path="url(#m3)">'
+    + svg(mono, "#DCE7D5").replace('"#FFFFFF"', '"#2F4A2A"') + "</g></g>"
+    f'<g transform="translate(348,0)"><rect width="108" height="108" fill="#F4F4F2"/>{svg(splash(PAPER, EDGE))}</g></svg>')
 open(OUT_SVG.replace(".svg", "-icon.svg"), "w").write(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">' + svg_layers(layers, BG) + "</svg>")
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">' + svg(icon, PAPER) + "</svg>")
+# The widget's figures: the same instance, cut down to what it prints
+from fontTools import subset
+fig = instancer.instantiateVariableFont(TTFont(FONT), {"wght": 900, "opsz": 11})
+sub = subset.Subsetter(subset.Options())
+sub.populate(text="0123456789,.")
+sub.subset(fig)
+fig.flavor = None
+os.makedirs(OUT_RES + "/font", exist_ok=True)
+fig.save(OUT_RES + "/font/bodoni_figures.ttf")
+print("ok")

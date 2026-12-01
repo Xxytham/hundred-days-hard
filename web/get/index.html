@@ -5,80 +5,125 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Get 100 Days Hard</title>
 <meta name="description" content="A free tracker for a 100-day gym challenge. Install it on Android or add it to your iPhone home screen.">
-<meta name="theme-color" content="#14181D">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../fonts.css">
 <style>
-/* Layout: single column install page. Same tokens as the app. */
+/* The friends' download page, in the app's "Cross it off" design (DESIGN.md): a day sheet on the wall,
+   the hundred squares under it, then one zone per phone. Same tokens as app.html. */
 :root {
-  --bg: #EDF0F3; --surface: #FFFFFF; --sunk: #E2E6EB; --ink: #14181D; --muted: #5B6570; --line: #D2D8DF; --red: #CF2539;
-  --font-display: "Saira Condensed", "Arial Narrow", system-ui, sans-serif;
-  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
+  --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A; --red: #D4202C; --blue: #1D4FD8;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+  --font-body: "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #0F1215; --surface: #191E24; --sunk: #232A31; --ink: #E8ECF0; --muted: #96A0AB; --line: #2B333C; --red: #FF5263; color-scheme: dark; }
+  :root {
+    --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
+    --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505; --red: #FF4B4B; --blue: #6E95FF;
+    color-scheme: dark;
+  }
 }
 * { box-sizing: border-box; }
+html { font-optical-sizing: none; }
+html, body { background: var(--wall); }
 body {
-  margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 var(--font-body);
+  margin: 0; color: var(--ink); font: 16px/1.5 var(--font-body);
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: max(24px, env(safe-area-inset-top, 0px)) max(32px, env(safe-area-inset-bottom, 0px));
+  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(40px, env(safe-area-inset-bottom, 0px));
 }
-main { max-width: 520px; margin: 0 auto; display: grid; gap: 16px; }
-.hero { display: flex; align-items: center; gap: 16px; padding-block: 8px 4px; }
-.hero img { width: 72px; height: 72px; border-radius: 18px; flex: none; }
-h1 { font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 0.95; margin: 0; }
-.lead { margin: 0; color: var(--muted); }
-.card { background: var(--surface); border-radius: 14px; padding: 18px; display: grid; gap: 12px; }
-h2 { font-family: var(--font-display); font-weight: 700; font-size: 22px; text-transform: uppercase; letter-spacing: 0.02em; margin: 0; }
-ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
-ol b { color: var(--ink); }
-.btn { display: block; text-align: center; text-decoration: none; background: var(--ink); color: var(--bg); font-weight: 700; padding: 14px 16px; border-radius: 12px; }
-.btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
-.note { font-size: 14px; color: var(--muted); margin: 0; }
-.cards { display: grid; gap: 16px; }
-.mine { order: -1; box-shadow: inset 0 0 0 2px var(--red); }
+main { max-width: 520px; margin: 0 auto; display: grid; gap: 28px; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* The day sheet on its block */
+.bind { height: 14px; background: var(--bind); position: relative; }
+.bind::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px;
+  background: radial-gradient(circle at 5px -1px, transparent 3px, var(--sheet) 3.5px) 0 0 / 10px 6px repeat-x; }
+.sheet { background: var(--sheet) var(--grain); color: var(--sheet-ink); padding: 22px 18px 16px; }
+.big { display: flex; align-items: flex-end; gap: 14px; }
+.big b { font-family: var(--font-display); font-weight: 900; font-size: min(118px, 29vw); line-height: 0.78; letter-spacing: -0.03em; }
+.big span { padding-bottom: 8px; white-space: nowrap; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.big span i { display: block; font-style: normal; font-weight: 500; font-size: 15px; color: var(--sheet-dim); }
+.sheet p { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--sheet-edge); font-size: 15px; font-weight: 500; color: var(--sheet-dim); }
+.stack { height: 12px; margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
+
+/* The hundred: day 1 outlined, the rest to come */
+.cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
+.cells i { aspect-ratio: 1; background: var(--sq); }
+.cells i:first-child { box-shadow: inset 0 0 0 2px var(--ink); background: none; }
+.hund p { margin: 10px 0 0; font-size: 15px; }
+.lead { margin: 0; font-size: 17px; }
+
+/* One zone per phone, the visitor's own first */
+.zones { display: flex; flex-direction: column; gap: 28px; }
+.mine { order: -1; }
+.z { display: grid; gap: 14px; padding-top: 12px; border-top: 1px solid var(--ink); }
+.z-head { display: flex; align-items: baseline; gap: 10px; }
+h2 { font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; margin: 0; }
+.z-meta { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--dim); }
+.btn { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 18px; text-decoration: none;
+  background: var(--ink); color: var(--wall); font-weight: 700; font-size: 17px; }
+.btn:active { transform: scale(0.98); }
+ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+ol li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--hair); }
+ol li::before { content: counter(s); font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1.2; }
+ol b { font-weight: 700; }
+.note { margin: 0; font-size: 15px; color: var(--dim); }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
 </style>
 </head>
 <body>
 <main>
-  <div class="hero">
-    <img src="../icons/icon-192.png" alt="">
-    <div><h1>100 Days Hard</h1><p class="lead">A free tracker for a 100-day gym challenge. No account needed.</p></div>
+  <div>
+    <div class="bind"></div>
+    <div class="sheet">
+      <div class="big"><b>100</b><span>Days hard<i>a gym challenge</i></span></div>
+      <p>Free, with no account. Everything you log stays on your phone.</p>
+    </div>
+    <div class="stack"></div>
   </div>
-  <p class="lead">Log food totals, daily tasks, Push / Pull / Legs workouts and body weight, track your strength like stocks, and climb your own goal ladders.</p>
 
-  <div class="cards">
-  <section class="card" id="android">
-    <h2>Android</h2>
-    <a class="btn" href="https://github.com/Xxytham/hundred-days-hard/releases/latest/download/100-days-hard.apk">Download for Android</a>
-    <ol>
-      <li>Open the downloaded file and tap <b>Install</b>.</li>
-      <li>If your phone asks, allow installing apps from your browser.</li>
-      <li>If Play Protect warns that it doesn't know the app, tap <b>Install anyway</b>. It isn't from the Play Store, which is why.</li>
-    </ol>
-    <p class="note">The app tells you when a new version is ready.</p>
-  </section>
+  <div class="hund">
+    <div class="cells" aria-hidden="true"></div>
+    <p>One square for each day. Do every task you set yourself and the day is crossed off in red.</p>
+  </div>
 
-  <section class="card" id="iphone">
-    <h2>iPhone</h2>
-    <a class="btn" href="../">Open the app</a>
-    <ol>
-      <li>Open this page in <b>Safari</b>.</li>
-      <li>Tap <b>Open the app</b>, then the <b>Share</b> button.</li>
-      <li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-    </ol>
-    <p class="note">It works offline and updates by itself. Your data stays on your phone, so save a backup file from the app now and then.</p>
-  </section>
+  <p class="lead">You log food totals, Push, Pull and Legs workouts and your body weight. Each lift gets its own chart, and you climb goal ladders you write yourself.</p>
+
+  <div class="zones">
+    <section class="z" id="android">
+      <div class="z-head"><h2>Android</h2><span class="z-meta"></span></div>
+      <a class="btn" href="https://github.com/Xxytham/hundred-days-hard/releases/latest/download/100-days-hard.apk">Download for Android</a>
+      <ol>
+        <li><span>Open the downloaded file and tap <b>Install</b>.</span></li>
+        <li><span>If your phone asks, allow installing apps from your browser.</span></li>
+        <li><span>If Play Protect says it doesn't know the app, tap <b>Install anyway</b>. That happens because it isn't from the Play Store.</span></li>
+      </ol>
+      <p class="note">The app tells you when a new version is ready.</p>
+    </section>
+
+    <section class="z" id="iphone">
+      <div class="z-head"><h2>iPhone</h2><span class="z-meta"></span></div>
+      <a class="btn" href="../">Open the app</a>
+      <ol>
+        <li><span>Open this page in <b>Safari</b>.</span></li>
+        <li><span>Tap <b>Open the app</b>, then the <b>Share</b> button.</span></li>
+        <li><span>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</span></li>
+      </ol>
+      <p class="note">It works offline and updates by itself. Your data lives only on your phone, so save a backup file from the app now and then.</p>
+    </section>
   </div>
 </main>
 <script>
+  document.querySelector(".cells").innerHTML = new Array(101).join("<i></i>");
   // Put the visitor's own phone first.
   var ua = navigator.userAgent;
   var id = /android/i.test(ua) ? "android" : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document) ? "iphone" : "";
-  if (id) document.getElementById(id).classList.add("mine");
+  if (id) { var z = document.getElementById(id); z.classList.add("mine"); z.querySelector(".z-meta").textContent = "This phone"; }
 </script>
 </body>
 </html>

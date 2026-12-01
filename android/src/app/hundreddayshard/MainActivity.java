@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         applyTheme();
-        // Keep the launch screen (the plate) up until the page has loaded, at most 2 seconds.
+        // Keep the launch screen (a small day sheet) up until the page has loaded, at most 2 seconds.
         final long shownAt = SystemClock.uptimeMillis();
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
