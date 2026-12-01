@@ -1509,10 +1509,10 @@ div.st-main { cursor: default; }
 .scr-break { position: fixed; inset: 0; z-index: 35; pointer-events: none; transition: opacity 1200ms ease; }
 .scr-break.out { opacity: 0; }
 .scr-break canvas { position: absolute; inset: 0; width: 100vw; height: 100vh; }
-.scr-lines i { position: absolute; top: 0; bottom: 0; display: block; }
-.scr-lines i.h { left: 0; right: 0; top: auto; bottom: auto; }
-.hdr-stripe, .hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
-.hdr-stripe { top: 0; width: 5px; height: 100vh; }
+.scr-green { position: absolute; top: 0; bottom: 0; width: 2px; background: #19FF6A; box-shadow: 0 0 6px rgba(25, 255, 106, 0.6); }
+.scr-glints { transition: opacity 300ms ease; }
+.scr-break.falling .scr-glints { opacity: 0; }
+.hdr-hole, .hdr-flash, .hdr-glare { position: fixed; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; }
 .hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
 .hdr-flash { inset: 0; width: 100vw; height: 100vh; z-index: 36; object-fit: cover; transform: scale(2.2); }
 .hdr-glare { z-index: 36; width: 280px; height: 280px; transform: translate(-50%, -50%); }
@@ -4061,58 +4061,68 @@ div.st-main { cursor: default; }
       setTimeout(() => { hit.forEach((el) => { el.style.transition = ""; }); boomBusy = false; }, 4400);
     }, FUSE_MS);
   }
-  // The first blast smashes the screen, like a TV or a phone hit hard: a black hole punched through where the heap was,
-  // glass shards and a spiderweb of fractures round it, dead ink bleeding out from the hole, and the panel's lines gone
-  // wrong: stripes of pure colour down the whole screen, a band of stuck pixels, and HDR glare at the hole's edge and
-  // down two stripes (at full brightness on an HDR screen). It flickers as it breaks; the bleed spreads for 2 s.
+  // The first blast smashes the screen where the heap was: a black hole with a bright ragged rim, glass shards and a
+  // spiderweb of fractures, flickering as it breaks. It holds for a moment, then falls apart: the glass breaks into
+  // wedges that drop off the screen one by one, and all that's left is one green line down the side, like a dead
+  // column of pixels, until you tap to mend it.
   function screenBreak(x, y) {
     const W = innerWidth, H = innerHeight, dpr = Math.min(3, window.devicePixelRatio || 1);
     let seed = 4242; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const el = document.createElement("div");
     el.className = "scr-break"; el.setAttribute("aria-hidden", "true");
     const cv = document.createElement("canvas"); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    const lines = document.createElement("div"); lines.className = "scr-lines";
-    el.append(cv, lines); document.body.appendChild(el);
-    // The panel's lines: thin full-height stripes of pure colour, a couple across, and a band of stuck pixels
-    const cols = ["#FF00FF", "#00FFFF", "#00FF66", "#FFFFFF", "#FFEA00", "#3D5BFF"];
-    let html = "";
-    for (let i = 0; i < 11; i++) { const sx = i < 6 ? x + (R() - 0.5) * 120 : R() * W; html += '<i style="left:' + sx.toFixed(0) + "px;width:" + (1 + R() * 3).toFixed(1) + "px;background:" + cols[i % cols.length] + ";opacity:" + (0.55 + R() * 0.45).toFixed(2) + '"></i>'; }
-    for (let i = 0; i < 3; i++) html += '<i class="h" style="top:' + (y + (R() - 0.5) * 240).toFixed(0) + "px;height:" + (1 + R() * 2).toFixed(1) + "px;background:" + cols[(i * 2 + 1) % cols.length] + '"></i>';
-    for (let i = 0; i < 2; i++) html += '<img class="hdr-stripe" src="' + HDR_GLARE + '" alt="" style="left:' + (x + (i ? 34 : -46)).toFixed(0) + 'px">';
-    [0.6, 2.5, 4.4].forEach((a) => { html += '<img class="hdr-hole" src="' + HDR_GLARE + '" alt="" style="left:' + (x + Math.cos(a) * 40).toFixed(0) + "px;top:" + (y + Math.sin(a) * 36).toFixed(0) + 'px">'; }); // glints on the broken rim
-    lines.innerHTML = html;
-    const g = cv.getContext("2d"); g.scale(dpr, dpr);
-    const band = { x: x - 70 - R() * 40, w: 16 + R() * 14 }, cells = [];
-    for (let yy = 0; yy < H; yy += 4) if (R() < 0.7) cells.push([band.x + Math.floor(R() * band.w / 4) * 4, yy, cols[Math.floor(R() * cols.length)]]);
-    // The hole and the glass around it
+    const gx = Math.round(Math.min(W - 14, Math.max(14, x + (x < W / 2 ? 1 : -1) * (W * 0.32)))); // the green line, off to one side
+    const glints = [0.6, 2.5, 4.4].map((a) => '<img class="hdr-hole" src="' + HDR_GLARE + '" alt="" style="left:' + (x + Math.cos(a) * 40).toFixed(0) + "px;top:" + (y + Math.sin(a) * 36).toFixed(0) + 'px">').join("");
+    el.innerHTML = '<i class="scr-green" style="left:' + gx + 'px"></i><div class="scr-glints">' + glints + "</div>";
+    el.prepend(cv); document.body.appendChild(el);
+    // The damage, drawn once off screen
+    const off = document.createElement("canvas"); off.width = cv.width; off.height = cv.height;
+    const o = off.getContext("2d"); o.scale(dpr, dpr);
+    const path = (g, pts, close) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
     const hole = []; for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r = 26 + R() * 22; hole.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); }
-    const spokes = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2 + R() * 0.3; let px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 40; const pts = [[px, py]]; const len = 90 + R() * 190; for (let d = 0; d < len; d += 18 + R() * 16) { px += Math.cos(a + (R() - 0.5) * 0.5) * 22; py += Math.sin(a + (R() - 0.5) * 0.5) * 22; pts.push([px, py]); } spokes.push(pts); }
-    const shards = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 46 + R() * 70, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 6 + R() * 16, b = R() * 6; shards.push([[cx + Math.cos(b) * s, cy + Math.sin(b) * s], [cx + Math.cos(b + 2.2) * s * 0.7, cy + Math.sin(b + 2.2) * s * 0.7], [cx + Math.cos(b + 4) * s * 0.9, cy + Math.sin(b + 4) * s * 0.9]]); }
-    const blobs = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2; blobs.push([a, 0.3 + R() * 0.9, 18 + R() * 34]); }
-    const path = (pts, close) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); };
-    const t0 = performance.now();
-    const draw = (now) => {
-      const k = Math.min(1, (now - t0) / 2000), grow = 0.35 + 0.65 * (1 - Math.pow(1 - k, 2));
-      g.clearRect(0, 0, W, H);
-      cells.forEach(([cx, cy, c]) => { g.fillStyle = c; g.globalAlpha = 0.85; g.fillRect(cx, cy, 4, 4); });
-      g.globalAlpha = 1;
-      // dead ink bleeding out of the hole, its edge a thin rainbow
-      blobs.forEach(([a, d, r], i) => {
-        const bx = x + Math.cos(a) * d * 90 * grow, by = y + Math.sin(a) * d * 70 * grow, rr = r * grow;
-        g.fillStyle = "hsl(" + ((i * 47) % 360) + ",90%,55%)"; g.globalAlpha = 0.55; g.beginPath(); g.arc(bx, by, rr + 2.5, 0, Math.PI * 2); g.fill();
+    const NS = 14, angs = [], spokes = [];
+    for (let i = 0; i < NS; i++) angs.push((i / NS) * Math.PI * 2 + (R() - 0.5) * 0.25);
+    angs.forEach((a) => { let px = x + Math.cos(a) * 40, py = y + Math.sin(a) * 40; const pts = [[px, py]]; const len = 110 + R() * 160; for (let d = 0; d < len; d += 20) { px += Math.cos(a + (R() - 0.5) * 0.4) * 22; py += Math.sin(a + (R() - 0.5) * 0.4) * 22; pts.push([px, py]); } spokes.push(pts); });
+    const shards = []; for (let i = 0; i < 26; i++) { const a = R() * Math.PI * 2, d = 46 + R() * 80, cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d, s = 6 + R() * 16, b = R() * 6; shards.push([[cx + Math.cos(b) * s, cy + Math.sin(b) * s], [cx + Math.cos(b + 2.2) * s * 0.7, cy + Math.sin(b + 2.2) * s * 0.7], [cx + Math.cos(b + 4) * s * 0.9, cy + Math.sin(b + 4) * s * 0.9]]); }
+    o.fillStyle = "rgba(255,255,255,0.05)"; o.beginPath(); o.arc(x, y, 150, 0, Math.PI * 2); o.fill(); // the glass catches a little light
+    spokes.forEach((pts) => { o.strokeStyle = "rgba(255,255,255,0.75)"; o.lineWidth = 1.6; o.save(); o.translate(0.8, 0.8); path(o, pts); o.stroke(); o.restore(); o.strokeStyle = "rgba(10,10,14,0.9)"; o.lineWidth = 1; path(o, pts); o.stroke(); });
+    [70, 120].forEach((rr) => { o.strokeStyle = "rgba(10,10,14,0.7)"; o.lineWidth = 1; o.beginPath(); for (let a = 0; a < Math.PI * 2; a += 0.35) { const r2 = rr + Math.sin(a * 7) * 8, qx = x + Math.cos(a) * r2, qy = y + Math.sin(a) * r2 * 0.9; a ? o.lineTo(qx, qy) : o.moveTo(qx, qy); } o.closePath(); o.stroke(); });
+    shards.forEach((sh) => { o.fillStyle = "rgba(255,255,255,0.16)"; o.strokeStyle = "rgba(255,255,255,0.8)"; o.lineWidth = 1; path(o, sh, true); o.fill(); o.stroke(); });
+    o.fillStyle = "#000"; path(o, hole, true); o.fill();
+    o.strokeStyle = "rgba(255,255,255,0.9)"; o.lineWidth = 1.4; path(o, hole, true); o.stroke();
+    // The pieces it falls apart into: wedges between the spokes, each in two parts (inner and outer)
+    const RMAX = 300, pieces = [];
+    for (let i = 0; i < NS; i++) {
+      const a0 = angs[i], a1 = angs[(i + 1) % NS] + (i === NS - 1 ? Math.PI * 2 : 0), rm = 80 + R() * 30;
+      [[0, rm], [rm, RMAX]].forEach(([r0, r1], part) => {
+        const poly = [], n = 4;
+        for (let k = 0; k <= n; k++) { const a = a0 + ((a1 - a0) * k) / n; poly.push([x + Math.cos(a) * (r1 + (part ? 0 : (R() - 0.5) * 10)), y + Math.sin(a) * (r1 + (part ? 0 : (R() - 0.5) * 10))]); }
+        for (let k = n; k >= 0; k--) { const a = a0 + ((a1 - a0) * k) / n; poly.push([x + Math.cos(a) * r0, y + Math.sin(a) * r0]); }
+        const cx = poly.reduce((t, q) => t + q[0], 0) / poly.length, cy = poly.reduce((t, q) => t + q[1], 0) / poly.length;
+        pieces.push({ poly, cx, cy, at: (part ? 0 : 260) + R() * 520, vx: (cx - x) * (0.6 + R()) + (R() - 0.5) * 60, vy: -40 - R() * 120, va: (R() - 0.5) * 3 });
       });
-      g.globalAlpha = 1;
-      blobs.forEach(([a, d, r]) => { const bx = x + Math.cos(a) * d * 90 * grow, by = y + Math.sin(a) * d * 70 * grow; g.fillStyle = "#0A0612"; g.beginPath(); g.arc(bx, by, r * grow, 0, Math.PI * 2); g.fill(); });
-      // the spiderweb of fractures, each a dark line with a glint beside it
-      spokes.forEach((pts) => { g.lineJoin = "miter"; g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 1.6; g.save(); g.translate(0.8, 0.8); path(pts); g.stroke(); g.restore(); g.strokeStyle = "rgba(10,10,14,0.9)"; g.lineWidth = 1; path(pts); g.stroke(); });
-      [70, 120].forEach((rr) => { g.strokeStyle = "rgba(10,10,14,0.7)"; g.lineWidth = 1; g.beginPath(); for (let a = 0; a < Math.PI * 2; a += 0.35) { const r2 = rr + Math.sin(a * 7) * 8; const qx = x + Math.cos(a) * r2, qy = y + Math.sin(a) * r2 * 0.9; a ? g.lineTo(qx, qy) : g.moveTo(qx, qy); } g.stroke(); });
-      shards.forEach((sh) => { g.fillStyle = "rgba(255,255,255,0.16)"; g.strokeStyle = "rgba(255,255,255,0.8)"; g.lineWidth = 1; path(sh, true); g.fill(); g.stroke(); });
-      // the hole itself: black, with a ragged bright rim
-      g.fillStyle = "#000"; path(hole, true); g.fill();
-      g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 1.4; path(hole, true); g.stroke();
-      if (k < 1 && el.isConnected) requestAnimationFrame(draw);
+    }
+    const g = cv.getContext("2d"), t0 = performance.now(), HOLD = 1300;
+    const frame = (now) => {
+      if (!el.isConnected) return;
+      const t = now - t0;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      if (t < HOLD) { g.drawImage(off, 0, 0, W, H); requestAnimationFrame(frame); return; }
+      el.classList.add("falling"); // the glints go with the glass
+      let left = 0;
+      pieces.forEach((pc) => {
+        const ft = (t - HOLD - pc.at) / 1000;
+        let dx = 0, dy = 0, ang = 0, al = 1;
+        if (ft > 0) { dx = pc.vx * ft; dy = pc.vy * ft + 0.5 * 2600 * ft * ft; ang = pc.va * ft; al = Math.max(0, 1 - ft * 0.6); }
+        if (pc.cy + dy > H + 200 || al <= 0) return;
+        left++;
+        g.save(); g.globalAlpha = al;
+        g.translate(pc.cx + dx, pc.cy + dy); g.rotate(ang); g.translate(-pc.cx, -pc.cy);
+        path(g, pc.poly, true); g.clip(); g.drawImage(off, 0, 0, W, H); g.restore();
+      });
+      if (left) requestAnimationFrame(frame); else { cv.remove(); el.classList.add("fallen"); }
     };
-    requestAnimationFrame(draw);
+    requestAnimationFrame(frame);
     if (el.animate) el.animate([{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }, { opacity: 0.5 }, { opacity: 1 }, { opacity: 0.8 }, { opacity: 1 }], { duration: 520, easing: "steps(7)" }); // it flickers as it breaks
     return el;
   }
