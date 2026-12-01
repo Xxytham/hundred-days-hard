@@ -1576,7 +1576,8 @@ div.st-main { cursor: default; }
 .hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
 .hdr-dip { position: fixed; inset: 0; z-index: 33; pointer-events: none; opacity: 0; }
 .hdr-glare { z-index: 36; width: 360px; height: 360px; transform: translate(-50%, -50%); }
-.hdr-glare.core { width: 200px; height: 200px; }
+.hdr-glare.core { width: 260px; height: 260px; }
+.hdr-blind { position: fixed; z-index: 37; width: 260vmax; height: 260vmax; transform: translate(-50%, -50%); pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: opacity; }
 
 /* Setup: the small day sheet at the top; messages above the buttons */
 .su-sheet { width: 72px; display: grid; justify-items: center; padding: 0 0 8px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
@@ -3964,6 +3965,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The fireball: a 128×128 PQ AVIF, white-hot at the top of the PQ range (10,000 nits; the screen shows its own
   // peak) fading through yellow to orange and black, so it only adds light where the blast is.
   const HDR_BLAST = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAMZAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAACAAAAAgAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAMhbWRhdAoJOBm//28JEAkQMosGESACCBgRI+v/wNF5JM5HiCc6wPIGU9SkDzo8kaUhamoH4PZFDOtsj6fzHlMTFX9Xyi3sHJKq9/D6P6XEUoz5/5XS0Si+r7IAp+y33fVBOJ26Am9M0AYoKeJZU8TkwA0W0o+LZ416UspnA26PDekPfDn/zd6UIBsTmxsZP76C+6l5jeZMDD6Pt/SFSI42IJT3+i7gn8YTGPbOc8dhmaw1t1y9TBwDNNXHc3rjqdEZUdSfknD/lfWA5Hl2VN1QmCQQvVm+sWaK5YKq9OMyy5yJXp28MN0CAI40gcF/B/60isALfAZ5L9PRx7X9NCQjEgpXGjO528GlrLIDuJh5sncbN3L3nz2aCTN4VmhHtOKsUkpiLglBaxOyw44f6vhN1qyKC+sbXWCVYU527Mky3cJUYNWS3c9pkCKJ/dpmqVHMGS5QXSL2lITkPyq4oXP9i0+B7znGKlMaPeNmEywtkqs6Ym4vBDR21f/54VN8Dt5WS91mTuLUouh5eSz5nHPQrRILIr3FVL+Jthnh/8Eylm54SVxHm2ZcN+/8kegE3EUlYKtAlzJs7mfECP3s9OhdGY57BH2+iB8V+P743EfldQUnc4e8vHR/FKSiZvB/mXjqaFBsXP75KxzVH0dw/hD9nc0MGaHHoraoAsperW9gKVh7Neu7H6vL9oQRq5Ezey2csnclcOa++RmelEBn9S79OHo1j1mX9VnKgxHre+mN6VQyV+H8n1W6B0Yr32WMYH5nO/sNvS+M/TPTvs/jRguY/54/XFuAwYlrCt0l51FjO+HeU+U5x2q6hXIX2ONtGRogUT4MdxxTSzOGitl71cj2EVmX+FD8MfDraZDd8dR4zrBJIPFHl2ig+GpAaKp7kvdjoNuUkdSPgLgJiAi8WwXuZew/5X4c7qteBdFrjKRAQPYjBc7dZaPLqO9wPicM86GfC8HkdBzEIXMEyUx+AYE3zKP2X6P2yA9ucPfvXEnCpaD8hz4t9XGQfLkY7sObUNk1M0/zQxnImx4DKyvk2SdTGIgnngHVjfsoGVT1WMQ=";
+  // The blinding flash: a 64×64 PQ AVIF, a wide plateau at 10,000 nits (the screen gives all it has) with a soft
+  // edge to black, laid over the whole screen once, centred on the blast.
+  const HDR_FLASH = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAElAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAABAAAAAQAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAEtbWRhdAoJOBV//bwkQCRAMpcCFQAeYEAEjooE3nBr0RiCFHQ5YvTTbQ21rSmIRD2xXQzr5vgChWy0zybnXx0ZnJQVPwo+78KrS/MWTbNl6cU8997kLYmwdOLogLJ52RFlHyGTTzF3cSqOhH2JfhAK4fePE+JdqhYu0yn14AGDfC28aN/vT+p2l68atUaowmHNgPqr8o7Ai8sYYgRd5NGKGO3WR/xopDqutyPPQLBthoOgmmU3ctibEGRUpqVsoRA4Dg8Lo0wCbxOVirOGewqoNdcHvMGdCq1dUyQJhjncxKyGGrvoPfTh265aithGkPnyNlNMElFYjjS1ynR6Qe/Fwhxd5BInzhz6RJb2rsy5poyHhy9hl305rbki1e3uUe359Jvt6h0/5u5s";
   const HDR_GREEN = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAfAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAnbWRhdAoIOAi/bwkQCRAyExAAAAAP+I9WVAuax12uFUxxwPA=";
   const HDR_PINK = "data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAAD5bWV0YQAAAAAAAAAvaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAFBpY3R1cmVIYW5kbGVyAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAASEAAAAeAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGppcHJwAAAAS2lwY28AAAAUaXNwZQAAAAAAAAAIAAAACAAAABBwaXhpAAAAAAMKCgoAAAAMYXYxQ4EgQAAAAAATY29scm5jbHgACQAQAAkAAAAAF2lwbWEAAAAAAAAAAQABBAECgwQAAAAmbWRhdAoIOAi/bwkQCRAyEhAAAAAP+I/Ed65YwIegOeVa3w=="; // both solid 8×8 PQ (BT.2020) at about 950 nits, so the line has hard edges // a green line in HDR (PQ, about 900 nits at its core)
   const hdrOn = (on) => { try { if (bridge && bridge.hdr) bridge.hdr(!!on); } catch (e) { /* not in this app version */ } };
@@ -4039,13 +4043,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     dip.style.background = "radial-gradient(circle at " + x + "px " + y + "px, transparent 60px, rgba(0,0,0,0.78) 260px)";
     const gl = document.createElement("img"); gl.className = "hdr-glare"; gl.src = HDR_BLAST; gl.alt = ""; gl.style.left = x + "px"; gl.style.top = y + "px";
     const core = document.createElement("img"); core.className = "hdr-glare core"; core.src = HDR_BLAST; core.alt = ""; core.style.left = x + "px"; core.style.top = y + "px";
-    document.body.append(dip, gl, core);
+    const fl = document.createElement("img"); fl.className = "hdr-blind"; fl.src = HDR_FLASH; fl.alt = ""; fl.style.left = x + "px"; fl.style.top = y + "px";
+    document.body.append(dip, gl, core, fl);
     if (gl.animate) {
+      // one pulse, never a strobe: it hits at full, holds a beat, then drains away as the fireball takes over
+      fl.animate([{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 900, easing: "cubic-bezier(.3,0,.5,1)", fill: "forwards" });
       dip.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 1100, easing: "ease-out", fill: "forwards" });
       gl.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.35)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1.25)", offset: 0.22 }, { opacity: 0.55, transform: "translate(-50%,-50%) scale(1.6)", offset: 0.55 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.9)" }], { duration: 1000, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" });
       core.animate([{ opacity: 1, transform: "translate(-50%,-50%) scale(0.6)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(0.9)", offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(0.5)" }], { duration: 520, easing: "ease-out", fill: "forwards" });
     }
-    setTimeout(() => { dip.remove(); gl.remove(); core.remove(); }, 1150);
+    setTimeout(() => { dip.remove(); gl.remove(); core.remove(); fl.remove(); }, 1150);
   }
   // ---------- the live heap: after a blast, the sticks come back as physics objects ----------
   // Once you've blown it up, the next heap is live: every stick is a rigid rod (three circles along it) that collides with
@@ -4269,7 +4276,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const BOOMED_KEY = "hundred-days-hard.booms"; // how many blasts on this phone: the smash shows on the 1st, 4th, 7th…
   const FUSE_MS = 2050;
   let wreck = null;
-  function tntBoom(cv) {
+  function tntBoom(cv, smash) { // smash: held down, so the screen breaks this time whatever the count
     if (boomBusy || !cv || !cv.isConnected || heap.mode === "pour") return;
     boomBusy = true;
     try { if (!physOn && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) { /* only iPhone asks */ }
@@ -4282,7 +4289,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (!heap.cv || !heap.cv.isConnected) { heap.mode = "rest"; boomBusy = false; return; }
       if (reduceMotion) { boomBusy = false; return; }
       let first = false;
-      try { const n = +localStorage.getItem(BOOMED_KEY) || 0; first = n % 3 === 0; localStorage.setItem(BOOMED_KEY, String(n + 1)); } catch (e) { /* private mode: never the wreck */ }
+      try { const n = +localStorage.getItem(BOOMED_KEY) || 0; first = !!smash || n % 3 === 0; localStorage.setItem(BOOMED_KEY, String(n + 1)); } catch (e) { /* private mode: never the wreck */ }
       physOn = !physOn; try { localStorage.setItem(PHYS_KEY, physOn ? "1" : "0"); } catch (e) { /* this session only */ }
       hdrOn(true); // for the glare, on screens that can (the installed app; browsers decide for themselves)
       const r = heap.cv.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.bottom - heap.u * 1.5;
@@ -6052,6 +6059,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (n) { holdEnded = Date.now(); holdKey = k; save(viewDate); drawWorkout(); }
   };
   ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, endHold));
+  // Holding the TNT lights it with the smash guaranteed (a tap keeps the every-third rule)
+  let tntHold = null, tntHeld = 0;
+  document.addEventListener("pointerdown", (ev) => {
+    const cv = ev.target.closest('[data-action="tnt-boom"]');
+    if (!cv) return;
+    clearTimeout(tntHold && tntHold.t);
+    tntHold = { x: ev.clientX, y: ev.clientY, t: setTimeout(() => { tntHeld = Date.now(); tntHold = null; tntBoom(cv, true); }, 450) };
+  });
+  document.addEventListener("pointermove", (ev) => { if (tntHold && Math.hypot(ev.clientX - tntHold.x, ev.clientY - tntHold.y) > 12) { clearTimeout(tntHold.t); tntHold = null; } });
+  ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => { if (tntHold) { clearTimeout(tntHold.t); tntHold = null; } }));
   // Setup's age and height steppers repeat while held, getting quicker; the release isn't one more tap.
   let suHold = null, suHoldEnded = 0;
   document.addEventListener("pointerdown", (ev) => {
@@ -6652,7 +6669,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       case "toast-undo": { const f = toastUndo; hideToast(); if (f) f(); break; }
       case "stat-tab": statTab = el.dataset.k; tntPlay = statTab === "energy"; render(true); break;
-      case "tnt-boom": tntBoom(el); break;
+      case "tnt-boom": if (Date.now() - tntHeld > 1500) tntBoom(el); break; // a hold already lit it
       case "fuel-view": {
         fuelView = el.dataset.v === "water" ? "water" : "tnt";
         try { localStorage.setItem("hundred-days-hard.fuelView", fuelView); } catch (e) { /* private mode */ }

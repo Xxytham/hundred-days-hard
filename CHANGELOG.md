@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.4 · Brighter still
+- Something in Stats → Energy is a lot brighter now, and there's more than one way to set it off.
+
 ## v1.0.3 · Stays bright
 - Something in Stats → Energy now stays bright for as long as it's there.
 
