@@ -1518,6 +1518,20 @@ div.st-main { cursor: default; }
 .hdr-hole { width: 70px; height: 70px; transform: translate(-50%, -50%); }
 .hdr-flash { inset: 0; width: 100vw; height: 100vh; z-index: 36; object-fit: cover; transform: scale(2.2); }
 .hdr-glare { z-index: 36; width: 280px; height: 280px; transform: translate(-50%, -50%); }
+
+/* Setup: the small day sheet at the top; messages above the buttons */
+.su-sheet { width: 72px; display: grid; justify-items: center; padding: 0 0 8px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
+.su-sheet b { font-family: var(--font-display); font-size: 36px; font-weight: 900; line-height: 1; }
+.su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
+.setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
+body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
+/* Progress: Push / Pull / Legs as words on a rule */
+.secs.types { justify-content: flex-start; gap: 22px; margin-top: -4px; }
+.secs.types button[aria-pressed="true"] { color: var(--ink); font-weight: 800; }
+.secs.types button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--red); }
+
+.inline-num { color: var(--ink); background: none; border: 0; border-bottom: 4px solid var(--blue); border-radius: 0; box-shadow: none; }
+.inline-num:focus { outline: 0; background: color-mix(in srgb, var(--blue) 14%, transparent); }
 </style>
 
 <div class="app">
@@ -2569,6 +2583,7 @@ div.st-main { cursor: default; }
 
   // ---------- day counter ----------
   const GEAR = "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84a.47.47 0 0 0-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.47.47 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z";
+  const miniSheet = (n, N) => '<span class="plate su-sheet"><span class="mini-bind"></span><b class="num">' + n + "</b><small>of " + N + "</small></span>";
   function gaugeSVG(n, N, gear) {
     const C = 2 * Math.PI * 27, arc = (C * 300) / 360, p = N ? Math.max(0, Math.min(1, n / N)) : 0;
     const ring = (cls, len) => '<circle class="' + cls + '" cx="32" cy="32" r="27" stroke-dasharray="' + len.toFixed(2) + " " + C.toFixed(2) + '" transform="rotate(120 32 32)"/>';
@@ -2738,7 +2753,7 @@ div.st-main { cursor: default; }
     const pick = (action, opts, cur) => '<div class="pick">' + Object.keys(opts).map((k) => '<button data-action="' + action + '" data-v="' + k + '" aria-pressed="' + (cur === k) + '">' + opts[k][0] + "</button>").join("") + "</div>";
     let body;
     if (key === "welcome") {
-      body = '<div class="setup-hero">' +
+      body = '<div class="setup-hero">' + miniSheet(1, draft.len) +
         '<h1 class="setup-title">Welcome to ' + inlineNum("su-len", draft.len, 1000, "Number of days") + " Days Hard</h1>" +
         '<p class="hint">Tap the number to pick how many days.</p>' +
         '<p class="setup-lead">Track your food, workouts, strength, body weight and daily tasks, one day at a time.</p></div>' +
@@ -2784,7 +2799,7 @@ div.st-main { cursor: default; }
         (on ? '<div class="sync"><span class="dot ok"></span><span>Connected.</span></div>' : '<ol class="steps"><li>In Samsung Health, open <b>Settings → Health Connect</b> and let it share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.</li><li>Then tap <b>Connect</b> below and allow them.</li></ol><button class="btn wide" data-action="health-connect">Connect Samsung Health</button>') +
         nav(on ? "Next" : "Skip for now");
     } else {
-      body = '<div class="setup-hero"><span class="plate">' + gaugeSVG(draft.day, draft.len, false) + "</span>" +
+      body = '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
         '<h1 class="setup-title">You\'re set.</h1><p class="setup-lead">Aiming for <b>' + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day, with " + draft.tasks.length + " daily tasks. Tap the day counter in the corner any time for settings, backups and sharing.</p></div>" + nav("Start day " + draft.day);
     }
     return '<div class="setup-wrap">' + body + "</div>";
@@ -4798,7 +4813,7 @@ div.st-main { cursor: default; }
       const last = m.pts[m.pts.length - 1], c = pctChange(m.pts), cls = chgClass(c), open = strSel === m.k;
       const also = Object.keys(m.types).filter((t) => t !== strType).map(typeName);
       const row = '<button class="tick" data-action="str-sel" data-k="' + esc(m.k) + '" aria-expanded="' + open + '">' +
-        '<span class="tick-name">' + esc(m.name) + "<small>" + m.pts.length + " session" + (m.pts.length === 1 ? "" : "s") + (also.length ? " · also on " + also.join(" & ") : "") + "</small></span>" +
+        '<span class="tick-name">' + esc(m.name) + "<small>" + m.pts.length + " session" + (m.pts.length === 1 ? "" : "s") + (also.length ? ", also on " + also.join(" & ") : "") + "</small></span>" +
         sparkline(m.pts, cls) +
         '<span class="tick-val num">' + (last.kind === "body" && !(last.w > 0) ? (last.iso ? fmtSec(last.r) : last.r + " reps") : (last.kind === "body" ? "+" : "") + fmtW(last.rawW) + " " + last.rawU + (last.kind === "assist" ? " assist" : "")) + "<small>" + (last.kind === "body" && !(last.w > 0) ? "" : (last.iso ? fmtSec(last.r) : "× " + last.r) + " · ") + last.s + (last.s === 1 ? " set" : " sets") + "</small></span>" +
         '<span class="chg ' + cls + '">' + chgText(c) + "</span></button>";
@@ -4810,7 +4825,7 @@ div.st-main { cursor: default; }
     }).join("");
     const summary = avg == null ? "" : '<p class="hint">' + typeName(strType) + " strength is <b class=\"num\">" + (Math.abs(avg) < 0.05 ? "flat" : (avg > 0 ? "up " : "down ") + Math.abs(avg).toFixed(1) + "%") + "</b> since last " + typeName(strType).toLowerCase() + " day, across " + changes.length + " exercise" + (changes.length === 1 ? "" : "s") + ".</p>";
     return '<section class="panel" aria-labelledby="h-st"><div class="panel-head"><h2 id="h-st">Strength</h2>' +
-      '<span class="seg sm" role="group" aria-label="Workout type">' + TYPES.map((t) => '<button data-action="str-type" data-type="' + t.id + '" aria-pressed="' + (strType === t.id) + '">' + t.name + "</button>").join("") + "</span></div>" +
+      "</div>" + '<nav class="secs types" role="group" aria-label="Workout type">' + TYPES.map((t) => '<button data-action="str-type" data-type="' + t.id + '" aria-pressed="' + (strType === t.id) + '">' + t.name + "</button>").join("") + "</nav>" +
       (!strType ? '<p class="hint">Tap Push, Pull or Legs to see each exercise.</p>'
         : summary + (list.length ? '<div class="tickers">' + rows + "</div>" : '<p class="empty">Save a ' + typeName(strType).toLowerCase() + " workout on the Today tab and its exercises show up here, with whether each one is going up or down.</p>")) +
     "</section>";
