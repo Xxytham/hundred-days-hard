@@ -1507,6 +1507,8 @@ div.st-main { cursor: default; }
 .cracks .ln path { stroke: currentColor; stroke-width: 1.3; opacity: 0.8; }
 .cracks .hl path { stroke: var(--wall); stroke-width: 3; opacity: 0.7; transform: translate(1px, 1px); }
 .cracks.out { opacity: 0; }
+
+.tnt-ov { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 34; pointer-events: none; }
 </style>
 
 <div class="app">
@@ -3635,6 +3637,7 @@ div.st-main { cursor: default; }
   }
   // Pouring in: bottom layer first, each stick dropping from above the heap, turning into place, with a small bounce
   function heapPour() {
+    heapOverlayOff();
     const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
     const step = Math.min(14, 1100 / Math.max(1, heap.s.length));
     order.forEach((i, o) => { const st = heap.s[i]; st.d = o * step; st.x0 = st.tx + (st.r - 0.5) * 30; st.y0 = -12 - st.r * 30; st.a0 = st.ta + (st.r - 0.5) * 3; st.al = 1; });
@@ -3676,7 +3679,7 @@ div.st-main { cursor: default; }
           if (d < r0 || d > r) return;
           wv.hit[i] = 1;
           const push = wv.push * (1 - d / wv.R);
-          st.vx = st.vx * 0.7 + (dx / d) * push; st.vy = st.vy * 0.7 + (dy / d) * push; // a knock: the straight line kinks
+          st.vx = st.vx * 0.85 + (dx / d) * push; st.vy = st.vy * 0.85 + (dy / d) * push; // a knock: the straight line kinks
           st.va = (st.r - 0.5) * 2.2; // and it tumbles a little, not a spin
         });
       });
@@ -3684,16 +3687,19 @@ div.st-main { cursor: default; }
         if (st.al <= 0) return;
         if (st.kink && t > st.kink) { // two sticks clip each other: a small turn and a bit of speed lost
           const ang = (st.r < 0.5 ? -1 : 1) * (0.18 + st.r * 0.35), c = Math.cos(ang), sn = Math.sin(ang);
-          const vx = st.vx * c - st.vy * sn, vy = st.vx * sn + st.vy * c; st.vx = vx * 0.8; st.vy = vy * 0.8; st.va = (st.r - 0.5) * 1.6; st.kink = 0;
+          const vx = st.vx * c - st.vy * sn, vy = st.vx * sn + st.vy * c; st.vx = vx * 0.92; st.vy = vy * 0.92; st.va = (st.r - 0.5) * 1.6; st.kink = 0;
         }
-        const f = Math.exp(-1.7 * dt); st.vx *= f; st.vy *= f; st.va *= Math.exp(-2.5 * dt);
+        const f = Math.exp(-0.45 * dt); st.vx *= f; st.vy *= f; st.va *= Math.exp(-2.5 * dt);
+        const v = Math.hypot(st.vx, st.vy); if (v < 900) { st.vx *= 900 / (v || 1); st.vy *= 900 / (v || 1); } // never slows to a crawl
         st.x += st.vx * dt; st.y += st.vy * dt; st.a += st.va * dt;
-        if (t > st.fade) st.al = Math.max(0, 1 - (t - st.fade) / 450);
+        const m = STICK_L * heap.u + 20; // gone once it's well past an edge of the screen
+        if (st.x < -m || st.x > innerWidth + m || st.y < -m || st.y > innerHeight + m) st.al = 0;
+        else if (t > 2600) st.al = 0;
         if (st.al > 0) busy = true;
       });
-      if (!busy) heap.mode = "gone";
+      if (!busy) { heap.mode = "gone"; heapOverlayOff(); }
     }
-    if (!heap.cv || !heap.cv.isConnected) { // left Stats: settle the heap so it's whole next time
+    if ((!heap.cv || !heap.cv.isConnected) && !heap.ov) { // left Stats: settle the heap so it's whole next time
       if (heap.mode === "pour") { s.forEach((st) => { st.x = st.tx; st.y = st.ty; st.a = st.ta; st.hide = false; }); heap.mode = "rest"; }
       if (heap.mode === "rest" || heap.mode === "gone") return;
     }
@@ -3701,19 +3707,31 @@ div.st-main { cursor: default; }
     if (busy) heapLoop();
   }
   function heapDraw(now) {
-    const cv = heap.cv; if (!cv || !cv.isConnected || !heap.sprite) return;
-    const g = cv.getContext("2d"), L = STICK_L * heap.u, T = heap.u, lit = heap.mode === "fuse";
-    g.setTransform(heap.dpr, 0, 0, heap.dpr, 0, 0); g.clearRect(0, 0, heap.w, heap.h);
-    if (heap.scorch) { // where the heap was, after the first blast
-      const R = heap.u * 11, sx = heap.w / 2, sy = heap.h - R * 0.45 - 2, gr = g.createRadialGradient(sx, sy, 0, sx, sy, R);
-      gr.addColorStop(0, "rgba(28,18,10,0.6)"); gr.addColorStop(0.55, "rgba(28,18,10,0.22)"); gr.addColorStop(1, "rgba(28,18,10,0)");
-      g.globalAlpha = heap.scorch; g.fillStyle = gr; g.beginPath(); g.ellipse(sx, sy, R, R * 0.45, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    if (!heap.sprite) return;
+    const cv = heap.cv;
+    if (cv && cv.isConnected) {
+      const g = cv.getContext("2d");
+      g.setTransform(heap.dpr, 0, 0, heap.dpr, 0, 0); g.clearRect(0, 0, heap.w, heap.h);
+      if (heap.scorch) { // where the heap was, after the first blast
+        const R = heap.u * 11, sx = heap.w / 2, sy = heap.h - R * 0.45 - 2, gr = g.createRadialGradient(sx, sy, 0, sx, sy, R);
+        gr.addColorStop(0, "rgba(28,18,10,0.6)"); gr.addColorStop(0.55, "rgba(28,18,10,0.22)"); gr.addColorStop(1, "rgba(28,18,10,0)");
+        g.globalAlpha = heap.scorch; g.fillStyle = gr; g.beginPath(); g.ellipse(sx, sy, R, R * 0.45, 0, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+      }
+      if (!heap.ov) heapSticks(g);
     }
-    if (heap.mode === "boom") heap.waves.forEach((wv) => { // the shockwave rings, fading as they spread
-      if (!wv.r || wv.r > wv.R) return;
-      g.globalAlpha = 0.35 * (1 - wv.r / wv.R); g.strokeStyle = "#FFB23F"; g.lineWidth = wv.big ? 3 : 1.5;
-      g.beginPath(); g.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); g.stroke();
-    });
+    if (heap.ov) {
+      const g = heap.ov.getContext("2d");
+      g.setTransform(heap.dpr, 0, 0, heap.dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+      heap.waves.forEach((wv) => { // the shockwave rings, fading as they spread
+        if (!wv.r || wv.r > wv.R) return;
+        g.globalAlpha = 0.35 * (1 - wv.r / wv.R); g.strokeStyle = "#FFB23F"; g.lineWidth = wv.big ? 3 : 1.5;
+        g.beginPath(); g.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2); g.stroke();
+      });
+      heapSticks(g);
+    }
+  }
+  function heapSticks(g) {
+    const L = STICK_L * heap.u, T = heap.u, lit = heap.mode === "fuse";
     heap.s.forEach((st) => {
       if (st.hide || st.al <= 0) return;
       g.globalAlpha = st.al; g.save(); g.translate(st.x, st.y); g.rotate(st.a);
@@ -3733,17 +3751,24 @@ div.st-main { cursor: default; }
     });
     g.globalAlpha = 1;
   }
-  // The blast: everything flies straight out from the bottom middle of the heap, fast, with a lift; shockwaves follow
+  // For the blast the sticks move to a layer over the whole screen (screen coordinates), so nothing stops at the card's
+  // edge: they fly fast (most phones show this at 90–120 Hz) and every one leaves the screen.
+  function heapOverlayOff() { if (heap.ov) { heap.ov.remove(); heap.ov = null; } }
   function heapExplode() {
-    const cx = heap.w / 2, cy = heap.h - heap.u * 1.5, s = heap.s;
+    heapOverlayOff();
+    const r = heap.cv.getBoundingClientRect(), ov = document.createElement("canvas");
+    ov.className = "tnt-ov"; ov.setAttribute("aria-hidden", "true");
+    ov.width = Math.round(innerWidth * heap.dpr); ov.height = Math.round(innerHeight * heap.dpr);
+    document.body.appendChild(ov); heap.ov = ov;
+    const cx = r.left + heap.w / 2, cy = r.top + heap.h - heap.u * 1.5, s = heap.s;
     s.forEach((st) => {
-      st.hide = false; st.al = 1;
+      st.x += r.left; st.y += r.top; st.hide = false; st.al = 1;
       let dx = st.x - cx, dy = st.y - cy - heap.u * 2; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-      const sp = 420 + st.r * 620; st.vx = dx * sp; st.vy = dy * sp; st.va = 0;
-      st.kink = st.r < 0.4 ? 140 + st.r * 900 : 0; st.fade = 900 + st.r * 500;
+      const sp = 1300 + st.r * 1500; st.vx = dx * sp; st.vy = dy * sp; st.va = 0;
+      st.kink = st.r < 0.4 ? 80 + st.r * 500 : 0;
     });
-    const big = { x: cx, y: cy, at: 0, dur: 420, R: Math.max(heap.w, heap.h) * 0.9, push: 160, hit: {}, big: true };
-    const small = [0, 1, 2].map((j) => { const st = s[Math.floor(((j + 1) / 4) * s.length)] || s[0]; return { x: st.x, y: st.y, at: 140 + j * 110, dur: 260, R: heap.u * 9, push: 260, hit: {} }; });
+    const big = { x: cx, y: cy, at: 0, dur: 360, R: Math.max(innerWidth, innerHeight) * 0.9, push: 380, hit: {}, big: true };
+    const small = [0, 1, 2].map((j) => { const st = s[Math.floor(((j + 1) / 4) * s.length)] || s[0]; return { x: st.x, y: st.y, at: 60 + j * 70, dur: 200, R: heap.u * 10, push: 600, hit: {} }; });
     heap.waves = [big, ...small];
     heap.mode = "boom"; heap.t0 = performance.now(); heapLoop();
   }
@@ -3834,7 +3859,7 @@ div.st-main { cursor: default; }
       if (first) { // the wreck: it stays broken until you tap
         hit.forEach((el) => knock(el, 2.6));
         wreck = { hit, cracks: cracksAt(bx, by) };
-        setTimeout(() => { if (fx.isConnected) fx.remove(); heap.mode = "gone"; heap.scorch = 1; heapDraw(performance.now()); }, 1500);
+        setTimeout(() => { if (fx.isConnected) fx.remove(); heap.mode = "gone"; heapOverlayOff(); heap.scorch = 1; heapDraw(performance.now()); }, 1500);
         setTimeout(() => { if (!wreck) return; document.addEventListener("click", mendTap, true); }, 900);
         wreck.auto = setTimeout(() => mend(), 25000);
         return;
