@@ -3640,10 +3640,13 @@ div.st-main { cursor: default; }
     if (!heap.sprite) heap.sprite = stickSprite(STICK_L * heap.u * heap.dpr, heap.u * heap.dpr);
     if (pour && !reduceMotion && heap.mode !== "boom" && heap.mode !== "fuse") heapPour();
     else if (heap.raf) return; // already moving; the loop draws on the new canvas
+    else if (physOn && !reduceMotion && heap.mode === "rest") physStart();
+    else if (heap.mode === "phys") { heap.still = 0; heapLoop(); }
     else heapDraw(performance.now());
   }
   // Pouring in: bottom layer first, each stick dropping from above the heap, turning into place, with a small bounce
   function heapPour() {
+    if (physOn && !reduceMotion) { physPour(); return; }
     heapOverlayOff();
     const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
     const step = Math.min(14, 1100 / Math.max(1, heap.s.length));
@@ -3668,6 +3671,9 @@ div.st-main { cursor: default; }
         else { st.x = st.tx; st.y = st.ty; st.a = st.ta; }
       });
       if (!busy) heap.mode = "rest";
+    } else if (heap.mode === "phys") {
+      const n = dt > 1 / 70 ? 2 : 1; // two smaller steps on a slow frame, so nothing tunnels
+      for (let k = 0; k < n; k++) busy = physStep(dt / n, now);
     } else if (heap.mode === "fuse") { // burning down for 1.3 s, then sputtering as if it went out
       const ft = now - heap.fuseT0;
       heap.burn = Math.min(0.62, (ft / 1300) * 0.55 + (ft > 1300 ? (ft - 1300) / 6000 : 0));
@@ -3709,7 +3715,7 @@ div.st-main { cursor: default; }
     }
     if ((!heap.cv || !heap.cv.isConnected) && !heap.ov) { // left Stats: settle the heap so it's whole next time
       if (heap.mode === "pour") { s.forEach((st) => { st.x = st.tx; st.y = st.ty; st.a = st.ta; st.hide = false; }); heap.mode = "rest"; }
-      if (heap.mode === "rest" || heap.mode === "gone") return;
+      if (heap.mode === "rest" || heap.mode === "gone" || heap.mode === "phys") return;
     }
     heapDraw(now);
     if (busy) heapLoop();
@@ -3842,6 +3848,100 @@ div.st-main { cursor: default; }
     }
     setTimeout(() => { f.remove(); gl.remove(); }, 760);
   }
+  // ---------- the live heap: after a blast, the sticks come back as physics objects ----------
+  // Once you've blown it up, the next heap is live: every stick is a rigid rod (three circles along it) that collides with
+  // the others, with friction and a little bounce, under a gravity that follows the phone's tilt (devicemotion), and a
+  // shake throws them about. A gentle pull toward the middle, high friction and damping keep it a pile, not a spill. It sleeps once everything is still and wakes when you tilt or shake. The next blast brings back the still
+  // heap, and the one after the live one again (hundred-days-hard.tntPhys, per phone).
+  const PHYS_KEY = "hundred-days-hard.tntPhys";
+  let physOn = (() => { try { return localStorage.getItem(PHYS_KEY) === "1"; } catch (e) { return false; } })();
+  const imu = { on: false, live: false, gx: 0, gy: 9.8, sx: 0, sy: 0, rest: [0, 9.8] };
+  function imuListen() {
+    if (imu.on || !("DeviceMotionEvent" in window)) return;
+    imu.on = true;
+    window.addEventListener("devicemotion", (e) => {
+      const g = e.accelerationIncludingGravity, a = e.acceleration;
+      if (g && g.x != null) { imu.gx = -g.x; imu.gy = g.y; imu.live = true; } // screen x right, y down; the app is portrait
+      if (a && a.x != null) { imu.sx = -a.x; imu.sy = a.y; }
+      if (heap.mode === "phys" && !heap.raf) { // asleep: wake on a tilt or a shake
+        const moved = Math.hypot(imu.gx - imu.rest[0], imu.gy - imu.rest[1]) > 0.8 || Math.hypot(imu.sx, imu.sy) > 1.6;
+        if (moved) { heap.still = 0; heapLoop(); }
+      }
+    });
+  }
+  function physPour() {
+    heapOverlayOff();
+    const order = heap.s.map((x, i) => i).sort((i, j) => heap.s[i].k - heap.s[j].k || heap.s[i].r - heap.s[j].r);
+    const now = performance.now(), step = Math.min(16, 1400 / Math.max(1, heap.s.length)), L = STICK_L * heap.u;
+    order.forEach((i, o) => {
+      const st = heap.s[i];
+      st.spawn = now + o * step; st.hide = true; st.al = 1;
+      st.x = heap.w / 2 + (st.r - 0.5) * heap.w * 0.35; st.y = -L * 0.6; st.a = st.r * Math.PI * 2; st.vx = (st.r - 0.5) * 60; st.vy = 250; st.va = (st.r - 0.5) * 3;
+    });
+    physStart();
+  }
+  function physStart() {
+    heap.s.forEach((st) => { if (st.vx == null || heap.mode !== "pour") { st.vx = st.vx || 0; st.vy = st.vy || 0; st.va = st.va || 0; } });
+    heap.mode = "phys"; heap.still = 0; imuListen(); heapLoop();
+  }
+  function physStep(dt, now) {
+    const s = heap.s, W = heap.w, H = heap.h, r = heap.u * 0.52, L = STICK_L * heap.u, hl = L / 2 - r, Gs = 140;
+    const live = imu.live, gx = (live ? imu.gx : 0) * Gs + imu.sx * Gs * 1.3, gy = ((live ? imu.gy : 9.8) + 2.5) * Gs + imu.sy * Gs * 1.3;
+    const inv = 1, invI = 12 / (L * L + heap.u * heap.u), D = 10; // the floor rises a little at the edges
+    const act = [];
+    s.forEach((st, i) => {
+      if (st.spawn && now < st.spawn) return;
+      if (st.hide) { st.hide = false; }
+      st.spawn = 0;
+      st.vx += (gx - 10 * (st.x - W / 2)) * dt; st.vy += gy * dt; // and a gentle pull to the middle keeps it a heap (a tilt beats it)
+      const f = Math.exp(-0.6 * dt); st.vx *= f; st.vy *= f; st.va *= Math.exp(-3.2 * dt);
+      st.x += st.vx * dt; st.y += st.vy * dt; st.a += st.va * dt;
+      act.push(i);
+    });
+    // contact between a body and a point: impulse along the normal, friction along it, and a nudge apart
+    const hit = (A, B, px, py, nx, ny, pen) => {
+      const rax = px - A.x, ray = py - A.y, rbx = B ? px - B.x : 0, rby = B ? py - B.y : 0;
+      const vax = A.vx - A.va * ray, vay = A.vy + A.va * rax, vbx = B ? B.vx - B.va * rby : 0, vby = B ? B.vy + B.va * rbx : 0;
+      const rvx = vbx - vax, rvy = vby - vay, vn = rvx * nx + rvy * ny;
+      const ran = rax * ny - ray * nx, rbn = rbx * ny - rby * nx;
+      if (vn < 0) {
+        const k = inv + ran * ran * invI + (B ? inv + rbn * rbn * invI : 0), j = (-(1.12) * vn) / k;
+        let tx = -ny, ty = nx; const vt = rvx * tx + rvy * ty; if (vt > 0) { tx = -tx; ty = -ty; }
+        const rat = rax * ty - ray * tx, rbt = rbx * ty - rby * tx, kt = inv + rat * rat * invI + (B ? inv + rbt * rbt * invI : 0);
+        const jt = Math.min(Math.abs(vt) / kt, 0.75 * j); // friction: high, so they hold together
+        const ix = nx * j + tx * jt, iy = ny * j + ty * jt;
+        A.vx -= ix * inv; A.vy -= iy * inv; A.va -= (rax * iy - ray * ix) * invI;
+        if (B) { B.vx += ix * inv; B.vy += iy * inv; B.va += (rbx * iy - rby * ix) * invI; }
+      }
+      const c = Math.max(0, pen - 0.3) * (B ? 0.4 : 0.8);
+      A.x -= nx * c; A.y -= ny * c; if (B) { B.x += nx * c; B.y += ny * c; }
+    };
+    for (let it = 0; it < 4; it++) {
+      const cs = [], grid = new Map(), cell = r * 2;
+      act.forEach((i) => { const st = s[i], ca = Math.cos(st.a), sa = Math.sin(st.a); for (let k = -1; k <= 1; k++) { const cx = st.x + ca * hl * k, cy = st.y + sa * hl * k, ci = cs.length; cs.push([i, cx, cy]); const key = ((cx / cell) | 0) + 4000 * (((cy / cell) | 0) + 1000); (grid.get(key) || grid.set(key, []).get(key)).push(ci); } });
+      cs.forEach(([i, cx, cy], ci) => {
+        const A = s[i], gxk = (cx / cell) | 0, gyk = (cy / cell) | 0;
+        for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+          const list = grid.get(gxk + ox + 4000 * (gyk + oy + 1000)); if (!list) continue;
+          list.forEach((cj) => {
+            if (cj <= ci) return; const [j, dx0, dy0] = cs[cj]; if (j === i) return;
+            const dx = dx0 - cx, dy = dy0 - cy, d2 = dx * dx + dy * dy; if (d2 >= cell * cell || d2 < 1e-6) return;
+            const d = Math.sqrt(d2); hit(A, s[j], cx + dx / 2, cy + dy / 2, dx / d, dy / d, cell - d);
+          });
+        }
+        // the box: walls, and a floor that curves up at the edges
+        if (cx < r) hit(A, null, cx - r, cy, -1, 0, r - cx);
+        if (cx > W - r) hit(A, null, cx + r, cy, 1, 0, cx - (W - r));
+        const q = (cx - W / 2) / (W / 2), fy = H - 2 - D * q * q, sl = (-2 * D * q) / (W / 2), nl = Math.hypot(sl, 1);
+        if (cy > fy - r) hit(A, null, cx, cy + r, -sl / nl, 1 / nl, cy - (fy - r));
+      });
+    }
+    // asleep once it's all still for a moment (and the phone is)
+    let maxv = 0; act.forEach((i) => { const st = s[i]; maxv = Math.max(maxv, Math.hypot(st.vx, st.vy) + Math.abs(st.va) * L); });
+    heap.still = maxv < 14 && act.length === s.length ? (heap.still || 0) + 1 : 0;
+    if (heap.still > 45) { imu.rest = [imu.gx, imu.gy]; return false; }
+    return true;
+  }
   // For the blast the sticks move to a layer over the whole screen (screen coordinates), so nothing stops at the card's
   // edge: they fly fast (most phones show this at 90–120 Hz) and every one leaves the screen.
   function heapOverlayOff() { if (heap.ov) { heap.ov.remove(); heap.ov = null; } }
@@ -3926,6 +4026,7 @@ div.st-main { cursor: default; }
   function tntBoom(cv) {
     if (boomBusy || !cv || !cv.isConnected || heap.mode === "pour") return;
     boomBusy = true;
+    try { if (!physOn && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) { /* only iPhone asks */ }
     const card = cv.closest(".tnt");
     if (!reduceMotion) { cv.classList.add("fizz"); heap.mode = "fuse"; heap.fuseT0 = performance.now(); heap.burn = 0; heap.sput = 0; heapLoop(); }
     [0, 260, 480, 660, 810, 930, 1030, 1110, 1170].forEach((ms) => setTimeout(() => buzz("tick"), ms));
@@ -3936,6 +4037,7 @@ div.st-main { cursor: default; }
       if (reduceMotion) { boomBusy = false; return; }
       let first = false;
       try { first = !localStorage.getItem(BOOMED_KEY); localStorage.setItem(BOOMED_KEY, String(Date.now())); } catch (e) { /* private mode: never the wreck */ }
+      physOn = !physOn; try { localStorage.setItem(PHYS_KEY, physOn ? "1" : "0"); } catch (e) { /* this session only */ }
       hdrOn(true); // for the glare, on screens that can (the installed app; browsers decide for themselves)
       const r = heap.cv.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.bottom - heap.u * 1.5;
       heapExplode();
