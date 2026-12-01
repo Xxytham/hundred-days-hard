@@ -1065,6 +1065,7 @@ body.on-today .top { display: none; }
 .habit.task.done .habit-name { color: var(--dim); text-decoration: none; }
 .habit.task .habit-sub { font-size: 14px; font-weight: 600; color: var(--dim); white-space: nowrap; }
 .habit.task.done .habit-sub { color: var(--dim); }
+.habit-under { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: var(--dim); }
 .check { position: relative; overflow: hidden; width: 28px; height: 28px; border: 0; border-radius: 0; background: var(--sq); display: block; }
 .check .check-mark { position: absolute; inset: 3px; width: 22px; height: 22px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; opacity: 0; transform: scale(0.6); }
 .habit.done .check, .habit.done .check.meter.full { background: var(--red); }
@@ -1523,6 +1524,11 @@ div.st-main { cursor: default; }
 
 /* Setup: the small day sheet at the top; messages above the buttons */
 .su-sheet { width: 72px; display: grid; justify-items: center; padding: 0 0 8px; background: var(--sheet) var(--grain); color: var(--sheet-ink); box-shadow: 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
+.wn { display: grid; gap: 12px; justify-items: start; padding-top: 4px; }
+.wn .su-sheet { width: 72px; height: auto; border-radius: 0; box-shadow: 0 0 0 1px var(--sheet-edge), 0 6px 0 -4px var(--sheet-edge), 0 8px 0 -4px var(--sheet), 0 9px 0 -4px var(--sheet-edge); }
+.wn h2 { font-size: 34px; margin-top: 6px; }
+.wn p { margin: 0; font-size: 17px; line-height: 1.5; }
+.wn .btn { justify-self: stretch; margin-top: 8px; }
 .su-sheet b { font-family: var(--font-display); font-size: 36px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
@@ -1927,6 +1933,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       regroupOnce(); othersOnce(); closeOldDrafts(false);
       persistLocal();
       render();
+      setTimeout(whatsNew, 700);
     }, () => { setupReady = true; setSync("err"); render(); });
   }
 
@@ -2830,7 +2837,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
     if (draft.mode === "suggest" && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
-    s.setupDone = true;
+    s.setupDone = true; s.seenRedesign = true; // a fresh install never saw the old look
     save("settings");
     view = "today"; viewDate = todayISO();
     render(true); window.scrollTo(0, 0);
@@ -2982,7 +2989,12 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
       ? '<div class="tasks">' + tasks.map((h) => {
           const on = !!(day.habits && day.habits[h.id]);
           const st = TG(viewDate), m = METRICS[h.id], v = m ? m.value(day, st) : null, txt = m && v != null ? m.show(v, st, day) : "";
-          const sub = txt ? '<small class="habit-sub num">' + esc(txt) + "</small>" : "";
+          // The workout task's names ("Push day 52 min", "still need cardio") go under the task's name, its count on the
+          // right; a long line on the right squeezed the name into one letter per line.
+          const wk = h.id === "workout" && m && v != null, wt = wk ? workoutsTarget(st) : 0, wn = wk ? workoutNames(day, st).join(", ") : "";
+          const right = wk ? (wt > 1 ? v + " / " + wt : "") : txt;
+          const sub = right ? '<small class="habit-sub num">' + esc(right) + "</small>" : "";
+          const under = wn ? '<small class="habit-under">' + esc(wn.charAt(0).toUpperCase() + wn.slice(1)) + "</small>" : "";
           const pr = on ? 1 : taskProgress(h, day, st), meter = pr != null && (m || h.id === "protein");
           const shownP = meter ? ((checkShown[viewDate] || {})[h.id] ?? pr) : 0;
           const box = meter
@@ -2990,7 +3002,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
             : '<span class="check' + (on && tickPop === h.id ? " pop" : "") + '" aria-hidden="true">' + TICK + "</span>";
           // A row of the printed grid: the box in the label column, the task, and its live number on the right
           return '<button class="habit task' + (on ? " done" : "") + '" data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '">' +
-            '<span class="l">' + box + '</span><span class="habit-name">' + esc(taskName(h, st)) + "</span>" + sub + "</button>";
+            '<span class="l">' + box + '</span><span class="habit-name">' + esc(taskName(h, st)) + under + "</span>" + sub + "</button>";
         }).join("") + "</div>" +
         (needsPerm ? '<button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button>' : "")
       : '<p class="empty">No daily tasks yet. Add them in Settings.</p>';
@@ -4992,6 +5004,20 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   new MutationObserver(() => document.documentElement.classList.toggle("sheet-open", !sheet.hidden)).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input")) ev.preventDefault(); }, { passive: false });
   backdrop.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
+  // What's new, once, for people who used the app before the redesign: settings.seenRedesign is unset for them (it's
+  // optional; unset = not seen yet) and set at the end of setup, so fresh installs never see it. It's marked seen as
+  // soon as it shows, so Back or a tap outside can't bring it back.
+  function whatsNew() {
+    const s = S();
+    if (!s.setupDone || s.seenRedesign || !sheet.hidden || view !== "today") return;
+    s.seenRedesign = true; save("settings");
+    const n = Math.max(1, Math.min(dayNum(todayISO()), TOTAL()));
+    openSheet('<div class="wn">' + miniSheet(n, TOTAL()) + '<h2>A new look</h2>' +
+      "<p>100 Days Hard now looks like a tear-off calendar on the wall. Each day is a sheet with its number printed big.</p>" +
+      "<p>Finish every task and the day is crossed off in red marker. Red only ever means done.</p>" +
+      "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
+      '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
+  }
   function closeSheet() { sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world"); }
 
   // ---------- keyboard ----------
@@ -6623,6 +6649,7 @@ body.setup .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); }
   healthSync();
   scheduleFileBackup();
   regroupOnce(); othersOnce(); closeOldDrafts(false);
+  setTimeout(whatsNew, 700);
   cheered = { date: todayISO(), seen: new Set(metNow(todayISO())) };
   connect().catch(() => { setupReady = true; render(); });
   checkForUpdate();
