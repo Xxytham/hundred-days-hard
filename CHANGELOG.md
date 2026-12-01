@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.0.3 · Stays bright
+- Something in Stats → Energy now stays bright for as long as it's there.
+
 ## v1.0.2 · Smoother, edge to edge
 - Ticking your last task now glides up to the day smoothly, and the cross-off plays without stutter.
 - The app now uses the whole screen, up behind the status bar and the navigation bar, while its buttons and text stay clear of them.
