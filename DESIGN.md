@@ -139,6 +139,19 @@ This lives in `COACH_VOICE` in `app.html`, shared by the Today note, the Stats n
 
 Visually the coach is not a card: its note sits in the printed grid with "Coach" and the time in the label column, numbers in bold. No avatar, no sparkle, no gradient edge.
 
+Since v1.1 the coach writes for the part of the day (morning, afternoon, evening, night, plus a workout just finished), and the zone says which beside "Coach" ("Morning", "After your workout"). Under the note, **Still to go** sits in the label column with what's left today as figures: Bodoni 26 px, a plain word under each ("kcal", "g protein", "steps", "workouts", "tasks"), and a 2 px blue rule on top of each (blue: not there yet). The model never writes these numbers; they're worked out on every redraw, so they're never stale. Only a task ticked by hand moves them: its count rolls down, or the cell strikes through and leaves. Before the morning starts the zone says only "Your morning note comes when you wake up."
+
+## The crossed-off note (a deliberate exception)
+
+When every task is ticked, the coach writes a note of its own, and for that note only the rules above bend on purpose, because it's the day's one big reward (the owner asked for "a special dopamine hit when all goals are hit"):
+- It starts once the glide up and the stroke have played, so you see it begin.
+- The four plate colours run along the top of the coach zone (red, blue, green, yellow, as bands) while it writes, then stay still there for the rest of the day.
+- It types like code: a monospace face (`--code`, the phone's own), a prompt line "> day 34 of 100, every task done", a block cursor, and each new character lit in a plate colour for a moment before it settles to ink.
+- A light tick as it starts, a confirm buzz as it ends.
+- Later notes that day keep the monospace face and the bands; the meta says "Crossed off".
+- Reduced motion: still bands, no colour trail, no blinking, the text appears at once; the buzzes stay.
+This is the only place a third typeface or colour-as-celebration appears. Don't spread it.
+
 ## How the current pieces translate
 
 | Now | In this design |

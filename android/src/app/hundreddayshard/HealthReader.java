@@ -50,8 +50,10 @@ import java.util.function.Consumer;
  * Reads what Samsung Health shares through Health Connect (Android 14+): daily food totals (calories, protein and the rest of the label),
  * body weight, steps, sleep and exercise sessions (with the calories burned during them), and the watch's body stats:
  * body fat, resting heart rate, heart rate variability, VO2 max, BMR, blood oxygen, and heart rate (averaged over each night's
- * sleep, a resting heart rate for watches that don't share one). Sleep also brings its deep, REM and light minutes, and the
- * day's calories burned come along. Each type is read only if its permission was granted.
+ * sleep, a resting heart rate for watches that don't share one). Sleep also brings its deep, REM and light minutes and when the
+ * night's sleep began and ended, and the day's calories burned come along. When the app is open it also reads today's and
+ * yesterday's food entries one by one (time, meal, calories, protein), for the coach. Each type is read only if its
+ * permission was granted.
  */
 final class HealthReader {
     static final String NUTRITION = "android.permission.health.READ_NUTRITION";
@@ -232,12 +234,40 @@ final class HealthReader {
         // day -> app -> {deep, REM, light} sleep minutes, and day -> app -> calories burned (total, active)
         Map<String, Map<String, double[]>> stages = new TreeMap<>();
         Map<String, Map<String, double[]>> burned = new TreeMap<>();
+        // day -> app -> {minutes, start, end} of the day's longest sleep (the night, counted on the morning it ends)
+        Map<String, Map<String, double[]>> nights = new TreeMap<>();
+        // Today's and yesterday's food entries, one by one (only when the app is open): day -> app -> entries. Both days
+        // are always sent while food is shared, even with no entries, so a deleted entry doesn't linger.
+        Map<String, Map<String, JSONArray>> meals = new TreeMap<>();
+        if (scope >= TODAY && has(c, NUTRITION)) {
+            LocalDate last = LocalDate.parse(toIso);
+            for (LocalDate d = last.minusDays(1); !d.isAfter(last); d = d.plusDays(1)) {
+                if (d.toString().compareTo(fromIso) >= 0) meals.put(d.toString(), new HashMap<>());
+            }
+        }
 
         readAll(c, hcm, NUTRITION, NutritionRecord.class, range, ex, nutrition -> {
             for (NutritionRecord n : nutrition) {
                 double[] t = slot(food, n.getStartTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
                 if (n.getEnergy() != null) t[0] += n.getEnergy().getInCalories();
                 if (n.getProtein() != null) { t[1] += n.getProtein().getInGrams(); t[2] = 1; }
+                Map<String, JSONArray> mealDay = meals.get(n.getStartTime().atZone(zone).toLocalDate().toString());
+                if (mealDay != null) {
+                    // One entry: when, which meal Samsung Health filed it under (1 breakfast, 2 lunch, 3 dinner, 4 snack;
+                    // left out when unknown), its calories and protein, and its name if it has one.
+                    try {
+                        JSONObject o = new JSONObject();
+                        o.put("t", n.getStartTime().toEpochMilli());
+                        int meal = n.getMealType();
+                        if (meal > 0) o.put("meal", meal);
+                        if (n.getEnergy() != null) o.put("kcal", Math.round(n.getEnergy().getInCalories() / 1000.0));
+                        if (n.getProtein() != null) o.put("protein", Math.round(n.getProtein().getInGrams() * 10) / 10.0);
+                        String name = n.getMealName();
+                        if (name != null && !name.trim().isEmpty()) o.put("name", name.trim().length() > 40 ? name.trim().substring(0, 40) : name.trim());
+                        String origin = n.getMetadata().getDataOrigin().getPackageName();
+                        mealDay.computeIfAbsent(origin == null ? "" : origin, k -> new JSONArray()).put(o);
+                    } catch (Exception ignored) { }
+                }
                 if (scope < STATS) continue; // the rest of the label is only for the Stats tab
                 Mass[] ms = nutrients(n);
                 double[] u = slot(nutr, n.getStartTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), NUTR.length * 2);
@@ -256,10 +286,13 @@ final class HealthReader {
                     for (StepsRecord s : stepRecords) {
                         slot(steps, s.getStartTime(), zone, s.getMetadata().getDataOrigin().getPackageName(), 1)[0] += s.getCount();
                     }
-                    readAll(c, hcm, SLEEP, SleepSessionRecord.class, sleepRange, ex, nights -> {
-                        for (SleepSessionRecord n : nights) {
+                    readAll(c, hcm, SLEEP, SleepSessionRecord.class, sleepRange, ex, sleeps -> {
+                        for (SleepSessionRecord n : sleeps) {
                             // Count sleep on the morning it ends, minus time awake.
                             double min = Duration.between(n.getStartTime(), n.getEndTime()).toMinutes();
+                            // When the night began and ended (the day's longest sleep), for bedtime and wake-up time
+                            double[] nt = slot(nights, n.getEndTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
+                            if (min > nt[0]) { nt[0] = min; nt[1] = n.getStartTime().toEpochMilli(); nt[2] = n.getEndTime().toEpochMilli(); }
                             double[] stg = slot(stages, n.getEndTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
                             for (SleepSessionRecord.Stage st : n.getStages()) {
                                 int type = st.getType();
@@ -323,7 +356,7 @@ final class HealthReader {
                                 // Health Connect stores BMR as power; 1 watt over a day is about 20.65 kcal.
                                 for (BasalMetabolicRateRecord r : bmr) stat(stats, "bmr", r.getTime(), zone, r.getMetadata(), r.getBasalMetabolicRate().getInWatts() * 86400 / 4184.0);
                                 // Resting heart rate the way watches measure it: the average while asleep, counted on the morning the night ends.
-                                for (SleepSessionRecord n : nights) {
+                                for (SleepSessionRecord n : sleeps) {
                                     for (HeartRateRecord h : hearts) {
                                         if (h.getEndTime().isBefore(n.getStartTime()) || h.getStartTime().isAfter(n.getEndTime())) continue;
                                         for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
@@ -334,7 +367,7 @@ final class HealthReader {
                                 }
                                 for (TotalCaloriesBurnedRecord r : total) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[0] += r.getEnergy().getInCalories() / 1000.0;
                                 for (ActiveCaloriesBurnedRecord r : active) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[1] += r.getEnergy().getInCalories() / 1000.0;
-                                done.accept(toJson(food, nutr, weightKg, steps, sleep, workouts, stats, stages, burned, fromIso));
+                                done.accept(toJson(food, nutr, weightKg, steps, sleep, workouts, stats, stages, burned, nights, meals, fromIso));
                             })))))));
                         }))));
                     });
@@ -390,7 +423,8 @@ final class HealthReader {
     private static String toJson(Map<String, Map<String, double[]>> food, Map<String, Map<String, double[]>> nutr, Map<String, Double> weightKg,
                                  Map<String, Map<String, double[]>> steps, Map<String, Map<String, double[]>> sleep,
                                  Map<String, Map<String, JSONArray>> workouts, Map<String, Map<String, Map<String, double[]>>> stats,
-                                 Map<String, Map<String, double[]>> stages, Map<String, Map<String, double[]>> burned, String fromIso) {
+                                 Map<String, Map<String, double[]>> stages, Map<String, Map<String, double[]>> burned,
+                                 Map<String, Map<String, double[]>> nights, Map<String, Map<String, JSONArray>> meals, String fromIso) {
         try {
             JSONObject days = new JSONObject();
             for (Map.Entry<String, Map<String, double[]>> e : food.entrySet()) {
@@ -427,6 +461,21 @@ final class HealthReader {
                 if (t[0] + t[1] + t[2] <= 0) continue; // a night without stages
                 JSONObject d = day(days, e.getKey());
                 d.put("deepMin", Math.round(t[0])); d.put("remMin", Math.round(t[1])); d.put("lightMin", Math.round(t[2]));
+            }
+            for (Map.Entry<String, Map<String, double[]>> e : nights.entrySet()) {
+                if (e.getKey().compareTo(fromIso) < 0) continue;
+                // Samsung Health's night if it has one, else the longest any app recorded
+                double[] t = e.getValue().get(SAMSUNG_HEALTH);
+                if (t == null) for (double[] o : e.getValue().values()) if (t == null || o[0] > t[0]) t = o;
+                if (t == null || t[0] <= 0) continue;
+                JSONObject d = day(days, e.getKey());
+                d.put("sleepStart", (long) t[1]); d.put("sleepEnd", (long) t[2]);
+            }
+            for (Map.Entry<String, Map<String, JSONArray>> e : meals.entrySet()) {
+                Map<String, JSONArray> origins = e.getValue();
+                JSONArray list = origins.containsKey(SAMSUNG_HEALTH) ? origins.get(SAMSUNG_HEALTH) : new JSONArray();
+                if (!origins.containsKey(SAMSUNG_HEALTH)) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
+                day(days, e.getKey()).put("meals", list);
             }
             for (Map.Entry<String, Map<String, double[]>> e : burned.entrySet()) {
                 double[] t = pick(e.getValue(), 2);

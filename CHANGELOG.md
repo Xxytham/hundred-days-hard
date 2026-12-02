@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.1 · A coach for today
+- The coach now writes for the part of the day you're in. In the morning it looks at how you slept (deep and REM sleep, your heart rate overnight, when you went to bed) and what that means for today's workout. In the afternoon and evening it goes by your meals so far and what's left. At night it goes over the day, brings up anything worth changing this week, and suggests a bedtime.
+- Morning starts when you wake up, at your usual wake-up time or with your first meal, whichever comes first. The night note comes at 9 pm, or 2 hours before your usual bedtime if that's earlier. Yesterday's note no longer shows the next day.
+- It also writes as soon as you close a finished workout's breakdown.
+- Under the note, "Still to go" shows what's left today in numbers: calories, protein, steps, workouts and tasks. It keeps itself up to date.
+- Tick off every task and see what the coach does.
+- When finishing a workout completes the day, the day is crossed off once you close the breakdown, so you see it happen.
+- The coach's words could stay hidden while it typed; they show as they're written now.
+
 ## v1.0.6 · Last time, every time
 - An exercise you've done before no longer shows as "new" in a workout. Its "usually" line and starting numbers now always come from the last time you did it, even if that was logged after the workout was started or you renamed it to a name you'd used before.
 

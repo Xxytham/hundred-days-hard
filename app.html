@@ -648,6 +648,7 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .coach-text.muted, .coach-status { color: var(--muted); }
 .coach-text.muted b { color: inherit; }
 .coach-status { margin: 6px 0 0; font-size: 13px; }
+.z-coach .coach-status { margin: 0; font-size: 15px; }
 /* While it writes (usually a second or two): a barbell with three red 45s a side. They slide on from the ends one at a
    time (innermost first), sit for a moment, then slide off (outermost first). Only transform and opacity move. */
 .coach-load { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 4px 0; }
@@ -1358,6 +1359,34 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .z-wk .btn-row .btn { flex: 1; }
 .z-body .figs { justify-content: flex-start; gap: 6px; }
 .z-body .figs .t { margin-left: auto; }
+/* The coach's "Still to go" (v1.1): what's left today as figures, in the label column's grid, each with a short blue
+   rule on top (blue: not there yet). Worked out live, not written by the model. A task ticked by hand rolls its count
+   down; a cell that's done strikes through and goes. */
+.left { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: start; margin-top: 4px; }
+.left-l { padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--dim); }
+.lts { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 14px 12px; }
+.lt { display: grid; gap: 1px; min-width: 0; padding-top: 6px; border-top: 2px solid var(--blue); }
+.lt b { position: relative; justify-self: start; max-width: 100%; overflow: hidden; font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.lt-n { display: inline-block; }
+.lt > span { font-size: 13px; font-weight: 600; color: var(--dim); }
+.lt.gone b::after { content: ""; position: absolute; left: -2px; right: -2px; top: 54%; height: 2px; background: var(--ink); transform-origin: left center; animation: lt-strike 180ms var(--ease) both; }
+@keyframes lt-strike { from { transform: scaleX(0); } }
+/* The crossed-off note (v1.1, a deliberate break from the usual rules, for the day's one big reward): the four plate
+   colours along the top of the coach, running while the note is written; the note typed like code in a monospace face,
+   each new character lit in a plate colour for a moment, with a block cursor. Reduced motion: still colours, no cursor blink. */
+.z-coach { --code: ui-monospace, "Droid Sans Mono", "Roboto Mono", "SF Mono", Menlo, Consolas, monospace; }
+.cc-strip { display: block; height: 4px; margin: -6px 0 -2px; overflow: hidden; }
+.cc-strip i { display: block; width: 200%; height: 100%; background: repeating-linear-gradient(90deg, var(--red) 0 12.5%, var(--blue) 12.5% 25%, var(--green) 25% 37.5%, var(--yellow) 37.5% 50%); }
+.z-coach.writing .cc-strip { transform-origin: left center; animation: cc-in 520ms var(--ease) both; }
+.z-coach.writing .cc-strip i { animation: cc-run 1.6s linear infinite; }
+@keyframes cc-in { from { transform: scaleX(0); } }
+@keyframes cc-run { to { transform: translateX(-50%); } }
+.cc-p { margin: 0 0 6px; font-family: var(--code); font-size: 14px; color: var(--dim); }
+.z-coach .coach-text.code { font-family: var(--code); font-size: 16px; line-height: 1.6; }
+.coach-text.code b { font-weight: 700; }
+.cc-cur { display: inline-block; width: 0.55em; height: 1.1em; margin-left: 2px; vertical-align: -0.18em; background: var(--ink); animation: cc-blink 1s steps(1) infinite; }
+@keyframes cc-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .z-coach.writing .cc-strip, .z-coach.writing .cc-strip i, .cc-cur { animation: none; } }
 .z-body .u { font-size: 15px; font-weight: 500; color: var(--dim); }
 .z-body .wbtn { font-size: 44px; }
 /* The top: the weekday in bold, the date after it; task squares beside the number; a word only when a backup is due */
@@ -2127,8 +2156,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       const hv = { ...(day.health || {}) };
       let hc = false;
-      ["steps", "sleepMin", "bodyFat", "restHr", "hrv", "vo2", "sleepHr", "spo2", "bmr", "deepMin", "remMin", "lightMin", "burned", "active"].forEach((k) => { if (h[k] != null && h[k] !== hv[k]) { hv[k] = h[k]; hc = true; } });
+      ["steps", "sleepMin", "bodyFat", "restHr", "hrv", "vo2", "sleepHr", "spo2", "bmr", "deepMin", "remMin", "lightMin", "burned", "active", "sleepStart", "sleepEnd"].forEach((k) => { if (h[k] != null && h[k] !== hv[k]) { hv[k] = h[k]; hc = true; } });
       if (h.sessions && JSON.stringify(h.sessions) !== JSON.stringify(hv.sessions || [])) { hv.sessions = h.sessions; hc = true; }
+      if (h.meals && JSON.stringify(h.meals) !== JSON.stringify(hv.meals || [])) { hv.meals = h.meals; hc = true; } // today's and yesterday's food entries, for the coach
       if (h.nutr && JSON.stringify(h.nutr) !== JSON.stringify(hv.nutr || {})) { hv.nutr = h.nutr; hc = true; } // fiber, sodium, vitamins…
       if (hc) { next.health = hv; changed = true; }
       if (autoMetricHabits(next, d)) changed = true;
@@ -2232,7 +2262,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     main.innerHTML = view === "today" ? renderToday() : view === "stats" ? renderStats() : view === "progress" ? renderProgress() : view === "goals" ? renderGoals() : renderSettings();
     if (view === "settings") drawShareQR();
-    if (view === "today") { animateFood(); animateChecks(); runRed(); }
+    if (view === "today") { animateFood(); animateChecks(); animateLeft(); runRed(); }
     tickPop = "";
   }
 
@@ -2279,8 +2309,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The note inks in character by character at a steady pace, speeding up when the model gets ahead; the newest few
   // characters are still fading in. A redraw mid-note picks up where it was (typer survives renders).
   // Each coach card has its own (Today's note, and the note under a Stats section); paused() skips painting while minimized.
+  // The crossed-off note types like code: in a monospace face, each new character lit in a plate colour for a moment
+  // before it settles to ink, with a block cursor at the end (ty.code; ty.pre is the prompt line above it).
+  const PLATE_INK = ["var(--red)", "var(--blue)", "var(--green)", "var(--yellow)"];
   function makeTyper(id, paused) {
-    const ty = { target: "", shown: 0, raf: 0, last: 0, done: null };
+    const ty = { target: "", shown: 0, raf: 0, last: 0, done: null, code: false, pre: "" };
     const finish = () => { if (ty.done && ty.shown >= ty.target.length) { const f = ty.done; ty.done = null; f(); } };
     const frame = (now) => {
       const dt = Math.min(64, now - ty.last), back = ty.target.length - ty.shown;
@@ -2297,7 +2330,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (!ty.raf) { ty.last = performance.now(); ty.raf = requestAnimationFrame(frame); }
     };
     ty.html = () => {
-      const t = ty.target, n = Math.floor(ty.shown), cut = Math.max(0, n - 6);
+      const t = ty.target, n = Math.floor(ty.shown);
+      if (ty.code) {
+        const from = Math.max(0, n - 10);
+        let lit = "";
+        for (let i = from; i < n; i++) lit += '<span style="color:' + PLATE_INK[i % 4] + '">' + esc(t[i]) + "</span>";
+        return ty.pre + '<p class="coach-text code">' + coachRich(t.slice(0, from)) + lit + (coachBusy ? '<i class="cc-cur"></i>' : "") + "</p>";
+      }
+      const cut = Math.max(0, n - 6);
       let tail = "";
       for (let i = cut; i < n; i++) tail += '<span style="opacity:' + (1 - (i - cut + 1) / 8).toFixed(2) + '">' + esc(t[i]) + "</span>";
       return '<p class="coach-text">' + coachRich(t.slice(0, cut)) + tail + "</p>";
@@ -2305,9 +2345,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     ty.paint = () => {
       if (paused()) return; // minimized mid-note: it carries on writing out of sight
       const el = document.getElementById(id);
-      if (el && ty.target) el.innerHTML = ty.html();
+      if (el && ty.target) { el.classList.remove("enter"); el.innerHTML = ty.html(); } // the fade-in would restart on every frame and hide the words
     };
-    ty.reset = () => { cancelAnimationFrame(ty.raf); ty.target = ""; ty.shown = 0; ty.raf = 0; ty.done = null; };
+    ty.reset = () => { cancelAnimationFrame(ty.raf); ty.target = ""; ty.shown = 0; ty.raf = 0; ty.done = null; ty.code = false; ty.pre = ""; };
     return ty;
   }
   const typer = makeTyper("coach-body", () => false);
@@ -2315,10 +2355,23 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const oneLine = () => coachMode() === "min";
   function coachStream(text) { const t = coachClean(text); if (t) typer.to(t); }
   function coachDone(res) {
-    const ok = res && res.ok, text = ok ? coachClean(res.text) : "";
-    if (ok) { try { localStorage.setItem(COACH_KEY, JSON.stringify({ date: todayISO(), at: Date.now(), facts: coachFacts, text, picks: coachPicked, one: oneLine() })); } catch (e) { /* ignore */ } }
+    const ok = res && res.ok, text = ok ? coachClean(res.text) : "", t = todayISO(), kind = coachKind;
+    if (ok) {
+      // Saved with what part of the day it's for, so each part gets one note, and what it led with and nudged today
+      // (used), so the next note today picks something else. Notes from another day never show.
+      const prev = coachSaved(), same = prev && prev.date === t ? prev : null;
+      const rec = { date: t, at: Date.now(), part: coachPart, kind, facts: coachFacts, text, picks: coachPicked, one: oneLine(),
+        used: ((same && same.used) || []).concat([coachPicked.lead, coachPicked.nudge].filter(Boolean)).slice(-10),
+        crossed: kind === "crossed" || !!(same && same.crossed), noSleep: coachPart === "morning" && !hOf(peekDay(t)).sleepMin };
+      try { localStorage.setItem(COACH_KEY, JSON.stringify(rec)); } catch (e) { /* ignore */ }
+    }
     coachErr = !ok; coachFirst = false;
-    const end = () => { coachBusy = false; coachTask = ""; stopCaptions(); typer.reset(); if (view === "today") render(); };
+    const end = () => {
+      coachBusy = false; coachTask = ""; coachKind = ""; stopCaptions(); typer.reset();
+      if (ok && kind === "crossed") buzz("confirm");
+      if (view === "today") render();
+      if (coachPending) { const m = coachPending; coachPending = ""; setTimeout(() => coachMoment(m), 300); } // a big moment that came while it was writing
+    };
     if (ok && typer.target) typer.to(text, end); else end(); // let the typing finish before the card settles
   }
 
@@ -2360,7 +2413,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // While it writes: a small barbell being loaded, plate by plate, with a line about what it's reading.
   const CAPTIONS = {
-    intro: ["Warming up", "Getting to know you"], sync: ["Syncing Samsung Health", "Getting your latest numbers"], note: ["Reading your week", "Checking calories and protein", "Looking at your lifts", "Lining up your goals", "Putting it into words"],
+    intro: ["Warming up", "Getting to know you"], sync: ["Syncing Samsung Health", "Getting your latest numbers"], note: ["Reading your day", "Checking calories and protein", "Looking at your lifts", "Putting it into words"],
+    early: ["Looking at the day ahead", "Putting it into words"], morning: ["Reading last night's sleep", "Checking your heart rate", "Looking at today", "Putting it into words"],
+    afternoon: ["Adding up today's meals", "Checking your steps", "Seeing what's next", "Putting it into words"], evening: ["Seeing what's left", "Checking your steps", "Putting it into words"],
+    night: ["Going over your day", "Checking the week", "Looking at tomorrow", "Putting it into words"], workout: ["Going over your workout", "Comparing your lifts", "Putting it into words"],
     strength: ["Looking at your lifts", "Comparing your sessions", "Putting it into words"], body: ["Reading your weigh-ins", "Checking the trend", "Putting it into words"],
     heart: ["Reading your heart stats", "Checking the trend", "Putting it into words"], sleep: ["Going over your nights", "Checking deep and REM", "Putting it into words"],
     energy: ["Adding up calories in and out", "Checking your steps", "Putting it into words"], food: ["Reading your food log", "Checking fiber and sodium", "Seeing what you need more of", "Putting it into words"],
@@ -2576,7 +2632,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const by = (l) => l.slice().sort((a, b) => b[0] - a[0]);
     const pick = (l, n, avoid) => {
       let c = by(l).slice(0, n);
-      const other = c.filter((x) => topicKey(x[1]) !== avoid);
+      const av = [].concat(avoid || []), other = c.filter((x) => !av.includes(topicKey(x[1])));
       if (other.length) c = other;
       return c.length ? c[Math.floor(Math.random() * c.length)][1] : "";
     };
@@ -2584,84 +2640,408 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const lead = pick(p.wins, 4, last && last.lead), nudge = fx.length && fx[0][0] >= 0.9 ? fx[0][1] : pick(p.fixes, 3, last && last.nudge);
     return { lead, nudge, keys: { lead: topicKey(lead), nudge: topicKey(nudge) } };
   }
-  // Writes a fresh note on a new day, when the numbers have changed (at most every 2 hours), or on Refresh.
-  function coachWrite(force) {
-    if (aiState !== "available" || coachBusy || !S().setupDone || coachMode() === "off") return;
-    if (!introStarted()) { coachIntroWrite(); return; } // says hello first
-    const saved0 = coachSaved(), saved = saved0 && !!saved0.one === oneLine() ? saved0 : null; // a note of the other length gets rewritten
-    const recent = saved && saved.date === todayISO() && Date.now() - saved.at < 2 * 3600000;
-    if (!force && recent) return; // checked before the facts, which take a while to work out
-    const facts = buildFacts();
-    if (!force && saved && saved.date === todayISO() && saved.facts === facts) return;
-    // A note it writes on its own starts with a full sync (everything Stats reads too), so it's written from the latest
-    // numbers. It waits for that sync (at most 20 s), then __healthResult calls back here. "Write a new note" skips this.
-    if (!force && health === "granted") {
-      if (coachAwait) return; // still waiting for the fresh numbers
-      if (Date.now() - statsSyncedAt > 15 * 60000 && Date.now() - coachSyncTried > 15 * 60000) {
-        coachAwait = coachSyncTried = Date.now();
-        healthSync("stats"); startCaptions();
-        setTimeout(() => { if (coachAwait) { coachAwait = 0; coachWrite(false); } }, 20000);
-        if (view === "today") render();
-        return;
+  // ---------- the coach's day (v1.1) ----------
+  // The Today coach writes for the part of the day you're in, once each: morning (last night's sleep and what it means
+  // for today, yesterday in a line, the plan), afternoon (how today is going, the one thing to do while there's time),
+  // evening (how to finish the day), night (the day's breakdown, the week's corrections, one thing for tomorrow). Big
+  // moments write one on the spot: a workout finished, and every task ticked (the crossed-off note, once a day). It only
+  // writes while the app is open: when it opens or comes back in a new part of the day. Morning starts at the earliest
+  // of waking up (the night's sleep ends), the usual wake-up time and the first food entry; night at 9 pm, or 2 hours
+  // before the usual bedtime when that's earlier. Before the morning starts, nothing from yesterday shows.
+  const MEAL = { 1: "breakfast", 2: "lunch", 3: "dinner", 4: "snack" };
+  const PARTS = ["early", "morning", "afternoon", "evening", "night"];
+  const PART_LABEL = { early: "Early", morning: "Morning", afternoon: "Afternoon", evening: "Evening", night: "Tonight", workout: "After your workout", crossed: "Crossed off" };
+  const minOf = (ms) => { const d = new Date(ms); return d.getHours() * 60 + d.getMinutes(); };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const clockTxt = (m) => { m = ((Math.round(m) % 1440) + 1440) % 1440; return new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+  const median = (xs) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+  const durTxt = (m) => (m < 60 ? Math.round(m) + " min" : hm(m));
+  // The usual wake-up and bedtime, from the last 2 weeks of nights (at least 3 of each). A bedtime after midnight counts
+  // past 24:00, so 0:30 is 24:30.
+  function sleepHabits(t) {
+    const wakes = [], beds = [];
+    for (let i = 1; i <= 14; i++) {
+      const h = hOf(peekDay(addDays(t, -i)));
+      if (h.sleepEnd) { const m = minOf(h.sleepEnd); if (m >= 180 && m <= 840) wakes.push(m); }
+      if (h.sleepStart) { const m = minOf(h.sleepStart) + (minOf(h.sleepStart) < 720 ? 1440 : 0); if (m >= 1080) beds.push(m); }
+    }
+    return { wake: wakes.length >= 3 ? median(wakes) : null, bed: beds.length >= 3 ? median(beds) : null };
+  }
+  // The day's food entries (from Samsung Health, today and yesterday), by meal: Samsung Health's own meal when it says,
+  // else by the time of day.
+  const mealList = (day) => (hOf(day).meals || []).filter((x) => x && x.t).slice().sort((a, b) => a.t - b.t);
+  const mealKind = (x) => { if (MEAL[x.meal]) return MEAL[x.meal]; const m = minOf(x.t); return m < 630 ? "breakfast" : m < 870 ? "lunch" : m < 1020 ? "snack" : "dinner"; };
+  function mealsOf(day) {
+    const out = [];
+    mealList(day).forEach((x) => {
+      const k = mealKind(x);
+      let g = out.find((y) => y.k === k);
+      if (!g) out.push((g = { k, t: x.t, kcal: 0, protein: 0, names: [] }));
+      g.kcal += +x.kcal || 0; g.protein += +x.protein || 0;
+      if (x.name && g.names.length < 3 && !g.names.includes(x.name)) g.names.push(x.name);
+    });
+    return out;
+  }
+  // Where today's parts begin, in minutes after midnight (night can be past 24:00 for a late sleeper's bedtime)
+  function dayParts(t) {
+    t = t || todayISO();
+    const day = peekDay(t), h = hOf(day), hab = sleepHabits(t), starts = [hab.wake != null ? hab.wake : 420];
+    if (h.sleepEnd && iso(new Date(h.sleepEnd)) === t && minOf(h.sleepEnd) >= 180) starts.push(minOf(h.sleepEnd));
+    const food = mealList(day).find((x) => iso(new Date(x.t)) === t && minOf(x.t) >= 180);
+    if (food) starts.push(minOf(food.t));
+    const morning = Math.min(...starts), afternoon = Math.max(720, morning + 120), evening = Math.max(1020, afternoon + 120);
+    const bed = hab.bed != null ? hab.bed : 1380, night = Math.max(evening + 60, Math.min(1260, bed - 120));
+    return { morning, afternoon, evening, night, bed, wake: hab.wake };
+  }
+  function partNow() {
+    const p = dayParts(), m = nowMin();
+    return m < p.morning ? "early" : m < p.afternoon ? "morning" : m < p.evening ? "afternoon" : m < p.night ? "evening" : "night";
+  }
+
+  // What's still to go today, in numbers, drawn under the note. It's worked out on every redraw (the model never writes
+  // these), so it's always current: calories (losing fat: up to the bottom of the range; building: up to the goal),
+  // protein, steps, workouts (a lift or cardio, by the workouts-a-day rule), and the plain checkbox tasks as a count.
+  function leftToday() {
+    const t = todayISO(), day = peekDay(t), st = TG(t), tasks = tasksFor(t), out = [];
+    const on = (id) => !!(day.habits && day.habits[id]), has = (id) => tasks.some((h) => h.id === id);
+    if (foodOn()) {
+      const c = calStatus(day.kcal || 0, t);
+      if (c.state === "under" && c.left > 0) out.push({ k: "kcal", n: c.left, l: "kcal", say: fmt(c.left) + " kcal" });
+      const pl = (st.proteinGoal || 0) - (day.protein || 0);
+      if (pl > 0 && !on("protein")) out.push({ k: "protein", n: pl, l: "g protein", say: fmt(pl) + " g of protein" });
+    }
+    if (health === "granted" && st.stepsTarget && !on("steps")) {
+      const sl = st.stepsTarget - (hOf(day).steps || 0);
+      if (sl > 0) out.push({ k: "steps", n: sl, l: "steps", say: fmt(sl) + " steps" });
+    }
+    if (has("workout") && !on("workout")) {
+      const p = workoutParts(day, st), n = workoutsTarget(st);
+      if (n === 1) { if (!p.count) out.push({ k: "workout", n: 1, l: "workout", say: "a workout" }); }
+      else {
+        const lift = p.app ? 0 : 1, cardio = Math.max(0, n - 1 - p.cardio.length);
+        if (lift + cardio) out.push({ k: "workout", n: lift + cardio, l: lift && cardio ? "workouts" : lift ? "lift" : "cardio",
+          say: (lift ? "a Push, Pull or Legs day" : "") + (lift && cardio ? " and " : "") + (cardio ? (cardio > 1 ? cardio + " cardio sessions" : "a cardio session") : "") });
       }
     }
-    coachFacts = facts; coachBusy = true; coachErr = false;
-    const pk = choosePicks(factPicks, saved && saved.picks);
-    coachPicked = pk.keys;
-    // The coach's values, then the facts, then room to choose what to say. The numbers all come from the app.
-    const prompt = "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
+    const plain = tasks.filter((h) => !METRICS[h.id] && h.id !== "protein" && !on(h.id)).length;
+    if (plain) out.push({ k: "tasks", n: plain, l: plain === 1 ? "task" : "tasks", say: plain + (plain === 1 ? " checkbox task" : " checkbox tasks") });
+    return out;
+  }
+  // The list's last look for each day, so a task ticked by hand counts down (or strikes through and leaves) instead of
+  // just changing. Nothing else in the list moves.
+  const leftShown = {};
+  const TASK_CELL = { steps: "steps", workout: "workout", protein: "protein" };
+  function leftHTML() {
+    const t = todayISO(), items = leftToday(), was = leftShown[t], day = peekDay(t);
+    const ticked = !reduceMotion && tickPop && day.habits && day.habits[tickPop] ? TASK_CELL[tickPop] || "tasks" : "";
+    const cell = (x, cls, from) => '<span class="lt' + (cls ? " " + cls : "") + '" data-k="' + x.k + '"' + (from != null ? ' data-from="' + from + '" data-to="' + x.n + '"' : "") + '>' +
+      '<b class="num"><span class="lt-n">' + fmt(from != null ? from : x.n) + "</span></b><span>" + x.l + "</span></span>";
+    const html = items.map((x) => cell(x, "", ticked === x.k && was && was[x.k] && was[x.k].n > x.n ? was[x.k].n : null));
+    // The one just ticked off, if that was the last of its kind: struck through, then gone
+    if (ticked && was && was[ticked] && !items.some((x) => x.k === ticked)) {
+      const at = Object.keys(was).indexOf(ticked);
+      html.splice(Math.min(at, html.length), 0, cell(was[ticked], "gone"));
+    }
+    leftShown[t] = {};
+    items.forEach((x) => (leftShown[t][x.k] = x));
+    if (!html.length) return "";
+    return '<div class="left" id="coach-left"><span class="left-l">Still to go</span><div class="lts">' + html.join("") + "</div></div>";
+  }
+  // After a redraw: the count of a task just ticked rolls down to its new number, and a cell that's done strikes through
+  // and fades out. Transform and opacity only.
+  function animateLeft() {
+    if (reduceMotion) return;
+    document.querySelectorAll(".lt[data-from]").forEach((el) => {
+      const n = el.querySelector(".lt-n"), to = +el.dataset.to;
+      el.removeAttribute("data-from");
+      if (!n || !n.animate) { if (n) n.textContent = fmt(to); return; }
+      n.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-0.45em)", opacity: 0 }], { duration: 120, easing: "ease-in" }).onfinish = () => {
+        n.textContent = fmt(to);
+        n.animate([{ transform: "translateY(0.45em)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      };
+    });
+    document.querySelectorAll(".lt.gone").forEach((el) => {
+      if (!el.animate) { el.remove(); return; }
+      el.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "none", offset: 0.55 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 520, easing: "ease-out", fill: "forwards" })
+        .onfinish = () => { const box = el.closest(".left"); el.remove(); if (box && !box.querySelector(".lt")) box.remove(); };
+    });
+  }
+
+  // Each lift of today's saved workout against your previous session of it, for the coach (the breakdown's numbers)
+  function workoutRecap(date) {
+    const rows = bdRows(date), comp = rows.filter((r) => r.prev);
+    return { rows, sets: rows.reduce((a, r) => a + r.n, 0), comp: comp.length, up: comp.filter((r) => r.chg > 0.5).length,
+      prs: rows.filter((r) => r.pr).map((r) => r.e.name + " (" + setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0) + ")"),
+      gains: comp.filter((r) => r.chg > 0.5).sort((a, b) => b.chg - a.chg).slice(0, 2).map((r) => r.e.name + " up " + r.chg.toFixed(1) + "%") };
+  }
+
+  // The facts for one note, worked out by the app for this part of the day. The week's patterns come from buildFacts():
+  // the good ones can lead any note; the corrections (a slow pace, a plateau, a task that keeps slipping) wait for the
+  // night note. Nothing here is meant to worry anyone: a short night reads as a reason for a steadier day.
+  function dayFacts(part, kind) {
+    const t = todayISO(), y = addDays(t, -1), day = peekDay(t), yd = peekDay(y), st = TG(t), h = hOf(day), P = dayParts(t), now = nowMin();
+    const out = [], wins = [], fixes = [], food = foodOn(), night = part === "night", morning = part === "morning" || part === "early";
+    const was = [burnEstimated, burnCut], weekly = buildFacts().split("\n"), week = factPicks;
+    [burnEstimated, burnCut] = was; // the footnotes under the Stats charts still say how burned was worked out
+    out.push("Right now it's " + clockTxt(now) + " on day " + dayNum(t) + " of " + TOTAL() + " of the challenge. Their aim: " + (calAim() === "build" ? "build muscle" : "lose fat") + ".");
+
+    // Last night and what it means for today
+    const hist = [];
+    for (let i = 1; i <= 14; i++) { const x = hOf(peekDay(addDays(t, -i))); if (x.sleepMin) hist.push(x); }
+    const usualOf = (k) => { const v = hist.map((x) => x[k]).filter((v) => v > 0); return v.length >= 3 ? avgOf(v) : null; };
+    if (morning) {
+      const sm = h.sleepMin, sg = st.sleepTarget * 60, usual = usualOf("sleepMin");
+      if (sm) {
+        let score = 0;
+        out.push("Last night: " + hm(sm) + " asleep" + (h.sleepStart && h.sleepEnd ? ", from " + clockTxt(minOf(h.sleepStart)) + " to " + clockTxt(minOf(h.sleepEnd)) : "") +
+          ", against a " + st.sleepTarget + " h goal (" + (sm >= sg - 15 ? "on target" : Math.round(sg - sm) + " min short") + ")" + (usual ? "; their usual over the last 2 weeks is " + hm(usual) : "") + ".");
+        if (sm >= sg - 15 || (usual && sm >= usual + 20)) { score++; wins.push([0.93, hm(sm) + " of sleep last night" + (sm >= sg - 15 ? ", right on their goal" : ", more than their usual"), "sleep"]); }
+        else if (sm < sg - 75 && (!usual || sm < usual - 40)) score--;
+        const tot = (x) => (x.deepMin || 0) + (x.remMin || 0) + (x.lightMin || 0);
+        if (tot(h) > 0 && (h.deepMin || h.remMin)) {
+          const share = (k) => Math.round(((h[k] || 0) / tot(h)) * 100);
+          const usualShare = (k) => { const v = hist.filter((x) => tot(x) > 0).map((x) => (x[k] || 0) / tot(x)); return v.length >= 3 ? Math.round(avgOf(v) * 100) : null; };
+          const dp = share("deepMin"), rp = share("remMin"), ud = usualShare("deepMin"), ur = usualShare("remMin");
+          out.push("Sleep stages last night: deep " + hm(h.deepMin || 0) + " (" + dp + "% of sleep" + (ud != null ? ", usually " + ud + "%" : "") + "), REM " + hm(h.remMin || 0) + " (" + rp + "%" + (ur != null ? ", usually " + ur + "%" : "") + "). Typical for adults: deep 13 to 23%, REM 20 to 25%.");
+          if (ur != null && rp >= ur + 3) { score++; wins.push([0.9, "REM sleep of " + hm(h.remMin) + " last night, more than their usual", "sleep"]); }
+          else if (ud != null && dp >= ud + 3) { score++; wins.push([0.88, "deep sleep of " + hm(h.deepMin) + " last night, more than their usual", "sleep"]); }
+          else if (rp >= 20 && dp >= 13) wins.push([0.8, "a well-balanced night, with deep sleep at " + dp + "% and REM at " + rp + "%, both in the typical range", "sleep"]);
+        }
+        const hr = h.sleepHr, uhr = usualOf("sleepHr");
+        if (hr) {
+          const d = uhr ? Math.round(hr - uhr) : 0;
+          out.push("Heart rate while asleep: " + Math.round(hr) + " bpm" + (uhr ? (d <= -2 ? ", " + -d + " below their 2-week average of " + Math.round(uhr) + ", a sign of good recovery" : d >= 3 ? ", " + d + " above their 2-week average of " + Math.round(uhr) + ", which often just means the body is still recovering" : ", about their usual " + Math.round(uhr)) : "") + ".");
+          if (uhr && d <= -2) { score++; wins.push([0.92, "a heart rate of " + Math.round(hr) + " bpm while asleep, " + -d + " below their normal", "sleep"]); }
+          else if (uhr && d >= 4) score--;
+        }
+        if (h.restHr && !hr) out.push("Resting heart rate this morning: " + Math.round(h.restHr) + " bpm.");
+        if (h.sleepStart) { const b = minOf(h.sleepStart) + (minOf(h.sleepStart) < 720 ? 1440 : 0); if (b - P.bed >= 60) out.push("A late night: they fell asleep about " + durTxt(b - P.bed) + " later than their usual bedtime of " + clockTxt(P.bed) + "."); }
+        out.push("Recovery (the app's own read from sleep and heart rate): " + (score >= 1 ? "well rested, a good day to push a little harder" : score <= -1 ? "a lighter night than usual, so a steady session at their normal weights and an early night would suit today" : "steady, a normal day") + ".");
+        if (score <= -1) fixes.push([0.75, "after a lighter night, a steady session at their usual weights today and an early night tonight"]);
+      } else out.push("Last night's sleep isn't in from the watch yet.");
+
+      // Yesterday, in a line: only what went well (corrections wait for the night note)
+      const yb = [], ty = TG(y);
+      if (fullOn(y)) yb.push("every task done, so the day was crossed off");
+      if (food && yd.kcal != null && calStatus(yd.kcal, y).state === "met") yb.push("calories " + (calAim(y) === "lose" ? "inside the range" : "at the goal") + " (" + fmt(yd.kcal) + ")");
+      if (food && yd.protein != null && ty.proteinGoal && yd.protein >= ty.proteinGoal - Math.max(5, ty.proteinGoal * 0.03)) yb.push("protein on target (" + fmt(yd.protein) + " g)");
+      if (yd.workout && yd.workout.saved) yb.push("a " + typeName(yd.workout.type).toLowerCase() + " day");
+      const yc = workoutParts(yd, ty).cardio;
+      if (yc.length) yb.push(yc.map((x) => x.name.toLowerCase()).join(" and "));
+      if (hOf(yd).steps && ty.stepsTarget && hOf(yd).steps >= ty.stepsTarget) yb.push(fmt(hOf(yd).steps) + " steps");
+      if (yb.length) out.push("Yesterday went well on: " + yb.join(", ") + ".");
+      if (fullOn(y)) wins.push([0.78, "yesterday crossed off, every task done", "streak"]);
+    }
+
+    // The streak
+    const sk = streakInfo();
+    if (sk && sk.cur > 0 && (morning || night || kind === "crossed")) out.push("Streak: " + sk.cur + (sk.cur === 1 ? " day" : " days") + " crossed off in a row (best " + sk.best + ")" + (sk.cur > 1 && sk.cur >= sk.best ? ", their longest yet" : "") + ".");
+    if (sk && sk.cur >= 3) wins.push([Math.min(0.9, 0.55 + sk.cur / 20), sk.cur + " days crossed off in a row", "streak"]);
+
+    // Training today, or the one that's due
+    const w = day.workout, hasWorkoutTask = tasksFor(t).some((x) => x.id === "workout");
+    const since = TYPES.map((x) => { const l = lastSession(x.id, t); return { x, d: l ? diffDays(l.date, t) : null }; });
+    if (w && w.saved) {
+      const r = workoutRecap(t), nm = typeName(w.type).toLowerCase();
+      out.push("Today's lifting: a " + nm + " day, saved, " + r.rows.length + (r.rows.length === 1 ? " exercise and " : " exercises and ") + r.sets + (r.sets === 1 ? " set" : " sets") + (r.comp ? "; stronger than last time on " + r.up + " of " + r.comp + " lifts" : "") +
+        (r.gains.length ? " (" + r.gains.join(", ") + ")" : "") + (r.prs.length ? "; new bests: " + r.prs.join(", ") : "") + ".");
+      if (r.prs.length) wins.push([0.97, "a new best today on " + r.prs[0], "lift"]);
+      if (r.up) wins.push([0.86, "stronger on " + r.up + " of " + r.comp + " lifts in today's " + nm + " day" + (r.gains.length ? " (" + r.gains[0] + ")" : ""), "lift"]);
+      if (!r.prs.length && !r.up) wins.push([0.7, "today's " + nm + " day done", "lift"]);
+    } else if (w && w.exercises.some((e) => doneSets(e).length)) out.push("A " + typeName(w.type).toLowerCase() + " day is in progress.");
+    else if (!night && (hasWorkoutTask || savedSessions().length)) {
+      const due = since.slice().sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
+      out.push("Lifting: nothing saved yet today. Days since each: " + since.map((s) => s.x.name + " " + (s.d == null ? "never done" : s.d === 1 ? "yesterday" : s.d + " days ago")).join(", ") + ". The one due: " + due.x.name + " day.");
+      if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is the one due today"]);
+    }
+    const ses = (h.sessions || []).filter((x) => x.min >= 10 && !x.strength);
+    if (ses.length) {
+      out.push("From the watch today: " + ses.map((x) => x.name + ", " + x.min + " min" + (x.miles ? ", " + x.miles + " mi" : "")).join("; ") + ".");
+      wins.push([0.84, "a " + ses[0].min + "-minute " + ses[0].name.toLowerCase() + " today", "today"]);
+    }
+    if (hasWorkoutTask && workoutsTarget(st) > 1) out.push("Their workout rule: " + workoutsTarget(st) + " a day, one lift plus " + (workoutsTarget(st) - 1) + " cardio. So far: " + (workoutNames(day, st).join(", ") || "none") + ".");
+
+    // Food today: meal by meal, and against an even pace for the time of day
+    if (food) {
+      const ms = mealsOf(day), pg = st.proteinGoal || 0, c = calStatus(day.kcal || 0, t), cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+      if (ms.length) out.push("Food today so far: " + ms.map((g) => cap(g.k) + " at " + clockTxt(minOf(g.t)) + ", " + fmt(g.kcal) + " kcal and " + fmt(g.protein) + " g protein" + (g.names.length ? " (" + g.names.join(", ") + ")" : "")).join("; ") + ".");
+      if (day.kcal != null) out.push("Calories today: " + fmt(day.kcal) + " against " + (calAim() === "lose" ? "a range of " + fmt(calRange(t)[0]) + "–" + fmt(calRange(t)[1]) : "a goal of at least " + fmt(st.calorieGoal)) + " (" + c.short.toLowerCase() + "). Protein: " + fmt(day.protein || 0) + " of " + pg + " g.");
+      else out.push("No food logged yet today.");
+      const rich = ms.filter((g) => g.protein >= Math.max(30, pg * 0.25)).sort((a, b) => b.protein - a.protein)[0];
+      if (rich) wins.push([0.88, "a protein-rich " + rich.k + ", " + fmt(rich.protein) + " g of protein", "today"]);
+      if (day.kcal != null && c.state === "met" && (night || kind === "crossed")) wins.push([0.85, "calories landed " + (calAim() === "lose" ? "inside the range" : "at the goal") + " today", "today"]);
+      if (pg && (day.protein || 0) >= pg) wins.push([0.86, "the protein goal reached today (" + fmt(day.protein) + " g)", "today"]);
+      if (part === "afternoon" || part === "evening") {
+        const frac = Math.max(0.1, Math.min(1, (now - P.morning) / Math.max(240, P.bed - P.morning))), exp = (g) => Math.round(g * frac);
+        const kGoal = calAim() === "lose" ? calRange(t)[0] : st.calorieGoal, kNow = day.kcal || 0, pNow = day.protein || 0;
+        const pace = (v, g) => (v >= g * 0.9 ? "on pace or ahead" : v >= g * 0.7 ? "a little behind" : "behind");
+        out.push("For this time of day (about " + Math.round(frac * 100) + "% of their waking day gone), an even pace would be about " + fmt(exp(kGoal)) + " kcal and " + fmt(exp(pg)) + " g protein, so they're " + pace(kNow, exp(kGoal)) + " on calories and " + pace(pNow, exp(pg)) + " on protein.");
+        if (pg && pNow < pg && pNow < exp(pg) * 0.75) fixes.push([0.86, "protein is behind for this time of day, so make the next meal a protein-rich one"]);
+        if (calAim() === "lose" && kNow > calRange(t)[1] * Math.min(1, frac + 0.2)) fixes.push([0.6, "calories are running ahead, so a lighter " + (now < 1020 ? "dinner" : "rest of the evening") + " keeps today in the range"]);
+      }
+    }
+
+    // Steps
+    if (health === "granted" && st.stepsTarget) {
+      const s = h.steps || 0, sl = st.stepsTarget - s;
+      out.push("Steps today: " + fmt(s) + " of " + fmt(st.stepsTarget) + ".");
+      if (sl <= 0) wins.push([0.8, "the steps goal reached today, " + fmt(s) + " steps", "today"]);
+      else if ((part === "evening" || night) && sl <= 5000) fixes.push([0.78, "the steps are within reach: a walk of about " + Math.max(10, Math.round(sl / 500) * 5) + " minutes would finish them"]);
+      else if (part === "afternoon" && s < st.stepsTarget * 0.35) fixes.push([0.6, "steps are light so far, so a walk this afternoon would help"]);
+    }
+
+    // Tasks, and what's still to go
+    const tl = tasksFor(t), dn = doneOn(t);
+    if (tl.length) out.push("Today's tasks: " + dn + " of " + tl.length + " done" + (dn === tl.length ? ", so today is crossed off" : "") + ".");
+    if (tl.length && dn === tl.length && kind !== "crossed") wins.push([0.99, "every task done today, the day crossed off", "today"]);
+    const left = leftToday();
+    if (left.length && kind !== "crossed") out.push("Still to go today (shown in a list under the note, kept current by the app): " + left.map((x) => x.say).join(", ") + ".");
+
+    // The week: good news any time; corrections only at night
+    week.wins.forEach(([wt, txt]) => wins.push([wt * 0.9, txt, "week"]));
+    if (night) {
+      week.fixes.forEach((f) => fixes.push(f));
+      weekly.filter((l) => /^(Weight trend|Pace check|Plateau)/.test(l)).forEach((l) => out.push("This week: " + l));
+      if (P.wake != null) {
+        const by = P.wake - st.sleepTarget * 60 - 15;
+        out.push("For tomorrow: their usual wake-up is " + clockTxt(P.wake) + ", so for " + st.sleepTarget + " hours of sleep they'd want lights out by about " + clockTxt(by) + ".");
+        fixes.push([0.5, "lights out by about " + clockTxt(by) + " for " + st.sleepTarget + " hours of sleep"]);
+      }
+      if (hasWorkoutTask) {
+        const next = since.filter((s) => !(w && w.saved && s.x.id === w.type)).sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
+        if (next) out.push("Tomorrow's lift, by days since each: " + next.x.name + " day.");
+      }
+    }
+    if (kind === "crossed") {
+      const N = TOTAL(), crossed = [];
+      for (let i = 0; i < Math.min(dayNum(t), N); i++) if (fullOn(addDays(S().startDate, i))) crossed.push(1);
+      out.push("Every task on today's list is done, at " + clockTxt(now) + ": today is crossed off. Days crossed off this round so far: " + crossed.length + " of " + dayNum(t) + ".");
+    }
+    return { text: out.join("\n"), wins, fixes };
+  }
+
+  // What each kind of note leads with: the first of these with any good news (morning: the night's sleep)
+  const LEAD_FROM = { early: ["sleep", "streak", "today", "week"], morning: ["sleep", "streak", "today", "week"], afternoon: ["today", "lift", "week"], evening: ["today", "lift", "week"],
+    night: ["today", "lift", "streak", "week"], workout: ["lift", "today", "week"], crossed: ["streak", "lift", "today", "week"] };
+  // What each kind of note is for
+  const PART_ASK = {
+    early: "It's very early, before their day has properly begun. Say a quiet word about the day ahead.",
+    morning: "This is their morning note, the start of their day. Open with how they slept and what it means for today (the recovery read), mention yesterday only in passing if it helps, then the plan for today: the workout that's due and one thing to do.",
+    afternoon: "This is their afternoon note. Talk about how today is going so far (meals, steps, training) and the one thing worth doing next while there's time.",
+    evening: "This is their evening note. Tell them how to finish the day well: what's still to do and how to do it.",
+    night: "This is their night note, the end of their day. Give a short breakdown of how it went, best thing first. If the facts give a correction for the week, bring it up kindly with its fix. End with one thing for tomorrow, like a bedtime that gets them their sleep goal.",
+    workout: "They've just finished today's workout. Tell them what went well in it, then what's still worth doing today.",
+    crossed: "Every task on their list is done: today is crossed off. Celebrate it, in your own voice, with the specifics that made the day and the streak. This is the best moment of their day, so let it feel like one.",
+  };
+  function coachPrompt(kind, facts, pk, earlier) {
+    const long = kind === "night";
+    return "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
       "How you coach:\n" +
+      "- This note is for this moment of their day. Talk about today as today and last night as last night.\n" +
       "- Lead with what's going well, using their real numbers.\n" +
-      "- Close counts. Anything the facts call on target is a win, even if it's a gram or a few calories off. Never call it a miss or inconsistent.\n" +
-      "- Progress over perfection. Missed days are normal; point to the next small step, not the slip.\n" +
-      "- Be specific: name their exercise, task or goal.\n" +
+      "- Close counts. Anything the facts call on target is a win, even if it's a gram or a few calories off. Never call it a miss.\n" +
+      "- Never say anything that would worry them: no warnings, no health concerns, nothing called poor or bad. A short night is simply a reason for a steadier day and an early night.\n" +
+      "- Be specific: name the meal, the lift, the walk.\n" +
+      "- The app shows exactly how much is still to go in a list right under your note and keeps it current, so never quote the amounts still to go. Say how to get there instead.\n" +
       "- One idea at a time, never a lecture.\n" +
-      "- If the facts show a plateau, say so plainly but kindly, give the likely reason, and suggest the course correction they give. That's coaching, not criticism.\n" +
-      "- If the facts give a pace check, use it: celebrate a pace inside the goal, nudge kindly when there's room to lose more, and warn gently when it's too fast.\n" +
-      "- A goal step is a milestone they set. Say they reached that milestone; for what they actually did, use their best logged set when the facts give it. Each goal is separate: never mix one goal's steps into another.\n" +
-      "- Only put words in quotes if they appear in the facts exactly like that. Never make up a name, step or exercise.\n\n" +
+      "- Only put words in quotes if they appear in the facts exactly like that. Never make up a food, an exercise or a number.\n\n" +
       "What the app worked out from their data:\n" + facts + "\n\n" +
-      (pk.lead ? "Open with this today (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
-      (pk.nudge ? "If it fits, one thing to nudge: " + pk.nudge + ". " : "") + "After that, say whatever else you think matters most.\n\n" +
-      (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your charts.\", then go straight into the note. " : "") +
-      (oneLine() ? "Write them one sentence only, under 22 words, talking to them as \"you\": the single thing that matters most. That sentence is the whole note. "
-        : "Write them a short note: 2 to 4 sentences, under " + (coachFirst ? 95 : 80) + " words, talking to them as \"you\". ") +
-      "Make them feel good about how far they've come and keen for what's next, in your own voice. " +
+      PART_ASK[kind] + " " +
+      (pk.lead ? "Open with this (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
+      (pk.nudge && kind !== "crossed" ? "If it fits, one thing to suggest: " + pk.nudge + ". " : "") +
+      (earlier.length ? "Earlier today you wrote: " + earlier.map((x) => "\"" + x + "\"").join(" ") + " Say something new and don't repeat it. " : "") +
+      (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your day.\", then go straight into the note. " : "") +
+      (oneLine() ? "Write them one sentence only, under 22 words, talking to them as \"you\": the single thing that matters most right now. That sentence is the whole note. "
+        : "Write them " + (long ? "3 or 4 sentences, under 100 words" : "2 or 3 sentences, under " + (coachFirst ? 85 : 70) + " words") + ", talking to them as \"you\". ") +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
-    coachTask = "note"; typer.reset(); startCaptions();
-    aiAsk(prompt, coachDone, coachStream);
-    if (view === "today") render(); // shows the loader until the first words arrive
+  }
+  // A big moment writes a note straight away: a workout finished, or every task ticked (the crossed-off note, once a
+  // day). A workout that finishes the day is left to the crossed-off note.
+  let coachPending = "", coachKind = "", coachPart = "", coachAfter = "";
+  function coachMoment(m) {
+    const t = todayISO(), s = coachSaved();
+    if (m === "crossed" && s && s.date === t && s.crossed) return;
+    if (m === "workout" && fullOn(t)) return;
+    coachWrite(true, m);
+  }
+  function coachWrite(force, moment) {
+    if (aiState !== "available" || !S().setupDone || coachMode() === "off") return;
+    if (coachBusy) { if (moment && coachTask !== "intro") coachPending = coachPending === "crossed" ? "crossed" : moment; return; }
+    if (!introStarted()) { coachIntroWrite(); return; } // says hello first
+    const t = todayISO(), part = partNow(), s0 = coachSaved(), today = s0 && s0.date === t ? s0 : null, saved = today && !!today.one === oneLine() ? today : null; // a note of the other length gets rewritten
+    if (!force && !moment) {
+      if (part === "early") return; // before the morning: nothing from yesterday, nothing new yet
+      // One note per part of the day. A morning note written before the night's sleep was in gets one rewrite once it is.
+      if (saved && (PARTS.indexOf(saved.part) > PARTS.indexOf(part) || (saved.part === part && !(part === "morning" && saved.noSleep && hOf(peekDay(t)).sleepMin)))) return;
+      // A note it writes on its own starts with a full sync (sleep heart rate and the rest), so it's written from the
+      // latest numbers. It waits for that sync (at most 20 s), then __healthResult calls back here.
+      if (health === "granted") {
+        if (coachAwait) return; // still waiting for the fresh numbers
+        if (Date.now() - statsSyncedAt > 15 * 60000 && Date.now() - coachSyncTried > 15 * 60000) {
+          coachAwait = coachSyncTried = Date.now();
+          healthSync("stats"); startCaptions();
+          setTimeout(() => { if (coachAwait) { coachAwait = 0; coachWrite(false); } }, 20000);
+          if (view === "today") render();
+          return;
+        }
+      }
+    }
+    const kind = moment || part, f = dayFacts(part, kind), used = (today && today.used) || [];
+    coachFacts = f.text; coachBusy = true; coachErr = false; coachKind = kind; coachPart = part === "early" && moment ? "morning" : part;
+    const pool = (LEAD_FROM[kind] || []).map((tag) => f.wins.filter((x) => x[2] === tag)).find((l) => l.length) || f.wins;
+    const pk = choosePicks({ wins: pool, fixes: f.fixes }, { lead: used, nudge: used });
+    coachPicked = pk.keys;
+    coachTask = kind === "crossed" ? "crossed" : "note";
+    typer.reset();
+    typer.code = kind === "crossed" || !!(today && today.crossed && fullOn(t)); // the crossed-off day types like code, for the rest of the day
+    typer.pre = typer.code ? codePrompt() : "";
+    startCaptions();
+    aiAsk(coachPrompt(kind, f.text, pk, today && today.text ? [today.text] : []), coachDone, coachStream);
+    if (kind === "crossed") buzz("tick");
+    if (view === "today") render(); // shows the loader (or the crossed-off prompt) until the first words arrive
   }
   const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z"/><path d="M19 15.5c.25 1.9 1.1 2.75 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.25 2.75-1.1 3-3z"/></svg>';
   let coachShown = ""; // what the card showed last time, so it only fades in when that changes
+  // Whether Today has a coach zone at all (installed app, a phone that can run Gemini Nano, coach not off)
+  const coachZoneOn = () => !!(bridge && bridge.aiStatus) && !["none", "checking", "unavailable"].includes(aiState) && coachMode() !== "off";
+  // The crossed-off day's prompt line, typed above the note like a command
+  const codePrompt = (cursor) => '<p class="cc-p">&gt; day ' + dayNum(todayISO()) + " of " + TOTAL() + ", every task done" + (cursor ? '<i class="cc-cur"></i>' : "") + "</p>";
   function coachHTML() {
-    if (!bridge || !bridge.aiStatus || aiState === "none" || aiState === "checking" || aiState === "unavailable" || coachMode() === "off") return "";
-    const one = oneLine(), min = false, saved = coachSaved(), fresh = saved && saved.date === todayISO(), intro = coachIntro(), hello = aiState === "available" && !introStarted();
-    const when = coachBusy ? (coachTask === "intro" ? "Getting ready" : "Writing") : coachAwait ? "Checking" : hello ? "Hello" : saved ? (fresh ? new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : saved.date === addDays(todayISO(), -1) ? "Yesterday's note" : "An earlier note") : aiState === "available" ? "On this phone" : "";
+    if (!coachZoneOn()) return "";
+    const t = todayISO(), s0 = coachSaved(), saved = s0 && s0.date === t ? s0 : null, intro = coachIntro(), hello = aiState === "available" && !introStarted();
+    const part = partNow(), live = coachTask === "crossed";
+    // Code style: the crossed-off note while it's written, and every note after it on a day that's still crossed off
+    const code = live || !!(saved && saved.crossed && fullOn(t) && redHold !== t && !coachBusy) || (coachBusy && typer.code);
+    const when = coachBusy ? (coachTask === "intro" ? "Getting ready" : live ? "Crossed off" : "Writing") : coachAwait ? "Checking" : hello ? "Hello"
+      : code ? "Crossed off" : saved ? PART_LABEL[saved.kind] || PART_LABEL[saved.part] || new Date(saved.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
     let body, shown;
-    if (aiState === "downloadable") { shown = "setup"; body = min ? "" : '<p class="coach-text">Your coach runs on this phone with Gemini Nano, so your numbers never leave it. It needs a one-time download.</p><div class="btn-row"><button class="btn secondary" data-action="coach-setup">Set up coach</button></div>'; }
-    else if (aiState === "downloading") { shown = "downloading"; body = min ? "" : '<p class="coach-text muted">Getting your coach ready. This can take a few minutes on Wi-Fi.</p>'; }
-    else if (coachAwait && !coachBusy) { shown = "loading"; body = min ? "" : coachLoader("sync"); }
-    else if (coachBusy) { shown = typer.target ? "typing" : "loading"; body = min ? "" : typer.target ? typer.html() : coachLoader(coachTask === "intro" ? "intro" : "note"); }
-    else if (hello && intro && intro.text) {
-      shown = "hello";
-      body = min ? '<button class="coach-mini" data-action="coach-mode" data-v="on" aria-label="Show the coach">' + esc(intro.text) + "</button>"
-        : '<p class="coach-text">' + esc(intro.text) + '</p><div class="coach-actions"><button class="btn go" data-action="coach-start">I\'m ready</button></div>';
+    if (aiState === "downloadable") { shown = "setup"; body = '<p class="coach-text">Your coach runs on this phone with Gemini Nano, so your numbers never leave it. It needs a one-time download.</p><div class="btn-row"><button class="btn secondary" data-action="coach-setup">Set up coach</button></div>'; }
+    else if (aiState === "downloading") { shown = "downloading"; body = '<p class="coach-text muted">Getting your coach ready. This can take a few minutes on Wi-Fi.</p>'; }
+    else if (coachAwait && !coachBusy) { shown = "loading"; body = coachLoader("sync"); }
+    else if (coachBusy) {
+      shown = typer.target ? "typing" : "loading";
+      body = typer.target ? typer.html() : live ? codePrompt(true) : coachLoader(coachTask === "intro" ? "intro" : coachKind || "note");
     }
-    else if (hello) { shown = "loading"; body = min ? "" : coachLoader("intro"); }
-    else if (min) { shown = "mini"; body = saved ? '<button class="coach-mini' + (fresh ? "" : " muted") + '" data-action="coach-mode" data-v="on" aria-label="Show the coach\'s note">' + esc(saved.text) + "</button>" : ""; }
-    else { shown = "note"; body = (saved ? '<p class="coach-text tap' + (fresh ? "" : " muted") + '">' + coachRich(saved.text) + "</p>" : "") + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
+    else if (hello && intro && intro.text) { shown = "hello"; body = '<p class="coach-text">' + esc(intro.text) + '</p><div class="coach-actions"><button class="btn go" data-action="coach-start">I\'m ready</button></div>'; }
+    else if (hello) { shown = "loading"; body = coachLoader("intro"); }
+    else if (saved) { shown = "note"; body = (code ? codePrompt() : "") + '<p class="coach-text' + (code ? " code" : "") + '">' + coachRich(saved.text) + "</p>" + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
+    else if (part === "early") { shown = "early"; body = '<p class="coach-status">Your morning note comes when you wake up.</p>'; }
+    else { shown = "none"; body = coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""; }
     const enter = shown !== coachShown && coachShown !== "" && shown !== "typing" && coachShown !== "typing";
     coachShown = shown;
-    const menu = '<div class="coach-menu" role="menu">' +
+    const one = oneLine(), menu = '<div class="coach-menu" role="menu">' +
       (aiState === "available" && !coachBusy && !hello ? '<button role="menuitem" data-action="coach-refresh">Write a new note</button>' : "") +
       '<button role="menuitem" data-action="coach-mode" data-v="' + (one ? "on" : "min") + '">' + (one ? "Write in full" : "Write one line") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
-    // A row of the printed grid: "Coach" and when in the label column, the note beside it, ••• on the right.
-    return '<section class="z z-coach coach-card coach-row' + (min ? " min" : "") + (coachBusy ? " busy" : "") + '" aria-label="Coach"><div class="z-head"><h2>Coach</h2>' + (when ? '<span class="z-meta">' + when + "</span>" : "") +
+    // Its own zone on the wall: "Coach" in Bodoni with what the note is for, the note, then what's still to go today.
+    // A crossed-off day gets the four plate colours along the top, running while the note is written.
+    return '<section class="z z-coach coach-card coach-row' + (coachBusy ? " busy" : "") + (code ? " special" : "") + (live ? " writing" : "") + '" aria-label="Coach">' +
+      (code ? '<i class="cc-strip" aria-hidden="true"><i></i></i>' : "") +
+      '<div class="z-head"><h2>Coach</h2>' + (when ? '<span class="z-meta">' + when + "</span>" : "") +
       '<button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button></div>" + menu +
-      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div></section>";
+      '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div>" +
+      (part !== "early" ? leftHTML() : "") + "</section>";
   }
   // Settings: on, minimized to one line, or off (installed app, on phones that can run the coach).
 
@@ -3125,7 +3505,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       (isToday ? coachHTML() : "") +
       restoreCard +
       (foodOn() ? '<section class="z z-food" aria-labelledby="h-food">' + zhead("Food", isToday ? "today" : "day " + dayNum(viewDate), "h-food") +
-        '<p class="coach">' + coachLine(day, isToday) + "</p>" + '<div class="food2">' + foodBoxes(day) + "</div>" + sourceHTML(day, isToday) + "</section>" : "") +
+        (isToday && day.kcal != null && coachZoneOn() && partNow() !== "early" ? "" : '<p class="coach">' + coachLine(day, isToday) + "</p>") + // the coach's list says what's still to go
+        '<div class="food2">' + foodBoxes(day) + "</div>" + sourceHTML(day, isToday) + "</section>" : "") +
       '<section class="z z-tasks paper" aria-labelledby="h-tasks">' + zhead("Tasks", tasks.length ? doneOn(viewDate) + " of " + tasks.length : "", "h-tasks") + habits + "</section>" +
       workoutPanel(day) +
       weightRow
@@ -3193,14 +3574,23 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // through the number and the sheet springs back, then celebrate(). While that runs the sheet and today's square are
   // drawn as not done yet (redHold), so a redraw on the way can't give the moment away. A touch on the way skips the
   // glide. Reduced motion: the cross just appears, with one buzz.
-  let redHold = "";
+  // When a sheet is up (finishing the workout that was the last task opens its breakdown), the day waits, drawn as not
+  // done yet, and is crossed off once the sheet closes (redLater), so the moment is seen. Once the stroke has landed on
+  // today, the coach writes its crossed-off note (coachMoment), so it starts while you watch.
+  let redHold = "", redLater = "";
   function runRed() {
     if (!redRun) return;
     redRun = false;
     const el = document.getElementById("day-sheet");
     if (!el) return;
-    if (reduceMotion || !el.animate) { el.classList.add("done"); buzz("start"); return; }
     const date = viewDate;
+    if (!sheet.hidden) { redLater = redHold = date; return; }
+    if (reduceMotion || !el.animate) {
+      // No glide: jump straight up to the sheet (if it's above), so the line and the coach's note are in view
+      const top = window.scrollY + el.getBoundingClientRect().top - 12;
+      if (top < window.scrollY - 24) window.scrollTo(0, Math.max(0, top));
+      el.classList.add("done"); buzz("start"); if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 400); return;
+    }
     redHold = date;
     const blk = el.querySelector(".block"); if (blk) blk.style.willChange = "transform";
     setTimeout(() => cameraTo(document.getElementById("day-sheet"), () => {
@@ -3208,7 +3598,13 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const d = document.getElementById("day-sheet");
       if (!d || viewDate !== date || view !== "today") { render(); return; }
       crossNow(d);
+      if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 1100); // a beat after the stroke, as the scraps fall
     }), 240);
+  }
+  // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
+  function afterSheet() {
+    if (redLater) { const d = redLater; redLater = redHold = ""; sheetRed[d] = false; if (view === "today" && viewDate === d) setTimeout(() => render(), 40); else render(); }
+    if (coachAfter) { const m = coachAfter; coachAfter = ""; setTimeout(() => coachMoment(m), 450); }
   }
   // Bring the element's top into view with a glide that speeds up, then eases in, over a time that grows with the
   // distance. Smooth on a phone: the real scroll jumps at once and the page is moved back up there by a transform that
@@ -5253,7 +5649,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "bd-intro"); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "bd-intro"); afterSheet(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -5675,18 +6071,25 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // workout card on Today. Nothing here changes any data.
   let sheetMode = "";
   const WS_X = '<button class="ws-x" data-action="close-sheet" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>'; // leaving the workout room (the draft is kept, as before)
-  function breakdownHTML(date) {
-    const w = peekDay(date).workout;
-    if (!w || !w.saved) return "";
-    const bwOn = bodyFinder(), before = savedSessions(null, date).reverse(), U = S().unit;
-    const moved = (ex) => ex.reduce((a, e) => a + (isIso(e.name) || isAssisted(e.name) ? 0 : doneSets(e).reduce((t, x) => t + toUnit(+x.w || 0, e.unit || U, U) * (+x.r || 0), 0)), 0);
-    const rows = w.exercises.filter((e) => doneSets(e).length).map((e) => {
+  // Each lift of a saved workout against your previous session of it (est. 1RM, body weight counted), and whether it
+  // beat every earlier session: the breakdown's rows, and what the coach says about the workout.
+  function bdRows(date) {
+    const w = peekDay(date).workout, bwOn = bodyFinder(), before = savedSessions(null, date).reverse();
+    if (!w) return [];
+    return w.exercises.filter((e) => doneSets(e).length).map((e) => {
       const now = sessionBest(e, bwOn(date)), key = exKey(e.name);
       let prev = null, best = 0;
       before.forEach((d) => { const x = state.days[d].workout.exercises.find((y) => exKey(y.name) === key); if (!x || !doneSets(x).length) return; const sb = sessionBest(x, bwOn(d)); if (!prev) prev = { d, sb }; best = Math.max(best, sb.score); });
       const chg = prev && prev.sb.score > 0 ? (now.score / prev.sb.score - 1) * 100 : null;
       return { e, now, prev, chg, pr: !!prev && now.score > best * 1.005, n: doneSets(e).length };
     });
+  }
+  function breakdownHTML(date) {
+    const w = peekDay(date).workout;
+    if (!w || !w.saved) return "";
+    const U = S().unit;
+    const moved = (ex) => ex.reduce((a, e) => a + (isIso(e.name) || isAssisted(e.name) ? 0 : doneSets(e).reduce((t, x) => t + toUnit(+x.w || 0, e.unit || U, U) * (+x.r || 0), 0)), 0);
+    const rows = bdRows(date);
     const up = rows.filter((r) => r.chg != null && r.chg > 0.5).length, down = rows.filter((r) => r.chg != null && r.chg < -0.5).length, prs = rows.filter((r) => r.pr).length, fresh = rows.filter((r) => !r.prev).length;
     const last = savedSessions(w.type, date).pop(), lastW = last ? state.days[last].workout : null;
     const vol = moved(w.exercises), vol0 = lastW ? moved(lastW.exercises) : 0, sets = rows.reduce((a, r) => a + r.n, 0), sets0 = lastW ? lastW.exercises.reduce((a, e) => a + doneSets(e).length, 0) : 0;
@@ -6698,7 +7101,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         buzz("confirm");
         if (r.first) { // finishing: the workout slides up and away and its breakdown comes in behind it
           const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
-          closeSheet(); render(true); showBreakdown(viewDate, ghost || true);
+          closeSheet(); showBreakdown(viewDate, ghost || true); render(true); // the breakdown first, so a day this crosses off waits for it to close
+          if (viewDate === todayISO()) coachAfter = "workout"; // the coach's note about it, once the breakdown closes
         }
         else { closeSheet(); render(true); toast(typeName(r.type) + " day updated"); }
         break;
