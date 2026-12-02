@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.5 · Just the countdown
+- The exam week countdown no longer shows the date, on the widget or on Today.
+
 ## v1.1.4 · Countdown beside the date
 - On the widget, the exam week countdown now sits in the space beside the date, and the next goal step is back on the bottom line.
 

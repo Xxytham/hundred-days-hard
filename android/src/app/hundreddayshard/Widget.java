@@ -95,8 +95,8 @@ public class Widget extends AppWidgetProvider {
             v.setViewVisibility(R.id.w_cd_num, left > 0 ? View.VISIBLE : View.GONE);
             v.setContentDescription(R.id.w_cd_num, left + (left == 1 ? " day" : " days") + " to " + lower);
             v.setTextViewText(R.id.w_count, left == 0 ? name + " starts" : "to " + lower);
-            v.setTextViewText(R.id.w_count_day, left == 0 ? "today" : cd.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + cd.getDayOfMonth()
-                    + " " + cd.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault()));
+            v.setTextViewText(R.id.w_count_day, "today"); // only on the day itself; otherwise everyone knows when it is
+            v.setViewVisibility(R.id.w_count_day, left == 0 ? View.VISIBLE : View.GONE);
         }
         v.setViewVisibility(R.id.w_cd, counting ? View.VISIBLE : View.GONE);
         String next = s.optString("nextGoal", "");
