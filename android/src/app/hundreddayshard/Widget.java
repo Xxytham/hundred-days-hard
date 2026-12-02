@@ -90,13 +90,16 @@ public class Widget extends AppWidgetProvider {
         try { if (!cdDate.isEmpty()) { cd = LocalDate.parse(cdDate); left = ChronoUnit.DAYS.between(now, cd); } } catch (Exception ignored) { }
         boolean counting = cd != null && left >= 0;
         if (counting) {
-            String name = cdName.isEmpty() ? "Countdown" : cdName;
-            v.setTextViewText(R.id.w_count, left == 0 ? name + " starts today" : left == 1 ? name + " tomorrow" : name + " in " + left + " days");
-            v.setTextViewText(R.id.w_count_day, cd.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + cd.getDayOfMonth()
+            String name = cdName.isEmpty() ? "Countdown" : cdName, lower = name.substring(0, 1).toLowerCase(Locale.getDefault()) + name.substring(1);
+            if (left > 0) v.setImageViewBitmap(R.id.w_cd_num, countNumber(c, (int) left, dp));
+            v.setViewVisibility(R.id.w_cd_num, left > 0 ? View.VISIBLE : View.GONE);
+            v.setContentDescription(R.id.w_cd_num, left + (left == 1 ? " day" : " days") + " to " + lower);
+            v.setTextViewText(R.id.w_count, left == 0 ? name + " starts" : "to " + lower);
+            v.setTextViewText(R.id.w_count_day, left == 0 ? "today" : cd.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + cd.getDayOfMonth()
                     + " " + cd.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault()));
         }
-        v.setViewVisibility(R.id.w_count_row, counting ? View.VISIBLE : View.GONE);
-        String next = counting ? "" : s.optString("nextGoal", "");
+        v.setViewVisibility(R.id.w_cd, counting ? View.VISIBLE : View.GONE);
+        String next = s.optString("nextGoal", "");
         v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
         v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
 
@@ -139,6 +142,28 @@ public class Widget extends AppWidgetProvider {
             path.quadTo(w * 0.46f, h * 0.54f, w * 0.96f, h * 0.42f);
             cv.drawPath(path, m);
         }
+        return bm;
+    }
+
+    /** The countdown's number in Bodoni ("12"), smaller than the day number, with "days" after it in the plain face. */
+    static Bitmap countNumber(Context c, int n, float dp) {
+        if (bodoni == null) {
+            try { bodoni = c.getResources().getFont(R.font.bodoni_figures); } catch (Exception e) { bodoni = Typeface.SERIF; }
+        }
+        float h = 32 * dp, sp = c.getResources().getDisplayMetrics().scaledDensity;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), u = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setTypeface(bodoni); p.setColor(INK); p.setTextSize(h * 1.02f);
+        u.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); u.setColor(INK); u.setTextSize(13 * sp);
+        String num = String.valueOf(n), unit = n == 1 ? " day" : " days";
+        Rect b = new Rect();
+        p.getTextBounds(num, 0, num.length(), b);
+        float nw = p.measureText(num), uw = u.measureText(unit);
+        int w = Math.max(1, (int) Math.ceil(nw + uw + 2 * dp));
+        Bitmap bm = Bitmap.createBitmap(w, (int) h, Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        float base = (h + b.height()) / 2f;
+        cv.drawText(num, 0, base, p);
+        cv.drawText(unit, nw + 2 * dp, base, u);
         return bm;
     }
 

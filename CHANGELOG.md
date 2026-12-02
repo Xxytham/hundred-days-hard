@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.4 · Countdown beside the date
+- On the widget, the exam week countdown now sits in the space beside the date, and the next goal step is back on the bottom line.
+
 ## v1.1.3 · Exam week countdown
 - Today's day sheet and the home-screen widget count down to exam week, Monday, December 14. Tap the countdown to turn it off in Settings.
 
