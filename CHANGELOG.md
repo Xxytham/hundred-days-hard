@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.1 · Still to go, in words
+- What's left today is now the last sentence of the coach's note, in plain type, instead of a grid of big numbers.
+- Ticking a task no longer makes the list jump: the row you tapped stays under your finger.
+
 ## v1.1 · A coach for today
 - The coach now writes for the part of the day you're in. In the morning it looks at how you slept (deep and REM sleep, your heart rate overnight, when you went to bed) and what that means for today's workout. In the afternoon and evening it goes by your meals so far and what's left. At night it goes over the day, brings up anything worth changing this week, and suggests a bedtime.
 - Morning starts when you wake up, at your usual wake-up time or with your first meal, whichever comes first. The night note comes at 9 pm, or 2 hours before your usual bedtime if that's earlier. Yesterday's note no longer shows the next day.

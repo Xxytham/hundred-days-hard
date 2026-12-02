@@ -1359,18 +1359,13 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .z-wk .btn-row .btn { flex: 1; }
 .z-body .figs { justify-content: flex-start; gap: 6px; }
 .z-body .figs .t { margin-left: auto; }
-/* The coach's "Still to go" (v1.1): what's left today as figures, in the label column's grid, each with a short blue
-   rule on top (blue: not there yet). Worked out live, not written by the model. A task ticked by hand rolls its count
-   down; a cell that's done strikes through and goes. */
-.left { display: grid; grid-template-columns: 82px minmax(0, 1fr); align-items: start; margin-top: 4px; }
-.left-l { padding-top: 8px; font-size: 14px; font-weight: 600; color: var(--dim); }
-.lts { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 14px 12px; }
-.lt { display: grid; gap: 1px; min-width: 0; padding-top: 6px; border-top: 2px solid var(--blue); }
-.lt b { position: relative; justify-self: start; max-width: 100%; overflow: hidden; font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+/* The coach's "Still to go" (v1.1.1): the note's last sentence, in the note's own type, numbers in bold. Worked out
+   live, not written by the model. A task ticked by hand rolls its count down; a phrase that's done strikes through. */
+.z-coach .coach-left { margin-top: 10px; }
 .lt-n { display: inline-block; }
-.lt > span { font-size: 13px; font-weight: 600; color: var(--dim); }
-.lt.gone b::after { content: ""; position: absolute; left: -2px; right: -2px; top: 54%; height: 2px; background: var(--ink); transform-origin: left center; animation: lt-strike 180ms var(--ease) both; }
-@keyframes lt-strike { from { transform: scaleX(0); } }
+.lt.gone { text-decoration: line-through; text-decoration-thickness: 2px; animation: lt-out 600ms ease-out both; }
+@keyframes lt-out { 0%, 50% { opacity: 1; } 100% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .lt.gone { animation: none; } }
 /* The crossed-off note (v1.1, a deliberate break from the usual rules, for the day's one big reward): the four plate
    colours along the top of the coach, running while the note is written; the note typed like code in a monospace face,
    each new character lit in a plate colour for a moment, with a block cursor. Reduced motion: still colours, no cursor blink. */
@@ -2727,44 +2722,69 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (plain) out.push({ k: "tasks", n: plain, l: plain === 1 ? "task" : "tasks", say: plain + (plain === 1 ? " checkbox task" : " checkbox tasks") });
     return out;
   }
-  // The list's last look for each day, so a task ticked by hand counts down (or strikes through and leaves) instead of
-  // just changing. Nothing else in the list moves.
+  // What's still to go, as the last sentence of the coach's note: "Still to go today: 1,517 kcal, 134 g of protein,
+  // 1,378 steps, a lift and 3 tasks." Same type as the note, numbers in bold. It's worked out on every redraw, so it's
+  // always current, while the model's words above it stay as written. A task ticked by hand rolls its count down; the
+  // last one of its kind is struck through for a moment, then the sentence closes up. Nothing else moves.
   const leftShown = {};
-  const TASK_CELL = { steps: "steps", workout: "workout", protein: "protein" };
-  function leftHTML() {
+  // The task you just tapped stays where it was on screen, whatever above it grew or shrank in the redraw (the coach's
+  // last sentence losing a line, say), so the list never jumps under your finger.
+  let lastTick = "";
+  function keepTask(id, fn) {
+    const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null;
+    fn();
+    const b = q();
+    if (y0 == null || !b) return;
+    const dy = b.getBoundingClientRect().top - y0;
+    if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+  }
+  const TASK_CELL = { steps: "steps", workout: "workout", protein: "protein", sleep: "" };
+  const andJoin = (l) => (l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1]);
+  function leftPhrase(x, from) {
+    const num = (v) => '<span class="lt-n"' + (from != null ? ' data-from="' + from + '" data-to="' + v + '"' : "") + ">" + fmt(from != null ? from : v) + "</span>";
+    if (x.k === "kcal") return "<b>" + num(x.n) + " kcal</b>";
+    if (x.k === "protein") return "<b>" + num(x.n) + " g</b> of protein";
+    if (x.k === "steps") return "<b>" + num(x.n) + " steps</b>";
+    if (x.k === "tasks") return "<b>" + num(x.n) + (x.n === 1 ? " task" : " tasks") + "</b>";
+    if (x.l === "workout") return "a workout";
+    if (x.l === "lift") return "a lift";
+    if (x.l === "cardio") return x.n === 1 ? "a cardio session" : "<b>" + x.n + "</b> cardio sessions";
+    return ["a lift", x.n === 2 ? "a cardio session" : "<b>" + (x.n - 1) + "</b> cardio sessions"]; // two phrases, so the sentence has one "and"
+  }
+  function leftHTML(code) {
     const t = todayISO(), items = leftToday(), was = leftShown[t], day = peekDay(t);
-    const ticked = !reduceMotion && tickPop && day.habits && day.habits[tickPop] ? TASK_CELL[tickPop] || "tasks" : "";
-    const cell = (x, cls, from) => '<span class="lt' + (cls ? " " + cls : "") + '" data-k="' + x.k + '"' + (from != null ? ' data-from="' + from + '" data-to="' + x.n + '"' : "") + '>' +
-      '<b class="num"><span class="lt-n">' + fmt(from != null ? from : x.n) + "</span></b><span>" + x.l + "</span></span>";
-    const html = items.map((x) => cell(x, "", ticked === x.k && was && was[x.k] && was[x.k].n > x.n ? was[x.k].n : null));
-    // The one just ticked off, if that was the last of its kind: struck through, then gone
+    const ticked = !reduceMotion && tickPop && day.habits && day.habits[tickPop] ? (tickPop in TASK_CELL ? TASK_CELL[tickPop] : "tasks") : "";
+    const parts = items.flatMap((x) => [].concat(leftPhrase(x, ticked === x.k && was && was[x.k] && was[x.k].n > x.n ? was[x.k].n : null)).map((ph) => '<span class="lt">' + ph + "</span>"));
+    // The one just ticked off, if it was the last of its kind: struck through for a moment
     if (ticked && was && was[ticked] && !items.some((x) => x.k === ticked)) {
       const at = Object.keys(was).indexOf(ticked);
-      html.splice(Math.min(at, html.length), 0, cell(was[ticked], "gone"));
+      parts.splice(Math.min(at, parts.length), 0, '<span class="lt gone">' + [].concat(leftPhrase(was[ticked])).join(", ") + "</span>");
     }
     leftShown[t] = {};
     items.forEach((x) => (leftShown[t][x.k] = x));
-    if (!html.length) return "";
-    return '<div class="left" id="coach-left"><span class="left-l">Still to go</span><div class="lts">' + html.join("") + "</div></div>";
+    if (!parts.length) return "";
+    return '<p class="coach-text coach-left' + (code ? " code" : "") + '" id="coach-left">Still to go today: ' + andJoin(parts) + ".</p>";
   }
-  // After a redraw: the count of a task just ticked rolls down to its new number, and a cell that's done strikes through
-  // and fades out. Transform and opacity only.
+  // After a redraw: a count just ticked rolls down to its new number, and a phrase that's done is struck through, then
+  // the sentence is drawn again without it. Transform and opacity only.
   function animateLeft() {
     if (reduceMotion) return;
-    document.querySelectorAll(".lt[data-from]").forEach((el) => {
-      const n = el.querySelector(".lt-n"), to = +el.dataset.to;
-      el.removeAttribute("data-from");
-      if (!n || !n.animate) { if (n) n.textContent = fmt(to); return; }
+    document.querySelectorAll(".lt-n[data-from]").forEach((n) => {
+      const to = +n.dataset.to;
+      n.removeAttribute("data-from");
+      if (!n.animate) { n.textContent = fmt(to); return; }
       n.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-0.45em)", opacity: 0 }], { duration: 120, easing: "ease-in" }).onfinish = () => {
         n.textContent = fmt(to);
         n.animate([{ transform: "translateY(0.45em)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       };
     });
-    document.querySelectorAll(".lt.gone").forEach((el) => {
-      if (!el.animate) { el.remove(); return; }
-      el.animate([{ opacity: 1, transform: "none" }, { opacity: 1, transform: "none", offset: 0.55 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 520, easing: "ease-out", fill: "forwards" })
-        .onfinish = () => { const box = el.closest(".left"); el.remove(); if (box && !box.querySelector(".lt")) box.remove(); };
-    });
+    const gone = document.querySelector(".lt.gone");
+    if (gone) setTimeout(() => {
+      const el = document.getElementById("coach-left");
+      if (!el || !el.contains(gone)) return;
+      const fresh = leftHTML(el.classList.contains("code"));
+      keepTask(lastTick, () => { if (fresh) el.outerHTML = fresh; else el.remove(); });
+    }, 650);
   }
 
   // Each lift of today's saved workout against your previous session of it, for the coach (the breakdown's numbers)
@@ -2895,7 +2915,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (tl.length) out.push("Today's tasks: " + dn + " of " + tl.length + " done" + (dn === tl.length ? ", so today is crossed off" : "") + ".");
     if (tl.length && dn === tl.length && kind !== "crossed") wins.push([0.99, "every task done today, the day crossed off", "today"]);
     const left = leftToday();
-    if (left.length && kind !== "crossed") out.push("Still to go today (shown in a list under the note, kept current by the app): " + left.map((x) => x.say).join(", ") + ".");
+    if (left.length && kind !== "crossed") out.push("Still to go today (the app adds these amounts as the note's last sentence and keeps them current): " + left.map((x) => x.say).join(", ") + ".");
 
     // The week: good news any time; corrections only at night
     week.wins.forEach(([wt, txt]) => wins.push([wt * 0.9, txt, "week"]));
@@ -2942,7 +2962,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "- Close counts. Anything the facts call on target is a win, even if it's a gram or a few calories off. Never call it a miss.\n" +
       "- Never say anything that would worry them: no warnings, no health concerns, nothing called poor or bad. A short night is simply a reason for a steadier day and an early night.\n" +
       "- Be specific: name the meal, the lift, the walk.\n" +
-      "- The app shows exactly how much is still to go in a list right under your note and keeps it current, so never quote the amounts still to go. Say how to get there instead.\n" +
+      "- The app adds a last sentence to your note with exactly how much is still to go, and keeps it current, so never quote the amounts still to go and don't end on a list of them. Say how to get there instead.\n" +
       "- One idea at a time, never a lecture.\n" +
       "- Only put words in quotes if they appear in the facts exactly like that. Never make up a food, an exercise or a number.\n\n" +
       "What the app worked out from their data:\n" + facts + "\n\n" +
@@ -3041,7 +3061,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       '<div class="z-head"><h2>Coach</h2>' + (when ? '<span class="z-meta">' + when + "</span>" : "") +
       '<button class="coach-dots" data-action="coach-menu" aria-label="Coach options" aria-haspopup="menu" aria-expanded="false">' + DOTS + "</button></div>" + menu +
       '<div class="coach-body' + (enter ? " enter" : "") + '" id="coach-body" aria-live="polite">' + body + "</div>" +
-      (part !== "early" ? leftHTML() : "") + "</section>";
+      (part !== "early" && !coachBusy && !coachAwait ? leftHTML(code) : "") + "</section>"; // the live last sentence, once the note is written
   }
   // Settings: on, minimized to one line, or off (installed app, on phones that can run the coach).
 
@@ -6875,7 +6895,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "prev-day": viewDate = addDays(viewDate, -1); render(true); turnSheet(-1); break;
       case "next-day": if (viewDate < todayISO()) { viewDate = addDays(viewDate, 1); render(true); turnSheet(1); } break;
       case "open-day": viewDate = el.dataset.date; view = "today"; render(true); window.scrollTo(0, 0); break;
-      case "toggle-habit": { checkQuick = true; tickPop = el.dataset.id; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); render(true); break; }
+      case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
       case "open-settings": {
         view = "settings"; setOpen = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; render(true);
         const to = el.dataset.to && document.getElementById(el.dataset.to);
