@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.1.2 · A shorter coach
+- The coach's notes are shorter: two sentences in the day, three at night.
+- It no longer lists what's still to go (the sentence under it already does), retells short walks, or tells you to "structure" a session. Its suggestions are things to do.
+
 ## v1.1.1 · Still to go, in words
 - What's left today is now the last sentence of the coach's note, in plain type, instead of a grid of big numbers.
 - Ticking a task no longer makes the list jump: the row you tapped stays under your finger.
