@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.1.3 · Exam week countdown
+- Today's day sheet and the home-screen widget count down to exam week, Monday, December 14. Tap the countdown to turn it off in Settings.
+
 ## v1.1.2 · A shorter coach
 - The coach's notes are shorter: two sentences in the day, three at night.
 - It no longer lists what's still to go (the sentence under it already does), retells short walks, or tells you to "structure" a session. Its suggestions are things to do.

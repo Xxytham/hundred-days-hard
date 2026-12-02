@@ -21,6 +21,7 @@ import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.util.Locale;
 
 /** Home-screen widget, a small day sheet: the day number (crossed off once every task is done), one square per task,
@@ -81,7 +82,21 @@ public class Widget extends AppWidgetProvider {
         // Food tracking switched off in the app: no calorie or protein rows
         int food = s.optBoolean("food", true) ? View.VISIBLE : View.GONE;
         for (int id : new int[] {R.id.w_food, R.id.w_kcal_row, R.id.w_kcal_bar, R.id.w_protein_row, R.id.w_protein_bar}) v.setViewVisibility(id, food);
-        String next = s.optString("nextGoal", "");
+        // A countdown from Settings ("Exam week in 12 days", its first day on the right), worked out here so it moves on
+        // each day even before the app opens. It shows until its day has passed, in the next goal's line.
+        String cdName = s.optString("cdName", "").trim(), cdDate = s.optString("cdDate", "");
+        long left = -1;
+        LocalDate cd = null;
+        try { if (!cdDate.isEmpty()) { cd = LocalDate.parse(cdDate); left = ChronoUnit.DAYS.between(now, cd); } } catch (Exception ignored) { }
+        boolean counting = cd != null && left >= 0;
+        if (counting) {
+            String name = cdName.isEmpty() ? "Countdown" : cdName;
+            v.setTextViewText(R.id.w_count, left == 0 ? name + " starts today" : left == 1 ? name + " tomorrow" : name + " in " + left + " days");
+            v.setTextViewText(R.id.w_count_day, cd.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + cd.getDayOfMonth()
+                    + " " + cd.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault()));
+        }
+        v.setViewVisibility(R.id.w_count_row, counting ? View.VISIBLE : View.GONE);
+        String next = counting ? "" : s.optString("nextGoal", "");
         v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
         v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
 

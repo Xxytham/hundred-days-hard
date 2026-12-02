@@ -1312,6 +1312,13 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 .bd .chg.down { background: none; color: var(--ink); }
 @media (prefers-reduced-motion: reduce) { .dv-step .sbtn { transition: none; } }
 
+/* The countdown on Today's sheet (exam week): a printed line under the number, tapping it opens its switch in Settings */
+.sh-cd { position: relative; z-index: 2; /* above the day number's box, which reaches down over this line */
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; margin-top: 10px; padding: 9px 0 0; border: 0;
+  border-top: 1px solid var(--sheet-edge); background: none; text-align: left; font-size: 15px; color: var(--sheet-ink); }
+.sh-cd b { font-weight: 800; }
+.sh-cd span:last-child { flex: none; font-size: 14px; color: var(--sheet-dim); }
+
 /* Crossing off the day (celebrate()): paper scraps burst inside the day sheet */
 .dsheet { overflow: hidden; }
 .rl-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
@@ -1949,6 +1956,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           stepsTarget: S().stepsTarget, sleepTarget: S().sleepTarget, kcal: d.kcal || 0, protein: d.protein || 0, kcalSrc: d.kcalSrc || "",
           steps: (d.health && d.health.steps) || 0, sleepMin: (d.health && d.health.sleepMin) || 0, streak: st ? st.cur : 0,
           tasksDone: doneOn(t), tasksTotal: tasksFor(t).length, nextGoal: next, notify: S().goalNotifs !== false, food: foodOn(),
+          cdName: countdownOn() ? COUNTDOWN.name : "", cdDate: countdownOn() ? COUNTDOWN.date : "", // the widget's countdown
         }));
       } catch (e) { /* ignore */ }
     }, 800);
@@ -3556,6 +3564,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   let redRun = false;
   const BKDOT = (bk) => '<button class="bk-dot ' + bk.level + '" data-action="open-settings" data-to="st-backup" aria-label="' + esc(bk.text) + '. Open backup settings." title="' + esc(bk.text) + '"></button>';
   const GEAR_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.21 8.45 L18.47 8.51 L18.47 11.49 L16.21 11.55 L15.49 13.29 L17.04 14.94 L14.94 17.04 L13.29 15.49 L11.55 16.21 L11.49 18.47 L8.51 18.47 L8.45 16.21 L6.71 15.49 L5.06 17.04 L2.96 14.94 L4.51 13.29 L3.79 11.55 L1.53 11.49 L1.53 8.51 L3.79 8.45 L4.51 6.71 L2.96 5.06 L5.06 2.96 L6.71 4.51 L8.45 3.79 L8.51 1.53 L11.49 1.53 L11.55 3.79 L13.29 4.51 L14.94 2.96 L17.04 5.06 L15.49 6.71Z"/><circle cx="10" cy="10" r="2.6"/></svg>'; // a cog, so it can't pass for a sun
+  // A countdown for everyone using the app (friends share the same exam week). It shows on Today's sheet and the
+  // home-screen widget until its day has passed; Settings has a switch to hide it (settings.countdownOff).
+  const COUNTDOWN = { name: "Exam week", date: "2026-12-14" };
+  const countdownLeft = () => { const n = diffDays(todayISO(), COUNTDOWN.date); return n >= 0 ? n : null; };
+  const countdownOn = () => countdownLeft() != null && !S().countdownOff;
+  function countdownHTML() {
+    if (!countdownOn()) return "";
+    const n = countdownLeft(), when = n === 0 ? " starts today" : n === 1 ? " starts tomorrow" : " in <b>" + n + "</b> days";
+    return '<button class="sh-cd" data-action="open-settings" data-to="st-countdown"><span>' + esc(COUNTDOWN.name) + when + "</span><span>" +
+      fmtDate(COUNTDOWN.date, { weekday: "short", month: "short", day: "numeric" }) + "</span></button>";
+  }
   function daySheetHTML(day, isToday, tasks) {
     const N = TOTAL(), n = dayNum(viewDate), inRange = n >= 1 && n <= N, bk = backupState();
     const done = doneOn(viewDate), left = tasks.length - done, red = tasks.length > 0 && left === 0;
@@ -3578,6 +3597,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span>" +
           '<span class="of">' + of + marks + "</span></button>" +
+        (isToday ? countdownHTML() : "") +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
       '<nav class="sh-nav" aria-label="Days"><button data-action="prev-day"' + (n <= 1 ? " disabled" : "") + ">‹ " + wd(prev) + "</button>" +
@@ -5611,6 +5631,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "short", month: "short", day: "numeric" }) + "; day " + TOTAL() + " is " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "short", month: "short", day: "numeric" }) + ".") +
         stNum("set-day", "Day", dayNow, 'inputmode="numeric" min="1" max="' + TOTAL() + '"')),
       stRow("round", "Start a new round", "", stDesc("Today becomes day 1. Your history stays.") + '<div class="btn-row"><button class="btn secondary" data-action="new-round">Start a new round</button></div>'),
+      // The built-in countdown (exam week), on Today's sheet and the widget until its day has passed
+      countdownLeft() != null && stRow("countdown", COUNTDOWN.name, fmtDate(COUNTDOWN.date, { weekday: "short", month: "short", day: "numeric" }), "",
+        { sw: { action: "cd-mode", v: countdownOn() ? "off" : "on", on: countdownOn() }, muted: !countdownOn() }),
     ]);
     return targets + taskList + tracking + you + stGroup("App", [updateRow(), shareRow(), backupRow()]);
   }
@@ -6992,6 +7015,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "wo-skip": S().workoutOffered = true; save("settings"); render(true); break;
       case "finish-dismiss": S().finishDismissed = S().startDate; save("settings"); render(true); break;
       case "new-round": openNewRound(); break;
+      case "cd-mode": S().countdownOff = el.dataset.v === "off" ? true : undefined; if (!S().countdownOff) delete S().countdownOff; save("settings"); toast(countdownOn() ? COUNTDOWN.name + " countdown on" : COUNTDOWN.name + " countdown off"); render(true); break;
       case "round-len": document.getElementById("round-custom").value = el.dataset.v; document.querySelectorAll("[data-action=round-len]").forEach((b) => b.setAttribute("aria-pressed", String(b === el))); break;
       case "round-start": {
         const v = Math.round(+document.getElementById("round-custom").value);
