@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.4 · The Ryan update
+- Starting a new round now runs setup again with everything filled in: the round's length, your targets, steps, sleep and workouts, your tasks and your goal ladders. Change what you like, keep your ladders or start fresh with new goals. It asks three times before anything changes.
+- Every round you finish is kept. Progress → Rounds shows them all; tap one for its breakdown, with the days crossed off, workouts, strength, weight, food, sleep and its ladders.
+- Setup and Settings ask for your name or a code. It isn't shown or sent anywhere.
+- Ryan's code switches the workouts to Cardio/Core, Upper and Lower on a set week. The + Workout button shows today's in blue, a rest day asks for a walk or some cardio instead of a lift, and the coach knows what's next.
+- The shortcuts you get by holding the app icon follow your workouts. A shortcut you pinned to the home screen needs pinning again.
+
 ## v1.3 · Cardio fitness in the coach
 - The coach now knows your VO2 max, the watch's measure of cardio fitness: how far it has come since day 1, and when you reach a new best.
 - A one-off VO2 max reading far from the rest (like a 42 among 38s) no longer shows in Stats or reaches the coach.

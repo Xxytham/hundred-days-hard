@@ -9,9 +9,12 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -42,6 +45,7 @@ import com.google.mlkit.genai.prompt.Generation;
 import com.google.mlkit.genai.prompt.TextPart;
 import com.google.mlkit.genai.prompt.java.GenerativeModelFutures;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -147,14 +151,15 @@ public class MainActivity extends Activity {
         else web.loadUrl("file:///android_asset/index.html");
     }
 
-    // Long-pressing the app icon offers "Log Push day" and so on (res/xml/shortcuts.xml); a notification opens Today.
+    // Long-pressing the app icon offers "Log Push day" and so on (dynamic shortcuts the page sends, setShortcuts());
+    // a notification opens Today.
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
         if ("today".equals(d.getHost())) { shortcut = "today"; return; } // a goal notification: back to Today
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
-        if ("push".equals(type) || "pull".equals(type) || "legs".equals(type)) shortcut = type;
+        if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
     }
 
     @Override
@@ -503,6 +508,28 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 js("window.__aiResult && window.__aiResult({ok:false,error:'unavailable'})");
             }
+        }
+
+        // Home-screen shortcuts, one per day type of the split (Push / Pull / Legs, or the "Ryans" split's Cardio/Core,
+        // Upper and Lower), sent by the page when it starts and when the split changes. They used to be fixed in
+        // res/xml/shortcuts.xml; dynamic ones can follow the split. Icons go by position: red, blue and yellow barbells.
+        @JavascriptInterface
+        public void setShortcuts(String json) {
+            try {
+                JSONArray a = new JSONArray(json);
+                int[] icons = {R.drawable.sc_push, R.drawable.sc_pull, R.drawable.sc_legs};
+                java.util.List<ShortcutInfo> list = new java.util.ArrayList<>();
+                for (int i = 0; i < a.length() && i < 3; i++) {
+                    JSONObject o = a.getJSONObject(i);
+                    String id = o.getString("id"), name = o.getString("name"), day = name + " day";
+                    if (!id.matches("[a-z]{2,12}")) continue;
+                    Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse("hundreddayshard://log/" + id), MainActivity.this, MainActivity.class);
+                    list.add(new ShortcutInfo.Builder(MainActivity.this, "day_" + id).setShortLabel(day.length() <= 10 ? day : name).setLongLabel("Log " + day)
+                            .setIcon(Icon.createWithResource(MainActivity.this, icons[Math.abs(o.optInt("slot", i)) % 3])).setIntent(in).build());
+                }
+                ShortcutManager sm = getSystemService(ShortcutManager.class);
+                if (sm != null) sm.setDynamicShortcuts(list);
+            } catch (Exception ignored) { }
         }
 
         // The page asks once it's ready, in case the app was opened from a shortcut.

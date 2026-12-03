@@ -444,6 +444,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 /* First-time setup */
 body.setup .nav, body.setup .top { display: none; }
 .setup-wrap { display: grid; gap: 18px; padding-top: 8px; }
+.setup-wrap > .seg { justify-self: start; }
 .setup-progress { display: flex; gap: 6px; }
 .setup-progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--sunk); }
 .setup-progress i.on { background: var(--red); }
@@ -807,6 +808,9 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .chart .mline.t-push, .leg-push i { stroke: var(--red); background: var(--red); }
 .chart .mline.t-pull, .leg-pull i { stroke: var(--blue); background: var(--blue); }
 .chart .mline.t-legs, .leg-legs i { stroke: var(--yellow); background: var(--yellow); }
+.chart .mline.t-core, .leg-core i { stroke: var(--red); background: var(--red); }
+.chart .mline.t-upper, .leg-upper i { stroke: var(--blue); background: var(--blue); }
+.chart .mline.t-lower, .leg-lower i { stroke: var(--yellow); background: var(--yellow); }
 .chart .mdot { fill: var(--surface); stroke-width: 2.5; stroke: var(--ink); }
 .chart .mdot.up { stroke: var(--green); } .chart .mdot.down { stroke: var(--red); }
 .chart .gridl.zero { stroke: var(--muted); stroke-dasharray: 3 3; }
@@ -1168,6 +1172,11 @@ body.on-today .top { display: none; }
 .fab-menu button { border-radius: 0; box-shadow: none; padding: 12px 16px; background: var(--ink); color: var(--bg); align-items: center; }
 .fab-menu b { font-size: 26px; letter-spacing: -0.01em; text-transform: none; }
 .fab-menu small { font-size: 13px; font-weight: 600; opacity: 0.75; }
+.fab-menu button.today { background: var(--blue); color: var(--on-color); }
+.fab-menu button.today small { opacity: 1; }
+.fab-note { max-width: 240px; margin: 0 0 6px; padding: 10px 14px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; line-height: 1.35;
+  opacity: 0; transform: translateY(10px); transition: opacity 120ms ease, transform 120ms ease; }
+.fab-wrap.open .fab-note { opacity: 1; transform: none; transition-duration: var(--t); transition-timing-function: var(--ease); }
 
 /* Pull to refresh: a small square that drops in from the top */
 .ptr { border-radius: 0; background: var(--wall); box-shadow: inset 0 0 0 1px var(--ink); color: var(--ink); }
@@ -1528,6 +1537,25 @@ div.st-main { cursor: default; }
 .st-tasks .row { min-height: 52px; padding: 4px 0; }
 .st-tasks .row:first-child { border-top: 0; }
 .row-auto { font-size: 13px; color: var(--dim); white-space: nowrap; }
+/* Rounds: each a small torn-off page in Progress, and its breakdown on a sheet */
+.rd-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; }
+.rd-row:first-of-type { border-top: 0; }
+.rd-row:active { background: var(--press); }
+.rd-sheet { flex: none; width: 56px; }
+.rd-sheet b { position: relative; font-size: 28px; }
+.rd-text { display: grid; gap: 2px; min-width: 0; font-size: 14px; color: var(--dim); }
+.rd-text b { font-size: 17px; font-weight: 700; color: var(--ink); }
+.rb-when { margin: -6px 0 0; font-size: 14px; color: var(--dim); }
+.rb-hund .cells i.np { background: transparent; box-shadow: inset 0 0 0 1px var(--hair); }
+.rb-sec { display: grid; border-top: 2px solid var(--ink); padding-top: 4px; }
+.rb-h { margin: 4px 0 2px; font-family: var(--font-display); font-size: 20px; font-weight: 800; }
+.rb-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--hair); }
+.rb-row:first-of-type { border-top: 0; }
+.rb-row span { min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.rb-row small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.rb-row b { flex: 0 1 auto; max-width: 62%; font-size: 16px; text-align: right; }
+.rb-row b.up, .finish-facts .up { color: var(--green); }
+.pick .su-n { margin-left: 4px; font-size: 13px; font-weight: 500; opacity: 0.75; }
 /* A task that ticks itself is a row you can open: its goal, with the same input as under Targets */
 .st-tasks .tick-task { flex-wrap: wrap; }
 .st-tasks .tick-task > .row-main { display: flex; align-items: center; gap: 12px; align-self: stretch; min-height: 44px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
@@ -1798,7 +1826,35 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Targets you change apply from today on; past days keep the ones they had. settings.targetLog holds a snapshot of
   // the targets from each day they changed ("0000-00-00" = before the first change); the settings themselves are today's.
   const TARGET_KEYS = ["calorieGoal", "calorieAim", "proteinGoal", "stepsTarget", "sleepTarget", "workoutsTarget"];
+  // ---------- splits: which day types there are ----------
+  // Everyone lifts Push / Pull / Legs. The code "Ryans" (exactly that, capital R; set in setup or Settings → Name or
+  // code) swaps in Cardio/Core, Upper and Lower with a fixed week: Mon cardio/core, Tue rest, Wed cardio/core, Thu
+  // upper, Fri lower, Sat upper, Sun lower. A workout keeps the type it was saved as, so every type has a name
+  // (ALL_TYPES) whatever the split is now. Anything that lists or names day types goes through dayTypes(), typeName(),
+  // liftNames(), groupsFor() and groupHome(); code that names Push, Pull or Legs directly is wrong for the other split.
+  const SPLITS = {
+    ppl: { types: [{ id: "push", name: "Push" }, { id: "pull", name: "Pull" }, { id: "legs", name: "Legs" }] },
+    ryan: { types: [{ id: "core", name: "Cardio/Core" }, { id: "upper", name: "Upper" }, { id: "lower", name: "Lower" }],
+      week: ["lower", "core", "rest", "core", "upper", "lower", "upper"] }, // Sunday first, as Date.getDay() counts
+  };
+  const splitKey = () => (S().code === "Ryans" ? "ryan" : "ppl");
+  const dayTypes = () => SPLITS[splitKey()].types;
+  const ALL_TYPES = SPLITS.ppl.types.concat(SPLITS.ryan.types);
+  const typeName = (t) => (ALL_TYPES.find((x) => x.id === t) || { name: "Workout" }).name;
+  // "Push, Pull or Legs" / "Cardio/Core, Upper or Lower" (or "and")
+  const liftNames = (word) => { const n = dayTypes().map((x) => x.name); return n.slice(0, -1).join(", ") + " " + (word || "or") + " " + n[n.length - 1]; };
+  // The split's plan for a day: one of its day types, "rest", or null when the split has no fixed week (Push / Pull / Legs)
+  const plannedFor = (date) => { const w = SPLITS[splitKey()].week; return w ? w[parseISO(date).getDay()] : null; };
+  const isRestDay = (date) => plannedFor(date) === "rest";
+  // The weekdays a split rests on, for the words ("Tuesdays")
+  const restDays = () => { const w = SPLITS[splitKey()].week || []; return w.map((x, i) => (x === "rest" ? ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"][i] : "")).filter(Boolean); };
+  // A day's targets. On a rest day of the split the workout task asks for one thing instead of the usual count: a walk
+  // of a mile or more, any cardio, or a lift if they do one anyway (workoutParts() with a target of 1). The rest is the same.
   function TG(date) {
+    const st = targetsOn(date);
+    return date && isRestDay(date) ? { ...st, workoutsTarget: 1, restDay: true } : st;
+  }
+  function targetsOn(date) {
     const log = S().targetLog;
     if (!date || !Array.isArray(log) || !log.length || date >= todayISO()) return S();
     let t = null;
@@ -1871,21 +1927,22 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     p.cardio.forEach((x) => names.push(x.name + " " + (x.walk ? (Math.round(walkMiles(x) * 10) / 10) + " mi" : x.min + " min")));
     if (t > 1 && p.count < t) {
       const cardioLeft = Math.max(0, t - 1 - p.cardio.length);
-      const need = (p.app ? [] : ["Push, Pull or Legs"]).concat(cardioLeft ? [cardioLeft > 1 ? cardioLeft + " cardio" : "cardio"] : []);
+      const need = (p.app ? [] : [liftNames()]).concat(cardioLeft ? [cardioLeft > 1 ? cardioLeft + " cardio" : "cardio"] : []);
       if (need.length) names.push("still need " + need.join(" + "));
     }
+    if (st && st.restDay && !p.count) names.push("a walk of a mile or more counts");
     return names;
   }
   const workoutRule = () => {
-    const t = workoutsTarget();
-    return t === 1 ? "Ticks itself when you save Push, Pull or Legs here, or Samsung Health records cardio."
-      : t + " workouts means one Push, Pull or Legs saved here plus " + (t - 1) + " cardio session" + (t > 2 ? "s" : "") + " from Samsung Health (runs, rides, swims, sports, hikes, or walks of a mile or more).";
+    const t = workoutsTarget(), rest = restDays().length ? " On rest days (" + restDays().join(", ") + "), a walk of a mile or more, or any cardio, is enough." : "";
+    return (t === 1 ? "Ticks itself when you save " + liftNames() + " here, or Samsung Health records cardio."
+      : t + " workouts means one " + liftNames() + " saved here plus " + (t - 1) + " cardio session" + (t > 2 ? "s" : "") + " from Samsung Health (runs, rides, swims, sports, hikes, or walks of a mile or more).") + rest;
   };
   const METRICS = {
     steps: { label: (st) => (+st.stepsTarget).toLocaleString() + " steps", value: (d) => (d.health ? d.health.steps : null), target: (st) => st.stepsTarget, show: (v, st) => fmt(v) + " / " + fmt(st.stepsTarget) },
     sleep: { label: (st) => "Get " + st.sleepTarget + " hours of sleep", value: (d) => (d.health && d.health.sleepMin != null ? d.health.sleepMin / 60 : null), target: (st) => st.sleepTarget, show: (v) => fmtSleep(v * 60) + " last night" },
     workout: {
-      label: (st) => (workoutsTarget(st) > 1 ? workoutsTarget(st) + " workouts" : "Workout"),
+      label: (st) => (st.restDay ? "Rest day: a walk or some cardio" : workoutsTarget(st) > 1 ? workoutsTarget(st) + " workouts" : "Workout"),
       value: (d, st) => workoutParts(d, st).count, target: (st) => workoutsTarget(st),
       show: (v, st, d) => { const n = workoutNames(d, st), t = workoutsTarget(st); return (t > 1 ? v + " / " + t + (n.length ? " · " : "") : "") + n.join(", "); },
     },
@@ -1959,6 +2016,21 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const auto = tasks.filter((h) => !on(h.id) && (h.id === "steps" || h.id === "sleep" || (h.id === "protein" && foodOn()))).map((h) => h.id);
     const wake = sleepHabits(t).wake;
     return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}) };
+  }
+  // The split just changed (the code in setup or Settings): Progress opens on the new split's first day type, the coach
+  // writes afresh, and the + menu and home-screen shortcuts follow (fabMenu() rebuilds by split, render() resends shortcuts).
+  function splitChanged() {
+    strType = undefined;
+    try { localStorage.removeItem(COACH_KEY); } catch (e) { /* ignore */ }
+    toast(splitKey() === "ryan" ? "Cardio/Core, Upper and Lower are on" : "Push, Pull and Legs are back");
+    setTimeout(() => coachWrite(), 400); // a fresh note that knows the new split
+  }
+  // Home-screen shortcuts (installed app): one per day type of the split, sent when the app starts and when the split changes
+  let shortcutsFor = "";
+  function pushShortcuts() {
+    if (!bridge || !bridge.setShortcuts || !S().setupDone || shortcutsFor === splitKey()) return;
+    shortcutsFor = splitKey();
+    try { bridge.setShortcuts(JSON.stringify(dayTypes().map((t, i) => ({ id: t.id, name: t.name, slot: i })))); } catch (e) { /* ignore */ }
   }
   function pushWidget() {
     setTimeout(cheerGoals, 850);
@@ -2264,8 +2336,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const a = document.activeElement;
     if (!force && a && main.contains(a) && (a.tagName === "INPUT" || a.tagName === "SELECT")) { deferred = true; return; }
     deferred = false;
-    const inSetup = !S().setupDone && setupReady;
+    const inSetup = (!S().setupDone && setupReady) || roundSetup;
     document.body.classList.toggle("setup", inSetup);
+    pushShortcuts(); // home-screen shortcuts follow the split (sent once per split)
     document.body.classList.toggle("fab-on", !inSetup && view === "today");
     document.body.classList.toggle("on-today", !inSetup && view === "today");
     if (view !== "today" || inSetup) fabMenu(false);
@@ -2550,9 +2623,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     // Training
     const lifts = (ds) => ds.filter((d) => peekDay(d).workout && peekDay(d).workout.saved);
     const lw = lifts(week), cardio = week.reduce((a, d) => a + workoutParts(peekDay(d)).cardio.length, 0);
-    const since = TYPES.map((x) => { const l = lastSession(x.id, null); return l ? x.name + " " + (l.date === t ? "today" : dayNum(t) - dayNum(l.date) === 1 ? "yesterday" : dayNum(t) - dayNum(l.date) + " days ago") : null; }).filter(Boolean);
+    const since = dayTypes().map((x) => { const l = lastSession(x.id, null); return l ? x.name + " " + (l.date === t ? "today" : dayNum(t) - dayNum(l.date) === 1 ? "yesterday" : dayNum(t) - dayNum(l.date) + " days ago") : null; }).filter(Boolean);
     out.push("Training, last 7 days: " + lw.length + " lifting session" + (lw.length === 1 ? "" : "s") + (lw.length ? " (" + lw.map((d) => typeName(peekDay(d).workout.type)).join(", ") + ")" : "") +
       " (last week " + lifts(prevWeek).length + ") and " + cardio + " cardio session" + (cardio === 1 ? "" : "s") + "." + (since.length ? " Last done: " + since.join(", ") + "." : ""));
+    const wk = SPLITS[splitKey()].week;
+    if (wk) {
+      const said = (x) => (x === "rest" ? "rest" : typeName(x).toLowerCase());
+      out.push("Their weekly split: " + [1, 2, 3, 4, 5, 6, 0].map((i) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][i] + " " + said(wk[i])).join(", ") + ". Today: " + said(plannedFor(t)) + "; tomorrow: " + said(plannedFor(addDays(t, 1))) + ".");
+    }
     const lastLift = savedSessions().pop();
     if (lastLift && dayNum(t) - dayNum(lastLift) >= 4) fixes.push([0.6, "training: no lifting for " + (dayNum(t) - dayNum(lastLift)) + " days"]);
     const sd = strengthData().filter((m) => m.pts.length >= 2), wtxt = (p) => ptText(p, unit) + (p.kind !== "weight" ? " at " + fmtW(p.bw) + " " + unit + " body weight" : "");
@@ -2757,11 +2835,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     if (has("workout") && !on("workout")) {
       const p = workoutParts(day, st), n = workoutsTarget(st);
-      if (n === 1) { if (!p.count) out.push({ k: "workout", n: 1, l: "workout", say: "a workout" }); }
+      if (n === 1) { if (!p.count) out.push(st.restDay ? { k: "workout", n: 1, l: "active", say: "a walk or some cardio" } : { k: "workout", n: 1, l: "workout", say: "a workout" }); }
       else {
         const lift = p.app ? 0 : 1, cardio = Math.max(0, n - 1 - p.cardio.length);
         if (lift + cardio) out.push({ k: "workout", n: lift + cardio, l: lift && cardio ? "workouts" : lift ? "lift" : "cardio",
-          say: (lift ? "a Push, Pull or Legs day" : "") + (lift && cardio ? " and " : "") + (cardio ? (cardio > 1 ? cardio + " cardio sessions" : "a cardio session") : "") });
+          say: (lift ? "a " + liftNames() + " day" : "") + (lift && cardio ? " and " : "") + (cardio ? (cardio > 1 ? cardio + " cardio sessions" : "a cardio session") : "") });
       }
     }
     const plain = tasks.filter((h) => !METRICS[h.id] && h.id !== "protein" && !on(h.id)).length;
@@ -2793,6 +2871,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (x.k === "steps") return "<b>" + num(x.n) + " steps</b>";
     if (x.k === "tasks") return "<b>" + num(x.n) + (x.n === 1 ? " task" : " tasks") + "</b>";
     if (x.l === "workout") return "a workout";
+    if (x.l === "active") return "a walk or some cardio";
     if (x.l === "lift") return "a lift";
     if (x.l === "cardio") return x.n === 1 ? "a cardio session" : "<b>" + x.n + "</b> cardio sessions";
     return ["a lift", x.n === 2 ? "a cardio session" : "<b>" + (x.n - 1) + "</b> cardio sessions"]; // two phrases, so the sentence has one "and"
@@ -2906,6 +2985,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const was = [burnEstimated, burnCut], weekly = buildFacts().split("\n"), week = factPicks;
     [burnEstimated, burnCut] = was; // the footnotes under the Stats charts still say how burned was worked out
     out.push("Right now it's " + clockTxt(now) + " on day " + dayNum(t) + " of " + TOTAL() + " of the challenge. Their aim: " + (calAim() === "build" ? "build muscle" : "lose fat") + ".");
+    // The first days of a new round: what the last one added up to
+    const prev = roundNo() > 1 && dayNum(t) <= 3 ? pastRounds().slice(-1)[0] : null;
+    if (prev) {
+      out.push("This is round " + roundNo() + " of their challenge, which they started again on purpose. Round " + prev.n + " ran " + prev.days + " days, with " + crossedIn(prev) + " of them crossed off (every task done).");
+      wins.push([0.9, "starting round " + roundNo() + " after " + crossedIn(prev) + " days crossed off in round " + prev.n, "streak"]);
+    }
 
     // Last night and what it means for today
     const hist = [];
@@ -2962,7 +3047,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
     // Training today, or the one that's due
     const w = day.workout, hasWorkoutTask = tasksFor(t).some((x) => x.id === "workout");
-    const since = TYPES.map((x) => { const l = lastSession(x.id, t); return { x, d: l ? diffDays(l.date, t) : null }; });
+    const since = dayTypes().map((x) => { const l = lastSession(x.id, t); return { x, d: l ? diffDays(l.date, t) : null }; });
+    const plan = plannedFor(t), tomorrow = plannedFor(addDays(t, 1)); // the split's week, when it has one (null otherwise)
     if (w && w.saved) {
       const r = workoutRecap(t), nm = typeName(w.type).toLowerCase();
       out.push("Today's lifting: a " + nm + " day, saved, " + r.rows.length + (r.rows.length === 1 ? " exercise and " : " exercises and ") + r.sets + (r.sets === 1 ? " set" : " sets") + (r.comp ? "; stronger than last time on " + r.up + " of " + r.comp + " lifts" : "") +
@@ -2971,12 +3057,18 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (r.up) wins.push([0.86, "stronger on " + r.up + " of " + r.comp + " lifts in today's " + nm + " day" + (r.gains.length ? " (" + r.gains[0] + ")" : ""), "lift"]);
       if (!r.prs.length && !r.up) wins.push([0.7, "today's " + nm + " day done", "lift"]);
     } else if (w && w.exercises.some((e) => doneSets(e).length)) out.push("A " + typeName(w.type).toLowerCase() + " day is in progress.");
-    else if (!night && (hasWorkoutTask || savedSessions().length)) {
-      const due = since.slice().sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
-      out.push("Lifting: nothing saved yet today. Days since each: " + since.map((s) => s.x.name + " " + (s.d == null ? "never done" : s.d === 1 ? "yesterday" : s.d + " days ago")).join(", ") + ". The one due: " + due.x.name + " day.");
+    else if (!night && plan === "rest") {
+      // A rest day on their weekly split: no lift, but the workout task still wants something active
+      out.push("Today is a rest day on their weekly split, so no lift is planned. " + (hasWorkoutTask ? "Their workout task today asks for something active instead: a walk of a mile or more, or any cardio, counts. " : "") +
+        (tomorrow && tomorrow !== "rest" ? "Tomorrow is " + typeName(tomorrow) + " day." : ""));
+      if (hasWorkoutTask && !workoutParts(day, st).count) fixes.push([0.85, "it's a rest day, so a walk of 20 to 30 minutes (a mile or more) keeps it active and ticks the workout task"]);
+    } else if (!night && (hasWorkoutTask || savedSessions().length)) {
+      const due = plan ? since.find((s) => s.x.id === plan) : since.slice().sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
+      out.push("Lifting: nothing saved yet today. Days since each: " + since.map((s) => s.x.name + " " + (s.d == null ? "never done" : s.d === 1 ? "yesterday" : s.d + " days ago")).join(", ") + "." +
+        (plan ? " Today on their weekly split: " + due.x.name + " day. Tomorrow: " + (tomorrow === "rest" ? "a rest day" : typeName(tomorrow) + " day") + "." : " The one due: " + due.x.name + " day."));
       const up = readyForMore(due.x.id, t);
       if (up.length) out.push("Ready for more on " + due.x.name + " day (the same top set two sessions running): " + up.join("; ") + ".");
-      if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is the one due today" + (up.length ? ", with " + up[0] : "")]);
+      if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is " + (plan ? "today's session on their split" : "the one due today") + (up.length ? ", with " + up[0] : "")]);
     }
     // A fresh VO2 max reading that's the best since day 1 (today's, or last night's in the morning) can lead the note
     const vo = vo2Steady(t), vl = vo[vo.length - 1];
@@ -3023,7 +3115,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (tl.length && dn === tl.length && kind !== "crossed") wins.push([0.99, "every task done today, the day crossed off", "done"]);
     const left = leftToday();
     // What's left, by name only: the app adds the amounts itself as the note's last sentence
-    if (left.length && kind !== "crossed") out.push("Still to do today (the app shows the amounts itself, so leave them out): " + left.map((x) => ({ kcal: "calories", protein: "protein", steps: "steps", workout: x.l === "cardio" ? "cardio" : x.l === "workout" ? "a workout" : "a lift", tasks: "checkbox tasks" })[x.k]).join(", ") + ".");
+    if (left.length && kind !== "crossed") out.push("Still to do today (the app shows the amounts itself, so leave them out): " + left.map((x) => ({ kcal: "calories", protein: "protein", steps: "steps", workout: x.l === "cardio" ? "cardio" : x.l === "workout" ? "a workout" : x.l === "active" ? "a walk or some cardio (it's a rest day)" : "a lift", tasks: "checkbox tasks" })[x.k]).join(", ") + ".");
 
     // The week: good news any time; corrections only at night
     week.wins.forEach(([wt, txt]) => wins.push([wt * 0.9, txt, "week"]));
@@ -3036,7 +3128,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         out.push("For tomorrow: their usual wake-up is " + clockTxt(P.wake) + ", so for " + st.sleepTarget + " hours of sleep they'd want lights out by about " + clockTxt(by) + ".");
         fixes.push([0.5, "lights out by about " + clockTxt(by) + " for " + st.sleepTarget + " hours of sleep"]);
       }
-      if (hasWorkoutTask) {
+      if (hasWorkoutTask && tomorrow === "rest") out.push("Tomorrow is a rest day on their weekly split: no lift, just something active, like a walk of a mile or more.");
+      else if (hasWorkoutTask && tomorrow) { const up = readyForMore(tomorrow, addDays(t, 1)); out.push("Tomorrow on their weekly split: " + typeName(tomorrow) + " day" + (up.length ? "; ready for more on it: " + up.join("; ") : "") + "."); }
+      else if (hasWorkoutTask) {
         const next = since.filter((s) => !(w && w.saved && s.x.id === w.type)).sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
         if (next) { const up = readyForMore(next.x.id, addDays(t, 1)); out.push("Tomorrow's lift, by days since each: " + next.x.name + " day" + (up.length ? "; ready for more on it: " + up.join("; ") : "") + "."); }
       }
@@ -3086,6 +3180,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       (pk.nudge && kind !== "crossed" ? "The main thing to advise: " + pk.nudge + ". " : "") +
       (earlier.length ? "Earlier today you wrote: " + earlier.map((x) => "\"" + x + "\"").join(" ") + " Say something new and don't repeat it. " : "") +
       (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your day.\", then go straight into the note. " : "") +
+      (isRestDay(todayISO()) && kind !== "night" ? "Today is a rest day on their split: suggest a walk, easy cardio or steps, never a lift. " : "") +
       (oneLine() ? "Write them one sentence only, under 25 words, talking to them as \"you\": the one thing to do next and how much. That sentence is the whole note. "
         : "Write them " + (long ? "4 or 5 sentences, under 110 words" : kind === "crossed" ? "3 sentences, under 70 words" : "3 or 4 sentences, under " + (coachFirst ? 95 : 85) + " words") + ", talking to them as \"you\". ") +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
@@ -3309,7 +3404,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- first-time setup ----------
   let setupStep = 0;
-  const freshDraft = () => ({ len: 100, day: 1, kcal: 2500, protein: 150, unit: "lb", tasks: DEFAULT_HABITS.map((h) => h.id), custom: [],
+  const freshDraft = () => ({ code: "", len: 100, day: 1, kcal: 2500, protein: 150, unit: "lb", tasks: DEFAULT_HABITS.map((h) => h.id), custom: [],
     mode: "suggest", sex: "", age: 18, heightFt: 5, heightIn: 9, heightCm: 175, weight: "", hTouched: false, wTouched: false, bodyFat: "unsure", activity: "", aim: "" });
   const draft = freshDraft();
   // Starting targets: Katch-McArdle when body fat is known, otherwise Mifflin-St Jeor; times activity; times the goal.
@@ -3371,15 +3466,126 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return '<div class="suggest"><span class="hint">Suggested for ' + (draft.aim === "lose" ? "losing fat" : "building muscle") + '</span><b class="num">' + calText(draft.aim, t.kcal) + "</b><b class=\"num\">" + t.protein + " g protein</b>" +
       '<span class="hint">' + (draft.aim === "lose" ? "Land anywhere in the range each day." : "Eat at least this much each day.") + " If your weight isn't moving the way you want after two weeks, change it in Settings.</span></div>";
   }
-  function setupSteps() { return ["welcome", "day", "goals", "tasks"].concat(bridge && health !== "unavailable" ? ["health"] : []).concat(["done"]); }
+  function setupSteps() {
+    // A new round (roundSetup): its length, the name or code, targets (food only while food is tracked), steps, sleep
+    // and workouts, tasks, ladders, then a last look. Everything starts filled in with what they have now.
+    if (roundSetup) return ["len", "name"].concat(foodOn() ? ["goals"] : []).concat(["moves", "tasks", "ladders", "ready"]);
+    return ["welcome", "name", "day", "goals", "tasks"].concat(bridge && health !== "unavailable" ? ["health"] : []).concat(["done"]);
+  }
+  // A new round runs through setup again (roundSetup), with everything filled in. Nothing changes until its last
+  // confirmation; leaving it (Back on its first screen, or Android's back) keeps the current round as it was.
+  let roundSetup = false, roundFrom = "settings";
+  const roundNo = () => (S().rounds || []).length + 1; // the round being played now
+  function startRoundSetup() {
+    const s = S(), tasks = activeTasks(), lw = lastWeightBefore(addDays(todayISO(), 1));
+    Object.assign(draft, freshDraft(), {
+      len: TOTAL(), day: 1, kcal: s.calorieGoal, protein: s.proteinGoal, unit: s.unit, aim: calAim(), mode: "manual",
+      tasks: tasks.map((h) => h.id), custom: tasks.filter((h) => !TASK_PRESETS.some((x) => x.id === h.id)).map((h) => ({ id: h.id, name: h.name })),
+      code: s.code || "", steps: s.stepsTarget, sleep: s.sleepTarget, wo: workoutsTarget(),
+      sex: s.sex || "", age: meAgeNow() || 18, weight: lw ? lw.weight : "", wTouched: !!lw, w0: lw ? lw.weight : null,
+      keep: state.goals.list.map((g) => g.id), fresh: false, adds: [],
+    });
+    roundFrom = view; roundSetup = true; setupStep = 0;
+    closeSheet(); render(true); window.scrollTo(0, 0);
+  }
+  function exitRoundSetup() {
+    roundSetup = false; setupStep = 0; view = roundFrom === "today" ? "today" : "settings";
+    render(true); window.scrollTo(0, 0);
+    toast("Round " + roundNo() + " carries on");
+  }
+  // The day the round being played now would end on its own, and the last day it counts if it ends today
+  const roundEndNow = () => [addDays(S().startDate, TOTAL() - 1), addDays(todayISO(), -1)].sort()[0];
+  // Confirmation 1 (from Settings or the end-of-round card): what starting a new round does
+  function openNewRound() {
+    const n = dayNum(todayISO()), N = TOTAL(), r = roundNo(), done = n > N || (n === N && fullOn(todayISO()));
+    const what = n <= 1 ? "This round only started today, so there's nothing to save yet. Setup starts it again."
+      : done ? "Round " + r + " is done. It goes into your rounds, with its breakdown. Nothing is deleted."
+      : "You're on day " + n + " of " + N + ". Starting a new round ends round " + r + " here and saves it to your rounds, with its breakdown. Nothing is deleted.";
+    openSheet('<h2>Start round ' + (r + 1) + "?</h2>" + stDesc(what) + stDesc("Setup comes next, filled in with what you have now. You can back out until you start round " + (r + 1) + ".") +
+      '<div class="btn-row"><button class="btn" data-action="round-setup">Set up round ' + (r + 1) + '</button><button class="btn secondary" data-action="close-sheet">Keep going</button></div>', null);
+  }
+  // Confirmation 3, from setup's last screen
+  function confirmRound() {
+    const r = roundNo(), n = dayNum(todayISO()), end = roundEndNow();
+    openSheet('<h2>Start round ' + (r + 1) + " now?</h2>" +
+      stDesc(n <= 1 ? "Today becomes day 1 again." : "Round " + r + " ends " + (end === addDays(todayISO(), -1) ? "with yesterday, day " + dayNum(end) : "at day " + dayNum(end)) + ", and goes into your rounds. Today becomes day 1 of round " + (r + 1) + ".") +
+      '<div class="btn-row"><button class="btn" data-action="round-go">Start round ' + (r + 1) + '</button><button class="btn secondary" data-action="close-sheet">Not yet</button></div>', null);
+  }
+  // Start the new round. The one ending goes into settings.rounds with its last day and its ladders as they stood.
+  // Targets go through setTargets() and tasks through addTask()/removeTask(), so they count from today and past days
+  // keep theirs: a crossed-off day stays crossed off.
+  function finishRound() {
+    const s = S(), t = todayISO(), end = roundEndNow(), r = roundNo(), wasSplit = splitKey();
+    if (end >= s.startDate) s.rounds = (s.rounds || []).concat([{ startDate: s.startDate, totalDays: TOTAL(), endDate: end, goals: JSON.parse(JSON.stringify(state.goals.list)), split: wasSplit }]);
+    // Ladders that carry on: steps ticked in earlier rounds keep their place before the new day 1
+    const shift = diffDays(s.startDate, t), kept = draft.fresh ? [] : state.goals.list.filter((g) => draft.keep.includes(g.id));
+    kept.forEach((g) => g.steps.forEach((x) => { if (x.done && x.doneDay != null) x.doneDay -= shift; }));
+    const adds = GOAL_TEMPLATES.filter(([name]) => draft.adds.includes(name) && !kept.some((g) => g.name === name))
+      .map(([name, steps]) => ({ id: uid(), name, focus: "", steps: steps.map((x) => ({ id: uid(), text: x, done: false, doneDay: null })) }));
+    state.goals.list = kept.concat(adds);
+    save("goals");
+    if (draft.code) s.code = draft.code; else delete s.code;
+    const tg = { stepsTarget: draft.steps, sleepTarget: draft.sleep, workoutsTarget: draft.wo };
+    if (foodOn()) Object.assign(tg, { calorieGoal: draft.kcal, calorieAim: draft.aim || calAim(), proteinGoal: draft.protein });
+    setTargets(tg);
+    const before = activeTasks().map((h) => h.id);
+    before.filter((id) => !draft.tasks.includes(id)).forEach(removeTask);
+    TASK_PRESETS.concat(draft.custom).filter((x) => draft.tasks.includes(x.id) && !before.includes(x.id)).forEach((x) => addTask(x.id, x.name));
+    // A weight typed into Suggest for me becomes today's weigh-in, in the app's own unit
+    if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0 && +draft.weight !== draft.w0) {
+      const w = draft.unit === s.unit ? +draft.weight : draft.unit === "kg" ? +draft.weight * KG_TO_LB : +draft.weight / KG_TO_LB;
+      getDay(t).weight = Math.round(w * 10) / 10; save(t);
+    }
+    s.startDate = t; s.totalDays = draft.len; s.finishDismissed = null;
+    save("settings");
+    try { localStorage.removeItem(COACH_KEY); } catch (e) { /* ignore */ } // the coach starts the new round afresh
+    if (splitKey() !== wasSplit) strType = undefined;
+    roundSetup = false; setupStep = 0; closeSheet();
+    view = "today"; viewDate = t; render(true); window.scrollTo(0, 0);
+    toast("Day 1 of round " + (r + 1));
+    setTimeout(() => coachWrite(), 400); // the coach's first note of the new round
+  }
   const inlineNum = (id, val, max, label) => '<input class="inline-num num" id="' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" value="' + val + '" aria-label="' + label + '">';
   function renderSetup() {
     const steps = setupSteps(), key = steps[Math.min(setupStep, steps.length - 1)];
     const bar = '<div class="setup-progress">' + steps.slice(1).map((_, i) => '<i class="' + (i < setupStep ? "on" : "") + '"></i>').join("") + "</div>";
-    const nav = (next, back) => '<div class="setup-actions"><button class="btn wide" data-action="setup-next">' + (next || "Next") + "</button>" + (back === false ? "" : '<button class="btn secondary wide" data-action="setup-back">Back</button>') + "</div>";
+    const nav = (next, back) => '<div class="setup-actions"><button class="btn wide" data-action="setup-next">' + (next || "Next") + "</button>" + (back === false ? "" : '<button class="btn secondary wide" data-action="setup-back">' + (typeof back === "string" ? back : "Back") + "</button>") + "</div>";
     const pick = (action, opts, cur) => '<div class="pick">' + Object.keys(opts).map((k) => '<button data-action="' + action + '" data-v="' + k + '" aria-pressed="' + (cur === k) + '">' + opts[k][0] + "</button>").join("") + "</div>";
     let body;
-    if (key === "welcome") {
+    const nextR = roundNo() + 1;
+    if (key === "len") {
+      body = '<div class="setup-hero">' + miniSheet(1, draft.len) +
+        '<h1 class="setup-title">Round ' + nextR + " lasts " + inlineNum("su-len", draft.len, 1000, "Number of days") + " days</h1>" +
+        '<p class="hint">Tap the number to change it.</p><p class="setup-lead">Everything that follows is filled in with what you have now. Change what you like.</p></div>' + nav("Next", "Keep round " + roundNo());
+    } else if (key === "name") {
+      body = bar + '<h1 class="setup-title">Your name, or a code</h1>' +
+        '<label class="form"><input class="field" id="su-code" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(draft.code || "") + '" aria-label="Name or code"></label>' +
+        '<p class="setup-lead">This isn\'t shown or sent anywhere. Think of it as a code more than a name. You can leave it empty.</p>' + nav();
+    } else if (key === "moves") {
+      const fld = (id, label, v, extra) => '<label class="form"><span class="hint">' + label + '</span><input class="field num" id="' + id + '" type="number" ' + extra + ' value="' + v + '"></label>';
+      body = bar + '<h1 class="setup-title">Steps, sleep and workouts</h1><p class="setup-lead">What the tasks that tick themselves aim for.</p>' +
+        fld("su-steps", "Steps a day", draft.steps, 'inputmode="numeric" min="0" step="500"') +
+        fld("su-sleep", "Hours of sleep a night", draft.sleep, 'inputmode="decimal" min="0" step="0.5"') +
+        fld("su-wo", "Workouts a day", draft.wo, 'inputmode="numeric" min="1" max="5"') +
+        '<p class="hint">With 2 or more, one is a lift saved here and the rest is cardio from Samsung Health.</p>' + nav();
+    } else if (key === "ladders") {
+      const list = state.goals.list, kept = (g) => !draft.fresh && draft.keep.includes(g.id), mine = new Set(list.filter(kept).map((g) => g.name));
+      const steps = (g) => g.steps.filter((x) => x.done).length + " of " + g.steps.length;
+      body = bar + '<h1 class="setup-title">Goal ladders</h1>' +
+        (list.length
+          ? '<p class="setup-lead">' + (draft.fresh ? "Starting fresh: pick new ladders below, or add your own in Goals later. Your old ones stay in round " + roundNo() + "'s breakdown."
+            : "Your ladders carry on with the steps you've ticked. Tap one to leave it behind; it stays in round " + roundNo() + "'s breakdown.") + "</p>" +
+            (draft.fresh ? "" : '<div class="pick">' + list.map((g) => '<button data-action="su-goal" data-id="' + g.id + '" aria-pressed="' + kept(g) + '">' + esc(g.name) + ' <small class="su-n">' + steps(g) + "</small></button>").join("") + "</div>") +
+            '<div class="btn-row"><button class="btn secondary" data-action="su-fresh">' + (draft.fresh ? "Keep my ladders" : "Start fresh with new goals") + "</button></div>"
+          : '<p class="setup-lead">Pick a few to climb this round, or add your own in Goals later.</p>') +
+        '<p class="hint">' + (draft.fresh || !list.length ? "New ladders" : "Add new ones") + '</p><div class="pick">' +
+        GOAL_TEMPLATES.filter(([name]) => !mine.has(name)).map(([name]) => '<button data-action="su-tpl" data-name="' + esc(name) + '" aria-pressed="' + draft.adds.includes(name) + '">' + esc(name) + "</button>").join("") + "</div>" + nav();
+    } else if (key === "ready") {
+      const nl = (draft.fresh ? 0 : state.goals.list.filter((g) => draft.keep.includes(g.id)).length) + draft.adds.length;
+      body = '<div class="setup-hero">' + miniSheet(1, draft.len) + '<h1 class="setup-title">Ready for round ' + nextR + "</h1>" +
+        '<p class="setup-lead"><b>' + draft.len + " days</b> from today" + (foodOn() ? ", aiming for <b>" + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g of protein</b> a day" : "") +
+        ", with " + draft.tasks.length + (draft.tasks.length === 1 ? " daily task" : " daily tasks") + " and " + nl + (nl === 1 ? " goal ladder." : " goal ladders.") + "</p></div>" + nav("Start round " + nextR);
+    } else if (key === "welcome") {
       body = '<div class="setup-hero">' + miniSheet(1, draft.len) +
         '<h1 class="setup-title">Welcome to ' + inlineNum("su-len", draft.len, 1000, "Number of days") + " Days Hard</h1>" +
         '<p class="hint">Tap the number to pick how many days.</p>' +
@@ -3424,8 +3630,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     } else if (key === "tasks") {
       const all = TASK_PRESETS.concat(draft.custom);
       const auto = (id) => id === "protein" || id === "workout" || (AUTO_IDS.includes(id) && bridge && health !== "unavailable");
+      // Tasks that tick themselves are named from the targets (a new round's, as just set), like everywhere else
+      const st = { ...S(), stepsTarget: draft.steps ?? S().stepsTarget, sleepTarget: draft.sleep ?? S().sleepTarget, workoutsTarget: draft.wo ?? workoutsTarget() };
       body = bar + '<h1 class="setup-title">Daily tasks</h1><p class="setup-lead">Do all of them to keep your streak. Tap to remove any you don\'t want, or add your own.</p>' +
-        '<div class="pick">' + all.map((t) => '<button data-action="su-task" data-id="' + t.id + '" aria-pressed="' + draft.tasks.includes(t.id) + '">' + esc(t.name) + (auto(t.id) ? ' <span class="auto-tag">ticks itself</span>' : "") + "</button>").join("") + "</div>" +
+        '<div class="pick">' + all.map((t) => '<button data-action="su-task" data-id="' + t.id + '" aria-pressed="' + draft.tasks.includes(t.id) + '">' + esc(METRICS[t.id] ? METRICS[t.id].label(st) : t.name) + (auto(t.id) ? ' <span class="auto-tag">ticks itself</span>' : "") + "</button>").join("") + "</div>" +
         (bridge && health !== "unavailable" ? '<p class="hint">Tasks marked <span class="auto-tag">ticks itself</span> tick themselves from Samsung Health or when you save a workout.</p>' : "") +
         '<form class="inline" id="su-task-form"><input class="field" id="su-task-new" placeholder="Add your own task" maxlength="60" autocomplete="off"><button class="btn secondary" type="submit">Add</button></form>' + nav();
     } else if (key === "health") {
@@ -3443,6 +3651,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const s = S();
     s.startDate = addDays(todayISO(), -(draft.day - 1));
     s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; s.unit = draft.unit; s.totalDays = draft.len;
+    if (draft.code) s.code = draft.code; // the name or code (it only ever switches things on, like the "Ryans" split)
     if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
@@ -3881,7 +4090,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const steps = g.steps.map((x, i) => ({ x, i })).reverse().map(({ x, i }) =>
       '<li><button class="step' + (x.done ? " done" : "") + (i === next ? " next" : "") + '" data-action="toggle-step" data-g="' + g.id + '" data-s="' + x.id + '" aria-pressed="' + x.done + '">' +
         '<span class="mark" aria-hidden="true">' + (x.done ? "✓" : "") + '</span><span class="step-text">' + esc(x.text) + "</span>" +
-        (x.done && x.doneDay ? '<span class="step-meta num">Day ' + x.doneDay + "</span>" : "") +
+        (x.done && x.doneDay ? '<span class="step-meta num">' + (x.doneDay >= 1 ? "Day " + x.doneDay : "Last round") + "</span>" : "") +
       "</button>" +
       (editing ? '<button class="del" data-action="del-step" data-g="' + g.id + '" data-s="' + x.id + '" aria-label="Remove ' + esc(x.text) + '">×</button>' : "") + "</li>").join("");
     return '<div class="goal-open">' +
@@ -3980,52 +4189,111 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function workoutOfferHTML() {
     if (S().workoutOffered || !bridge || health === "unavailable" || !S().setupDone || !activeTasks().some((h) => h.id === "workout")) return "";
     const n = woChoice || workoutsTarget();
-    return '<div class="notice" data-l="New"><b>Workouts from Samsung Health now count</b><span class="hint">Cardio from Samsung Health (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the Push, Pull or Legs you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
+    return '<div class="notice" data-l="New"><b>Workouts from Samsung Health now count</b><span class="hint">Cardio from Samsung Health (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the ' + liftNames() + ' you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
       '<div class="pick">' + [1, 2, 3].map((v) => '<button data-action="wo-n" data-v="' + v + '" aria-pressed="' + (n === v) + '">' + v + " a day</button>").join("") + "</div>" +
       '<div class="btn-row"><button class="btn" data-action="wo-on">Turn on</button><button class="btn secondary" data-action="wo-skip">No thanks</button></div></div>';
   }
 
-  // ---------- end of the challenge ----------
-  function roundStats() {
-    const N = TOTAL(), start = S().startDate, end = addDays(start, N - 1);
-    let perfect = 0, workouts = 0, best = 0, run = 0;
-    for (let i = 0; i < N; i++) {
-      const d = addDays(start, i);
-      if (fullOn(d)) { perfect++; run++; best = Math.max(best, run); } else run = 0;
-      const w = state.days[d] && state.days[d].workout;
-      if (w && w.saved) workouts++;
-    }
-    const ws = Object.keys(state.days).filter((d) => d >= start && d <= end && state.days[d].weight).sort();
-    const wChange = ws.length > 1 ? state.days[ws[ws.length - 1]].weight - state.days[ws[0]].weight : null;
-    let top = null;
-    strengthData().forEach((m) => {
-      const pts = m.pts.filter((p) => p.date >= start && p.date <= end);
-      if (pts.length < 2 || !(pts[0].score > 0)) return;
-      const g = ((pts[pts.length - 1].score - pts[0].score) / pts[0].score) * 100;
-      if (!top || g > top.g) top = { name: m.name, g };
-    });
-    return { N, perfect, workouts, best, wChange, top };
+  // ---------- rounds: the end of one, and the collection of them all ----------
+  // settings.rounds holds the rounds played before this one: { startDate, totalDays, endDate?, goals?, split? }. endDate
+  // is the last day it counted (a round ended early stops the day before the next began); records from before v1.4 have
+  // none, so it's worked out from the next round's start. goals is its ladders as they stood when it ended (none before
+  // v1.4). A round's numbers are worked out from the days themselves, which are never deleted, and each past day keeps
+  // its own targets and tasks, so a breakdown reads the same later as on the day the round ended.
+  function pastRounds() {
+    const rs = S().rounds || [];
+    return rs.map((r, i) => {
+      const next = i + 1 < rs.length ? rs[i + 1].startDate : S().startDate, planned = addDays(r.startDate, (r.totalDays || 100) - 1);
+      const end = r.endDate || [planned, addDays(next, -1)].sort()[0];
+      return { ...r, n: i + 1, totalDays: r.totalDays || 100, endDate: end, days: diffDays(r.startDate, end) + 1, full: end >= planned };
+    }).filter((r) => r.days >= 1);
   }
+  // The round being played now, in the same shape (up to today, or its last day)
+  const currentRound = () => {
+    const N = TOTAL(), planned = addDays(S().startDate, N - 1), end = [planned, todayISO()].sort()[0];
+    return { n: roundNo(), startDate: S().startDate, totalDays: N, endDate: end, days: Math.max(0, diffDays(S().startDate, end) + 1), full: end >= planned, goals: state.goals.list, now: true };
+  };
+  const crossedIn = (r) => { let k = 0; for (let d = r.startDate; d <= r.endDate; d = addDays(d, 1)) if (fullOn(d)) k++; return k; };
+  function roundSummary(r) {
+    const range = [];
+    for (let d = r.startDate; d <= r.endDate; d = addDays(d, 1)) range.push(d);
+    let crossed = 0, best = 0, run = 0;
+    range.forEach((d) => { if (fullOn(d)) { crossed++; run++; best = Math.max(best, run); } else run = 0; });
+    const byType = {};
+    savedSessions().filter((d) => d >= r.startDate && d <= r.endDate).forEach((d) => { const ty = state.days[d].workout.type; byType[ty] = (byType[ty] || 0) + 1; });
+    const ws = range.filter((d) => state.days[d] && state.days[d].weight);
+    const gains = [];
+    strengthData().forEach((m) => {
+      const pts = m.pts.filter((x) => x.date >= r.startDate && x.date <= r.endDate);
+      if (pts.length >= 2 && pts[0].score > 0) gains.push({ name: m.name, g: (pts[pts.length - 1].score / pts[0].score - 1) * 100, from: pts[0], to: pts[pts.length - 1] });
+    });
+    gains.sort((a, b) => b.g - a.g);
+    // Food and steps leave today out, since it's still being logged (as the Stats tab does)
+    const avg = (f, past) => { const v = range.filter((d) => !past || d < todayISO()).map((d) => f(peekDay(d))).filter((x) => x != null && x > 0); return v.length ? avgOf(v) : null; };
+    const vo = steadyVo2(range.filter((d) => hOf(peekDay(d)).vo2 > 0).map((d) => ({ d, v: +hOf(peekDay(d)).vo2 })));
+    return { range, crossed, best, byType, w0: ws.length ? state.days[ws[0]].weight : null, w1: ws.length > 1 ? state.days[ws[ws.length - 1]].weight : null,
+      gains, str: gains.length ? avgOf(gains.map((x) => x.g)) : null, kcal: avg((d) => d.kcal, true), protein: avg((d) => d.protein, true), sleep: avg((d) => hOf(d).sleepMin), steps: avg((d) => hOf(d).steps, true),
+      vo2: vo.length > 1 ? [vo[0].v, vo[vo.length - 1].v] : null };
+  }
+  const roundWhen = (r) => fmtDate(r.startDate, { month: "short", day: "numeric" }) + " to " + fmtDate(r.endDate, { month: "short", day: "numeric" });
+  // One round's breakdown, on a sheet of paper: its hundred, then training, body, food and sleep, and its ladders
+  function roundSheet(r) {
+    const x = roundSummary(r), u = S().unit, cols = r.totalDays >= 60 ? 20 : 10, row = (k, v, sub, cls) => '<div class="rb-row"><span>' + k + (sub ? "<small>" + sub + "</small>" : "") + '</span><b class="num' + (cls ? " " + cls : "") + '">' + v + "</b></div>";
+    // A change in strength as the Progress tab shows it: green ▲ up, ink ▼ down
+    const chg = (v) => (v >= 0.5 ? ["▲ " + Math.round(v) + "%", "up"] : v <= -0.5 ? ["▼ " + Math.round(-v) + "%", ""] : ["= Same", ""]);
+    const cells = [];
+    for (let i = 0; i < Math.min(r.totalDays, 400); i++) {
+      const d = addDays(r.startDate, i), f = d > r.endDate ? -1 : fracOn(d);
+      cells.push('<i class="' + (f < 0 ? "np" : f === 1 ? "rd" : f > 0 ? "p" : "") + '"></i>');
+    }
+    const types = ALL_TYPES.filter((t) => x.byType[t.id]);
+    const sec = (h, body) => (body ? '<section class="rb-sec"><h3 class="rb-h">' + h + "</h3>" + body + "</section>" : "");
+    const nw = types.reduce((a, t) => a + x.byType[t.id], 0);
+    const training = (types.length ? row("Workouts", fmt(nw), andJoin(types.map((t) => x.byType[t.id] + " " + t.name)) + (nw === 1 ? " day" : " days")) : "") +
+      (x.str != null ? (([v, c]) => row("Strength", v, "across " + x.gains.length + (x.gains.length === 1 ? " lift" : " lifts"), c))(chg(x.str)) : "") +
+      x.gains.filter((g) => g.g > 0.5).slice(0, 3).map((g) => row(esc(g.name), chg(g.g)[0], esc(ptText(g.from, u)) + " to " + esc(ptText(g.to, u)), "up")).join("");
+    const body = (x.w0 != null && x.w1 != null ? row("Weight", fmtW(x.w0) + " to " + fmtW(x.w1) + " " + u, signed(x.w1 - x.w0, 1, " " + u)) : "") +
+      (x.vo2 ? row("VO2 max", x.vo2[0].toFixed(1) + " to " + x.vo2[1].toFixed(1), signed(x.vo2[1] - x.vo2[0], 1)) : "");
+    const fs = (foodOn() && x.kcal ? row("Calories", fmt(x.kcal), "a day, when logged") : "") + (foodOn() && x.protein ? row("Protein", fmt(x.protein) + " g", "a day") : "") +
+      (x.sleep ? row("Sleep", hm(x.sleep), "a night") : "") + (x.steps ? row("Steps", fmt(x.steps), "a day") : "");
+    const goals = (r.goals || []).filter((g) => g.steps.length).map((g) => {
+      const done = g.steps.filter((y) => y.done), at = done.length ? done[done.length - 1].text : "";
+      return row(esc(g.name), done.length + " of " + g.steps.length, at ? "reached " + esc(at) : "not started");
+    }).join("");
+    return '<h2>Round ' + r.n + "</h2>" + '<p class="rb-when">' + roundWhen(r) + (r.now && !r.full ? ", so far" : "") + ", " + (r.full ? r.totalDays + " days" : r.days + " of " + r.totalDays + " days") + "</p>" +
+      '<div class="hund rb-hund"><div class="cells" style="--cols:' + cols + '" role="img" aria-label="' + x.crossed + " of " + r.days + ' days crossed off">' + cells.join("") + "</div>" +
+      "<p><b>" + x.crossed + "</b> " + (x.crossed === 1 ? "day" : "days") + " crossed off" + (x.best > 1 ? ". Best run: " + x.best + " days in a row." : ".") + "</p></div>" +
+      sec("Training", training) + sec("Body", body) + sec("Food and sleep", fs) + sec("Goal ladders", goals) +
+      '<div class="btn-row"><button class="btn secondary wide" data-action="close-sheet">Done</button></div>';
+  }
+  function openRound(n) {
+    const r = n === "now" ? currentRound() : pastRounds().find((x) => x.n === +n);
+    if (!r) return;
+    openSheet(roundSheet(r), null);
+    sheet.scrollTop = 0;
+  }
+  // Progress: every finished round as a small torn-off page, newest first; a round that ran its full length is crossed off
+  function roundsHTML() {
+    const rs = pastRounds();
+    if (!rs.length) return "";
+    const mx = '<svg class="mini-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + XPATH + '"/><path class="xh" d="M2 56 Q46 48 98 37"/></svg>';
+    return '<section class="panel rounds" aria-labelledby="h-rounds"><div class="panel-head"><h2 id="h-rounds">Rounds</h2></div>' +
+      rs.slice().reverse().map((r) => '<button class="rd-row" data-action="round-view" data-n="' + r.n + '"><span class="su-sheet rd-sheet" aria-hidden="true"><span class="mini-bind"></span><b class="num">' + r.n + (r.full ? mx : "") + "</b><small>round</small></span>" +
+        '<span class="rd-text"><b>Round ' + r.n + "</b><span>" + roundWhen(r) + "</span><span>" + crossedIn(r) + " of " + r.days + " days crossed off</span></span></button>").join("") +
+      "</section>";
+  }
+  // The end of a round on Today: what it added up to, the breakdown, and the next round
   function finishHTML() {
     const t = todayISO(), n = dayNum(t), N = TOTAL();
     if (!(n > N || (n === N && fullOn(t))) || S().finishDismissed === S().startDate) return "";
-    const st = roundStats();
-    const facts = [
-      ["Perfect days", st.perfect + " / " + N],
-      ["Best streak", st.best + (st.best === 1 ? " day" : " days")],
-      ["Workouts", st.workouts],
-    ];
-    if (st.wChange != null) facts.push(["Body weight", (st.wChange > 0 ? "+" : "") + (Math.round(st.wChange * 10) / 10) + " " + S().unit]);
-    if (st.top && st.top.g > 0) facts.push(["Biggest gain", esc(st.top.name) + " +" + st.top.g.toFixed(0) + "%"]);
-    return '<section class="finish" aria-labelledby="h-fin"><span class="eyebrow">Challenge complete</span><h2 id="h-fin">' + N + " days. Done.</h2>" +
+    const r = currentRound(), x = roundSummary(r), u = S().unit;
+    const facts = [["Crossed off", x.crossed + " / " + N], ["Best run", x.best + (x.best === 1 ? " day" : " days")], ["Workouts", Object.values(x.byType).reduce((a, k) => a + k, 0)]];
+    if (x.w0 != null && x.w1 != null) facts.push(["Body weight", signed(x.w1 - x.w0, 1, " " + u)]);
+    if (x.gains.length && x.gains[0].g > 0.5) facts.push(["Biggest gain", esc(x.gains[0].name) + ' <span class="up">▲ ' + Math.round(x.gains[0].g) + "%</span>"]);
+    return '<section class="finish" aria-labelledby="h-fin"><span class="eyebrow">Round ' + r.n + '</span><h2 id="h-fin">' + N + " days. Done.</h2>" +
       '<dl class="finish-facts">' + facts.map(([k, v]) => "<div><dt>" + k + '</dt><dd class="num">' + v + "</dd></div>").join("") + "</dl>" +
-      '<div class="btn-row"><button class="btn" data-action="new-round">Start another round</button><button class="btn secondary" data-action="finish-dismiss">Not now</button></div></section>';
-  }
-  function openNewRound() {
-    openSheet('<h2>Start another round</h2><p class="hint">Today becomes day 1. Your history, tasks, goals and workouts all stay.</p>' +
-      '<div class="pick" id="round-len">' + [30, 75, 100].map((v) => '<button data-action="round-len" data-v="' + v + '" aria-pressed="' + (TOTAL() === v) + '">' + v + " days</button>").join("") + "</div>" +
-      '<label class="form"><span class="hint">Or any number of days</span><input class="field num" id="round-custom" type="number" inputmode="numeric" min="1" max="1000" value="' + TOTAL() + '"></label>' +
-      '<button class="btn wide" data-action="round-start">Start day 1</button>', null);
+      '<div class="btn-row"><button class="btn" data-action="round-view" data-n="now">See the breakdown</button><button class="btn secondary" data-action="new-round">Start round ' + (r.n + 1) + '</button>' +
+      '<button class="btn secondary" data-action="finish-dismiss">Not now</button></div></section>';
   }
 
   function lastWeightBefore(d) {
@@ -4059,7 +4327,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         '<div class="grid100">' + cells.join("") + "</div>" +
         '<div class="legend"><span><i style="background:var(--red)"></i>All tasks</span><span><i style="background:color-mix(in srgb, var(--red) 35%, var(--sunk))"></i>Some tasks</span><span><i style="background:var(--sunk)"></i>Nothing checked</span></div>' +
         '<p class="empty">Tap a day to view or edit it.</p>' +
-      "</section>"
+      "</section>" + roundsHTML()
     );
   }
 
@@ -4067,7 +4335,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Strength as one number: each exercise's est. 1RM compared with its first session, averaged over every
   // exercise you do (overall) and over each day type's exercises. Uses the latest session of each exercise so far.
   function strengthTrend() {
-    const first = {}, latest = {}, types = {}, series = { all: [], push: [], pull: [], legs: [] }, bodyOn = bodyFinder();
+    const first = {}, latest = {}, types = {}, series = { all: [], ...Object.fromEntries(ALL_TYPES.map((x) => [x.id, []])) }, bodyOn = bodyFinder();
     savedSessions().forEach((d) => {
       const w = state.days[d].workout;
       w.exercises.forEach((e) => {
@@ -4115,12 +4383,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
   function strengthStats() {
     const sr = strengthTrend(), all = sr.all;
-    if (all.length < 2) return '<section class="panel" aria-labelledby="h-ss"><h2 id="h-ss">Strength</h2><p class="empty">Save a few workouts and your overall strength shows here, with Push, Pull and Legs side by side.</p></section>';
+    if (all.length < 2) return '<section class="panel" aria-labelledby="h-ss"><h2 id="h-ss">Strength</h2><p class="empty">Save a few workouts and your overall strength shows here, with " + liftNames("and") + " side by side.</p></section>';
     const now = all[all.length - 1].v, dir = (v) => (v >= -0.05 ? "up" : "down");
-    const parts = TYPES.filter((t) => sr[t.id].length).map((t) => '<span class="leg-' + t.id + '"><i></i>' + t.name + ' <b class="num">' + signed(sr[t.id][sr[t.id].length - 1].v, 0, "%") + "</b></span>").join("");
+    const parts = dayTypes().filter((t) => sr[t.id].length).map((t) => '<span class="leg-' + t.id + '"><i></i>' + t.name + ' <b class="num">' + signed(sr[t.id][sr[t.id].length - 1].v, 0, "%") + "</b></span>").join("");
     return '<section class="panel" aria-labelledby="h-ss"><div class="panel-head"><h2 id="h-ss">Strength</h2><span class="meta">est. 1RM</span></div>' +
       '<div class="big-stat"><b class="num ' + dir(now) + '">' + signSoft(signed(now, 1, "%")) + '</b><span>overall since day ' + all[0].n + "</span></div>" +
-      lineChart([{ pts: all, cls: dir(now), fill: true }].concat(TYPES.map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, fmt: (v) => signed(v, 0, "%"), h: 170 }) +
+      lineChart([{ pts: all, cls: dir(now), fill: true }].concat(dayTypes().map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, fmt: (v) => signed(v, 0, "%"), h: 170 }) +
       '<div class="chart-legend"><span class="leg-all"><i></i>Overall</span>' + parts + "</div></section>";
   }
 
@@ -5411,7 +5679,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     [burnEstimated, burnCut] = was; // the footnotes under the charts still say how burned was worked out
     if (sec === "strength") {
       const sr = strengthTrend(), sd = strengthData().filter((m) => m.pts.length >= 2);
-      const per = TYPES.filter((x) => sr[x.id].length > 1).map((x) => x.name + " " + signed(sr[x.id][sr[x.id].length - 1].v, 1, "%"));
+      const per = dayTypes().filter((x) => sr[x.id].length > 1).map((x) => x.name + " " + signed(sr[x.id][sr[x.id].length - 1].v, 1, "%"));
       if (per.length) out.push("Strength by day type since their first session of each: " + per.join(", ") + ".");
       const best = sd.map((m) => ({ m, g: m.pts[0].score > 0 ? (m.pts[m.pts.length - 1].score / m.pts[0].score - 1) * 100 : 0 })).sort((a, b) => b.g - a.g);
       // One candidate per exercise that's gone up, and per new best this week, so the note can be about any of them
@@ -5643,8 +5911,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // day still list under Pull, and abs (whose home is Pull) never list under Push.
   function homeOf(m) {
     const native = [];
-    Object.entries(m.groups).forEach(([t, g]) => { if (validGroup(g) && GROUP_HOME[g] === t) native.push(g); });
-    Object.keys(GROUPS).forEach((t) => { const p = (storedPlan(t) || []).find((x) => exKey(x.name) === m.k && !x.off); if (p && validGroup(p.group) && GROUP_HOME[p.group] === t) native.push(p.group); });
+    Object.entries(m.groups).forEach(([t, g]) => { if (validGroup(g) && groupHome(g) === t) native.push(g); });
+    Object.keys(GROUPS).forEach((t) => { const p = (storedPlan(t) || []).find((x) => exKey(x.name) === m.k && !x.off); if (p && validGroup(p.group) && groupHome(p.group) === t) native.push(p.group); });
     const nat = [...new Set(native)], guess = guessAny(m.name);
     let g = nat.length === 1 ? nat[0] : nat.length ? (nat.includes(guess) ? guess : nat.includes(m.lastGroup) ? m.lastGroup : nat[0]) : guess;
     if (g == null) {
@@ -5656,13 +5924,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     if (g == null) {
       const n = {}; m.pts.forEach((x) => (n[x.t] = (n[x.t] || 0) + 1));
-      const t = Object.keys(n).filter((x) => TYPES.some((y) => y.id === x)).sort((a, b) => n[b] - n[a])[0] || "push";
+      const t = Object.keys(n).filter((x) => dayTypes().some((y) => y.id === x)).sort((a, b) => n[b] - n[a])[0] || dayTypes()[0].id;
       g = groupsFor(t)[0];
     }
-    return { g, home: GROUP_HOME[g] };
+    return { g, home: groupHome(g) };
   }
   function renderStrength() {
-    if (strType === undefined) { const last = lastSession(); strType = last && TYPES.some((t) => t.id === last.workout.type) ? last.workout.type : "push"; }
+    if (strType !== undefined && strType !== null && !dayTypes().some((t) => t.id === strType)) strType = undefined; // the split changed
+    if (strType === undefined) { const last = lastSession(); strType = last && dayTypes().some((t) => t.id === last.workout.type) ? last.workout.type : dayTypes()[0].id; }
     const all = strengthData();
     const gs = groupsFor(strType);
     const list = all.map((m) => Object.assign(m, homeOf(m))).filter((m) => m.home === strType)
@@ -5686,8 +5955,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }).join("");
     const summary = avg == null ? "" : '<p class="hint">' + typeName(strType) + " strength is <b class=\"num\">" + (Math.abs(avg) < 0.05 ? "flat" : (avg > 0 ? "up " : "down ") + Math.abs(avg).toFixed(1) + "%") + "</b> since last " + typeName(strType).toLowerCase() + " day, across " + changes.length + " exercise" + (changes.length === 1 ? "" : "s") + ".</p>";
     return '<section class="panel" aria-labelledby="h-st"><div class="panel-head"><h2 id="h-st">Strength</h2>' +
-      "</div>" + '<nav class="secs types" role="group" aria-label="Workout type">' + TYPES.map((t) => '<button data-action="str-type" data-type="' + t.id + '" aria-pressed="' + (strType === t.id) + '">' + t.name + "</button>").join("") + "</nav>" +
-      (!strType ? '<p class="hint">Tap Push, Pull or Legs to see each exercise.</p>'
+      "</div>" + '<nav class="secs types" role="group" aria-label="Workout type">' + dayTypes().map((t) => '<button data-action="str-type" data-type="' + t.id + '" aria-pressed="' + (strType === t.id) + '">' + t.name + "</button>").join("") + "</nav>" +
+      (!strType ? '<p class="hint">Tap ' + liftNames() + ' to see each exercise.</p>'
         : summary + (list.length ? '<div class="tickers">' + rows + "</div>" : '<p class="empty">Save a ' + typeName(strType).toLowerCase() + " workout on the Today tab and its exercises show up here, with whether each one is going up or down.</p>")) +
     "</section>";
   }
@@ -5744,7 +6013,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const from = " A change counts from today.";
       if (h.id === "steps" && hasHealth) return stDesc("Ticks itself when Samsung Health counts this many steps." + from) + stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"');
       if (h.id === "sleep" && hasHealth) return stDesc("Ticks itself when Samsung Health says you slept this long." + from) + stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"');
-      if (h.id === "workout") return stDesc(esc(hasHealth ? workoutRule() : "Ticks itself when you save Push, Pull or Legs here.") + from) + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"');
+      if (h.id === "workout") return stDesc(esc(hasHealth ? workoutRule() : "Ticks itself when you save " + liftNames() + " here.") + from) + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"');
       if (h.id === "protein" && fo) return stDesc("Ticks itself when you reach this much protein." + from) + stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"');
       return "";
     };
@@ -5784,12 +6053,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (ag != null) meAge = ag;
     const dayNow = Math.min(dayNum(todayISO()), TOTAL());
     const you = stGroup("You and the challenge", [
+      stRow("code", "Name or code", s.code ? esc(s.code) : "Not set",
+        stDesc("This isn't shown or sent anywhere. Think of it as a code more than a name.") +
+        '<label class="st-field"><input class="field" id="set-code" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(s.code || "") + '" aria-label="Name or code"></label>', { muted: !s.code }),
       stRow("about", "Age and sex", s.sex && ag != null ? ag + ", " + (s.sex === "m" ? "male" : "female") : "Not set", stDesc("Only used to compare your lifts in Stats.") + meCtl(), { muted: !(s.sex && ag != null) }),
       stRow("length", "Challenge length", TOTAL() + U("days"), stNum("set-len", "Days", TOTAL(), 'inputmode="numeric" min="1" max="1000"')),
       stRow("day", "Today is day", String(dayNow),
         stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "short", month: "short", day: "numeric" }) + "; day " + TOTAL() + " is " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "short", month: "short", day: "numeric" }) + ".") +
         stNum("set-day", "Day", dayNow, 'inputmode="numeric" min="1" max="' + TOTAL() + '"')),
-      stRow("round", "Start a new round", "", stDesc("Today becomes day 1. Your history stays.") + '<div class="btn-row"><button class="btn secondary" data-action="new-round">Start a new round</button></div>'),
+      stRow("round", "Start a new round", "", stDesc("Ends round " + roundNo() + " and saves it to your rounds, then takes you through setup with everything filled in. Nothing is deleted.") + '<div class="btn-row"><button class="btn secondary" data-action="new-round">Start a new round</button></div>'),
       // The built-in countdown (exam week), on Today's sheet and the widget until its day has passed
       countdownLeft() != null && stRow("countdown", COUNTDOWN.name, fmtDate(COUNTDOWN.date, { weekday: "short", month: "short", day: "numeric" }), "",
         { sw: { action: "cd-mode", v: countdownOn() ? "off" : "on", on: countdownOn() }, muted: !countdownOn() }),
@@ -5901,8 +6173,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   document.addEventListener("focusout", () => setTimeout(onViewport, 60));
 
   // ---------- workouts: Push / Pull / Legs ----------
-  const TYPES = [{ id: "push", name: "Push" }, { id: "pull", name: "Pull" }, { id: "legs", name: "Legs" }];
-  const typeName = (t) => (TYPES.find((x) => x.id === t) || { name: "Workout" }).name;
   const exKey = (name) => String(name).trim().toLowerCase();
   const isCable = (name) => /cable/i.test(name);
   const toUnit = (w, from, to) => (from === to ? w : from === "kg" ? w * KG_TO_LB : w / KG_TO_LB);
@@ -6015,7 +6285,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- plans: your list for each day type ----------
   // Push and Pull are split into muscle groups; Legs isn't (for now). Abs can go on any day.
-  const GROUPS = { push: ["chest", "triceps", "shoulders", "abs"], pull: ["back", "biceps", "forearms", "abs"], legs: ["", "abs"], other: ["", "abs"] };
+  const GROUPS = { push: ["chest", "triceps", "shoulders", "abs"], pull: ["back", "biceps", "forearms", "abs"], legs: ["", "abs"], other: ["", "abs"],
+    core: ["abs"], upper: ["chest", "back", "shoulders", "biceps", "triceps", "forearms"], lower: [""] }; // the second three: the "Ryans" split
   const GROUP_NAME = { chest: "Chest", triceps: "Triceps", shoulders: "Shoulders", back: "Back", biceps: "Biceps", forearms: "Forearms", abs: "Abs" };
   const GROUP_EG = { chest: "Bench press", triceps: "Rope pushdown", shoulders: "Lateral raise", back: "Cable row", biceps: "Hammer curl", forearms: "Wrist curl", abs: "Cable crunch" };
   const groupsFor = (type) => GROUPS[type] || GROUPS.other;
@@ -6023,7 +6294,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // isn't its day's own, like push-ups on a pull day: that group then gets its own heading for the day.
   const ALL_GROUPS = ["chest", "triceps", "shoulders", "back", "biceps", "forearms", "abs", ""];
   // Each group's home on the Progress tab, so an exercise shows under one day type only. Abs live with Pull.
-  const GROUP_HOME = { chest: "push", triceps: "push", shoulders: "push", back: "pull", biceps: "pull", forearms: "pull", abs: "pull", "": "legs" };
+  // The day type an exercise lists under in Progress, by its group, for each split
+  const GROUP_HOMES = { ppl: { chest: "push", triceps: "push", shoulders: "push", back: "pull", biceps: "pull", forearms: "pull", abs: "pull", "": "legs" },
+    ryan: { chest: "upper", triceps: "upper", shoulders: "upper", back: "upper", biceps: "upper", forearms: "upper", abs: "core", "": "lower" } };
+  const groupHome = (g) => GROUP_HOMES[splitKey()][g];
   const validGroup = (g) => typeof g === "string" && ALL_GROUPS.includes(g);
   const groupLabel = (g, type) => (g ? GROUP_NAME[g] : groupsFor(type)[0] === "" ? "" : "Legs"); // "" on legs day has no heading
   // A guess from the name alone, across every group; null when the name doesn't say.
@@ -6263,13 +6537,27 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const fabWrap = document.getElementById("fab-wrap"), fabBtn = document.getElementById("fab");
   function fabMenu(open) {
     if (open) {
-      // Built once and then only relabelled: brand-new buttons would appear without their fade-in.
-      const menu = document.getElementById("fab-menu");
-      if (!menu.children.length) {
-        menu.innerHTML = TYPES.map((t) => '<button data-action="start-workout" data-type="' + t.id + '"><b>' + t.name + "</b><small></small></button>").join("");
+      // Built once per split and then only relabelled: brand-new buttons would appear without their fade-in.
+      const menu = document.getElementById("fab-menu"), sk = splitKey(), plan = plannedFor(viewDate);
+      if (menu.dataset.split !== sk) {
+        menu.innerHTML = (SPLITS[sk].week ? '<p class="fab-note" hidden></p>' : "") + dayTypes().map((t) => '<button data-action="start-workout" data-type="' + t.id + '"><b>' + t.name + "</b><small></small></button>").join("");
+        menu.dataset.split = sk;
         void menu.offsetWidth;
       }
-      TYPES.forEach((t, i) => { const last = lastSession(t.id, viewDate); menu.children[i].querySelector("small").textContent = last ? "Last: day " + dayNum(last.date) : "First time"; });
+      // A split with a fixed week: that day's session in blue (the app's "still to do"), or a note on a rest day
+      const note = menu.querySelector(".fab-note");
+      if (note) {
+        note.hidden = plan !== "rest";
+        if (plan === "rest") {
+          const nx = plannedFor(addDays(viewDate, 1)), wt = tasksFor(viewDate).some((h) => h.id === "workout");
+          note.textContent = "Rest day." + (wt ? " A walk of a mile or more, or any cardio, ticks your workout task." : "") + (nx && nx !== "rest" ? " Tomorrow is " + typeName(nx) + " day." : "");
+        }
+      }
+      dayTypes().forEach((t) => {
+        const b = menu.querySelector('[data-type="' + t.id + '"]'), last = lastSession(t.id, viewDate), mine = plan === t.id;
+        b.classList.toggle("today", mine);
+        b.querySelector("small").textContent = mine ? (viewDate === todayISO() ? "Today" : "That day's plan") : last ? "Last: day " + dayNum(last.date) : "First time";
+      });
     }
     fabWrap.classList.toggle("open", open);
     fabBtn.setAttribute("aria-expanded", String(open));
@@ -7123,7 +7411,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       case "setup-next": {
         const key = setupSteps()[setupStep];
-        if (key === "welcome") { const v = Math.round(+document.getElementById("su-len").value); draft.len = v >= 1 && v <= 1000 ? v : 100; }
+        if (key === "welcome" || key === "len") { const v = Math.round(+document.getElementById("su-len").value); draft.len = v >= 1 && v <= 1000 ? v : key === "len" ? draft.len : 100; }
+        if (key === "name") draft.code = document.getElementById("su-code").value.trim();
+        if (key === "moves") {
+          const st = Math.round(+document.getElementById("su-steps").value), sl = Math.round(+document.getElementById("su-sleep").value * 2) / 2, wo = Math.round(+document.getElementById("su-wo").value);
+          if (!(st > 0) || !(sl > 0) || !(wo >= 1 && wo <= 5)) { toast("Fill in steps, hours of sleep and 1 to 5 workouts"); break; }
+          draft.steps = st; draft.sleep = sl; draft.wo = wo;
+        }
+        if (key === "ready") { confirmRound(); break; }
         if (key === "day") { const v = Math.round(+document.getElementById("su-day").value); draft.day = v >= 1 && v <= draft.len ? v : 1; }
         if (key === "goals") {
           if (draft.mode === "suggest") {
@@ -7139,7 +7434,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         setupStep++; render(true); window.scrollTo(0, 0);
         break;
       }
-      case "setup-back": setupStep = Math.max(0, setupStep - 1); render(true); break;
+      case "setup-back": if (roundSetup && setupStep === 0) { exitRoundSetup(); break; } setupStep = Math.max(0, setupStep - 1); render(true); break;
+      case "round-setup": startRoundSetup(); break;
+      case "round-go": finishRound(); break;
+      case "su-goal": { const id = el.dataset.id; draft.keep = draft.keep.includes(id) ? draft.keep.filter((x) => x !== id) : draft.keep.concat(id); render(true); break; }
+      case "su-fresh": draft.fresh = !draft.fresh; if (!draft.fresh && !draft.keep.length) draft.keep = state.goals.list.map((g) => g.id); render(true); break;
+      case "su-tpl": { const nm = el.dataset.name; draft.adds = draft.adds.includes(nm) ? draft.adds.filter((x) => x !== nm) : draft.adds.concat(nm); render(true); break; }
       case "su-unit": {
         const u = el.dataset.unit || el.dataset.v;
         if (u !== draft.unit) {
@@ -7172,20 +7472,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         toast("Workouts a day: " + workoutsTarget());
         break;
       case "wo-skip": S().workoutOffered = true; save("settings"); render(true); break;
+      case "round-view": openRound(el.dataset.n); break;
       case "finish-dismiss": S().finishDismissed = S().startDate; save("settings"); render(true); break;
       case "new-round": openNewRound(); break;
       case "cd-mode": S().countdownOff = el.dataset.v === "off" ? true : undefined; if (!S().countdownOff) delete S().countdownOff; save("settings"); toast(countdownOn() ? COUNTDOWN.name + " countdown on" : COUNTDOWN.name + " countdown off"); render(true); break;
-      case "round-len": document.getElementById("round-custom").value = el.dataset.v; document.querySelectorAll("[data-action=round-len]").forEach((b) => b.setAttribute("aria-pressed", String(b === el))); break;
-      case "round-start": {
-        const v = Math.round(+document.getElementById("round-custom").value);
-        if (!(v >= 1 && v <= 1000)) { toast("Pick a length between 1 and 1000 days"); break; }
-        const st = S();
-        st.rounds = (st.rounds || []).concat([{ startDate: st.startDate, totalDays: TOTAL() }]);
-        st.startDate = todayISO(); st.totalDays = v; st.finishDismissed = null;
-        save("settings"); closeSheet(); view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
-        toast("Day 1 of " + v + ". Let's go.");
-        break;
-      }
       case "su-task": { const id = el.dataset.id; draft.tasks = draft.tasks.includes(id) ? draft.tasks.filter((x) => x !== id) : draft.tasks.concat(id); render(true); break; }
       case "fab":
         if (fabWrap.classList.contains("open")) fabMenu(false);
@@ -7547,6 +7837,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (t.id.indexOf("focus-") === 0) {
       const g = findGoal(t.dataset.goal);
       if (g) { g.focus = t.value.trim(); save("goals"); }
+    } else if (t.id === "set-code") {
+      const v = t.value.trim(), was = splitKey();
+      if (v) S().code = v; else delete S().code;
+      save("settings");
+      if (splitKey() !== was) splitChanged();
+      renderSoon();
     } else if (t.id === "set-day") {
       const n = Math.round(+t.value);
       if (n >= 1 && n <= TOTAL()) { S().startDate = addDays(todayISO(), -(n - 1)); save("settings"); toast("Today is now day " + n); renderSoon(); }
@@ -7585,6 +7881,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
+    if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }
     if (!S().setupDone && setupReady) {
       if (setupStep > 0) { setupStep--; render(true); return true; }
       return false;
@@ -7656,7 +7953,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       window.scrollTo(0, 0);
       return;
     }
-    if (!TYPES.some((t) => t.id === type) || !S().setupDone) return;
+    if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;
     fabMenu(false);
     if (!sheet.hidden) closeSheet();
     view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
