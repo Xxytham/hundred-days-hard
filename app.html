@@ -1821,6 +1821,19 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   const S = () => state.settings;
   const dayNum = (s) => diffDays(S().startDate, s) + 1;
+  // Where a date sits: its day in the round being played (r: null), or in a finished round (r: its number), or null
+  // before any round. Day numbers count from the current day 1, so an earlier round's days would read as day −20.
+  function roundDay(d) {
+    const n = dayNum(d);
+    if (n >= 1) return { n, N: TOTAL(), r: null };
+    const r = pastRounds().find((x) => d >= x.startDate && d <= x.endDate);
+    return r ? { n: diffDays(r.startDate, d) + 1, N: r.totalDays, r: r.n } : null;
+  }
+  // "day 12" in this round; an earlier round's day (or one before any) by its date, "Oct 31". cap: "Day 12".
+  function dayRef(d, cap) {
+    const n = dayNum(d);
+    return n >= 1 ? (cap ? "Day " : "day ") + n : fmtDate(d, { month: "short", day: "numeric" });
+  }
   const peekDay = (d) => state.days[d] || blankDay();
   const getDay = (d) => (state.days[d] = state.days[d] || blankDay());
   // Targets you change apply from today on; past days keep the ones they had. settings.targetLog holds a snapshot of
@@ -2352,7 +2365,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     document.getElementById("plate").innerHTML = '<span class="mini-bind"></span><b class="num">' + n + (crossed ? '<svg class="mini-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + XPATH + '"/><path class="xh" d="M2 56 Q46 48 98 37"/></svg>' : "") + "</b><small>of " + N + "</small>"; // a small day sheet, like Today's, crossed off once the day is
     document.getElementById("plate").setAttribute("aria-label", "Day " + n + " of " + N + (crossed ? ", crossed off" : "") + ". Open settings.");
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false"));
-    const title = { today: viewDate === t ? "Today" : "Day " + dayNum(viewDate), stats: "Stats", progress: "Progress", goals: "Goals", settings: "Settings" }[view];
+    const title = { today: viewDate === t ? "Today" : dayRef(viewDate, true), stats: "Stats", progress: "Progress", goals: "Goals", settings: "Settings" }[view];
     document.getElementById("hdr-title").textContent = title;
     document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     main.innerHTML = view === "today" ? renderToday() : view === "stats" ? renderStats() : view === "progress" ? renderProgress() : view === "goals" ? renderGoals() : renderSettings();
@@ -2638,7 +2651,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const stalled = sd.filter((m) => m.pts.length >= 3 && m.pts[m.pts.length - 1].date >= addDays(t, -21) && m.pts[m.pts.length - 1].score <= m.pts[m.pts.length - 3].score);
     const gains = sd.map((m) => ({ m, g: m.pts[0].score > 0 ? (m.pts[m.pts.length - 1].score / m.pts[0].score - 1) * 100 : 0 })).filter((x) => x.g > 0.5).sort((a, b) => b.g - a.g);
     const sr = strengthTrend();
-    if (sr.all.length > 1) out.push("Strength (estimated one-rep max): " + signed(sr.all[sr.all.length - 1].v, 1, "%") + " overall since day " + sr.all[0].n + ".");
+    if (sr.all.length > 1) out.push("Strength (estimated one-rep max): " + signed(sr.all[sr.all.length - 1].v, 1, "%") + " overall since " + dayRef(sr.all[0].d) + ".");
     if (gains.length) out.push("Biggest gains since they started: " + gains.slice(0, 3).map((x) => x.m.name + " " + signed(x.g, 0, "%")).join(", ") + ".");
     if (prs.length) { out.push("New bests this week: " + prs.slice(0, 3).map((m) => m.name + " " + wtxt(m.pts[m.pts.length - 1])).join(", ") + "."); wins.push([0.9, "a new best on " + prs[0].name + " (" + wtxt(prs[0].pts[prs[0].pts.length - 1]) + ")"]); }
     if (stalled.length) { out.push("Not moving lately (no gain over their last 3 sessions): " + stalled.slice(0, 3).map((m) => m.name + " at " + wtxt(m.pts[m.pts.length - 1])).join(", ") + "."); fixes.push([0.45, stalled[0].name + " has stalled at " + wtxt(stalled[0].pts[stalled[0].pts.length - 1])]); }
@@ -2649,7 +2662,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const ws = Object.keys(state.days).sort().filter((d) => d >= S().startDate && state.days[d].weight);
     if (ws.length > 1) {
       const w0 = state.days[ws[0]].weight, w1 = state.days[ws[ws.length - 1]].weight, lose = calAim() === "lose";
-      out.push("Body weight: " + w1 + " " + unit + ", " + signed(w1 - w0, 1, " " + unit) + " since day " + dayNum(ws[0]) + ".");
+      out.push("Body weight: " + w1 + " " + unit + ", " + signed(w1 - w0, 1, " " + unit) + " since " + dayRef(ws[0]) + ".");
       const win = ws.filter((d) => d >= addDays(t, -21)), span = win.length > 1 ? diffDays(win[0], win[win.length - 1]) : 0;
       if (win.length >= 4 && span >= 12) {
         const xs = win.map((d) => diffDays(win[0], d)), ys = win.map((d) => state.days[d].weight), mx = avgOf(xs), my = avgOf(ys);
@@ -2702,9 +2715,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const vo = vo2Steady(t);
     if (vo.length >= 2) {
       const a = vo[0], b = vo[vo.length - 1], ch = b.v - a.v, w3 = vo.filter((x) => x.d >= addDays(t, -21)), c3 = w3.length >= 2 ? w3[w3.length - 1].v - w3[0].v : null, ago = diffDays(b.d, t);
-      out.push("VO2 max (cardio fitness, as the watch estimates it): " + b.v.toFixed(1) + (ago > 2 ? " at its last reading " + ago + " days ago" : "") + ", " + (Math.abs(ch) < 0.05 ? "the same as" : signed(ch, 1) + " since") + " day " + dayNum(a.d) + " (" + a.v.toFixed(1) + ")" +
+      out.push("VO2 max (cardio fitness, as the watch estimates it): " + b.v.toFixed(1) + (ago > 2 ? " at its last reading " + ago + " days ago" : "") + ", " + (Math.abs(ch) < 0.05 ? "the same as" : signed(ch, 1) + " since") + " " + dayRef(a.d) + " (" + a.v.toFixed(1) + ")" +
         (c3 == null ? "" : Math.abs(c3) < 0.05 ? ", and steady over the last 3 weeks" : ", and " + signed(c3, 1) + " over the last 3 weeks") + ". It's worked out per kilo of body weight, so it climbs with fitness and as weight comes off.");
-      if (ch >= 0.5) wins.push([Math.min(0.9, 0.7 + ch / 10), "VO2 max, their cardio fitness, up " + ch.toFixed(1) + " since day " + dayNum(a.d) + ", to " + b.v.toFixed(1)]);
+      if (ch >= 0.5) wins.push([Math.min(0.9, 0.7 + ch / 10), "VO2 max, their cardio fitness, up " + ch.toFixed(1) + " since " + dayRef(a.d) + ", to " + b.v.toFixed(1)]);
     }
 
     // Goals (the ladders they wrote). A step's number is the milestone they set, not what they did, so a goal about an
@@ -2718,7 +2731,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         const k = words(g.name), m = sd.concat(strengthData().filter((x) => x.pts.length === 1)).find((x) => k.length >= 3 && words(x.name) === k);
         if (!m) return "";
         const b = m.pts.reduce((a, x) => (x.score > a.score ? x : a), m.pts[0]);
-        return "their best logged " + m.name + " set is " + wtxt(b) + ", on day " + dayNum(b.date);
+        return "their best logged " + m.name + " set is " + wtxt(b) + ", on " + dayRef(b.date);
       };
       const stepTxt = (g, x) => (/^[\d.,]+$/.test(String(x.text).trim()) ? x.text.trim() + " " + g.name.toLowerCase().replace(/,/g, "") : x.text);
       out.push("Their goals: " + goals.slice(0, 6).map((g) => {
@@ -3073,7 +3086,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     // A fresh VO2 max reading that's the best since day 1 (today's, or last night's in the morning) can lead the note
     const vo = vo2Steady(t), vl = vo[vo.length - 1];
     if (vl && vo.length >= 3 && (vl.d === t || (morning && vl.d === y)) && vl.v > Math.max(...vo.slice(0, -1).map((x) => x.v)) + 0.05) {
-      out.push("VO2 max reached " + vl.v.toFixed(1) + (vl.d === t ? " today" : " yesterday") + ", its highest since day " + dayNum(vo[0].d) + ".");
+      out.push("VO2 max reached " + vl.v.toFixed(1) + (vl.d === t ? " today" : " yesterday") + ", its highest since " + dayRef(vo[0].d) + ".");
       wins.push([0.93, "VO2 max at a new high of " + vl.v.toFixed(1), "today"]);
     }
     // Watch sessions: only cardio that counts (a walk from a mile); shorter walks are just part of the steps
@@ -3874,7 +3887,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const weightRow = '<section class="z z-body" aria-labelledby="h-w">' + zhead("Weight", "", "h-w") +
       ('<div class="figs"><button class="wbtn' + (npOn("weight") ? " editing" : "") + '" id="weight" data-action="np-food" data-k="weight" aria-label="Body weight in ' + unit + '">' +
         (npOn("weight") ? npShow("weight", day.weight ?? "") : day.weight != null ? esc(String(day.weight)) : '<span class="ph">' + (prevW ? prevW.weight : "0.0") + "</span>") + "</button>" +
-        '<span class="u">' + unit + '</span><span class="t num">' + (wDelta !== null ? (wDelta > 0 ? "+" : wDelta < 0 ? "−" : "") + Math.abs(wDelta).toFixed(1) + " since day " + dayNum(prevW.date) : prevW && !day.weight ? "last on day " + dayNum(prevW.date) : "") + "</span></div>") + "</section>";
+        '<span class="u">' + unit + '</span><span class="t num">' + (wDelta !== null ? (wDelta > 0 ? "+" : wDelta < 0 ? "−" : "") + Math.abs(wDelta).toFixed(1) + " since " + dayRef(prevW.date) : prevW && !day.weight ? "last on " + dayRef(prevW.date) : "") + "</span></div>") + "</section>";
 
     return (
       daySheetHTML(day, isToday, tasks) +
@@ -3885,7 +3898,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       // paper, the workout printed in reverse, then weight.
       (isToday ? coachHTML() : "") +
       restoreCard +
-      (foodOn() ? '<section class="z z-food" aria-labelledby="h-food">' + zhead("Food", isToday ? "today" : "day " + dayNum(viewDate), "h-food") +
+      (foodOn() ? '<section class="z z-food" aria-labelledby="h-food">' + zhead("Food", isToday ? "today" : dayRef(viewDate), "h-food") +
         (isToday && day.kcal != null && coachZoneOn() && partNow() !== "early" ? "" : '<p class="coach">' + coachLine(day, isToday) + "</p>") + // the coach's list says what's still to go
         '<div class="food2">' + foodBoxes(day) + "</div>" + sourceHTML(day, isToday) + "</section>" : "") +
       '<section class="z z-tasks paper" aria-labelledby="h-tasks">' + zhead("Tasks", tasks.length ? doneOn(viewDate) + " of " + tasks.length : "", "h-tasks") + habits + "</section>" +
@@ -3918,20 +3931,21 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const was = sheetRed[viewDate];
     redRun = red && was === false; // ticked the last one just now: draw it plain, then cross it off (reduced motion: the cross just appears)
     sheetRed[viewDate] = red;
-    const big = inRange ? String(n) : String(parseISO(viewDate).getDate());
-    const of = inRange ? "<b>Day</b>of " + N : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
+    const rd = n < 1 ? roundDay(viewDate) : null; // a day of an earlier round: its own number, "Day / of round 1"
+    const big = inRange ? String(n) : rd ? String(rd.n) : String(parseISO(viewDate).getDate());
+    const of = inRange ? "<b>Day</b>of " + N : rd ? "<b>Day</b>of round " + rd.r : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
     // One square per task beside the number, filling red as they're done (the line through the number says the rest)
     const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h) => "<i" + (day.habits && day.habits[h.id] ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
     // Backup: nothing while it's fine; a word to tap once a copy is due
     const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + (bk.level === "bad" ? "Back up now" : "Backup due") + "</button>" : "";
-    const daysLeft = inRange ? N - n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / N) * 20)); // the block: about 20 px at the start, one page edge at the end
+    const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / (rd ? rd.N : N)) * 20)); // the block: about 20 px at the start, one page edge at the end
     const wd = (d) => (d === todayISO() ? "Today" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
     const prev = addDays(viewDate, -1), next = addDays(viewDate, 1);
     return '<div class="day' + (red && !redRun && redHold !== viewDate ? " done" : "") + '" id="day-sheet">' +
       '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
         '<div class="sh-top"><span class="sh-date"><b>' + parseISO(viewDate).toLocaleDateString(undefined, { weekday: "long" }) + "</b>" + parseISO(viewDate).toLocaleDateString(undefined, { month: "long", day: "numeric" }) + "</span>" + bkDue +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
-        '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
+        '<button class="daynum" data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : rd ? "Day " + rd.n + " of round " + rd.r : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span>" +
           '<span class="of">' + of + marks + "</span></button>" +
         (isToday ? countdownHTML() : "") +
@@ -4090,7 +4104,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const steps = g.steps.map((x, i) => ({ x, i })).reverse().map(({ x, i }) =>
       '<li><button class="step' + (x.done ? " done" : "") + (i === next ? " next" : "") + '" data-action="toggle-step" data-g="' + g.id + '" data-s="' + x.id + '" aria-pressed="' + x.done + '">' +
         '<span class="mark" aria-hidden="true">' + (x.done ? "✓" : "") + '</span><span class="step-text">' + esc(x.text) + "</span>" +
-        (x.done && x.doneDay ? '<span class="step-meta num">' + (x.doneDay >= 1 ? "Day " + x.doneDay : "Last round") + "</span>" : "") +
+        (x.done && x.doneDay != null ? '<span class="step-meta num">' + dayRef(addDays(S().startDate, x.doneDay - 1), true) + "</span>" : "") +
       "</button>" +
       (editing ? '<button class="del" data-action="del-step" data-g="' + g.id + '" data-s="' + x.id + '" aria-label="Remove ' + esc(x.text) + '">×</button>' : "") + "</li>").join("");
     return '<div class="goal-open">' +
@@ -4347,7 +4361,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       });
       Object.keys(series).forEach((g) => {
         const ks = Object.keys(latest).filter((k) => g === "all" || types[k].has(g));
-        if (ks.length && (g === "all" || w.type === g)) series[g].push({ n: dayNum(d), v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
+        if (ks.length && (g === "all" || w.type === g)) series[g].push({ n: dayNum(d), d, v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
       });
     });
     return series;
@@ -4378,16 +4392,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const last = l.pts[l.pts.length - 1];
       if (!l.thin) s += '<circle class="mdot ' + l.cls + '" cx="' + x(last.n).toFixed(1) + '" cy="' + y(last.v).toFixed(1) + '" r="3.5"/>';
     });
-    s += '<text x="' + L + '" y="' + (H - 6) + '">day ' + n0 + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">day ' + n1 + "</text></svg>";
+    const end = (k) => { const p = all.find((q) => q.n === k); return p && p.d ? dayRef(p.d) : "day " + k; };
+    s += '<text x="' + L + '" y="' + (H - 6) + '">' + end(n0) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + end(n1) + "</text></svg>";
     return s;
   }
   function strengthStats() {
     const sr = strengthTrend(), all = sr.all;
-    if (all.length < 2) return '<section class="panel" aria-labelledby="h-ss"><h2 id="h-ss">Strength</h2><p class="empty">Save a few workouts and your overall strength shows here, with " + liftNames("and") + " side by side.</p></section>';
+    if (all.length < 2) return '<section class="panel" aria-labelledby="h-ss"><h2 id="h-ss">Strength</h2><p class="empty">Save a few workouts and your overall strength shows here, with ' + liftNames("and") + " side by side.</p></section>";
     const now = all[all.length - 1].v, dir = (v) => (v >= -0.05 ? "up" : "down");
     const parts = dayTypes().filter((t) => sr[t.id].length).map((t) => '<span class="leg-' + t.id + '"><i></i>' + t.name + ' <b class="num">' + signed(sr[t.id][sr[t.id].length - 1].v, 0, "%") + "</b></span>").join("");
     return '<section class="panel" aria-labelledby="h-ss"><div class="panel-head"><h2 id="h-ss">Strength</h2><span class="meta">est. 1RM</span></div>' +
-      '<div class="big-stat"><b class="num ' + dir(now) + '">' + signSoft(signed(now, 1, "%")) + '</b><span>overall since day ' + all[0].n + "</span></div>" +
+      '<div class="big-stat"><b class="num ' + dir(now) + '">' + signSoft(signed(now, 1, "%")) + '</b><span>overall since ' + dayRef(all[0].d) + "</span></div>" +
       lineChart([{ pts: all, cls: dir(now), fill: true }].concat(dayTypes().map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, fmt: (v) => signed(v, 0, "%"), h: 170 }) +
       '<div class="chart-legend"><span class="leg-all"><i></i>Overall</span>' + parts + "</div></section>";
   }
@@ -4579,7 +4594,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const ladder = '<div class="cmp-ladder">' + ["Beginner", "Novice", "Interm.", "Advanced", "Elite"].map((name, i) => '<span class="cmp-step lv' + i + (c.best.v >= c.lvx[i] ? " got" : "") + (i === c.lvl ? " here" : "") + '"><small>' + name + "</small><b class=\"num\">" + stdTxt(c.std, c.lv[i]).replace(/ (lb|kg|reps)$/, "") + "</b></span>").join("") + "</div>";
       const src = c.best.e.name, kindTxt = c.std.k === "reps" ? "reps at your body weight" : c.std.k === "hold" ? "how long you hold it" : "est. one-rep max" + (c.std.per ? ", per dumbbell" : "");
       const detail = '<div class="cmp-detail">' + ladder + '<p class="str-note">' + gapTxt + "</p>" +
-        '<p class="hint">From your best recent set: <b>' + esc(src) + "</b>" + (me.from ? ", " + esc(me.from) : "") + " (day " + dayNum(c.best.d) + "). Compared by " + kindTxt + "." +
+        '<p class="hint">From your best recent set: <b>' + esc(src) + "</b>" + (me.from ? ", " + esc(me.from) : "") + " (" + dayRef(c.best.d) + "). Compared by " + kindTxt + "." +
         (c.std.mach ? " Machines differ between gyms, so treat this one as a rough guide." : "") + (c.std.rough || (sex === "f" && c.std.fr) ? " These levels are rougher than most." : "") + "</p></div>";
       return '<div class="cmp-open lv' + c.lvl + '">' + row + detail + "</div>";
     }).join("");
@@ -5353,7 +5368,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const l = S().sex && age != null && weighed ? myStandards(S().sex, age) : [];
       if (l.length) { const p = Math.round(l.reduce((a, c) => a + c.p, 0) / l.length); return { v: nth(p), s: "percentile" }; }
       const all = strengthTrend().all;
-      return all.length > 1 ? { v: signed(all[all.length - 1].v, 1, "%"), s: "since day " + all[0].n, tone: all[all.length - 1].v >= -0.05 ? "up" : "down" } : { v: "–", s: "lifts" };
+      return all.length > 1 ? { v: signed(all[all.length - 1].v, 1, "%"), s: "since " + dayRef(all[0].d), tone: all[all.length - 1].v >= -0.05 ? "up" : "down" } : { v: "–", s: "lifts" };
     }
     if (!list || !list.length) return { v: "–", s: "" };
     if (k === "food") {
@@ -5830,20 +5845,20 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (pct) { // bodyweight and assisted moves: in % since the first session
       const pc = (p) => (first.score ? (p.score / first.score - 1) * 100 : 0), g = pc(last), bg = pc(best), f = (v) => Math.abs(v).toFixed(1) + "%";
       const msg = all.length === 1 ? "First one logged. Beat it next time."
-        : last.score >= best.score && g > 0.05 ? "<b>Best yet.</b> Up <b>" + f(g) + "</b> since day " + first.n + "."
-        : g > 0.05 ? "Up <b>" + f(g) + "</b> since day " + first.n + ". Best: +" + f(bg) + "."
-        : bg > 0.05 ? "Your best is <b>+" + f(bg) + "</b> (day " + best.n + "). Go get it."
-        : g < -0.05 ? "<b>−" + f(g) + "</b> since day " + first.n + ". " + (last.kind === "assist" ? "Being lighter means less lifted at the same assist, so a little less assist moves it up." : last.kind === "body" ? "Being lighter makes the same " + (last.iso ? "hold" : "reps") + " count for less, so " + (last.iso ? "a few more seconds" : "one more rep") + " moves it up." : "A few more seconds moves it back up.")
-        : "Level with day " + first.n + ". " + (last.kind === "assist" ? "A little less assist moves it up." : last.iso ? "A few more seconds moves it up." : "One more rep moves it up.");
+        : last.score >= best.score && g > 0.05 ? "<b>Best yet.</b> Up <b>" + f(g) + "</b> since " + dayRef(first.date) + "."
+        : g > 0.05 ? "Up <b>" + f(g) + "</b> since " + dayRef(first.date) + ". Best: +" + f(bg) + "."
+        : bg > 0.05 ? "Your best is <b>+" + f(bg) + "</b> (" + dayRef(best.date) + "). Go get it."
+        : g < -0.05 ? "<b>−" + f(g) + "</b> since " + dayRef(first.date) + ". " + (last.kind === "assist" ? "Being lighter means less lifted at the same assist, so a little less assist moves it up." : last.kind === "body" ? "Being lighter makes the same " + (last.iso ? "hold" : "reps") + " count for less, so " + (last.iso ? "a few more seconds" : "one more rep") + " moves it up." : "A few more seconds moves it back up.")
+        : "Level with " + dayRef(first.date) + ". " + (last.kind === "assist" ? "A little less assist moves it up." : last.iso ? "A few more seconds moves it up." : "One more rep moves it up.");
       return '<p class="str-note"><span class="str-what">' + (last.iso ? "time held" : "with body weight") + "</span>" + msg + "</p>";
     }
     const u = bw ? " reps" : " " + unit, gain = Math.round(last.score - first.score);
     const what = bw ? "reps" : "est. 1RM";
     let msg;
     if (all.length === 1) msg = "First one logged. Beat <b>" + Math.round(last.score) + u + "</b> next time.";
-    else if (last.score >= best.score && gain > 0) msg = "<b>Best yet.</b> Up <b>" + gain + u + "</b> since day " + first.n + ".";
-    else if (gain > 0) msg = "Up <b>" + gain + u + "</b> since day " + first.n + ". Best: " + Math.round(best.score) + u + ".";
-    else msg = "Your best is <b>" + Math.round(best.score) + u + "</b> (day " + best.n + "). Go get it.";
+    else if (last.score >= best.score && gain > 0) msg = "<b>Best yet.</b> Up <b>" + gain + u + "</b> since " + dayRef(first.date) + ".";
+    else if (gain > 0) msg = "Up <b>" + gain + u + "</b> since " + dayRef(first.date) + ". Best: " + Math.round(best.score) + u + ".";
+    else msg = "Your best is <b>" + Math.round(best.score) + u + "</b> (" + dayRef(best.date) + "). Go get it.";
     return '<p class="str-note"><span class="str-what">' + what + "</span>" + msg + "</p>";
   }
   function strengthChart(m) {
@@ -5881,25 +5896,25 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     pts.forEach((p, i) => {
       const cx = x(i).toFixed(1), cy = y(p.score);
-      s += '<circle class="sdot ' + dotDir(i) + '" cx="' + cx + '" cy="' + cy.toFixed(1) + '" r="4"><title>Day ' + p.n + ": " + ptText(p, unit) + "</title></circle>";
+      s += '<circle class="sdot ' + dotDir(i) + '" cx="' + cx + '" cy="' + cy.toFixed(1) + '" r="4"><title>' + dayRef(p.date, true) + ": " + ptText(p, unit) + "</title></circle>";
       if (pts.length <= 7 || i === 0 || i === pts.length - 1) {
         const anchor = i === 0 && pts.length > 1 ? "start" : i === pts.length - 1 && pts.length > 1 ? "end" : "middle";
         const top = p.kind === "assist" ? "−" + fmtW(p.w) : p.kind === "body" ? (p.w > 0 ? "+" + fmtW(p.w) : p.iso ? fmtSec(p.r) : String(p.r)) : fmtW(p.w);
         const sub = p.kind === "body" && !(p.w > 0) ? (p.iso ? "hold" : "reps") : p.iso ? fmtSec(p.r) : "×" + p.r;
         s += '<text class="slabel num" x="' + cx + '" y="' + (cy - 16).toFixed(1) + '" text-anchor="' + anchor + '">' + top + "</text>";
         s += '<text class="sreps num" x="' + cx + '" y="' + (cy - 7).toFixed(1) + '" text-anchor="' + anchor + '">' + sub + "</text>";
-        s += '<text class="num" x="' + cx + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">day ' + p.n + "</text>";
+        s += '<text class="num" x="' + cx + '" y="' + (H - 6) + '" text-anchor="' + anchor + '">' + dayRef(p.date) + "</text>";
       }
     });
     s += "</svg>";
     const rows = m.pts.slice(-6).map((p, i, arr) => {
       const idx = m.pts.length - arr.length + i;
       const c = idx > 0 && m.pts[idx - 1].score > 0 ? ((p.score - m.pts[idx - 1].score) / m.pts[idx - 1].score) * 100 : null;
-      return '<li><span>Day ' + p.n + (Object.keys(m.types).length > 1 ? ", " + typeName(p.t).toLowerCase() : "") + ": " + ptText(p, unit) + ", " + p.s + (p.s === 1 ? " set" : " sets") + '</span><span class="r num">' + (bw || viaBody ? "" : "est. " + Math.round(p.score) + " ") + '<span class="chg ' + chgClass(c) + '">' + (c == null ? "First" : chgText(c)) + "</span></span></li>";
+      return '<li><span>' + dayRef(p.date, true) + (Object.keys(m.types).length > 1 ? ", " + typeName(p.t).toLowerCase() : "") + ": " + ptText(p, unit) + ", " + p.s + (p.s === 1 ? " set" : " sets") + '</span><span class="r num">' + (bw || viaBody ? "" : "est. " + Math.round(p.score) + " ") + '<span class="chg ' + chgClass(c) + '">' + (c == null ? "First" : chgText(c)) + "</span></span></li>";
     }).reverse().join("");
     const last = pts[pts.length - 1];
-    const how = last.iso ? '<p class="hint">Counts how long you held it' + (last.kind === "weight" ? " times the weight" : " with your body weight that day (" + fmtW(last.bw) + " " + unit + " on day " + last.n + ")" + (last.kind === "assist" ? " minus the assist" : last.w > 0 ? " plus the added weight" : "")) + ". The chart shows the change since your first session." + (last.kind === "weight" ? "" : " Log a weigh-in on Today to keep it right.") + "</p>"
-      : viaBody ? '<p class="hint">Counts your body weight that day (' + fmtW(last.bw) + " " + unit + " on day " + last.n + ")" + (last.kind === "assist" ? " minus the assist. As you get lighter the same assist lifts less, so less assist is how this goes up" : last.w > 0 ? " plus the added weight" : ", so the same reps count for a little less as you get lighter") + ". The chart shows the change since your first session. Log a weigh-in on Today to keep it right.</p>" : "";
+    const how = last.iso ? '<p class="hint">Counts how long you held it' + (last.kind === "weight" ? " times the weight" : " with your body weight that day (" + fmtW(last.bw) + " " + unit + " on " + dayRef(last.date) + ")" + (last.kind === "assist" ? " minus the assist" : last.w > 0 ? " plus the added weight" : "")) + ". The chart shows the change since your first session." + (last.kind === "weight" ? "" : " Log a weigh-in on Today to keep it right.") + "</p>"
+      : viaBody ? '<p class="hint">Counts your body weight that day (' + fmtW(last.bw) + " " + unit + " on " + dayRef(last.date) + ")" + (last.kind === "assist" ? " minus the assist. As you get lighter the same assist lifts less, so less assist is how this goes up" : last.w > 0 ? " plus the added weight" : ", so the same reps count for a little less as you get lighter") + ". The chart shows the change since your first session. Log a weigh-in on Today to keep it right.</p>" : "";
     return '<div class="tick-detail" data-action="str-sel" data-k="' + esc(m.k) + '">' + strengthNote(m, bw, unit, viaBody) + s + '<ul class="sessions">' + rows + "</ul>" + how + "</div>";
   }
 
@@ -6556,7 +6571,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       dayTypes().forEach((t) => {
         const b = menu.querySelector('[data-type="' + t.id + '"]'), last = lastSession(t.id, viewDate), mine = plan === t.id;
         b.classList.toggle("today", mine);
-        b.querySelector("small").textContent = mine ? (viewDate === todayISO() ? "Today" : "That day's plan") : last ? "Last: day " + dayNum(last.date) : "First time";
+        b.querySelector("small").textContent = mine ? (viewDate === todayISO() ? "Today" : "That day's plan") : last ? "Last: " + dayRef(last.date) : "First time";
       });
     }
     fabWrap.classList.toggle("open", open);
@@ -6614,11 +6629,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         '<small class="num"><b>' + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + "</b> " + esc(was) + '</small></span><span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></li>";
     }).join("");
     return '<div class="sheet-inner bd"><div class="grab"></div>' +
-      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + (date === todayISO() ? "Today" : "Day " + dayNum(date)) + "</span>" + WS_X + "</div>" +
+      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + (date === todayISO() ? "Today" : dayRef(date, true)) + "</span>" + WS_X + "</div>" +
       '<p class="bd-head">' + head + "</p>" + strip + (!comp ? '<p class="hint">Next time, this shows what changed.</p>' : "") +
       '<div class="mini-stats"><span><b class="num">' + rows.length + "</b>exercises</span><span><b class=\"num\">" + sets + "</b>sets " + delta(sets, sets0) + "</span>" +
         (vol > 0 ? '<span><b class="num">' + fmt(Math.round(vol)) + "</b>" + U + " moved " + delta(vol, vol0) + "</span>" : "") + "</div>" +
-      (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, day " + dayNum(last) + ".</p>" : "") +
+      (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, " + dayRef(last) + ".</p>" : "") +
       '<ul class="bd-list">' + list + "</ul>" +
       '<div class="sheet-foot"><button class="btn wide done" data-action="close-sheet">Done</button></div></div>';
   }
@@ -6868,7 +6883,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     numpadEl.hidden = !on; document.body.classList.toggle("np-on", on);
     if (!on) { numpadEl.innerHTML = ""; return; }
     const name = { kcal: "Calories", protein: "Protein", weight: "Body weight" }[np.t];
-    numpadEl.innerHTML = '<div class="np-head"><b>' + name + "</b><span>" + (np.t === "weight" ? S().unit : np.t === "protein" ? "grams" : "kcal") + (viewDate === todayISO() ? " today" : " on day " + dayNum(viewDate)) + "</span></div>" + npKeys(npNextLabel());
+    numpadEl.innerHTML = '<div class="np-head"><b>' + name + "</b><span>" + (np.t === "weight" ? S().unit : np.t === "protein" ? "grams" : "kcal") + (viewDate === todayISO() ? " today" : " on " + dayRef(viewDate)) + "</span></div>" + npKeys(npNextLabel());
   }
   // Keep the box you're typing into above the pad
   function npReveal() {
@@ -7146,7 +7161,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       (!wEdit && wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
       (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + (wConfirmDiscard ? "Tap again to discard" : "Not " + tn + " day? Discard") + "</button>" : ""); // gone once a set is logged
     sheet.innerHTML = '<div class="sheet-inner ws">' +
-      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : "Day " + dayNum(viewDate)) + "</span>" + WS_X + "</div>" +
+      '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() ? "Today" : dayRef(viewDate, true)) + "</span>" + WS_X + "</div>" +
       (intro ? '<p class="hint">' + intro + "</p>" : "") + body +
       (tools ? '<div class="btn-row">' + tools + "</div>" : "") +
       // By your thumb: while an exercise is open, the remote; otherwise, start the next one or finish the workout.

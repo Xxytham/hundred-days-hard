@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.1 · Dates from earlier rounds
+- Once you start a new round, workouts, weigh-ins and goal steps from an earlier round show their date (like Dec 2) instead of a day number below 1.
+- Stats → Strength reads properly before your first two workouts.
+
 ## v1.4 · The Ryan update
 - Starting a new round now runs setup again with everything filled in: the round's length, your targets, steps, sleep and workouts, your tasks and your goal ladders. Change what you like, keep your ladders or start fresh with new goals. It asks three times before anything changes.
 - Every round you finish is kept. Progress → Rounds shows them all; tap one for its breakdown, with the days crossed off, workouts, strength, weight, food, sleep and its ladders.
