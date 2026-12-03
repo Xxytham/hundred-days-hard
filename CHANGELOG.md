@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3 · Cardio fitness in the coach
+- The coach now knows your VO2 max, the watch's measure of cardio fitness: how far it has come since day 1, and when you reach a new best.
+- A one-off VO2 max reading far from the rest (like a 42 among 38s) no longer shows in Stats or reaches the coach.
+- In Settings, tap a task that ticks itself (steps, sleep, workouts, protein) to change the goal it ticks at. A change counts from today.
+
 ## v1.2.2 · Plainer coach wording
 - The coach says "that 1.65 mile walk" and "115 g of protein at lunch" instead of putting numbers in quotes or writing "protein-115 g lunch".
 

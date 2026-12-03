@@ -1528,6 +1528,12 @@ div.st-main { cursor: default; }
 .st-tasks .row { min-height: 52px; padding: 4px 0; }
 .st-tasks .row:first-child { border-top: 0; }
 .row-auto { font-size: 13px; color: var(--dim); white-space: nowrap; }
+/* A task that ticks itself is a row you can open: its goal, with the same input as under Targets */
+.st-tasks .tick-task { flex-wrap: wrap; }
+.st-tasks .tick-task > .row-main { display: flex; align-items: center; gap: 12px; align-self: stretch; min-height: 44px; border: 0; padding: 0; background: none; color: var(--ink); text-align: left; }
+.st-tasks .tick-task > .row-main .row-title { flex: 1; min-width: 0; }
+.st-tasks .tick-task > .row-main:active { background: var(--press); }
+.st-tasks .tick-task > .st-body { flex: 0 0 100%; }
 .st-tasks #habit-form { display: flex; gap: 8px; padding: 10px 0 4px; border-top: 1px solid var(--hair); }
 .st-tasks #habit-form .field { flex: 1; }
 .st-body { gap: 10px; }
@@ -2614,6 +2620,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const rhr = (ds) => avgOf(ds.map((d) => hOf(peekDay(d)).restHr || hOf(peekDay(d)).sleepHr).filter((v) => v > 0));
     const r1 = rhr(week), r0 = rhr(prevWeek);
     if (r1) out.push("Resting heart rate: " + Math.round(r1) + " bpm this week" + (r0 ? " vs " + Math.round(r0) + " the week before" : "") + ".");
+    // VO2 max, cardio fitness as the watch estimates it: since day 1 and over the last 3 weeks (one-off jumps left out)
+    const vo = vo2Steady(t);
+    if (vo.length >= 2) {
+      const a = vo[0], b = vo[vo.length - 1], ch = b.v - a.v, w3 = vo.filter((x) => x.d >= addDays(t, -21)), c3 = w3.length >= 2 ? w3[w3.length - 1].v - w3[0].v : null, ago = diffDays(b.d, t);
+      out.push("VO2 max (cardio fitness, as the watch estimates it): " + b.v.toFixed(1) + (ago > 2 ? " at its last reading " + ago + " days ago" : "") + ", " + (Math.abs(ch) < 0.05 ? "the same as" : signed(ch, 1) + " since") + " day " + dayNum(a.d) + " (" + a.v.toFixed(1) + ")" +
+        (c3 == null ? "" : Math.abs(c3) < 0.05 ? ", and steady over the last 3 weeks" : ", and " + signed(c3, 1) + " over the last 3 weeks") + ". It's worked out per kilo of body weight, so it climbs with fitness and as weight comes off.");
+      if (ch >= 0.5) wins.push([Math.min(0.9, 0.7 + ch / 10), "VO2 max, their cardio fitness, up " + ch.toFixed(1) + " since day " + dayNum(a.d) + ", to " + b.v.toFixed(1)]);
+    }
 
     // Goals (the ladders they wrote). A step's number is the milestone they set, not what they did, so a goal about an
     // exercise they log also gets their actual best set ("20 in one go" ticked, but the best logged set is 25 reps).
@@ -2964,6 +2978,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (up.length) out.push("Ready for more on " + due.x.name + " day (the same top set two sessions running): " + up.join("; ") + ".");
       if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is the one due today" + (up.length ? ", with " + up[0] : "")]);
     }
+    // A fresh VO2 max reading that's the best since day 1 (today's, or last night's in the morning) can lead the note
+    const vo = vo2Steady(t), vl = vo[vo.length - 1];
+    if (vl && vo.length >= 3 && (vl.d === t || (morning && vl.d === y)) && vl.v > Math.max(...vo.slice(0, -1).map((x) => x.v)) + 0.05) {
+      out.push("VO2 max reached " + vl.v.toFixed(1) + (vl.d === t ? " today" : " yesterday") + ", its highest since day " + dayNum(vo[0].d) + ".");
+      wins.push([0.93, "VO2 max at a new high of " + vl.v.toFixed(1), "today"]);
+    }
     // Watch sessions: only cardio that counts (a walk from a mile); shorter walks are just part of the steps
     const ses = (h.sessions || []).filter((x) => x.min >= 10 && !x.strength && walkCounts(x));
     if (ses.length) {
@@ -3010,6 +3030,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (night) {
       week.fixes.forEach((f) => fixes.push(f));
       weekly.filter((l) => /^(Weight trend|Pace check|Plateau)/.test(l)).forEach((l) => out.push("This week: " + l));
+      weekly.filter((l) => l.startsWith("VO2 max")).forEach((l) => out.push(l)); // cardio fitness since day 1, for the night's look at the week
       if (P.wake != null) {
         const by = P.wake - st.sleepTarget * 60 - 15;
         out.push("For tomorrow: their usual wake-up is " + clockTxt(P.wake) + ", so for " + st.sleepTarget + " hours of sleep they'd want lights out by about " + clockTxt(by) + ".");
@@ -5048,10 +5069,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   };
   // A leading + or − in the text face: Bodoni's are hairlines
   const signSoft = (h) => h.replace(/^([+−-])/, '<span class="sgn">$1</span>');
+  // How a line stat moved since its first reading: "+1.8 since day 1", or "same as day 1" when it hasn't (never "0 bpm")
+  const sinceFirst = (b) => (Math.abs(b.ch) < 0.5 * 10 ** -b.m.dec ? "same as day " : signed(b.ch, b.m.dec, b.m.unit()) + " since day ") + b.pts[0].n;
   // The big figure for one stat: its latest reading (line stats) or this week's average (bar stats), and what it is
   function statHero(b) {
     const m = b.m, name = lowName(m.name);
-    if (m.kind === "line") return { v: b.last.v.toFixed(m.dec) + m.unit(), s: name + (b.pts.length > 1 ? ", " + signed(b.ch, m.dec, m.unit()) + " since day " + b.pts[0].n : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
+    if (m.kind === "line") return { v: b.last.v.toFixed(m.dec) + m.unit(), s: name + (b.pts.length > 1 ? ", " + sinceFirst(b) : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
     return { v: b.avg == null ? "–" : m.show(b.avg), s: m.total ? name + " this week" : "average " + name + (/sleep/i.test(m.name) ? " a night" : " a day"), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
   }
   // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
@@ -5164,7 +5187,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     { k: "restHr", cat: "heart", name: "Resting heart rate", kind: "line", val: (d) => hOf(d).restHr || hOf(d).sleepHr, unit: () => " bpm", dec: 0, better: () => -1,
       note: (d) => (!hOf(d).restHr && hOf(d).sleepHr ? "average while asleep" : "") },
     { k: "hrv", cat: "heart", name: "Heart rate variability", kind: "line", val: (d) => hOf(d).hrv, unit: () => " ms", dec: 0, better: () => 1 },
-    { k: "vo2", cat: "heart", name: "VO2 max", kind: "line", val: (d) => hOf(d).vo2, unit: () => "", dec: 1, better: () => 1 },
+    { k: "vo2", cat: "heart", name: "VO2 max", kind: "line", val: (d) => hOf(d).vo2, unit: () => "", dec: 1, better: () => 1, clean: steadyVo2 },
     { k: "spo2", cat: "heart", name: "Blood oxygen", kind: "line", val: (d) => hOf(d).spo2, unit: () => "%", dec: 1, better: () => 1 },
     { k: "sleep", cat: "sleep", name: "Sleep", kind: "bar", val: (d) => hOf(d).sleepMin, show: hm, axis: (v) => Math.round(v / 60) + "h", step: 120, goal: (date) => TG(date).sleepTarget * 60 },
     { k: "deep", cat: "sleep", name: "Deep sleep", kind: "bar", val: (d) => hOf(d).deepMin, show: hm, axis: (v) => (v / 60).toFixed(v % 60 ? 1 : 0) + "h", step: 30 },
@@ -5178,6 +5201,20 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     { k: "steps", cat: "energy", name: "Steps", kind: "bar", val: (d) => hOf(d).steps, show: (v) => fmt(v), step: 2000, goal: (date) => TG(date).stepsTarget },
     { k: "active", cat: "energy", name: "Workout minutes", kind: "bar", val: workoutMin, show: (v) => fmt(v) + " min", step: 30, total: true },
   ].concat(NUTRIENTS.map(nutrStat));
+  // VO2 max readings without one-off jumps. Samsung Health's estimate moves a little at a time; a reading far from the
+  // ones before it (another app's guess after a bike ride came in at 42.2 among 38s) that the next reading doesn't back
+  // up isn't fitness, so it's left out of the chart, the trend and the coach. A new level the next reading confirms counts.
+  function steadyVo2(pts) {
+    const kept = [];
+    pts.forEach((p, i) => {
+      const med = kept.length >= 3 ? median(kept.slice(-5).map((x) => x.v)) : null, next = pts[i + 1];
+      if (med != null && Math.abs(p.v - med) > 2.5 && !(next && Math.abs(next.v - p.v) <= 1.5)) return;
+      kept.push(p);
+    });
+    return kept;
+  }
+  // The steady readings from day 1 up to a date, as { d, v }
+  const vo2Steady = (t) => steadyVo2(Object.keys(state.days).sort().filter((d) => d >= S().startDate && d <= t && hOf(state.days[d]).vo2 > 0).map((d) => ({ d, v: +hOf(state.days[d]).vo2 })));
   let statTab = "strength";
   const statSel = {}; // section -> open tile key ("" = closed); unset = the first tile
   // Day 1 of the challenge to today (or the last day, once it's over).
@@ -5186,7 +5223,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (m.kind === "line") {
       const ds = Object.keys(state.days).sort().filter((d) => { const v = m.val(state.days[d], d); return d >= S().startDate && v != null && +v > 0; });
       if (!ds.length) return null;
-      const pts = ds.map((d) => ({ n: dayNum(d), v: +m.val(state.days[d], d) })), last = pts[pts.length - 1], ch = last.v - pts[0].v;
+      const pts = (m.clean || ((x) => x))(ds.map((d) => ({ n: dayNum(d), v: +m.val(state.days[d], d) }))), last = pts[pts.length - 1], ch = last.v - pts[0].v;
       // Green or red follows the overall trend (a straight line fitted through every reading), so one odd day can't flip it
       const mx = avgOf(pts.map((x) => x.n)), my = avgOf(pts.map((x) => x.v)), den = pts.reduce((a, x) => a + (x.n - mx) ** 2, 0);
       const slope = den ? pts.reduce((a, x) => a + (x.n - mx) * (x.v - my), 0) / den : 0, drift = slope * (last.n - pts[0].n);
@@ -5207,7 +5244,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     let big, sub, tone = "";
     if (m.kind === "line") {
       big = b.last.v.toFixed(m.dec) + "<small>" + m.unit() + "</small>";
-      sub = b.pts.length > 1 ? signed(b.ch, m.dec, m.unit()) + " since day " + b.pts[0].n : "First reading";
+      sub = b.pts.length > 1 ? sinceFirst(b) : "First reading";
       tone = b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down";
       if (b.note) sub = b.note + ", " + sub.charAt(0).toLowerCase() + sub.slice(1);
     } else {
@@ -5701,10 +5738,25 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       stRow("workouts", "Workouts", String(workoutsTarget()),
         (hasHealth && workoutsTarget() > 1 ? stDesc(esc(workoutRule())) : "") + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"')),
     ], "A change counts from today; past days keep their targets.");
-    // Daily tasks: the list itself
-    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map((h) => '<li class="row"><div class="row-main"><div class="row-title">' + esc(taskName(h)) + "</div></div>" +
-        ((h.id === "workout" || METRICS[h.id] || h.id === "protein") && (hasHealth || h.id === "workout" || h.id === "protein") ? '<span class="row-auto">ticks itself</span>' : "") +
-        '<button class="del" data-action="del-habit" data-id="' + h.id + '" aria-label="Remove ' + esc(taskName(h)) + '">×</button></li>').join("") + "</ul>" +
+    // Daily tasks: the list itself. A task that ticks itself opens to the goal it ticks at, so it can be changed right
+    // there: the same setting as under Targets, with the same input (only one row is open at a time, so ids don't clash).
+    const tickGoal = (h) => {
+      const from = " A change counts from today.";
+      if (h.id === "steps" && hasHealth) return stDesc("Ticks itself when Samsung Health counts this many steps." + from) + stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"');
+      if (h.id === "sleep" && hasHealth) return stDesc("Ticks itself when Samsung Health says you slept this long." + from) + stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"');
+      if (h.id === "workout") return stDesc(esc(hasHealth ? workoutRule() : "Ticks itself when you save Push, Pull or Legs here.") + from) + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"');
+      if (h.id === "protein" && fo) return stDesc("Ticks itself when you reach this much protein." + from) + stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"');
+      return "";
+    };
+    const taskRow = (h) => {
+      const body = tickGoal(h), k = "task-" + h.id, open = !!body && setOpen === k, name = esc(taskName(h));
+      const auto = (h.id === "workout" || METRICS[h.id] || h.id === "protein") && (hasHealth || h.id === "workout" || h.id === "protein") ? '<span class="row-auto">ticks itself</span>' : "";
+      const del = '<button class="del" data-action="del-habit" data-id="' + h.id + '" aria-label="Remove ' + name + '">×</button>';
+      if (!body) return '<li class="row"><div class="row-main"><div class="row-title">' + name + "</div></div>" + auto + del + "</li>";
+      return '<li class="row tick-task' + (open ? " open" : "") + '" id="st-' + k + '"><button class="row-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' +
+        '<span class="row-title">' + name + "</span>" + auto + "</button>" + del + (open ? '<div class="st-body">' + body + "</div>" : "") + "</li>";
+    };
+    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map(taskRow).join("") + "</ul>" +
       '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add a task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>';
     // How the app runs: food, units, coach, alerts, widget, Samsung Health
     const m = coachMode(), coachOk = apk && ["available", "downloadable", "downloading"].includes(aiState);
