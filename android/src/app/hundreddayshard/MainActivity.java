@@ -147,10 +147,12 @@ public class MainActivity extends Activity {
         else web.loadUrl("file:///android_asset/index.html");
     }
 
-    // Long-pressing the app icon offers "Log Push day" and so on (res/xml/shortcuts.xml).
+    // Long-pressing the app icon offers "Log Push day" and so on (res/xml/shortcuts.xml); a notification opens Today.
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
-        if (d == null || !"hundreddayshard".equals(d.getScheme()) || !"log".equals(d.getHost())) return;
+        if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
+        if ("today".equals(d.getHost())) { shortcut = "today"; return; } // a goal notification: back to Today
+        if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if ("push".equals(type) || "pull".equals(type) || "legs".equals(type)) shortcut = type;
     }

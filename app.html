@@ -1936,11 +1936,23 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const say = fresh.filter((g) => !sent.split(",").includes(g));
     if (!say.length || document.visibilityState !== "visible" || !S().setupDone) return;
     const d = peekDay(t), h = hOf(d);
-    const line = { protein: fmt(d.protein) + " g of protein, your goal for the day.", calories: calAim() === "build" ? "Calorie goal reached for the day." : "Right inside your calorie range.",
-      steps: fmt(h.steps) + " steps, past your goal.", sleep: hm(h.sleepMin) + " of sleep, your goal met." };
+    // The goal's own number, as in the notifications. Losing fat, the range says how much room is left before its top.
+    const room = Math.round(calRange()[1] - (d.kcal || 0));
+    const line = { protein: fmt(S().proteinGoal) + " g of protein. Protein goal reached.", steps: fmt(S().stepsTarget) + " steps. Step goal reached.",
+      calories: calAim() === "build" ? fmt(d.kcal) + " kcal. Calorie goal reached." : "In your calorie range" + (room >= 1 ? ", with room for " + fmt(room) + " kcal more." : "."),
+      sleep: hm(h.sleepMin) + " of sleep, past your " + S().sleepTarget + " h goal." };
     const names = { protein: "protein", calories: "calorie", steps: "step", sleep: "sleep" };
-    toast(say.length === 1 ? line[say[0]] : "You hit your " + say.map((g) => names[g]).join(say.length === 2 ? " and " : ", ").replace(/, (?=[^,]*$)/, " and ") + " goals.");
+    const both = andJoin(say.map((g) => names[g]));
+    toast(say.length === 1 ? line[say[0]] : both[0].toUpperCase() + both.slice(1) + " goals reached.");
     if (!checkAnim && !foodAnim) buzz("confirm"); // a filling checkbox or food bar buzzes as it gets there instead
+  }
+  // For the goal notifications: which of today's tasks left can tick themselves while the app is closed (steps, sleep,
+  // and protein with food tracked), how many others are left, which are ticked, and the usual wake-up (no alerts before it).
+  function notifyFacts(t, d) {
+    const on = (id) => !!(d.habits && d.habits[id]), tasks = tasksFor(t);
+    const auto = tasks.filter((h) => !on(h.id) && (h.id === "steps" || h.id === "sleep" || (h.id === "protein" && foodOn()))).map((h) => h.id);
+    const wake = sleepHabits(t).wake;
+    return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}) };
   }
   function pushWidget() {
     setTimeout(cheerGoals, 850);
@@ -1956,6 +1968,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           stepsTarget: S().stepsTarget, sleepTarget: S().sleepTarget, kcal: d.kcal || 0, protein: d.protein || 0, kcalSrc: d.kcalSrc || "",
           steps: (d.health && d.health.steps) || 0, sleepMin: (d.health && d.health.sleepMin) || 0, streak: st ? st.cur : 0,
           tasksDone: doneOn(t), tasksTotal: tasksFor(t).length, nextGoal: next, notify: S().goalNotifs !== false, food: foodOn(),
+          ...notifyFacts(t, d),
           cdName: countdownOn() ? COUNTDOWN.name : "", cdDate: countdownOn() ? COUNTDOWN.date : "", // the widget's countdown
         }));
       } catch (e) { /* ignore */ }
@@ -2304,7 +2317,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   window.__aiResult = function (res) { const c = aiCur; aiCur = null; if (c) c.cb(res || { ok: false }); aiNext(); };
   window.__aiChunk = function (text) { if (aiCur && aiCur.onText) aiCur.onText(String(text || "")); }; // the reply so far, as it's written
   // Small models sometimes add markdown or a label; keep plain sentences only.
-  const coachClean = (t) => String(t).replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
+  const coachClean = (t) => String(t).replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
   // The note's numbers in bold, so it reads at a glance. Split first, then escape, so apostrophes stay intact.
   const coachRich = (t) => String(t).split(/(\d+(?:[.,]\d+)*(?:\s?(?:lb|kg|kcal|calories|reps|sets|days|nights|steps|bpm|min|h|g|%)(?![a-z]))?)/i)
     .map((x, i) => (i % 2 ? "<b>" + esc(x) + "</b>" : esc(x))).join("");
@@ -2357,12 +2370,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // "One line" (settings.coach = "min") means the coach writes a single sentence, and that's the whole note
   const oneLine = () => coachMode() === "min";
   // Gemini Nano runs long and sometimes lists the amounts still to go, which the app already adds itself. So a Today
-  // note keeps only its first sentences (2, 3 at night, 1 in One line) and drops any sentence that quotes two or more of
+  // note keeps only its first sentences (4, 5 at night, 1 in One line) and drops any sentence that quotes two or more of
   // those amounts. The same cut applies while it streams, so the extra never shows.
   let coachLeftNums = [];
   function trimNote(text) {
     if (coachTask !== "note" && coachTask !== "crossed") return text;
-    const max = oneLine() ? 1 : coachKind === "night" ? 3 : 2;
+    const max = oneLine() ? 1 : coachKind === "night" ? 5 : 4;
     const quotes = (x) => coachLeftNums.filter((n) => new RegExp("(^|[^\\d,.])" + n.replace(/[.,]/g, "\\$&") + "(?![\\d,])").test(x)).length;
     const parts = text.split(/(?<=[.!?]["”’)]*)\s+(?=["“‘(]?[A-Z0-9])/).filter((x) => x.trim() && quotes(x) < 2); // "1.65 mi" stays whole
     return parts.slice(0, max).join(" ").trim();
@@ -2814,6 +2827,62 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       gains: comp.filter((r) => r.chg > 0.5).sort((a, b) => b.chg - a.chg).slice(0, 2).map((r) => r.e.name + " up " + r.chg.toFixed(1) + "%") };
   }
 
+  // The rest of today's food, worked out by the app so the coach can advise rather than read the totals back: how much
+  // room is left before the top of the range (or to the goal, building), which meals are still to come and what size
+  // each should be, and how protein-dense they need to be to fit the protein still needed. Foods are only examples.
+  function foodAhead(t, part) {
+    const day = peekDay(t), st = TG(t), now = nowMin(), P = dayParts(t), night = part === "night";
+    if (day.kcal == null || part === "early") return null;
+    const kNow = day.kcal || 0, pg = st.proteinGoal || 0, pl = Math.max(0, pg - (day.protein || 0)), had = new Set(mealsOf(day).map((g) => g.k));
+    const meals = [];
+    if (now < 840 && !had.has("lunch")) meals.push("lunch");
+    if (now < 1290 && !had.has("dinner")) meals.push("dinner");
+    if (!meals.length && now < P.bed - 45) meals.push("an evening snack");
+    if (!meals.length) return null; // the day's eating is over
+    const next = meals[0], each = (k) => Math.round(k / meals.length / 10) * 10;
+    const dense = (room) => {
+      if (pl < 5) return "Protein is already covered, so the rest is ordinary food.";
+      const d = (pl / Math.max(room, 1)) * 100;
+      return d > 12 ? "Fitting the protein still needed into that room takes almost pure protein (about " + Math.round(d) + " g per 100 kcal): a whey shake, egg whites, white fish or nonfat Greek yogurt."
+        : d > 7 ? "So it wants to be lean and protein-rich (about " + Math.round(d) + " g of protein per 100 kcal): chicken breast, tuna, shrimp, Greek yogurt or cottage cheese."
+        : "A normal meal with a good portion of protein (meat, fish, eggs, tofu or Greek yogurt) covers the protein.";
+    };
+    const intro = "The app's food analysis for the rest of today (" + andJoin(meals) + " still to come): ";
+    if (calAim(t) === "lose") {
+      const [lo, hi] = calRange(t), room = hi - kNow;
+      if (room <= 0) return { text: intro + "the calorie range is already full for today, so more food isn't needed" + (pl >= 5 ? "; if they want the protein still needed, a whey shake or nonfat Greek yogurt is the lightest way" : "") + ". A walk would help even it out.",
+        fix: [0.92, "the range is full for today, so keep anything else to lean protein, and a walk would help even it out"] };
+      if (room < 120) return { text: intro + "only about " + fmt(room) + " kcal of room is left before the top of the range" + (pl >= 5 ? ", so the protein still needed is best as a whey shake or nonfat Greek yogurt, and nothing else" : ", so the day's eating is done") + ".",
+        fix: night ? null : [0.8, pl >= 5 ? "the only food left to want is a whey shake or nonfat Greek yogurt for the protein" : "the day's eating is done, so nothing more is needed"] };
+      // Meals are sized to land in the middle of the range (the goal), not its top
+      const aim = Math.max(st.calorieGoal - kNow, room / 2), per = each(aim);
+      return { text: intro + "about " + fmt(room) + " kcal of room before the top of the range" + (kNow >= lo ? " (they're inside it already)" : lo - kNow < 150 ? " (they're just under its bottom)" : "") +
+          (meals.length > 1 ? ", so about " + fmt(per) + " kcal for each to land in the middle" : ", so " + next + " should be about " + fmt(per) + " kcal to land in the middle") + ". " + dense(aim),
+        fix: aim < 450 ? [0.9, "keep " + next + " small, about " + fmt(per) + " kcal" + (pl >= 5 ? ", and make it lean protein" : "")] : pl >= 5 && (pl / aim) * 100 > 7 ? [0.86, "make " + next + " lean and protein-rich, about " + fmt(per) + " kcal"] : !night && pl >= 5 ? [0.6, "a " + next + " of about " + fmt(per) + " kcal with a good portion of protein"] : null };
+    }
+    const g = st.calorieGoal || 0, toGo = g - kNow;
+    if (toGo <= 0) return { text: intro + "the calorie goal is reached for today, so anything more is a bonus for building. " + dense(600), fix: null };
+    const per = each(toGo);
+    return { text: intro + (meals.length > 1 ? "about " + fmt(per) + " kcal for each of them" : next + " should be about " + fmt(per) + " kcal") + " to reach the goal" +
+        (per > 900 ? "; a calorie-dense choice helps, like a shake with milk, oats and peanut butter" : "") + ". " + dense(toGo),
+      fix: [0.85, "a proper " + next + " of about " + fmt(per) + " kcal with protein"] };
+  }
+  // On a day type's last session, the lifts whose top set was the same two sessions running: one step up, as in
+  // "Try heavier" in the workout sheet ("Lat pulldown: try 145 lb, after 140 lb × 10 twice").
+  function readyForMore(type, date) {
+    const l = lastSession(type, date === todayISO() ? null : date), out = [], vd = viewDate;
+    if (!l) return out;
+    viewDate = date;
+    try {
+      l.workout.exercises.forEach((x) => {
+        if (out.length >= 3) return;
+        const h = heavier({ name: x.name, unit: x.unit || S().unit, setList: [] });
+        if (h) out.push(x.name + ": " + h.text.replace(/^Try/, "try") + ", after " + h.why.replace(/^You (did|held) /, "").replace(/ two times in a row\.$/, "") + " twice");
+      });
+    } finally { viewDate = vd; }
+    return out;
+  }
+
   // The facts for one note, worked out by the app for this part of the day. The week's patterns come from buildFacts():
   // the good ones can lead any note; the corrections (a slow pace, a plateau, a task that keeps slipping) wait for the
   // night note. Nothing here is meant to worry anyone: a short night reads as a reason for a steadier day.
@@ -2891,17 +2960,21 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     else if (!night && (hasWorkoutTask || savedSessions().length)) {
       const due = since.slice().sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
       out.push("Lifting: nothing saved yet today. Days since each: " + since.map((s) => s.x.name + " " + (s.d == null ? "never done" : s.d === 1 ? "yesterday" : s.d + " days ago")).join(", ") + ". The one due: " + due.x.name + " day.");
-      if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is the one due today, so getting it done is the main job"]);
+      const up = readyForMore(due.x.id, t);
+      if (up.length) out.push("Ready for more on " + due.x.name + " day (the same top set two sessions running): " + up.join("; ") + ".");
+      if (hasWorkoutTask) fixes.push([morning ? 0.8 : 0.7, due.x.name + " day is the one due today" + (up.length ? ", with " + up[0] : "")]);
     }
     // Watch sessions: only cardio that counts (a walk from a mile); shorter walks are just part of the steps
     const ses = (h.sessions || []).filter((x) => x.min >= 10 && !x.strength && walkCounts(x));
     if (ses.length) {
-      out.push("Cardio from the watch today: " + ses.map((x) => x.name.toLowerCase() + " (" + x.min + " min" + (x.miles ? ", " + x.miles + " mi" : "") + ")").join(" and ") + ".");
+      // One sentence per session, with its time: Gemini Nano once added two walks together into one
+      out.push("Cardio from the watch today, " + (ses.length === 1 ? "one session" : ses.length + " separate sessions, never to be added together") + ": " +
+        ses.map((x, i) => (ses.length > 1 ? "session " + (i + 1) + ", " : "") + x.name.toLowerCase() + " at " + clockTxt(minOf(x.start)) + " for " + x.min + " min" + (x.miles ? " (" + x.miles + " mi)" : "")).join("; ") + ".");
       wins.push([0.72, "the " + ses[0].name.toLowerCase() + " today, which counts as cardio", "today"]);
     }
     if (hasWorkoutTask && workoutsTarget(st) > 1) out.push("Their workout rule: " + workoutsTarget(st) + " a day, one lift plus " + (workoutsTarget(st) - 1) + " cardio. So far: " + (workoutNames(day, st).join(", ") || "none") + ".");
 
-    // Food today: meal by meal, and against an even pace for the time of day
+    // Food today: meal by meal, then the app's own look at the rest of the day (room left, meal sizes, protein density)
     if (food) {
       const ms = mealsOf(day), pg = st.proteinGoal || 0, c = calStatus(day.kcal || 0, t), cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
       if (ms.length) out.push("Food today so far: " + ms.map((g) => cap(g.k) + " at " + clockTxt(minOf(g.t)) + ", " + fmt(g.kcal) + " kcal and " + fmt(g.protein) + " g protein" + (g.names.length ? " (" + g.names.join(", ") + ")" : "")).join("; ") + ".");
@@ -2909,23 +2982,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       else out.push("No food logged yet today.");
       const rich = ms.filter((g) => g.protein >= Math.max(30, pg * 0.25)).sort((a, b) => b.protein - a.protein)[0];
       if (rich) wins.push([0.88, "a protein-rich " + rich.k + ", " + fmt(rich.protein) + " g of protein", "today"]);
-      if (day.kcal != null && c.state === "met" && (night || kind === "crossed")) wins.push([0.85, "calories landed " + (calAim() === "lose" ? "inside the range" : "at the goal") + " today", "today"]);
-      if (pg && (day.protein || 0) >= pg) wins.push([0.86, "the protein goal reached today (" + fmt(day.protein) + " g)", "today"]);
-      if (part === "afternoon" || part === "evening") {
-        const frac = Math.max(0.1, Math.min(1, (now - P.morning) / Math.max(240, P.bed - P.morning))), exp = (g) => Math.round(g * frac);
-        const kGoal = calAim() === "lose" ? calRange(t)[0] : st.calorieGoal, kNow = day.kcal || 0, pNow = day.protein || 0;
-        const pace = (v, g) => (v >= g * 0.9 ? "on pace or ahead" : v >= g * 0.7 ? "a little behind" : "behind");
-        out.push("For this time of day (about " + Math.round(frac * 100) + "% of their waking day gone), an even pace would be about " + fmt(exp(kGoal)) + " kcal and " + fmt(exp(pg)) + " g protein, so they're " + pace(kNow, exp(kGoal)) + " on calories and " + pace(pNow, exp(pg)) + " on protein.");
-        if (pg && pNow < pg && pNow < exp(pg) * 0.75) fixes.push([0.86, "protein is behind for this time of day, so make the next meal a protein-rich one"]);
-        if (calAim() === "lose" && kNow > calRange(t)[1] * Math.min(1, frac + 0.2)) fixes.push([0.6, "calories are running ahead, so a lighter " + (now < 1020 ? "dinner" : "rest of the evening") + " keeps today in the range"]);
-      }
+      if (day.kcal != null && c.state === "met" && (night || kind === "crossed")) wins.push([0.85, "calories landed " + (calAim() === "lose" ? "inside the range" : "at the goal") + " today", "done"]);
+      if (pg && (day.protein || 0) >= pg) wins.push([0.86, "the protein goal reached today (" + fmt(day.protein) + " g)", "done"]);
+      const fa = foodAhead(t, part);
+      if (fa) { out.push(fa.text); if (fa.fix) fixes.push(fa.fix); }
     }
 
     // Steps
     if (health === "granted" && st.stepsTarget) {
       const s = h.steps || 0, sl = st.stepsTarget - s;
       out.push("Steps today: " + fmt(s) + " of " + fmt(st.stepsTarget) + ".");
-      if (sl <= 0) wins.push([0.8, "the steps goal reached today, " + fmt(s) + " steps", "today"]);
+      if (sl <= 0) wins.push([0.8, "the steps goal reached today", "done"]);
       else if ((part === "evening" || night) && sl <= 5000) fixes.push([0.78, "the steps are within reach: a walk of about " + Math.max(10, Math.round(sl / 500) * 5) + " minutes would finish them"]);
       else if (part === "afternoon" && s < st.stepsTarget * 0.35) fixes.push([0.6, "steps are light so far, so a walk this afternoon would help"]);
     }
@@ -2933,7 +3000,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     // Tasks, and what's still to go
     const tl = tasksFor(t), dn = doneOn(t);
     if (tl.length) out.push("Today's tasks: " + dn + " of " + tl.length + " done" + (dn === tl.length ? ", so today is crossed off" : "") + ".");
-    if (tl.length && dn === tl.length && kind !== "crossed") wins.push([0.99, "every task done today, the day crossed off", "today"]);
+    if (tl.length && dn === tl.length && kind !== "crossed") wins.push([0.99, "every task done today, the day crossed off", "done"]);
     const left = leftToday();
     // What's left, by name only: the app adds the amounts itself as the note's last sentence
     if (left.length && kind !== "crossed") out.push("Still to do today (the app shows the amounts itself, so leave them out): " + left.map((x) => ({ kcal: "calories", protein: "protein", steps: "steps", workout: x.l === "cardio" ? "cardio" : x.l === "workout" ? "a workout" : "a lift", tasks: "checkbox tasks" })[x.k]).join(", ") + ".");
@@ -2950,7 +3017,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       if (hasWorkoutTask) {
         const next = since.filter((s) => !(w && w.saved && s.x.id === w.type)).sort((a, b) => (b.d == null ? 999 : b.d) - (a.d == null ? 999 : a.d))[0];
-        if (next) out.push("Tomorrow's lift, by days since each: " + next.x.name + " day.");
+        if (next) { const up = readyForMore(next.x.id, addDays(t, 1)); out.push("Tomorrow's lift, by days since each: " + next.x.name + " day" + (up.length ? "; ready for more on it: " + up.join("; ") : "") + "."); }
       }
     }
     if (kind === "crossed") {
@@ -2962,16 +3029,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
 
   // What each kind of note leads with: the first of these with any good news (morning: the night's sleep)
+  // ("done": a goal reached, which the screen already shows; only the night note and the crossed-off note lead with it)
   const LEAD_FROM = { early: ["sleep", "streak", "today", "week"], morning: ["sleep", "streak", "today", "week"], afternoon: ["today", "lift", "week"], evening: ["today", "lift", "week"],
-    night: ["today", "lift", "streak", "week"], workout: ["lift", "today", "week"], crossed: ["streak", "lift", "today", "week"] };
+    night: ["today", "done", "lift", "streak", "week"], workout: ["lift", "today", "week"], crossed: ["streak", "lift", "done", "today", "week"] };
   // What each kind of note is for
   const PART_ASK = {
     early: "It's very early, before their day has properly begun. Say a quiet word about the day ahead.",
-    morning: "This is their morning note. First how they slept and what it means for today, then the one thing to do today.",
-    afternoon: "This is their afternoon note. First the best thing about today so far, then the one thing to do next.",
-    evening: "This is their evening note. First what's done, then the one thing that finishes the day.",
-    night: "This is their night note, the end of their day. Give a short breakdown of how it went, best thing first. If the facts give a correction for the week, bring it up kindly with its fix. End with one thing for tomorrow, like a bedtime that gets them their sleep goal.",
-    workout: "They've just finished today's workout. Tell them what went well in it, then what's still worth doing today.",
+    morning: "This is their morning note. Say what last night means for today (the recovery read, not just the hours), then the plan for the day: the lift that's due and what to try on it, and how to spread the food.",
+    afternoon: "This is their afternoon note. One line on how the day is shaping up, then the app's food analysis in your own words (how much room is left and what kind of meal fits it), then the next thing to do.",
+    evening: "This is their evening note. Say what the rest of the evening should look like: dinner, its size and kind from the food analysis, and whatever finishes the day.",
+    night: "This is their night note, the end of their day. Give a short breakdown of how it went and what it means for the week, best thing first. If the facts give a correction for the week, bring it up kindly with its fix. End with tomorrow: the lift that's due, what to try on it, and a bedtime that gets them their sleep goal.",
+    workout: "They've just finished today's workout. Say what stood out in it and what it means (not a list of lifts), then what to do with the rest of today, like the meal after training from the food analysis.",
     crossed: "Every task on their list is done: today is crossed off. Celebrate it, in your own voice, with the specifics that made the day and the streak. This is the best moment of their day, so let it feel like one.",
   };
   function coachPrompt(kind, facts, pk, earlier) {
@@ -2979,22 +3047,26 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
       "How you coach:\n" +
       "- This note is for this moment of their day. Talk about today as today and last night as last night.\n" +
-      "- Lead with what's going well, using their real numbers.\n" +
+      "- The screen already shows today's calories, protein, steps, tasks and workout, and a sentence with what's still to go. Don't read those back: never open with a total, and only say what they did when it leads somewhere. Use a number only when it adds something new, like the room left before the top of the range, the size of a meal, a comparison with their usual, or a weight to try.\n" +
+      "- Analyse, then advise. Say what the numbers mean (for recovery, for the rest of today, for the week), then exactly what to do next and how much: the size and kind of the next meal, how long a walk, which lift and what weight to try.\n" +
+      "- Follow the app's own analysis. If it says there's room before the top of the range, never tell them to eat less; if it says the range is full, don't suggest more food.\n" +
+      "- Each watch session is separate. Never add walks together or turn two into one.\n" +
+      "- Start from what's going well, briefly, then move on to the analysis.\n" +
       "- Close counts. Anything the facts call on target is a win, even if it's a gram or a few calories off. Never call it a miss.\n" +
       "- Never say anything that would worry them: no warnings, no health concerns, nothing called poor or bad. A short night is simply a reason for a steadier day and an early night.\n" +
       "- Be specific: name the meal, the lift, the walk.\n" +
       "- The app adds a last sentence to your note with exactly how much is still to go, and keeps it current, so never quote the amounts still to go and don't end on a list of them. Say how to get there instead.\n" +
-      "- One idea at a time, never a lecture. Each sentence makes one point; don't describe the same thing twice.\n" +
+      "- Never a lecture. Each sentence makes one point; don't describe the same thing twice.\n" +
       "- Suggestions are things to do: eat, walk, lift, rest or sleep. Never tell them to plan, structure, schedule or think about anything.\n" +
-      "- Only put words in quotes if they appear in the facts exactly like that. Never make up a food, an exercise or a number.\n\n" +
+      "- Only put words in quotes if they appear in the facts exactly like that. Never make up a number, an exercise or a meal they ate; foods you suggest come from the examples in the facts.\n\n" +
       "What the app worked out from their data:\n" + facts + "\n\n" +
       PART_ASK[kind] + " " +
-      (pk.lead ? "Open with this (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
-      (pk.nudge && kind !== "crossed" ? "If it fits, one thing to suggest: " + pk.nudge + ". " : "") +
+      (pk.lead ? "Start from this, in a few words (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
+      (pk.nudge && kind !== "crossed" ? "The main thing to advise: " + pk.nudge + ". " : "") +
       (earlier.length ? "Earlier today you wrote: " + earlier.map((x) => "\"" + x + "\"").join(" ") + " Say something new and don't repeat it. " : "") +
       (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your day.\", then go straight into the note. " : "") +
-      (oneLine() ? "Write them one sentence only, under 22 words, talking to them as \"you\": the single thing that matters most right now. That sentence is the whole note. "
-        : "Write them " + (long ? "3 sentences, under 70 words" : "2 sentences, under " + (coachFirst ? 55 : 45) + " words") + ", talking to them as \"you\". Short sentences. ") +
+      (oneLine() ? "Write them one sentence only, under 25 words, talking to them as \"you\": the one thing to do next and how much. That sentence is the whole note. "
+        : "Write them " + (long ? "4 or 5 sentences, under 110 words" : kind === "crossed" ? "3 sentences, under 70 words" : "3 or 4 sentences, under " + (coachFirst ? 95 : 85) + " words") + ", talking to them as \"you\". ") +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
   }
   // A big moment writes a note straight away: a workout finished, or every task ticked (the crossed-off note, once a
@@ -3031,7 +3103,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const kind = moment || part, f = dayFacts(part, kind), used = (today && today.used) || [];
     coachLeftNums = leftToday().filter((x) => x.n >= 10).map((x) => fmt(x.n)); // the amounts the note mustn't list (trimNote)
     coachFacts = f.text; coachBusy = true; coachErr = false; coachKind = kind; coachPart = part === "early" && moment ? "morning" : part;
-    const pool = (LEAD_FROM[kind] || []).map((tag) => f.wins.filter((x) => x[2] === tag)).find((l) => l.length) || f.wins;
+    const lead = LEAD_FROM[kind] || [], pool = lead.map((tag) => f.wins.filter((x) => x[2] === tag)).find((l) => l.length) || f.wins.filter((x) => x[2] !== "done" || lead.includes("done"));
     const pk = choosePicks({ wins: pool, fixes: f.fixes }, { lead: used, nudge: used });
     coachPicked = pk.keys;
     coachTask = kind === "crossed" ? "crossed" : "note";
@@ -7487,7 +7559,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   document.addEventListener("contextmenu", (ev) => { if (!ev.target.closest("input, textarea")) ev.preventDefault(); });
 
   // Opened from a home-screen shortcut ("Log Push day"): go to Today and start that workout, or open today's.
+  // Opened from a goal notification ("today"): go to Today.
   window.__shortcut = function (type) {
+    if (type === "today" && S().setupDone) { // tapped a notification: Today, at the top, where the day is crossed off
+      fabMenu(false);
+      if (!sheet.hidden) return; // a workout open stays open; the day waits for it to close
+      if (view !== "today" || viewDate !== todayISO()) { view = "today"; viewDate = todayISO(); render(true); }
+      window.scrollTo(0, 0);
+      return;
+    }
     if (!TYPES.some((t) => t.id === type) || !S().setupDone) return;
     fabMenu(false);
     if (!sheet.hidden) closeSheet();

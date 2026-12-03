@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2 · Better alerts and a coach that advises
+- Goal alerts say the goal you reached ("10,000 steps"), with no emoji, and what's still to go today.
+- Losing fat: an alert once you're in your calorie range, saying how much room is left before the top, and one if you go past it.
+- When every task is done while the app is closed, an alert says the day is done. Tap it to cross the day off.
+- Alerts show a picture of today on paper: your numbers with their bars, or the day sheet with every task ticked.
+- Nothing arrives before you're usually up, and a new alert replaces the last one instead of stacking.
+- The coach now works out the rest of your day instead of reading the screen back: how much room is left, how big dinner should be and what kind of food fits, and which lift is ready for more weight.
+- Its notes are a little longer again (three or four sentences, more at night), it keeps separate walks separate, and it never tells you to eat less while you're still under your range.
 ## v1.1.5 · Just the countdown
 - The exam week countdown no longer shows the date, on the widget or on Today.
 
