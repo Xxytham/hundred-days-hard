@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.1 · See it tick
+- A task that ticked itself while you were away (your steps, say) now fills in front of you: when you open the app, the box waits until you scroll to it, then fills and ticks.
+
 ## v1.2 · Better alerts and a coach that advises
 - Goal alerts say the goal you reached ("10,000 steps"), with no emoji, and what's still to go today.
 - Losing fat: an alert once you're in your calorie range, saying how much room is left before the top, and one if you go past it.

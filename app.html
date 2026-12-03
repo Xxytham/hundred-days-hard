@@ -3528,31 +3528,67 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return v != null && t > 0 ? Math.min(1, Math.max(0, v / t)) : null;
   }
   // The task checkboxes count up like the food bars: from what they showed to the new amount over about 0.7 s (a tap
-  // fills or empties one in 0.25 s). Opening the app or another day draws them as they are.
-  const checkShown = {};
-  let checkAnim = 0, checkQuick = false;
+  // fills or empties one in 0.25 s). What each box last showed today is remembered on the phone (CHECK_SEEN), so a
+  // task that ticked itself while the app was closed (steps from Samsung Health, say) fills when you next open it.
+  // A box that's off screen (below the fold, under a sheet, the app in the background) waits until you can see it.
+  const CHECK_SEEN = "hundred-days-hard.checksSeen";
+  const checkShown = (() => { try { const o = JSON.parse(localStorage.getItem(CHECK_SEEN) || "null"), t = todayISO(); return o && o.date === t && o.v ? { [t]: o.v } : {}; } catch (e) { return {}; } })();
+  let checkAnim = 0, checkQuick = false, checkIO = null, checkRafs = [], checkWake = null;
+  function saveSeen() {
+    const t = todayISO();
+    if (checkShown[t]) try { localStorage.setItem(CHECK_SEEN, JSON.stringify({ date: t, v: checkShown[t] })); } catch (e) { /* ignore */ }
+  }
   function setCheck(el, v, live) {
     el.style.setProperty("--p", v.toFixed(4));
     const full = v >= 0.999 && el.closest(".habit").classList.contains("done");
     if (full !== el.classList.contains("full")) { el.classList.toggle("full", full); if (full && live) buzz("confirm"); }
   }
-  function animateChecks() {
-    const d = viewDate, shown = checkShown[d] || (checkShown[d] = {}), quick = checkQuick, jobs = [];
-    checkQuick = false;
-    cancelAnimationFrame(checkAnim);
-    document.querySelectorAll(".check.meter").forEach((el) => {
-      const k = el.dataset.k, to = +el.dataset.p, from = shown[k];
-      if (from == null || reduceMotion || Math.abs(from - to) < 0.001) { shown[k] = to; setCheck(el, to, false); return; }
-      jobs.push({ el, k, from, to });
-    });
-    if (!jobs.length) return;
+  const checkVisible = (el) => {
+    if (document.visibilityState !== "visible" || (sheet && !sheet.hidden)) return false;
+    const r = el.getBoundingClientRect(), nav = document.querySelector(".nav"), bottom = nav ? nav.getBoundingClientRect().top : innerHeight;
+    return r.top >= 0 && r.bottom <= bottom;
+  };
+  function runChecks(jobs, quick, shown) {
     const dur = quick ? 250 : 700, t0 = performance.now();
+    let id = 0;
     const frame = (now) => {
       const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
       jobs.forEach((j) => { const v = t < 1 ? j.from + (j.to - j.from) * e : j.to; shown[j.k] = v; setCheck(j.el, v, !quick); });
-      checkAnim = t < 1 ? requestAnimationFrame(frame) : 0;
+      if (t < 1) { id = requestAnimationFrame(frame); checkRafs.push(id); checkAnim = id; }
+      else { checkRafs = checkRafs.filter((x) => x !== id); if (!checkRafs.length) checkAnim = 0; saveSeen(); }
     };
-    checkAnim = requestAnimationFrame(frame);
+    id = requestAnimationFrame(frame); checkRafs.push(id); checkAnim = id;
+  }
+  function animateChecks() {
+    const d = viewDate, shown = checkShown[d] || (checkShown[d] = {}), quick = checkQuick, now = [];
+    let later = [];
+    checkQuick = false;
+    checkRafs.forEach(cancelAnimationFrame); checkRafs = []; checkAnim = 0;
+    if (checkIO) { checkIO.disconnect(); checkIO = null; }
+    if (checkWake) { document.removeEventListener("visibilitychange", checkWake); checkWake = null; }
+    document.querySelectorAll(".check.meter").forEach((el) => {
+      const k = el.dataset.k, to = +el.dataset.p, from = shown[k];
+      if (from == null || reduceMotion || Math.abs(from - to) < 0.001) { shown[k] = to; setCheck(el, to, false); return; }
+      (quick || checkVisible(el) ? now : later).push({ el, k, from, to });
+    });
+    saveSeen();
+    if (now.length) runChecks(now, quick, shown);
+    if (!later.length) return;
+    // Not on screen yet: drawn as you last saw it, and it fills once it scrolls into view
+    const go = () => {
+      const ready = later.filter((j) => j.el.isConnected && checkVisible(j.el));
+      if (!ready.length) return;
+      later = later.filter((j) => !ready.includes(j));
+      runChecks(ready, false, shown);
+      if (!later.length) { if (checkIO) checkIO.disconnect(); checkIO = null; document.removeEventListener("visibilitychange", go); checkWake = null; }
+    };
+    if (window.IntersectionObserver) {
+      const nav = document.querySelector(".nav"), navH = nav ? Math.ceil(nav.getBoundingClientRect().height) : 0;
+      checkIO = new IntersectionObserver(() => go(), { rootMargin: "0px 0px -" + navH + "px 0px", threshold: 1 });
+      later.forEach((j) => checkIO.observe(j.el));
+    }
+    checkWake = go;
+    document.addEventListener("visibilitychange", go); // the app coming back to the screen
   }
 
   function sourceHTML(day, isToday) {
