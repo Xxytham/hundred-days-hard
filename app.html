@@ -2317,7 +2317,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   window.__aiResult = function (res) { const c = aiCur; aiCur = null; if (c) c.cb(res || { ok: false }); aiNext(); };
   window.__aiChunk = function (text) { if (aiCur && aiCur.onText) aiCur.onText(String(text || "")); }; // the reply so far, as it's written
   // Small models sometimes add markdown or a label; keep plain sentences only.
-  const coachClean = (t) => String(t).replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
+  const coachClean = (t) => String(t).replace(/["“”]([^"“”]{0,40}\d[^"“”]{0,40})["“”]/g, "$1").replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
   // The note's numbers in bold, so it reads at a glance. Split first, then escape, so apostrophes stay intact.
   const coachRich = (t) => String(t).split(/(\d+(?:[.,]\d+)*(?:\s?(?:lb|kg|kcal|calories|reps|sets|days|nights|steps|bpm|min|h|g|%)(?![a-z]))?)/i)
     .map((x, i) => (i % 2 ? "<b>" + esc(x) + "</b>" : esc(x))).join("");
@@ -2969,8 +2969,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (ses.length) {
       // One sentence per session, with its time: Gemini Nano once added two walks together into one
       out.push("Cardio from the watch today, " + (ses.length === 1 ? "one session" : ses.length + " separate sessions, never to be added together") + ": " +
-        ses.map((x, i) => (ses.length > 1 ? "session " + (i + 1) + ", " : "") + x.name.toLowerCase() + " at " + clockTxt(minOf(x.start)) + " for " + x.min + " min" + (x.miles ? " (" + x.miles + " mi)" : "")).join("; ") + ".");
-      wins.push([0.72, "the " + ses[0].name.toLowerCase() + " today, which counts as cardio", "today"]);
+        ses.map((x, i) => (ses.length > 1 ? "session " + (i + 1) + ", " : "") + "a " + (x.miles ? x.miles + " mile " : x.min + " minute ") + (/walk/i.test(x.name) ? "walk" : x.name.toLowerCase()) + " at " + clockTxt(minOf(x.start)) + (x.miles ? ", " + x.min + " minutes long" : "")).join("; ") + ".");
+      wins.push([0.72, "the " + (ses[0].miles ? ses[0].miles + " mile " : "") + (/walk/i.test(ses[0].name) ? "walk" : ses[0].name.toLowerCase()) + " today, which counts as cardio", "today"]);
     }
     if (hasWorkoutTask && workoutsTarget(st) > 1) out.push("Their workout rule: " + workoutsTarget(st) + " a day, one lift plus " + (workoutsTarget(st) - 1) + " cardio. So far: " + (workoutNames(day, st).join(", ") || "none") + ".");
 
@@ -2981,7 +2981,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (day.kcal != null) out.push("Calories today: " + fmt(day.kcal) + " against " + (calAim() === "lose" ? "a range of " + fmt(calRange(t)[0]) + "–" + fmt(calRange(t)[1]) : "a goal of at least " + fmt(st.calorieGoal)) + " (" + (c.state === "met" ? "in range" : c.state === "over" ? "over the range" : "under so far") + "). Protein: " + fmt(day.protein || 0) + " g so far.");
       else out.push("No food logged yet today.");
       const rich = ms.filter((g) => g.protein >= Math.max(30, pg * 0.25)).sort((a, b) => b.protein - a.protein)[0];
-      if (rich) wins.push([0.88, "a protein-rich " + rich.k + ", " + fmt(rich.protein) + " g of protein", "today"]);
+      if (rich) wins.push([0.88, fmt(rich.protein) + " g of protein at " + rich.k, "today"]);
       if (day.kcal != null && c.state === "met" && (night || kind === "crossed")) wins.push([0.85, "calories landed " + (calAim() === "lose" ? "inside the range" : "at the goal") + " today", "done"]);
       if (pg && (day.protein || 0) >= pg) wins.push([0.86, "the protein goal reached today (" + fmt(day.protein) + " g)", "done"]);
       const fa = foodAhead(t, part);
@@ -3058,7 +3058,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "- The app adds a last sentence to your note with exactly how much is still to go, and keeps it current, so never quote the amounts still to go and don't end on a list of them. Say how to get there instead.\n" +
       "- Never a lecture. Each sentence makes one point; don't describe the same thing twice.\n" +
       "- Suggestions are things to do: eat, walk, lift, rest or sleep. Never tell them to plan, structure, schedule or think about anything.\n" +
-      "- Only put words in quotes if they appear in the facts exactly like that. Never make up a number, an exercise or a meal they ate; foods you suggest come from the examples in the facts.\n\n" +
+      "- Never use quotation marks. Say numbers the way a person would, like \"that 1.65 mile walk\" or \"115 g of protein at lunch\". Never make up a number, an exercise or a meal they ate; foods you suggest come from the examples in the facts.\n\n" +
       "What the app worked out from their data:\n" + facts + "\n\n" +
       PART_ASK[kind] + " " +
       (pk.lead ? "Start from this, in a few words (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +

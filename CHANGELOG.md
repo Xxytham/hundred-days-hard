@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.2 · Plainer coach wording
+- The coach says "that 1.65 mile walk" and "115 g of protein at lunch" instead of putting numbers in quotes or writing "protein-115 g lunch".
+
 ## v1.2.1 · See it tick
 - A task that ticked itself while you were away (your steps, say) now fills in front of you: when you open the app, the box waits until you scroll to it, then fills and ticks.
 
