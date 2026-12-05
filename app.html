@@ -2409,7 +2409,28 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   window.__aiResult = function (res) { const c = aiCur; aiCur = null; if (c) c.cb(res || { ok: false }); aiNext(); };
   window.__aiChunk = function (text) { if (aiCur && aiCur.onText) aiCur.onText(String(text || "")); }; // the reply so far, as it's written
   // Small models sometimes add markdown or a label; keep plain sentences only.
-  const coachClean = (t) => String(t).replace(/["“”]([^"“”]{0,40}\d[^"“”]{0,40})["“”]/g, "$1").replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
+  // Gemini Nano sometimes slips a word of another language in Latin letters ("last gece" for "last night"), and drops a
+  // decimal point ("15-3" for "1.5-3"). Known strays get their English word; a decimal from the facts that comes back
+  // without its point (and isn't a number in the facts itself) gets its point back.
+  const STRAY_WORDS = { gece: "night", geceki: "night's", sabah: "morning", "akşam": "evening", aksam: "evening", "bugün": "today", bugun: "today", "yarın": "tomorrow", yarin: "tomorrow",
+    noche: "night", "mañana": "morning", hoy: "today", nacht: "night", morgen: "morning", heute: "today", nuit: "night", matin: "morning", "aujourd'hui": "today", "ночь": "night" };
+  function coachRepair(t, facts) {
+    let out = String(t).replace(/[A-Za-zÀ-ÿğışçöüĞİŞÇÖÜñ']+/g, (w) => { const r = STRAY_WORDS[w.toLowerCase()]; return r ? (w[0] === w[0].toUpperCase() && w[0] !== w[0].toLowerCase() ? r[0].toUpperCase() + r.slice(1) : r) : w; });
+    if (facts) {
+      // Only with what followed it in the facts ("1.5%", "1.2 mile", "1.5 to 3"), so the note's own "12 reps" stays
+      const range = "(?:\\s?(?:to|-|–)\\s?)";
+      [...new Set(String(facts).match(/\d+\.\d+(?:\s?(?:%|[a-z]+|–|-))?/gi) || [])].forEach((m) => {
+        const d = m.match(/^\d+\.\d+/)[0], after = m.slice(d.length).trim().toLowerCase(), bare = d.replace(".", "");
+        if (!after) return;
+        const tail = /^(to|-|–)$/.test(after) ? range : "\\s?" + after.replace(/[.*+?^${}()|[\]\\%]/g, "\\$&") + "(?![a-z])";
+        const re = new RegExp("(^|[^\\d.,])" + bare + "(?=" + tail + ")", "gi");
+        if (re.test(facts)) return; // the facts use that number with that unit too ("11%" as well as "1.1%"): leave it
+        out = out.replace(re, "$1" + d); // "075%" comes back as 0.75%; a plain "75%" is left alone
+      });
+    }
+    return out;
+  }
+  const coachClean = (t, facts) => coachRepair(t, facts).replace(/["“”]([^"“”]{0,40}\d[^"“”]{0,40})["“”]/g, "$1").replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
   // The note's numbers in bold, so it reads at a glance. Split first, then escape, so apostrophes stay intact.
   const coachRich = (t) => String(t).split(/(\d+(?:[.,]\d+)*(?:\s?(?:lb|kg|kcal|calories|reps|sets|days|nights|steps|bpm|min|h|g|%)(?![a-z]))?)/i)
     .map((x, i) => (i % 2 ? "<b>" + esc(x) + "</b>" : esc(x))).join("");
@@ -2472,9 +2493,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const parts = text.split(/(?<=[.!?]["”’)]*)\s+(?=["“‘(]?[A-Z0-9])/).filter((x) => x.trim() && quotes(x) < 2); // "1.65 mi" stays whole
     return parts.slice(0, max).join(" ").trim();
   }
-  function coachStream(text) { const t = trimNote(coachClean(text)); if (t) typer.to(t); }
+  function coachStream(text) { const t = trimNote(coachClean(text, coachFacts)); if (t) typer.to(t); }
   function coachDone(res) {
-    const ok = res && res.ok, text = ok ? trimNote(coachClean(res.text)) : "", t = todayISO(), kind = coachKind;
+    const ok = res && res.ok, text = ok ? trimNote(coachClean(res.text, coachFacts)) : "", t = todayISO(), kind = coachKind;
     if (ok) {
       // Saved with what part of the day it's for, so each part gets one note, and what it led with and nudged today
       // (used), so the next note today picks something else. Notes from another day never show.
@@ -2507,7 +2528,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const COACH_VOICE = "Your character: a seasoned, eloquent advisor, the kind of mentor who has walked many people through a hundred hard days and talks to them as an equal. " +
     "You're warm, unhurried and a little wry. You notice things and name them well: pick exact, vivid words, vary the length of your sentences, and allow yourself one well-placed image or turn of phrase per note. " +
     "Praise sounds earned because it's specific. Advice sounds like a suggestion from someone who has seen it work, never an order. " +
-    "Never shout or bark, no gym slogans (\"crush it\", \"beast mode\", \"let's go\", \"keep it up\"), no exclamation marks, and no report words like \"metrics\", \"data shows\" or \"great job\".\n";
+    "Never shout or bark, no gym slogans (\"crush it\", \"beast mode\", \"let's go\", \"keep it up\"), no exclamation marks, and no report words like \"metrics\", \"data shows\" or \"great job\". " +
+    "Write in English only: every word, with no words from any other language. Copy every number exactly as the facts write it, decimal point included (1.5 stays 1.5, never 15).\n";
   let coachAwait = 0, coachSyncTried = 0; // the coach waiting for a full sync before it writes (when it asked), and when it last asked
   let coachTask = "", coachFirst = false; // what's being written ("intro" or "note"); the first note opens with a lead-in
   function coachIntroWrite() {
@@ -2671,21 +2693,23 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         out.push("Weight trend, last " + weeks + " weeks (" + win.length + " weigh-ins): " + signed(perWeek, 1, " " + unit) + " a week.");
         const calDays = []; for (let d = win[0]; d < t; d = addDays(d, 1)) if (peekDay(d).kcal != null) calDays.push(d);
         const onCal = calDays.filter((d) => { const k = peekDay(d).kcal, g = TG(d).calorieGoal, tol = Math.max(50, g * 0.02), [lo, hi] = calAim(d) === "lose" ? calRange(d) : [g, Infinity]; return k >= lo - tol && k <= hi + tol; }).length;
-        // Fat loss has a pace goal: 1.5 to 3 lb a week from 200 lb up; lighter people scale down (0.75% to 1.5% of body weight a week).
-        const bwLb = unit === "kg" ? w1 * KG_TO_LB : w1, pLo = Math.min(1.5, bwLb * 0.0075), pHi = Math.min(3, bwLb * 0.015), rate = -lb;
-        const inU = (v) => (unit === "kg" ? v / KG_TO_LB : v), paceTxt = fmtW(Math.round(inU(pLo) * 10) / 10) + " to " + fmtW(Math.round(inU(pHi) * 10) / 10) + " " + unit + " a week";
+        // Fat loss has a pace goal as a share of body weight: 0.75% to 1.5% a week (v1.4.2, the owner's ask; it used to be
+        // 1.5 to 3 lb from 200 lb up). rate = % of body weight lost a week; lost = the same in their unit.
+        const pLo = 0.75, pHi = 1.5, rate = w1 > 0 ? (-perWeek / w1) * 100 : 0, lost = Math.round(-perWeek * 10) / 10;
+        const pct = (v) => String(Math.round(v * 10) / 10) + "%", paceTxt = "0.75% to 1.5% of body weight a week";
+        const nowTxt = pct(rate) + " of body weight a week (" + fmtW(lost) + " " + unit + ")";
         const ng = (d) => Math.round((S().calorieGoal + d) / 50) * 50, rangeOf = (g) => fmt(g - 100) + "–" + fmt(g + 100);
-        if (lose && foodOn()) out.push("Pace goal for fat loss: " + paceTxt + ". Current pace: " + (rate > 0 ? "losing " + fmtW(Math.round(inU(rate) * 10) / 10) + " " + unit + " a week" : "not losing") + ".");
+        if (lose && foodOn()) out.push("Pace goal for fat loss: " + paceTxt + ". Current pace: " + (rate > 0 ? "losing " + nowTxt : "not losing") + ".");
         if (!foodOn()) { /* without food tracking, pace and plateau advice (which is about calorie goals) is left out */ }
         else if (lose && rate > pHi) {
-          out.push("Pace check: faster than the " + paceTxt + " goal. Losing this fast can cost muscle and energy. A fix: eat about 150 to 250 more a day, for example a calorie goal of " + fmt(ng(200)) + " (a range of " + rangeOf(ng(200)) + ").");
+          out.push("Pace check: losing " + nowTxt + ", faster than the " + paceTxt + " goal. Losing this fast can cost muscle and energy. A fix: eat about 150 to 250 more a day, for example a calorie goal of " + fmt(ng(200)) + " (a range of " + rangeOf(ng(200)) + ").");
           fixes.push([0.98, "losing faster than the " + paceTxt + " goal; suggest a calorie goal of about " + fmt(ng(200))]);
         } else if (lose && rate >= pLo) {
           const nearTop = rate >= pHi - (pHi - pLo) * 0.2, nearBottom = rate <= pLo + (pHi - pLo) * 0.2;
-          out.push("Pace check: inside the " + paceTxt + " goal" + (nearTop ? ", close to the fast end, so it's worth not cutting any deeper" : nearBottom ? ", near the slow end, so there's room to lose a little more if they want (for example a calorie goal of " + fmt(ng(-100)) + ")" : ", right in the sweet spot") + ".");
-          wins.push([0.96, "weight coming down at " + fmtW(Math.round(inU(rate) * 10) / 10) + " " + unit + " a week, inside the " + paceTxt + " goal"]);
-        } else if (lose && rate >= 0.25) {
-          out.push("Pace check: slower than the " + paceTxt + " goal, so there's room to lose more. A fix: lower the calorie goal by about 150, to " + fmt(ng(-150)) + " (a range of " + rangeOf(ng(-150)) + "), or add about 2,000 steps a day.");
+          out.push("Pace check: losing " + nowTxt + ", inside the " + paceTxt + " goal" + (nearTop ? ", close to the fast end, so it's worth not cutting any deeper" : nearBottom ? ", near the slow end, so there's room to lose a little more if they want (for example a calorie goal of " + fmt(ng(-100)) + ")" : ", right in the sweet spot") + ".");
+          wins.push([0.96, "weight coming down at " + nowTxt + ", inside the " + paceTxt + " goal"]);
+        } else if (lose && -lb >= 0.25) {
+          out.push("Pace check: losing " + nowTxt + ", slower than the " + paceTxt + " goal, so there's room to lose more. A fix: lower the calorie goal by about 150, to " + fmt(ng(-150)) + " (a range of " + rangeOf(ng(-150)) + "), or add about 2,000 steps a day.");
           fixes.push([0.9, "weight coming down slower than the " + paceTxt + " goal; suggest a calorie goal of about " + fmt(ng(-150)) + " or 2,000 more steps a day"]);
         } else if (!lose && lb >= 0.2) wins.push([0.95, "weight trending the right way, " + signed(perWeek, 1, " " + unit) + " a week"]);
         else if ((lose ? lb > -0.25 : lb < 0.1) && calDays.length >= 7 && onCal / calDays.length >= 0.6) {
@@ -5749,7 +5773,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
     styper.reset(); startCaptions();
     aiAsk(prompt, (res) => {
-      const ok = res && res.ok, text = ok ? coachClean(res.text) : "";
+      const ok = res && res.ok, text = ok ? coachClean(res.text, facts) : "";
       if (ok && text) { const all = scoachAll(); all[sec] = { date: todayISO(), at: Date.now(), facts, text, picks: pk.keys, one: oneLine() }; try { localStorage.setItem(SCOACH_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ } }
       else scoach.err = sec;
       const end = () => {
@@ -5758,7 +5782,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         if (scoach.next) { const n = scoach.next; scoach.next = ""; if (view === "stats" && statTab === n) render(); } // the waiting section writes when it's drawn
       };
       if (ok && styper.target) styper.to(text, end); else end();
-    }, (t) => { const c = coachClean(t); if (c) styper.to(c); });
+    }, (t) => { const c = coachClean(t, facts); if (c) styper.to(c); });
     if (view === "stats") render(); // shows the loader until the first words arrive
   }
   function scoachHTML(sec, list) {

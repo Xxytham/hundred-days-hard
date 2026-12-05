@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.2 · Pace as a percent
+- The coach's fat-loss pace goal is now 0.75% to 1.5% of your body weight a week, and it tells you your pace the same way (with the pounds after it).
+- The coach writes in English only. A stray word like "gece" comes back as "night", and a number that loses its decimal point ("15" for 1.5) gets it back.
+
 ## v1.4.1 · Dates from earlier rounds
 - Once you start a new round, workouts, weigh-ins and goal steps from an earlier round show their date (like Dec 2) instead of a day number below 1.
 - Stats → Strength reads properly before your first two workouts.
