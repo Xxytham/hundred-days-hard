@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.5-beta.1 · New workout log
+- Plan first: starting a workout goes through your muscle groups one at a time, with last time's exercises ticked. One tap adds or takes one off, and you can give each a rep target.
+- Log one exercise at a time: a strip of pictures across the top, the muscle it works, and its sets as a table. The set you're on opens right in the table; tap Done with set 1 and the next one lines up from last time.
+- Each set can say how many reps you had left, and whether it was a warm-up, to failure or partial. Warm-ups don't count toward your best.
+- Hold the + button to try it all as a practice run. Nothing you do there is saved.
+
 ## v1.4.3 · Beta updates
 - The app can now offer a beta: an early version you can try with Try it, or skip with Wait until it's final. If you wait, Settings → Updates still lets you try it.
 
