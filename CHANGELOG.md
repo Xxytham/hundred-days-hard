@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.4.3 · Beta updates
+- The app can now offer a beta: an early version you can try with Try it, or skip with Wait until it's final. If you wait, Settings → Updates still lets you try it.
+
 ## v1.4.2 · Pace as a percent
 - The coach's fat-loss pace goal is now 0.75% to 1.5% of your body weight a week, and it tells you your pace the same way (with the pounds after it).
 - The coach writes in English only. A stray word like "gece" comes back as "night", and a number that loses its decimal point ("15" for 1.5) gets it back.

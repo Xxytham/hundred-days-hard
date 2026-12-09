@@ -16,6 +16,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      beta: ${{ steps.publish.outputs.beta }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,14 +40,19 @@ jobs:
         run: ANDROID_SDK="$RUNNER_TEMP/android-sdk" android/build.sh
 
       - name: Publish release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           NAME=$(sed -n 's/^name=//p' android/VERSION)
+          # A beta (VERSION has channel=beta, name like 1.5-beta.1) goes up as a pre-release: releases/latest and the
+          # fixed-name download skip it, the app offers it with Try it / Wait, and the iPhone web app isn't updated.
+          BETA=$(grep -q '^channel=beta' android/VERSION && echo true || echo false)
+          echo "beta=$BETA" >> "$GITHUB_OUTPUT"
           # Release notes: this version's section of CHANGELOG.md. A heading like "## v0.9 · Short description"
           # also names the release, and the app's update banner shows that description.
           HEAD=$(grep -m1 -E "^## v${NAME//./\\.}( |$)" CHANGELOG.md || true)
-          ABOUT=$(printf '%s' "$HEAD" | sed -E 's/^## v[0-9.]+[[:space:]]*//; s/^(·|—|–|:|-)[[:space:]]*//')
+          ABOUT=$(printf '%s' "$HEAD" | sed -E 's/^## v[0-9.]+(-beta\.?[0-9]+)?[[:space:]]*//; s/^(·|—|–|:|-)[[:space:]]*//')
           TITLE="100 Days Hard v$NAME"
           [ -n "$ABOUT" ] && TITLE="v$NAME · $ABOUT"
           awk -v v="## v$NAME" 'index($0, v) == 1 && (length($0) == length(v) || substr($0, length(v) + 1, 1) == " ") {on=1; next} /^## v/{on=0} on' CHANGELOG.md > notes.md
@@ -61,11 +68,13 @@ jobs:
           if gh release view "v$NAME" >/dev/null 2>&1; then
             gh release upload "v$NAME" "android/100-days-hard-v$NAME.apk" android/100-days-hard.apk --clobber
           else
-            gh release create "v$NAME" "android/100-days-hard-v$NAME.apk" android/100-days-hard.apk --title "$TITLE" --notes-file notes.md
+            PRE=""; [ "$BETA" = true ] && PRE="--prerelease"
+            gh release create "v$NAME" "android/100-days-hard-v$NAME.apk" android/100-days-hard.apk --title "$TITLE" --notes-file notes.md $PRE
           fi
 
   web:
     needs: build
+    if: needs.build.outputs.beta != 'true'
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
