@@ -2524,9 +2524,42 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     return out;
   }
-  const coachClean = (t, facts) => coachRepair(t, facts).replace(/["“”]([^"“”]{0,40}\d[^"“”]{0,40})["“”]/g, "$1").replace(/[\u0370-\u1FFF\u2E80-\uA4FF\uAC00-\uD7FF\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFFEF\uD800-\uDFFF]+/g, " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
+  // A word half in another alphabet ("of 수면ng") can't be mended: the letters after the foreign ones are a fragment, so
+  // that spot is marked (⟂) and coachVet() drops its sentence. Foreign letters on their own are just removed, as before.
+  const FOREIGN = "[\\u0370-\\u1FFF\\u2E80-\\uA4FF\\uAC00-\\uD7FF\\uF900-\\uFAFF\\uFE30-\\uFE4F\\uFF00-\\uFFEF\\uD800-\\uDFFF]+";
+  const coachClean = (t, facts) => {
+    const c = coachRepair(t, facts).replace(/["“”]([^"“”]{0,40}\d[^"“”]{0,40})["“”]/g, "$1").replace(new RegExp(FOREIGN + "(?=[A-Za-z])", "g"), "⟂").replace(new RegExp(FOREIGN, "g"), " ").replace(/[*#_`]+/g, "").replace(/^\s*(coach|summary|note)\s*:\s*/i, "").replace(/\s*—\s*/g, ", ").replace(/,\s*([.,!?])/g, "$1").replace(/\s+/g, " ").trim();
+    return facts ? coachVet(c, facts) : c.replace(/⟂[A-Za-z]*/g, "").replace(/\s+/g, " ").trim();
+  };
+  // Gemini Nano sometimes makes things up: a deadlift that was never logged, "a meal around 3500 calories" when the whole
+  // day is 2,400 to 2,600. A sentence goes if it has a broken word (⟂), names an exercise the facts don't mention, or gives
+  // calories, protein, steps or a weight that isn't within 10% of some number in the facts (calories also never past
+  // 1.3 times the top of the day's range). The rest of the note stays.
+  const EX_NAMES = /\b(dead-? ?lifts?|squats?|bench(?: press(?:es)?)?|lunges?|curls?|pull-? ?ups?|chin-? ?ups?|push-? ?ups?|planks?|hip thrusts?|leg press(?:es)?|pull-? ?downs?|shrugs?|kettlebells?|overhead press(?:es)?|military press(?:es)?|skull-? ?crushers?|face pulls?|(?:barbell|dumbbell|cable|seated|bent-over|upright|pendlay|t-bar|machine) rows?|step-? ?ups?|leg curls?|leg extensions?|calf raises?|lateral raises?|flyes|flys)\b/gi;
+  const exKeyOf = (x) => x.toLowerCase().replace(/[^a-z]/g, "").replace(/(es|s)$/, "");
+  function coachVet(text, facts) {
+    const F = String(facts || ""), flat = F.toLowerCase().replace(/[^a-z]/g, "");
+    const nums = (F.match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => +x.replace(/,/g, "")).filter((n) => n >= 20);
+    const near = (n) => nums.some((m) => Math.abs(m - n) <= Math.max(m * 0.1, 15));
+    const kTop = (() => { try { return calRange()[1] || S().calorieGoal || 0; } catch (e) { return 0; } })();
+    const bad = (x) => {
+      if (x.includes("⟂")) return true;
+      for (const m of x.match(EX_NAMES) || []) { const k = exKeyOf(m); if (k && !flat.includes(k)) return true; }
+      const re = /(\d[\d,]*(?:\.\d+)?)\s?(kcal|calories|cals?|g(?:rams)?\b|steps|lb|lbs|kg|pounds)/gi;
+      let q;
+      while ((q = re.exec(x))) {
+        const n = +q[1].replace(/,/g, ""), u = q[2].toLowerCase();
+        if (n < 20) continue;
+        if (/^g/.test(u) && n <= (S().proteinGoal || 0)) continue; // a share of the day's protein is fine
+        if (!near(n)) return true;
+        if (/^(kcal|cal)/.test(u) && kTop && n > kTop * 1.3) return true;
+      }
+      return false;
+    };
+    return text.split(/(?<=[.!?]["”’)]*)\s+(?=["“‘(]?[A-Z0-9])/).filter((x) => x.trim() && !bad(x)).join(" ").replace(/⟂[A-Za-z]*/g, "").trim();
+  }
   // The note's numbers in bold, so it reads at a glance. Split first, then escape, so apostrophes stay intact.
-  const coachRich = (t) => String(t).split(/(\d+(?:[.,]\d+)*(?:\s?(?:lb|kg|kcal|calories|reps|sets|days|nights|steps|bpm|min|h|g|%)(?![a-z]))?)/i)
+  const coachRich = (t) => String(t).split(/(\d+(?:[.,]\d+)*(?:\s?(?:lb|kg|kcal|calories|reps|sets|days|nights|steps|bpm|min|h|m|g|%)(?![a-z]))?)/i)
     .map((x, i) => (i % 2 ? "<b>" + esc(x) + "</b>" : esc(x))).join("");
   // While Gemini Nano writes, its words appear as they come (the placeholder shows only until the first ones arrive).
   // The note inks in character by character at a steady pace, speeding up when the model gets ahead; the newest few
@@ -2589,7 +2622,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
   function coachStream(text) { const t = trimNote(coachClean(text, coachFacts)); if (t) typer.to(t); }
   function coachDone(res) {
-    const ok = res && res.ok, text = ok ? trimNote(coachClean(res.text, coachFacts)) : "", t = todayISO(), kind = coachKind;
+    const text = res && res.ok ? trimNote(coachClean(res.text, coachFacts)) : "", ok = !!text, t = todayISO(), kind = coachKind;
     if (ok) {
       // Saved with what part of the day it's for, so each part gets one note, and what it led with and nudged today
       // (used), so the next note today picks something else. Notes from another day never show.
@@ -3387,7 +3420,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     else if (hello && intro && intro.text) { shown = "hello"; body = '<p class="coach-text">' + esc(intro.text) + '</p><div class="coach-actions"><button class="btn go" data-action="coach-start">I\'m ready</button></div>'; }
     else if (hello) { shown = "loading"; body = coachLoader("intro"); }
-    else if (saved) { shown = "note"; body = (code ? codePrompt() : "") + '<p class="coach-text' + (code ? " code" : "") + '">' + coachRich(saved.text) + "</p>" + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
+    else if (saved) { shown = "note"; body = (code ? codePrompt() : "") + '<p class="coach-text' + (code ? " code" : "") + '">' + coachRich((saved.facts && coachVet(saved.text, saved.facts)) || saved.text) + "</p>" + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
     else if (part === "early") { shown = "early"; body = '<p class="coach-status">Your morning note comes when you wake up.</p>'; }
     else { shown = "none"; body = coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""; }
     const enter = shown !== coachShown && coachShown !== "" && shown !== "typing" && coachShown !== "typing";
@@ -5895,7 +5928,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
     styper.reset(); startCaptions();
     aiAsk(prompt, (res) => {
-      const ok = res && res.ok, text = ok ? coachClean(res.text, facts) : "";
+      const text = res && res.ok ? coachClean(res.text, facts) : "", ok = !!text;
       if (ok && text) { const all = scoachAll(); all[sec] = { date: todayISO(), at: Date.now(), facts, text, picks: pk.keys, one: oneLine() }; try { localStorage.setItem(SCOACH_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ } }
       else scoach.err = sec;
       const end = () => {

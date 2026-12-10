@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.5-beta.2 · Coach checks its facts
+- The coach no longer passes on things it made up. A sentence goes if it names an exercise you haven't done, gives calories, protein, steps or a weight that isn't in your numbers (like a 3,500-calorie lunch), or has a word half in another alphabet.
+
 ## v1.5-beta.1 · New workout log
 - Plan first: starting a workout goes through your muscle groups one at a time, with last time's exercises ticked. One tap adds or takes one off, and you can give each a rep target.
 - Log one exercise at a time: a strip of pictures across the top, the muscle it works, and its sets as a table. The set you're on opens right in the table; tap Done with set 1 and the next one lines up from last time.
