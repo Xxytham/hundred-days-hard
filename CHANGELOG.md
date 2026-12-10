@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5-beta.3 · Workout log, round 3
+- Nothing to scroll while you lift. The top is a row of cards, one per exercise with a small bar for each set, grouped by muscle: the one you're on in black, finished ones ticked. Tap one to jump, or swipe across the exercise.
+- Your sets sit in a table with last time beside them. Under it: the set you're on, its type, a rest timer that starts when you finish a set, weight and reps, and reps left.
+- Two big buttons at the bottom: Done with set 2 and the next exercise. After your last set it moves on by itself and says how that exercise went, with One more set if you want it.
+- Typing a number brings up the pad with reps left built in, and a Done key.
+- The plan shows your muscle groups along the top and folds long lists.
+- The breakdown now shows the time, weight moved, sets and effort, your new bests, the muscles you worked (front and back, with this week's sets against the 10 to 20 that build muscle) and every set of every lift, with its trend and what to try next time.
+
 ## v1.5-beta.2 · Coach checks its facts
 - The coach no longer passes on things it made up. A sentence goes if it names an exercise you haven't done, gives calories, protein, steps or a weight that isn't in your numbers (like a 3,500-calorie lunch), or has a word half in another alphabet.
 

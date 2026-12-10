@@ -1608,60 +1608,197 @@ div.st-main { cursor: default; }
 .sheet.world.light .btn.done, .sheet.world.light .key.next { color: #FFFFFF; }
 .sheet.world.light .ex-edit { background: #FFFFFF; }
 .sheet.world.light .bd-ghost { background: #FFFFFF; }
-.wl-edit { margin-left: auto; padding: 10px 6px; color: var(--ink); font-weight: 600; }
 .mus { width: 40px; height: 73px; flex: none; }
 .mus rect { fill: #E3E1DC; }
 .mus rect.on { fill: #121212; }
 .mus .spine { stroke: #FFFFFF; stroke-width: 1.2; }
 .mus.big { width: 62px; height: 113px; }
 .mus.big rect.on, .wl-card.cur .mus rect.on { fill: var(--blue); }
-.wl-strip { display: flex; gap: 18px; overflow-x: auto; margin: 2px -16px 0; padding: 4px 16px 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* v1.5 round 3: nothing to scroll. Head, the strip of name cards, the exercise and its sets, then the remote and two
+   buttons by your thumb. Buttons are keys: a soft fill with a pressed edge, and drawn icons. */
+.wl { gap: 0 !important; }
+.wl svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.wl svg.fill { fill: currentColor; stroke: none; }
+.wl-head { display: flex; align-items: center; gap: 2px; }
+.wl-ttl { flex: 1; min-width: 0; display: grid; }
+.sheet.world.light .wl-head h2 { font-size: 22px; line-height: 1.15; }
+.wl-ttl .meta { font-size: 13px; color: var(--dim); }
+.wl-time { font-size: 14px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
+.wl-ic { width: 44px; height: 44px; border: 0; background: none; padding: 0; color: var(--ink); display: grid; place-items: center; }
+.wl-ic svg { width: 22px; height: 22px; }
+.wl-head { position: relative; }
+.wl-menu { position: absolute; right: 8px; top: calc(100% - 4px); z-index: 6; min-width: 210px; display: grid; background: #FFFFFF; box-shadow: 0 0 0 1px var(--ink), 0 10px 24px rgba(0, 0, 0, 0.12); opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity 120ms var(--ease), transform 120ms var(--ease); }
+.wl-menu.open { opacity: 1; transform: none; pointer-events: auto; transition-duration: 200ms; }
+.wl-menu button { border: 0; background: none; text-align: left; padding: 14px 16px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.wl-menu button + button { border-top: 1px solid var(--hair); }
+.wl-strip { display: flex; gap: 14px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 2px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .wl-strip::-webkit-scrollbar { display: none; }
 .wl-sg { display: grid; gap: 6px; flex: none; }
-.wl-sgl { font-size: 13px; color: var(--dim); }
-.wl-cards { display: flex; gap: 8px; }
-.wl-card { position: relative; flex: none; width: 86px; height: 126px; padding: 8px 6px 6px; border: 0; background: var(--sq); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
-.wl-card .wl-cn { font-size: 13px; line-height: 1.15; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.wl-card.cur { background: #FFFFFF; box-shadow: inset 0 0 0 2px var(--ink); }
-.wl-card.done .mus rect.on { fill: #9A9893; }
+.wl-sgl { font-size: 13px; font-weight: 600; color: var(--dim); }
+.wl-cards { display: flex; gap: 6px; }
+.wl-card { position: relative; flex: none; width: 100px; height: 64px; padding: 8px 9px 9px; border: 0; background: var(--sq); color: var(--ink); display: flex; flex-direction: column; justify-content: space-between; text-align: left; }
+.wl-card .wl-cn { font-size: 14px; line-height: 1.15; font-weight: 650; padding-right: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.wl-card.cur { background: var(--ink); color: #FFFFFF; }
 .wl-card.done .wl-cn { color: var(--dim); }
-.wl-ck { position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; background: var(--red); display: grid; place-items: center; }
-.wl-ck svg { width: 12px; height: 12px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; }
-.wl-hero { display: flex; align-items: center; gap: 16px; padding-top: 18px; }
-.wl-of { font-size: 14px; color: var(--dim); }
-.wl-name { margin: 2px 0 0; font-family: var(--font-display); font-weight: 800; font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; }
-.wl-aim { margin: 0; font-size: 15px; color: var(--dim); }
-.wl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.wl-sets { display: grid; margin-top: 6px; }
-.wl-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.2fr) 32px; column-gap: 10px; align-items: center; min-height: 54px; padding: 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font-size: 17px; }
-.wl-row:last-child { border-bottom: 1px solid var(--hair); }
-.wl-row.ghost { color: #9A9893; }
+.wl-pips { display: flex; gap: 3px; }
+.wl-pips i { flex: 1; height: 4px; background: #DCDAD4; }
+.wl-pips i.on { background: var(--red); }
+.wl-card.cur .wl-pips i { background: #555555; }
+.wl-card.cur .wl-pips i.on { background: var(--red); }
+.wl-ck { position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; background: var(--red); display: grid; place-items: center; }
+.wl-ck svg { width: 11px; height: 11px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; }
+.wl-moved { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 6px 6px 6px 14px; background: var(--ink); color: #FFFFFF; font-size: 15px; animation: wl-in 200ms var(--ease); }
+.wl-moved > span { flex: 1; min-width: 0; }
+.wl-moved b { white-space: nowrap; }
+.wl-moved b.up { color: #7EE2A8; }
+.wl-moved .wl-key.ink { height: 40px; background: #2C2C2C; box-shadow: none; font-size: 14px; padding: 0 12px; flex: none; }
+@keyframes wl-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.wl-main { padding-top: 18px; touch-action: pan-y; }
+.wl-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 32px; line-height: 1.05; overflow-wrap: anywhere; }
+.wl-aim { margin: 6px 0 0; font-size: 15px; color: var(--dim); }
+.wl-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.wl-table { display: grid; margin-top: 14px; }
+.wl-tr { display: grid; grid-template-columns: 30px minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 0.75fr) minmax(0, 0.55fr) 26px; column-gap: 8px; align-items: center; min-height: 46px; padding: 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.wl-tr.head { min-height: 26px; border-top: 0; font-size: 13px; font-weight: 500; color: var(--dim); }
+.wl-tr .wl-lt { font-size: 15px; font-weight: 500; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-tr > span:nth-child(5) { font-size: 15px; font-weight: 500; color: var(--dim); }
+.wl-tr.cur { margin: 0 -16px; padding: 0 16px; background: color-mix(in srgb, var(--blue) 9%, #FFFFFF); color: var(--blue); }
+.wl-tr.cur .wl-tick { box-shadow: inset 0 0 0 2px var(--blue); }
+.wl-tr.ghost { color: #B3B1AC; font-weight: 500; }
+.wl-tr.ghost .wl-k { color: #9A9893; }
 .wl-k { font-size: 15px; font-weight: 700; }
-.wl-r small { margin-left: 6px; font-size: 13px; color: var(--dim); }
 .wl-tick { width: 24px; height: 24px; justify-self: end; box-shadow: inset 0 0 0 2px #C9C7C1; display: grid; place-items: center; }
 .wl-tick.on { background: var(--red); box-shadow: none; }
-.wl-tick svg { width: 14px; height: 14px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; }
-.wl-cur { display: grid; gap: 10px; margin: 0 -16px; padding: 12px 16px 14px; background: #F4F4F2; border-top: 2px solid var(--blue); }
-.wl-ch { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.wl-ch b { font-size: 15px; color: var(--blue); }
-.wl-kind { border: 1px solid #C9C7C1; background: #FFFFFF; padding: 4px 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
-.wl-lt { margin-left: auto; font-size: 14px; color: var(--dim); white-space: nowrap; }
-.wl-cur .dv-num { background: #FFFFFF; }
-.wl-cur .sbtn { background: #FFFFFF; }
-.wl-cur .dock-cmp { margin: -2px 0 0; }
+.wl-tick svg { width: 15px; height: 15px; fill: none; stroke: #FFFFFF; stroke-width: 3; stroke-linecap: square; }
+.sheet.world.light .wl-foot { border-top: 0; display: grid; gap: 10px; padding-top: 0; }
+.wl-remote { display: grid; gap: 12px; margin: 0 -16px; padding: 14px 16px 14px; background: #F2F1EE; }
+.wl-rh { display: flex; align-items: center; gap: 8px; min-height: 34px; }
+.wl-rh b { font-size: 16px; color: var(--blue); white-space: nowrap; }
+.wl-sp { flex: 1; }
+.wl-kind { height: 34px; border: 0; background: #FFFFFF; box-shadow: inset 0 -2px 0 #DAD9D4; padding: 0 6px 0 10px; display: flex; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.wl-kind svg { width: 16px; height: 16px; }
+.wl-rest { height: 34px; padding: 0 10px; background: #FFFFFF; display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 650; color: var(--ink); white-space: nowrap; }
+.wl-rest svg { width: 17px; height: 17px; }
+.wl-rm { height: 34px; border: 0; background: none; padding: 0 4px; font-size: 14px; font-weight: 600; color: var(--dim); }
+.wl-remote .dock-vals { grid-template-columns: 1fr 1fr; gap: 8px; }
+.wl-remote .dv { display: grid; grid-template-columns: 38px minmax(0, 1fr) 38px; align-items: center; gap: 2px; height: 78px; padding: 0 6px; background: #FFFFFF; }
+.wl-remote .dv-step { display: contents; }
+.sheet .wl-remote .dv-step .sbtn { width: 38px; height: 46px; padding: 0; border: 0; background: #F2F1EE; box-shadow: inset 0 -2px 0 #DAD9D4; font-size: 22px; font-weight: 500; color: var(--ink); }
+.wl-remote .dv-step .sbtn:first-child { grid-column: 1; grid-row: 1; }
+.wl-remote .dv-step .sbtn:last-child { grid-column: 3; grid-row: 1; }
+.wl-remote .dv-num { grid-column: 2; grid-row: 1; justify-items: center; justify-content: center; align-content: center; text-align: center; background: none; }
+.wl-remote .dv-num b { font-size: 34px; font-weight: 800; letter-spacing: 0; line-height: 1; }
+.wl-remote .dv-num.on b { box-shadow: none; }
+.wl-remote .dv:has(.dv-num.on) { box-shadow: inset 0 -3px 0 var(--blue); }
+.wl-remote .dock-cmp { margin: 0; }
 .wl-rir { display: flex; align-items: center; gap: 6px; }
 .wl-rir span { flex: none; width: 70px; font-size: 14px; color: var(--dim); }
-.wl-rir button { flex: 1; height: 40px; border: 1px solid #DEDDD9; background: #FFFFFF; font-size: 15px; color: var(--ink); }
-.wl-rir button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #FFFFFF; }
-.wl-rm { justify-self: start; color: var(--dim); padding: 4px 0; }
-.wl-more { justify-self: start; color: var(--dim); padding: 12px 0; }
-.wl-foot { display: grid; gap: 8px; }
-.wl-foot .foot-row.one { grid-template-columns: minmax(0, 1fr); }
-.wl-next { display: flex; justify-content: space-between; align-items: center; margin: 0; min-height: 24px; font-size: 14px; color: var(--dim); }
-.wl-next .linkbtn { color: var(--ink); padding: 6px 0; }
-.wl-pad { display: grid; gap: 8px; }
-.wl-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.wl-kinds button { padding: 9px 4px; font-size: 14px; }
+.wl-rir button { flex: 1; min-width: 0; height: 44px; border: 0; background: #FFFFFF; box-shadow: inset 0 -2px 0 #DAD9D4; font-size: 16px; color: var(--ink); }
+.wl-rir button[aria-pressed="true"] { background: var(--ink); box-shadow: inset 0 -2px 0 #000000; color: #FFFFFF; font-weight: 700; }
+.wl-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 2px; }
+.wl-key { height: 62px; min-width: 0; border: 0; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 17px; font-weight: 700; color: var(--ink); transition: transform 90ms ease; }
+.wl-key:active { transform: scale(0.97); }
+.wl-key svg { width: 21px; height: 21px; flex: none; stroke-width: 2.4; }
+.wl-key.tone { background: #F2F1EE; box-shadow: inset 0 -3px 0 #DAD9D4; }
+.wl-key.red { background: var(--red); box-shadow: inset 0 -3px 0 #A3141E; color: #FFFFFF; }
+.wl-key.ink { background: #121212; box-shadow: inset 0 -3px 0 #000000; color: #FFFFFF; }
+.wl-kt { flex: 1; min-width: 0; display: grid; text-align: left; }
+.wl-kt small { font-size: 13px; font-weight: 500; opacity: 0.7; }
+.wl-kt b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wl-donecard { display: grid; gap: 2px; padding: 4px 0 6px; }
+.wl-big { font-family: var(--font-display); font-weight: 800; font-size: 54px; line-height: 1; }
+.wl-big.up { color: var(--green); }
+.wl-donecard span { font-size: 15px; color: var(--dim); }
+.wl-pad { display: grid; gap: 8px; margin: 0 -16px; padding: 10px 12px 4px; background: #F2F1EE; }
+.wl-pad .wl-rir span { width: 74px; padding-left: 4px; }
+.wl-pad .keys { gap: 6px; }
+.wl-pad .key { height: 48px; border-radius: 0; background: #FFFFFF; box-shadow: inset 0 -2px 0 #DAD9D4; color: var(--ink); font-family: var(--font-display); font-weight: 700; font-size: 25px; }
+.wl-pad .key.fn { font-family: var(--font-body); font-size: 15px; font-weight: 700; }
+.wl-pad .key svg { stroke-linecap: square; stroke-linejoin: miter; }
+.wl-pad .key.next { height: auto; background: var(--blue); box-shadow: inset 0 -3px 0 #12379E; color: #FFFFFF; }
+.wl-remote + .wl-pad { margin-top: -10px; }
+.wl-pad .key.ok { background: #121212; box-shadow: inset 0 -3px 0 #000000; color: #FFFFFF; gap: 6px; display: flex; align-items: center; justify-content: center; }
+.wl-pad .key.ok svg { width: 18px; height: 18px; stroke-width: 2.6; }
+.wl-tools .try { margin: 0; }
+.pl-tabs { display: flex; gap: 10px; margin-top: 12px; }
+.pl-tabs button { flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 0 0 4px; display: grid; gap: 7px; text-align: left; font-size: 14px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.pl-tabs i { height: 4px; background: #E3E1DC; }
+.pl-tabs button.past i { background: var(--red); }
+.pl-tabs button.on { color: var(--ink); font-weight: 700; }
+.pl-tabs button.on i { background: var(--ink); }
+.pl-top { padding-top: 22px; }
+.pl .pl-list { margin-top: 10px; }
+.pl-more { min-height: 54px; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 0; text-align: left; font-size: 16px; font-weight: 600; color: var(--ink); }
+.pl-add { margin-top: 12px; }
+.wl-key.sm { height: 48px; font-size: 15px; padding: 0 18px; }
+.wl-btns.one { grid-template-columns: minmax(0, 1fr); }
+.wl-key:disabled { opacity: 0.4; }
+.pl .wl-foot { padding-top: 10px; }
+/* The breakdown in full (v1.5 round 3): time, weight, sets and effort; new bests; the muscles worked; every lift */
+.bd2 .bd-head { font-family: var(--font-display); font-size: 32px; font-weight: 800; line-height: 1.08; margin-top: 6px; }
+.bd2 .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; border-top: 0; }
+.bd2 .mini-stats span { border-left: 0; padding: 12px 0; border-top: 1px solid var(--hair); }
+.bd2 .mini-stats span:first-child { padding-left: 0; }
+.bd2 .mini-stats b { display: inline; font-size: 32px; }
+.bd2 .bd-l { display: block; font-size: 13px; font-weight: 500; color: var(--dim); }
+.bd2 .bd-u { font-style: normal; font-size: 14px; color: var(--dim); margin-left: 4px; }
+.bd2 .bd-d { font-size: 14px; font-weight: 500; }
+.bd-sec { padding-top: 18px; }
+.bd-h { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 800; }
+.bd-p { margin: 4px 0 0; font-size: 14px; color: var(--dim); }
+.bd-recs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.bd-rec { background: #F2F1EE; padding: 12px 14px 14px; display: grid; gap: 6px; justify-items: start; }
+.bd-rec small { font-size: 13px; color: var(--dim); }
+.bd-rec b.hl { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1; padding: 0 4px; background: linear-gradient(transparent 55%, var(--yellow) 55%, var(--yellow) 92%, transparent 92%); }
+.bd-rec span { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.bd-figs { display: flex; justify-content: center; gap: 28px; padding: 14px 0 6px; }
+.bd-fig { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.bd-fig svg { width: 112px; height: 215px; }
+.bd-fig figcaption { font-size: 13px; color: var(--dim); }
+.bd-fig .mb { fill: #E4E3DF; }
+.bd-fig .mw { fill: var(--red); }
+.bd-mrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 6px; padding: 11px 0; border-top: 1px solid var(--hair); align-items: center; }
+.bd-mn { font-size: 16px; font-weight: 650; }
+.bd-mrow > b { font-size: 16px; text-align: right; }
+.bd-mbar { position: relative; height: 18px; }
+.bd-mbar i { position: absolute; top: 6px; height: 6px; }
+.bd-mbar .all { left: 0; width: 100%; background: #F2F1EE; }
+.bd-mbar .early { left: 0; background: var(--red); opacity: 0.3; }
+.bd-mbar .now { background: var(--red); }
+.bd-mbar .rng { top: 0; height: 18px; box-sizing: border-box; border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
+.bd-mw { font-size: 13px; color: var(--dim); text-align: right; white-space: nowrap; }
+.bd-foot { margin: 8px 0 0; font-size: 13px; color: var(--dim); line-height: 1.4; }
+.bd2 .bd-list { margin-top: 2px; }
+.bd2 .bd-row { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--hair); }
+.bd2 .bd-row:first-child { border-top: 1px solid var(--hair); }
+.bd-rh { display: flex; align-items: baseline; gap: 10px; }
+.bd2 .bd-name { flex: 1; font-family: var(--font-display); font-size: 21px; font-weight: 800; line-height: 1.1; }
+.bd2 .bd-pr { margin: 0; border-radius: 0; padding: 1px 6px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 650; color: #121212; vertical-align: 0; }
+.bd2 .chg { font-size: 17px; font-weight: 700; white-space: nowrap; }
+.bd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-chip { background: #F2F1EE; padding: 6px 9px; display: grid; }
+.bd-chip b { font-size: 15px; font-weight: 650; white-space: nowrap; }
+.bd-chip small { font-size: 13px; color: var(--dim); }
+.bd-chip.warm { background: none; box-shadow: inset 0 0 0 1px var(--hair); }
+.bd-chip.warm b { font-weight: 500; color: var(--dim); }
+.bd-best { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--dim); line-height: 1.35; }
+.bd-best > span { flex: 1; }
+.bd-spark { width: 120px; height: 30px; flex: none; }
+.bd-spark polyline { fill: none; stroke: var(--ink); stroke-width: 2; }
+.bd-spark rect { fill: var(--ink); }
+.bd-spark.up polyline { stroke: var(--green); }
+.bd-spark.up rect { fill: var(--green); }
+.bd-tip { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.bd-tip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; }
+@media (max-height: 800px) {
+  .wl-name { font-size: 27px; } .wl-main { padding-top: 12px; } .wl-table { margin-top: 8px; } .wl-tr { min-height: 38px; font-size: 16px; } .wl-tr.head { min-height: 22px; }
+  .wl-card { height: 54px; padding: 6px 8px 7px; } .wl-strip { margin-top: 8px; }
+  .wl-remote { gap: 8px; padding-block: 10px; } .wl-remote .dv { height: 60px; } .wl-remote .dv-num b { font-size: 30px; } .wl-rh { min-height: 30px; } .wl-kind, .wl-rest { height: 30px; }
+  .wl-rir button { height: 38px; } .wl-key { height: 54px; } .wl-pad .key { height: 40px; font-size: 22px; } .wl-pad { gap: 6px; padding-top: 8px; }
+  .wl:has(.wl-pad) .wl-strip, .wl:has(.wl-pad) .wl-moved, .wl:has(.wl-pad) .wl-tools, .wl:has(.wl-pad) .wl-aim { display: none; }
+}
+@media (max-height: 700px) { .wl-aim, .wl-remote .dock-cmp { display: none; } .wl-tools .try span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .wl-moved { animation: none; } .wl-menu { transition: none; } }
 .pl-list { display: grid; margin-top: 4px; }
 .pl-row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--hair); }
 .pl-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; min-height: 56px; border: 0; background: none; padding: 0; text-align: left; color: var(--ink); }
@@ -6336,7 +6473,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wMenu = false; wMoved = null; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -6804,37 +6941,155 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       return { e, now, prev, chg, pr: !!prev && now.score > best * 1.005, n: workSets(e).length };
     });
   }
+  // ---------- muscles worked (v1.5): which muscles each exercise hits, counted the way research counts sets ----------
+  // A working set counts in full for the muscle that leads and half for the ones that help; one with 4 or more reps left
+  // counts a little less (0.6), warm-ups not at all. The muscle comes from the name (bench → chest, with triceps and front
+  // shoulders helping), else from the exercise's group.
+  const MUSC = { chest: "Chest", fdelts: "Front shoulders", sdelts: "Side shoulders", rdelts: "Rear shoulders", triceps: "Triceps", biceps: "Biceps", forearms: "Forearms",
+    lats: "Lats", upper: "Upper back", lower: "Lower back", abs: "Abs", quads: "Quads", hams: "Hamstrings", glutes: "Glutes", calves: "Calves" };
+  const MUSC_RULES = [
+    [/rear delt|reverse fl(y|ies)|face pull/, ["rdelts"], ["upper"]],
+    [/lateral raise|side raise|lat raise/, ["sdelts"], []],
+    [/upright row/, ["sdelts"], ["upper"]],
+    [/front raise/, ["fdelts"], []],
+    [/(overhead|shoulder|military|arnold|push) press|\bohp\b/, ["fdelts"], ["triceps", "sdelts"]],
+    [/leg curl|hamstring curl|nordic/, ["hams"], []],
+    [/leg extension/, ["quads"], []],
+    [/calf/, ["calves"], []],
+    [/(romanian|rdl|stiff|single.?leg) ?dead/, ["hams", "glutes"], ["lower"]],
+    [/deadlift/, ["glutes", "hams", "lower"], ["quads", "upper", "forearms"]],
+    [/back extension|hyperextension|good morning/, ["lower"], ["glutes", "hams"]],
+    [/hip thrust|glute|bridge|kickback(?!.*tri)/, ["glutes"], ["hams"]],
+    [/squat|leg press|lunge|step.?up|hack|pistol/, ["quads", "glutes"], ["hams"]],
+    [/close.?grip bench|tricep|pushdown|push-down|skull|french press|overhead extension|kickback|jm press/, ["triceps"], []],
+    [/\bdips?\b/, ["chest", "triceps"], ["fdelts"]],
+    [/bench|chest press|push.?ups?|fl(y|ies|yes)|pec deck|crossover/, ["chest"], ["triceps", "fdelts"]],
+    [/chin.?ups?/, ["lats", "biceps"], ["upper"]],
+    [/pull.?ups?|pull.?downs?|\blat\b|muscle.?ups?/, ["lats"], ["biceps", "upper"]],
+    [/rows?\b/, ["upper", "lats"], ["biceps", "rdelts"]],
+    [/shrug/, ["upper"], []],
+    [/hammer|reverse curl/, ["biceps", "forearms"], []],
+    [/curl/, ["biceps"], ["forearms"]],
+    [/wrist|forearm|farmer|carry|grip|dead hang|\bhang\b/, ["forearms"], ["lats"]],
+    [/crunch|sit.?up|plank|\babs?\b|leg raise|knee raise|hollow|twist|rollout|wheel|pallof|woodchop|dead bug|v.?up|l.?sit|oblique|core/, ["abs"], []],
+  ];
+  const GROUP_MUSC = { chest: [["chest"], ["triceps"]], back: [["lats", "upper"], ["biceps"]], shoulders: [["fdelts", "sdelts"], []], biceps: [["biceps"], []], triceps: [["triceps"], []],
+    forearms: [["forearms"], []], abs: [["abs"], []], "": [["quads", "glutes", "hams"], []] };
+  function musclesOf(e) {
+    const n = String(e.name || "").toLowerCase(), r = MUSC_RULES.find((x) => x[0].test(n));
+    if (r) return { p: r[1], s: r[2] };
+    const g = GROUP_MUSC[e.group] || GROUP_MUSC[e.group === "legs" ? "" : "x"];
+    return g ? { p: g[0], s: g[1] } : { p: [], s: [] };
+  }
+  function muscleSets(w) {
+    const out = {};
+    (w ? w.exercises : []).forEach((e) => {
+      const m = musclesOf(e);
+      workSets(e).filter((x) => x.kind !== "warm").forEach((x) => {
+        const k = x.kind === "fail" ? 1 : x.rir != null && x.rir >= 4 ? 0.6 : 1;
+        m.p.forEach((q) => (out[q] = (out[q] || 0) + k));
+        m.s.forEach((q) => (out[q] = (out[q] || 0) + k / 2));
+      });
+    });
+    return out;
+  }
+  // The body, front and back, in a few flat shapes (viewer's left half; the right is mirrored), 100 × 192
+  const BODY_F = { neck: [45,24,55,24,56,31,44,31], fdelts: [34,33,42,32.5,40,44,31,50,29.5,42], chest: [42.8,33.5,49.4,34.5,49.4,51,43,53.5,36.5,50.5,40.2,44.5],
+    biceps: [30.5,51.5,37.2,50,36.4,63.5,31.5,70,28.4,62], forearms: [28.2,71.5,35.2,68.5,33.3,84,29.2,92,25.4,90,26,78], hand: [25.2,92.5,29.8,93.5,29,101,24,100],
+    abs: [43.2,55,49.4,54,49.4,84,44.6,82,42.6,70], obl: [37.2,52.5,42,55.5,41.8,72,43.8,82,39,80,37,66], hip: [39,81.5,49.4,86.5,49.4,92.5,41.2,92],
+    quads: [36.6,84,46.2,92.5,47.2,120,43.8,134.5,37,132.5,33.6,112,34.4,96], add: [47.2,95,49.4,96.5,49.4,110,47.6,118], knee: [37.6,134.5,43.6,135.5,43,142,38.2,142],
+    shin: [36.4,143.6,44.4,143.6,43.8,166,41.6,182.5,38.2,182.5,35.4,164], foot: [37,184,43,184,44,190,35,190] };
+  const BODY_B = { neck: [45,24,55,24,56,30,44,30], upper: [44.5,25.5,49.4,25,49.4,49,46,44.5,40.5,34.5,35.5,33], rdelts: [34,33.5,40,34.5,38,44,30.5,49.5,29.5,41.5],
+    triceps: [30.2,50.5,37.4,46.5,37,60,32.2,70,28.2,62], forearms: [28.2,71.5,35.2,68.5,33.3,84,29.2,92,25.4,90,26,78], hand: [25.2,92.5,29.8,93.5,29,101,24,100],
+    lats: [40.6,36.5,46.2,45.5,49.4,51,49.4,62,44,74,39.2,70,37.4,56,37.6,46], lower: [44.6,75.5,49.4,64.5,49.4,84,45.2,84], glutes: [38,83,49.4,86.5,49.4,102,42,104.5,37,98],
+    hams: [36.4,103,46.4,105.5,47.2,130,43,136,37,132.5,34,114], knee: [37.6,137,43.6,137,43,142,38.2,142], calves: [35.6,142.8,44.6,142.8,45,158,42,177.5,38,177.5,34.4,157],
+    foot: [37,184,43,184,44,190,35,190] };
+  const BODY_KEY = { fdelts: (m) => Math.max(m.fdelts || 0, m.sdelts || 0), obl: (m) => (m.abs || 0) * 0.6, rdelts: (m) => Math.max(m.rdelts || 0, (m.sdelts || 0) * 0.6) };
+  function bodySVG(side, m, top, label) {
+    const B = side === "f" ? BODY_F : BODY_B, pts = (a, mir) => a.reduce((s, v, i) => s + (i % 2 ? v + " " : (mir ? 100 - v : v) + ","), "").trim();
+    let out = '<ellipse cx="50" cy="13" rx="8.5" ry="10.5" class="mb"/>';
+    Object.keys(B).forEach((k) => {
+      const v = BODY_KEY[k] ? BODY_KEY[k](m) : m[k] || 0, op = v > 0 ? Math.min(1, 0.2 + 0.8 * v / top).toFixed(2) : 0;
+      [false, true].forEach((mir) => { out += '<polygon points="' + pts(B[k], mir) + '" class="mb"/>' + (op ? '<polygon points="' + pts(B[k], mir) + '" class="mw" style="opacity:' + op + '"/>' : ""); });
+    });
+    return '<figure class="bd-fig"><svg viewBox="0 -1 100 193" role="img" aria-label="' + label + '">' + out + "</svg><figcaption>" + label + "</figcaption></figure>";
+  }
+  const setsWord = (v) => { const r = Math.round(v * 2) / 2; return (r % 1 ? r.toFixed(1) : String(r)); };
+  function musclesHTML(date) {
+    const w = peekDay(date).workout, today = muscleSets(w), week = {};
+    for (let i = 0; i < 7; i++) { const d = addDays(date, -i), x = peekDay(d).workout; if (x && x.saved) { const m = muscleSets(x); Object.keys(m).forEach((k) => (week[k] = (week[k] || 0) + m[k])); } }
+    const keys = Object.keys(today).filter((k) => today[k] >= 0.5).sort((a, b) => today[b] - today[a]);
+    if (!keys.length) return "";
+    const top = Math.max(4, ...keys.map((k) => today[k])), scale = Math.max(20, ...keys.map((k) => week[k] || 0));
+    const rows = keys.map((k) => {
+      const t = today[k], wk = Math.max(t, week[k] || 0), early = wk - t, pc = (v) => (v / scale * 100).toFixed(1);
+      return '<div class="bd-mrow"><span class="bd-mn">' + MUSC[k] + '</span><b class="num">' + setsWord(t) + "</b>" +
+        '<span class="bd-mbar"><i class="all"></i><i class="early" style="width:' + pc(early) + '%"></i><i class="now" style="left:' + pc(early) + "%;width:" + pc(t) + '%"></i><i class="rng" style="left:' + pc(10) + "%;width:" + (pc(20) - pc(10)).toFixed(1) + '%"></i></span>' +
+        '<span class="bd-mw num">' + setsWord(wk) + " this week</span></div>";
+    }).join("");
+    return '<section class="bd-sec"><h3 class="bd-h">Muscles worked</h3><p class="bd-p">Hard sets today, and this week against the 10 to 20 that build muscle.</p>' +
+      '<div class="bd-figs">' + bodySVG("f", today, top, "Front") + bodySVG("b", today, top, "Back") + "</div>" + rows +
+      '<p class="bd-foot">A set counts in full for the muscle that leads and half for the ones that help. Sets with 4 or more reps left count a little less. Warm-ups don\'t count.</p></section>';
+  }
+  // A lift's trend: its best set's score (est. 1RM, body weight counted) over its last sessions, this one last
+  function liftSpark(e, date) {
+    const bw = bodyFinder(), key = exKey(e.name), ds = savedSessions(null, date).concat([date]).slice(-12), pts = [];
+    ds.forEach((d) => { const x = peekDay(d).workout && peekDay(d).workout.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) pts.push(sessionBest(x, bw(d)).score); });
+    const v = pts.slice(-8);
+    if (v.length < 2) return "";
+    const lo = Math.min(...v), hi = Math.max(...v), up = v[v.length - 1] >= v[0], P = v.map((y, i) => [4 + i * (112 / (v.length - 1)), 25 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * 20]);
+    const [x, y] = P[P.length - 1];
+    return '<svg class="bd-spark' + (up ? " up" : "") + '" viewBox="0 0 120 30" aria-hidden="true"><polyline points="' + P.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/><rect x="' + (x - 3).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" width="6" height="6"/></svg>';
+  }
+  function nextTimeTip(e, date) {
+    const vd = viewDate; viewDate = addDays(date, 1);
+    try { const h = heavier({ name: e.name, unit: e.unit || S().unit, setList: [] }); return h ? h.text.replace(/\?$/, "") + " next time." : ""; } finally { viewDate = vd; }
+  }
   function breakdownHTML(date) {
     const w = peekDay(date).workout;
     if (!w || !w.saved) return "";
     const U = S().unit;
     const moved = (ex) => ex.reduce((a, e) => a + (isIso(e.name) || isAssisted(e.name) ? 0 : workSets(e).reduce((t, x) => t + toUnit(+x.w || 0, e.unit || U, U) * (+x.r || 0), 0)), 0);
     const rows = bdRows(date);
-    const up = rows.filter((r) => r.chg != null && r.chg > 0.5).length, down = rows.filter((r) => r.chg != null && r.chg < -0.5).length, prs = rows.filter((r) => r.pr).length, fresh = rows.filter((r) => !r.prev).length;
+    const up = rows.filter((r) => r.chg != null && r.chg > 0.5).length, down = rows.filter((r) => r.chg != null && r.chg < -0.5).length, prs = rows.filter((r) => r.pr).length;
     const last = savedSessions(w.type, date).pop(), lastW = last ? state.days[last].workout : null;
     const vol = moved(w.exercises), vol0 = lastW ? moved(lastW.exercises) : 0, sets = rows.reduce((a, r) => a + r.n, 0), sets0 = lastW ? lastW.exercises.reduce((a, e) => a + workSets(e).length, 0) : 0;
-    const delta = (a, b) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "%" : "same") + "</small>" : "");
-    // One sentence, then a mark per lift (green up, yellow a new best, red down, grey the same or new) instead of a list of counts
+    const delta = (a, b, word) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "% " + word : "same as " + word) + "</small>" : "");
     const comp = rows.filter((r) => r.prev).length;
     const head = !comp ? (lastW ? "All new lifts this time" : "Your first " + typeName(w.type).toLowerCase() + " day") : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
     const strip = rows.length > 1 ? '<div class="bd-strip" role="img" aria-label="' + up + " up, " + down + " down, " + prs + " new bests" + '">' + rows.map((r, j) => {
       const k = r.pr ? "pr" : r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
       return '<i class="bd-m ' + k + '" style="--i:' + j + '">' + (k === "up" || k === "pr" ? "▲" : k === "down" ? "▼" : k === "new" ? "+" : "=") + "</i>"; }).join("") + "</div>" : "";
+    // Time, weight moved, working sets, effort
+    const all = w.exercises.flatMap((e) => (isIso(e.name) ? [] : workSets(e).filter((x) => x.kind !== "warm"))), rated = all.filter((x) => x.rir != null || x.kind === "fail");
+    const avgLeft = rated.length ? rated.reduce((a, x) => a + (x.kind === "fail" ? 0 : Math.min(4, x.rir)), 0) / rated.length : null, toFail = all.filter((x) => x.kind === "fail" || x.rir === 0).length;
+    const mins = w.startedAt && w.savedAt ? Math.round((w.savedAt - w.startedAt) / 60000) : 0, clk = (t) => { const d = new Date(t); return clockTxt(d.getHours() * 60 + d.getMinutes()); };
+    const cell = (label, big, unit, sub, nc) => '<span><small class="bd-l">' + label + '</small><b class="num' + (nc ? " nc" : "") + '">' + big + "</b>" + (unit ? '<em class="bd-u">' + unit + "</em>" : "") + (sub || "") + "</span>";
+    const stats = (mins >= 3 && mins <= 300 ? cell("Time", String(mins), "min", '<small class="bd-d">' + clk(w.startedAt) + " to " + clk(w.savedAt) + "</small>") : cell("Exercises", String(rows.length), "", "")) +
+      (vol > 0 ? cell("Weight moved", fmt(Math.round(vol)), U, delta(vol, vol0, "on last time")) : "") +
+      cell("Working sets", String(sets), "", delta(sets, sets0, "last time")) +
+      (avgLeft != null ? cell("Effort", (Math.round(avgLeft * 10) / 10).toFixed(1), "reps left", '<small class="bd-d">on average' + (toFail ? ", " + toFail + " to failure" : "") + "</small>", true) : "");
+    // New bests, with the highlighter
+    const recs = rows.filter((r) => r.pr).map((r) => '<div class="bd-rec"><small>Best set yet</small><b class="hl">' + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e)) + "</b><span>" + esc(r.e.name) + "</span></div>").join("");
     let i = 0;
     const list = rows.map((r) => {
       const st = r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
       const pill = st === "new" ? "New" : st === "same" ? "= Same" : (st === "up" ? "▲ " : "▼ ") + Math.abs(r.chg).toFixed(Math.abs(r.chg) < 10 ? 1 : 0) + "%";
-      const was = r.prev ? "was " + setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e) : "first time";
-      return '<li class="bd-row" style="--i:' + i++ + '"><span class="bd-name">' + esc(r.e.name) + (r.pr ? ' <span class="bd-pr">New best</span>' : "") +
-        '<small class="num"><b>' + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + "</b> " + esc(was) + '</small></span><span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></li>";
+      const chips = doneSets(r.e).map((x) => { const lf = x.kind === "fail" ? "failure" : x.rir != null ? (x.rir >= 4 ? "4+ left" : x.rir + " left") : x.kind === "part" ? "partial" : "";
+        return '<span class="bd-chip' + (x.kind === "warm" ? " warm" : "") + '"><b>' + (x.kind === "warm" ? "W " : "") + esc(setTxt(x, r.e)) + "</b>" + (lf ? "<small>" + lf + "</small>" : "") + "</span>"; }).join("");
+      const best = "Best set " + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + (r.prev ? ", was " + esc(setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e)) + "." : ". The first time, so it sets the mark.");
+      const tip = w.saved && date === (savedSessions(w.type).pop() || date) ? nextTimeTip(r.e, date) : "";
+      return '<li class="bd-row" style="--i:' + i++ + '"><div class="bd-rh"><span class="bd-name">' + esc(r.e.name) + "</span>" + (r.pr ? '<span class="bd-pr">New best</span>' : "") + '<span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></div>" +
+        '<div class="bd-chips">' + chips + '</div><div class="bd-best"><span>' + best + "</span>" + liftSpark(r.e, date) + "</div>" + (tip ? '<p class="bd-tip">' + WL_IC.arrow + esc(tip) + "</p>" : "") + "</li>";
     }).join("");
-    return '<div class="sheet-inner bd"><div class="grab"></div>' +
+    return '<div class="sheet-inner bd bd2"><div class="grab"></div>' +
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + dayLabel(date) + "</span>" + WS_X + "</div>" +
-      '<p class="bd-head">' + head + "</p>" + strip + (!comp ? '<p class="hint">Next time, this shows what changed.</p>' : "") +
-      '<div class="mini-stats"><span><b class="num">' + rows.length + "</b>exercises</span><span><b class=\"num\">" + sets + "</b>sets " + delta(sets, sets0) + "</span>" +
-        (vol > 0 ? '<span><b class="num">' + fmt(Math.round(vol)) + "</b>" + U + " moved " + delta(vol, vol0) + "</span>" : "") + "</div>" +
-      (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, " + dayRef(last) + ".</p>" : "") +
-      '<ul class="bd-list">' + list + "</ul>" +
+      '<p class="bd-head">' + head + "</p>" + strip +
+      '<div class="mini-stats">' + stats + "</div>" +
+      (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, " + dayRef(last) + ".</p>" : comp ? "" : '<p class="hint">Next time, this shows what changed.</p>') +
+      (recs ? '<section class="bd-sec"><h3 class="bd-h">New bests</h3><div class="bd-recs">' + recs + "</div></section>" : "") +
+      musclesHTML(date) +
+      '<section class="bd-sec bd-lifts"><h3 class="bd-h">Each lift</h3></section><ul class="bd-list">' + list + "</ul>" +
       '<div class="sheet-foot"><button class="btn wide done" data-action="close-sheet">Done</button></div></div>';
   }
   function showBreakdown(date, intro) {
@@ -6886,7 +7141,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const at = t + 120 + i * 180, b = sp.querySelector("b"), d = sp.querySelector(".bd-d");
       show(sp, at, 600);
       if (d) show(d, at + 1000, 500, "translateY(6px)");
-      if (b) {
+      if (b && !b.classList.contains("nc")) {
         const end = parseInt(b.textContent.replace(/[^\d]/g, ""), 10) || 0, txt = b.textContent;
         b.textContent = "0";
         const c = { b, txt, done: false };
@@ -6903,6 +7158,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
     });
     t += 900;
+    inner.querySelectorAll(".bd-sec:not(.bd-lifts)").forEach((sec) => { show(sec, t, 640, "translateY(18px)"); t += 420; });
+    show(inner.querySelector(".bd-lifts"), t, 500);
     inner.querySelectorAll(".bd-row").forEach((row, i) => {
       const at = t + Math.min(i, 12) * 140;
       show(row, at, 640, "translateY(18px)");
@@ -7064,7 +7321,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       k("4") + k("5") + k("6") + k("next", next, "fn next") + k("7") + k("8") + k("9") +
       (np.t === "set" && !np.hide // (old remote) the pad was always there, so no key to put it away: 0 gets the room
         ? (npDec() ? k(".") + k("0", "", "wide") : k("0", "", "wider"))
-        : (npDec() ? k(".") + k("0") : k("0", "", "wide")) + k("hide", NP_HIDE, "fn", ' aria-label="Close the number pad"')) + "</div>";
+        : (npDec() ? k(".") + k("0") : k("0", "", "wide")) + (np.t === "set" ? k("hide", WL_IC.check + "Done", "fn ok", ' aria-label="Done typing"') : k("hide", NP_HIDE, "fn", ' aria-label="Close the number pad"'))) + "</div>";
   };
   const NP_DEL = '<svg viewBox="0 0 24 24"><path d="M9 6h11v12H9l-6-6 6-6zM12.5 9.5l5 5M17.5 9.5l-5 5"/></svg>';
   const NP_HIDE = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
@@ -7136,6 +7393,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const cs = ensureSets(e)[curIdx(e)]; if (!cs) return;
     ["w", "r"].forEach((f) => { const b = document.getElementById("dv-" + f + "-" + e.id); if (b) b.innerHTML = npShow("set", f === "w" ? fmtW(cs.w) : cs.r, e.id, f); });
     const row = document.getElementById("cur-" + e.id); if (row) row.innerHTML = curRow(e);
+    const v = curVals(e), tw = document.getElementById("tw-" + e.id), tr = document.getElementById("tr-" + e.id);
+    if (tw) tw.textContent = v.w > 0 ? fmtW(v.w) : isBodyMove(e.name) || isIso(e.name) ? "Body" : "0";
+    if (tr) tr.textContent = isIso(e.name) ? fmtSec(v.r) : String(v.r);
     const cmp = document.getElementById("dcmp-" + e.id); if (cmp) cmp.innerHTML = cmpLine(e);
   }
   // The remote's live check (v0.33): the set you're entering against the same set last time, in real terms (est. 1RM, or
@@ -7377,7 +7637,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const own = groupsFor(type), last = lastSession(type, viewDate), all = planFor(type);
     const picks = {};
     (last ? state.days[last.date].workout.exercises : all).forEach((e) => (picks[exKey(e.name)] = true));
-    planD = { type, date: viewDate, gi: 0, picks, adds: [], targets: {}, tgOpen: null, groups: [] };
+    planD = { type, date: viewDate, gi: 0, picks, adds: [], targets: {}, tgOpen: null, groups: [], more: {}, fromLast: !!last };
     planD.groups = own.concat(all.some((x) => !own.includes(x.group)) ? [OTHER] : []);
     sheetMode = "plan";
     sheet.classList.add("tall", "world", "light");
@@ -7398,15 +7658,34 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         (P.tgOpen === k && on ? '<div class="pl-tgs">' + (iso ? TARGETS_ISO : TARGETS).concat([""]).map((v) => '<button data-action="plan-tg-v" data-k="' + esc(k) + '" data-v="' + v + '" aria-pressed="' + (t === v) + '">' + (v || "None") + "</button>").join("") + "</div>" : "");
     }).join("");
     const nextG = last ? null : P.groups[P.gi + 1];
-    sheet.innerHTML = '<div class="sheet-inner ws pl">' +
-      '<div class="panel-head ws-head"><h2>' + typeName(P.type) + ' day</h2><span class="meta">' + (practice ? "Practice, " : "") + (P.gi + 1) + " of " + P.groups.length + "</span>" + WS_X + "</div>" +
-      '<div class="wl-hero">' + muscleSVG(g === OTHER ? null : g, "big") + '<div><span class="wl-of">' + (list.length ? "Tap to add or take off" : "Nothing here yet") + '</span><h3 class="wl-name">' + groupWord(g) + "</h3></div></div>" +
-      (list.length ? '<div class="pl-list">' + rows + "</div>" : '<p class="hint">Add an exercise below, or skip this group today.</p>') +
-      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="New exercise" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="New exercise for ' + esc(groupWord(g)) + '"><button class="btn secondary" type="submit">Add</button></form>' +
-      '<div class="sheet-foot wl-foot"><p class="wl-next"><span>' + n + (n === 1 ? " exercise" : " exercises") + " picked</span></p>" +
-      '<div class="foot-row' + (P.gi ? "" : " one") + '">' + (P.gi ? '<button class="btn secondary" data-action="plan-back">Back</button>' : "") +
-      (last ? '<button class="btn wide" data-action="plan-start"' + (n ? "" : " disabled") + ">Start " + esc(typeName(P.type).toLowerCase()) + " day</button>"
-        : '<button class="btn wide" data-action="plan-next">Next: ' + esc(groupWord(nextG)) + "</button>") + "</div></div></div>";
+    // Long groups fold: what's picked and the first few others show, the rest sit behind "+ N more"
+    const picked = list.filter((x) => P.picks[exKey(x.name)]), others = list.filter((x) => !P.picks[exKey(x.name)]), room = Math.max(2, 7 - picked.length);
+    const hide = P.more[g] || others.length <= room + 1 ? 0 : others.length - room;
+    const tabs = '<nav class="pl-tabs" aria-label="Groups">' + P.groups.map((x, i) => '<button data-action="plan-go" data-i="' + i + '" class="' + (i === P.gi ? "on" : i < P.gi ? "past" : "") + '"' + (i === P.gi ? ' aria-current="step"' : "") + "><i></i>" + esc(groupWord(x)) + "</button>").join("") + "</nav>";
+    const key = (cls, action, inner, dis) => '<button class="wl-key ' + cls + '" data-action="' + action + '"' + (dis ? " disabled" : "") + ">" + inner + "</button>";
+    sheet.innerHTML = '<div class="sheet-inner ws pl wl">' +
+      '<div class="ws-head wl-head"><div class="wl-ttl"><h2>Plan ' + esc(typeName(P.type).toLowerCase()) + ' day</h2><span class="meta">' + (practice ? "Practice run, nothing is saved" : n + (n === 1 ? " exercise" : " exercises") + " picked") + "</span></div>" + WS_X + "</div>" +
+      (P.groups.length > 1 ? tabs : "") +
+      '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? (picked.length ? picked.length + " picked" + (P.fromLast ? ", as last time" : "") + ". " : "") + "Tap to add or take off." : "Nothing here yet. Add one below, or skip this group today.") + "</p></div>" +
+      (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : "") +
+      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Add a new one" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="New exercise for ' + esc(groupWord(g)) + '"><button class="wl-key tone sm" type="submit">Add</button></form>' +
+      '<div class="sheet-foot wl-foot"><div class="wl-btns' + (P.gi ? "" : " one") + '">' + (P.gi ? key("tone", "plan-back", WL_IC.back + "Back") : "") +
+      (last ? key("red", "plan-start", WL_IC.check + "Start " + esc(typeName(P.type).toLowerCase()) + " day", !n)
+        : key("ink", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
+  }
+  // The plan's rows for one group: picked ones first as they come, the others after; past the fold, "+ N more"
+  function plRows(P, list, hide) {
+    const tg = (x) => (P.targets[exKey(x.name)] != null ? P.targets[exKey(x.name)] : repTarget(x.name));
+    const row = (x) => {
+      const k = exKey(x.name), on = !!P.picks[k], t = tg(x), iso = isIso(x.name);
+      return '<div class="pl-row' + (on ? " on" : "") + '"><button class="pl-pick" data-action="plan-pick" data-k="' + esc(k) + '" aria-pressed="' + on + '"><span class="pl-box">' + (on ? CHECK : "") + '</span><span class="pl-n">' + esc(x.name) + "</span></button>" +
+        (on ? '<button class="pl-tg' + (t ? "" : " none") + '" data-action="plan-tg" data-k="' + esc(k) + '" aria-label="Rep target for ' + esc(x.name) + '">' + (t ? esc(t) : "+ Target") + "</button>" : "") + "</div>" +
+        (P.tgOpen === k && on ? '<div class="pl-tgs">' + (iso ? TARGETS_ISO : TARGETS).concat([""]).map((v) => '<button data-action="plan-tg-v" data-k="' + esc(k) + '" data-v="' + v + '" aria-pressed="' + (t === v) + '">' + (v || "None") + "</button>").join("") + "</div>" : "");
+    };
+    const shown = hide ? list.slice(0, list.length - hide) : list, rest = hide ? list.slice(list.length - hide) : [];
+    // keep everything picked visible even if it falls past the fold
+    const vis = shown.concat(rest.filter((x) => P.picks[exKey(x.name)])), folded = rest.filter((x) => !P.picks[exKey(x.name)]);
+    return vis.map(row).join("") + (folded.length ? '<button class="pl-more" data-action="plan-more">+ ' + folded.length + " more you've done before</button>" : "");
   }
   function planStart() {
     const P = planD, picked = planPicked();
@@ -7417,7 +7696,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       S().repTargets = rt; save("settings");
     } else practice.targets = P.targets;
     const d = getDay(P.date);
-    d.workout = { type: P.type, saved: false, savedAt: null, exercises: picked.map((x) => newEx(x.name, P.type, x.group)) };
+    d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), exercises: picked.map((x) => newEx(x.name, P.type, x.group)) };
     save(P.date);
     planD = null; sheetMode = "";
     render(true);
@@ -7443,52 +7722,118 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (np && np.t === "set" && np.id !== e.id) np = null;
     // The open row: a set you tapped to change, else the one you're on; none once every set is done
     const l = ensureSets(e), pending = l.some((x) => !isDone(x)), k = curSet[e.id] != null || pending ? curIdx(e) : -1, cs = l[k] || {}, editing = curSet[e.id] != null && k >= 0 && isDone(cs);
-    const inG = order.filter((x) => inGroup(x, gs.find((g) => inGroup(e, g, own)), own)), pos = inG.indexOf(e) + 1, gName = sheetLabel(gs.find((g) => inGroup(e, g, own)), w.type) || "Legs";
-    // The strip: every exercise of the workout as a picture, by group; the one you're on outlined, finished ones ticked
+    const iso = isIso(e.name), typing = np && np.t === "set" && np.id === e.id;
+    // The strip (counter B): every exercise of the workout as a card with its name and one bar per set, by group; the one
+    // you're on in ink, finished ones ticked. It slides to keep the one you're on in view.
     const strip = '<div class="wl-strip" id="wl-strip">' + gs.map((g) => {
       const list = order.filter((x) => inGroup(x, g, own));
       if (!list.length) return "";
-      return '<div class="wl-sg"><span class="wl-sgl">' + (sheetLabel(g, w.type) || "Legs") + '</span><div class="wl-cards">' + list.map((x) => {
-        const st = exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y)) ? " done" : exState(x) === "done" ? " going" : "";
-        return '<button class="wl-card' + (x.id === e.id ? " cur" : "") + st + '" data-action="focus-ex" data-id="' + x.id + '" aria-label="' + esc(x.name) + '">' + muscleSVG(x.group) +
-          '<span class="wl-cn">' + esc(x.name) + "</span>" + (st === " done" ? '<span class="wl-ck">' + CHECK + "</span>" : "") + "</button>";
+      return '<div class="wl-sg"><span class="wl-sgl">' + (sheetLabel(g, w.type) || typeName(w.type)) + '</span><div class="wl-cards">' + list.map((x) => {
+        const ls = ensureSets(x), started = exState(x) === "done", fin = started && !ls.some((y) => !isDone(y)), nd = started ? doneSets(x).length : 0;
+        const n = Math.min(8, Math.max(nd, plannedSets(x), started ? ls.length : 0));
+        const pips = Array.from({ length: n }, (_, i) => '<i class="' + (i < nd ? "on" : "") + '"></i>').join("");
+        return '<button class="wl-card' + (x.id === e.id ? " cur" : "") + (fin ? " done" : started ? " going" : "") + '" data-action="focus-ex" data-id="' + x.id + '" aria-label="' + esc(x.name) + (fin ? ", done" : "") + '">' +
+          '<span class="wl-cn">' + esc(x.name) + '</span><span class="wl-pips">' + pips + "</span>" + (fin ? '<span class="wl-ck">' + CHECK + "</span>" : "") + "</button>";
       }).join("") + "</div></div>";
     }).join("") + "</div>";
     const last = lastSetsOf(e), tgt = targetOf(e.name), hv = w.saved ? null : heavier(e);
-    const aim = (tgt ? "Aim for " + esc(tgt) + (isIso(e.name) ? "" : " reps") + ". " : "") + (last.length ? "Last time " + esc(withUnit(last, e)) + "." : "First time. Today sets the mark.");
+    const aim = tgt ? "Aim for " + esc(tgt) + (iso ? "" : " reps") + "." : last.length ? "" : "First time. Today sets the mark.";
     const seg = isCable(e.name) ? '<span class="seg sm" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
+    // Just moved on by itself: how the last one went, and a way back for one more set (it fades after a few seconds)
+    const mv = wMoved && wMoved.until > Date.now() && wMoved.to === e.id ? findEx(wMoved.id) : null;
+    const moved = mv ? '<div class="wl-moved" role="status"><span>' + esc(mv.name) + " done." + (wMoved.pct ? ' <b class="' + wMoved.st + '">' + wMoved.pct + "</b>" : "") + '</span><button class="wl-key ink" data-action="set-more-back" data-id="' + mv.id + '">' + WL_IC.plus + "One more set</button></div>" : "";
+    // The sets as a table: done ones (tap to change), the one you're on in blue, then last time's still to come
+    const W = (x) => (x.w > 0 ? fmtW(x.w) : isBodyMove(e.name) || iso ? "Body" : "0");
+    const R = (x) => (iso ? fmtSec(x.r) : String(x.r));
+    const left = (x) => (x.kind === "fail" ? "0" : x.rir != null ? (x.rir >= 4 ? "4+" : String(x.rir)) : "");
+    const lab = (i, list) => (list[i].kind === "warm" ? "W" : String(list.slice(0, i + 1).filter((y) => y.kind !== "warm").length));
+    const lastOf = (i) => { const x = last[i]; return x ? esc(setTxt(x, e)) : ""; };
     const rows = l.map((x, i) => {
-      const lab = x.kind === "warm" ? "W" : String(l.slice(0, i + 1).filter((y) => y.kind !== "warm").length);
-      if (i !== k) return isDone(x) ? '<button class="wl-row" data-action="set-go" data-id="' + e.id + '" data-k="' + i + '"><span class="wl-k">' + lab + "</span>" + setCols(x, e) + '<span class="wl-tick on">' + CHECK + "</span></button>" : "";
-      const lt = last[i] || last[last.length - 1];
-      return '<div class="wl-cur" id="cur-' + e.id + '"><div class="wl-ch"><b>' + (x.kind === "warm" ? "Warm-up" : "Set " + lab) + '</b><button class="wl-kind" data-action="set-kind" data-id="' + e.id + '">' + kindWord(x.kind) + "</button>" +
-        (isIso(e.name) ? isoBtn(e) : "") + '<span class="wl-lt">' + (lt ? "Last " + esc(setTxt(lt, e)) + unitTail(e, lt.w > 0) : "") + "</span></div>" +
-        '<div class="dock-vals">' + dockVal(e, k, "w", cs) + dockVal(e, k, "r", cs) + "</div>" +
-        (last.length ? '<p class="dock-cmp" id="dcmp-' + e.id + '">' + cmpLine(e) + "</p>" : "") +
-        (isIso(e.name) ? "" : '<div class="wl-rir" role="group" aria-label="Reps left in the tank"><span>Reps left</span>' + RIR.map((v) => '<button data-action="set-rir" data-id="' + e.id + '" data-v="' + v + '" aria-pressed="' + (cs.rir === v) + '">' + (v === 4 ? "4+" : v) + "</button>").join("") + "</div>") +
-        (isDone(x) || l.length > 1 ? '<button class="linkbtn wl-rm" data-action="set-rm" data-id="' + e.id + '">Remove this set</button>' : "") + "</div>";
+      if (i === k) return '<div class="wl-tr cur" id="wl-cur-' + e.id + '"><span class="wl-k">' + lab(i, l) + '</span><span class="wl-lt">' + lastOf(i) + '</span><span class="num" id="tw-' + e.id + '">' + W(curVals(e)) + '</span><span class="num" id="tr-' + e.id + '">' + R(curVals(e)) + "</span><span>" + left(x) + '</span><span class="wl-tick"></span></div>';
+      if (!isDone(x)) return "";
+      return '<button class="wl-tr" data-action="set-go" data-id="' + e.id + '" data-k="' + i + '"><span class="wl-k">' + lab(i, l) + '</span><span class="wl-lt">' + lastOf(i) + '</span><span class="num">' + W(x) + '</span><span class="num">' + R(x) + "</span><span>" + left(x) + '</span><span class="wl-tick on">' + CHECK + "</span></button>";
     }).join("");
-    const nDone = doneSets(e).length, plan = plannedSets(e), lp = e.last || [];
-    const ghosts = [];
-    for (let i = l.length; i < plan; i++) { const x = lp[i]; if (x) ghosts.push('<div class="wl-row ghost"><span class="wl-k">' + (x.kind === "warm" ? "W" : i + 1 - lp.slice(0, i + 1).filter((y) => y.kind === "warm").length) + "</span>" + setCols(x, e) + '<span class="wl-tick"></span></div>'); }
-    const body = strip +
-      '<div class="wl-hero">' + muscleSVG(e.group, "big") + '<div><span class="wl-of">' + pos + " of " + inG.length + " in " + esc(gName.toLowerCase()) + '</span><h3 class="wl-name">' + esc(e.name) + "</h3></div></div>" +
-      '<p class="wl-aim">' + aim + "</p>" + (seg || hv ? '<div class="wl-tools">' + (hv ? '<button class="try" data-action="try-heavier" data-id="' + e.id + '"><b>' + hv.text + "?</b><span>" + hv.why + "</span></button>" : "") + seg + "</div>" : "") +
-      '<div class="wl-sets">' + rows + ghosts.join("") + (pending || editing ? "" : '<button class="linkbtn wl-more" data-action="set-more" data-id="' + e.id + '">+ Add a set</button>') + "</div>";
-    // By your thumb: the pad while you type, else Done with set N (or what's next once this one's done)
+    const plan = plannedSets(e), ghosts = [];
+    for (let i = l.length; i < plan; i++) { const x = last[i]; if (x) ghosts.push('<div class="wl-tr ghost"><span class="wl-k">' + lab(i, last) + '</span><span class="wl-lt">' + lastOf(i) + '</span><span class="num">' + W(x) + '</span><span class="num">' + R(x) + '</span><span></span><span class="wl-tick"></span></div>'); }
+    const table = '<div class="wl-table"><div class="wl-tr head"><span>Set</span><span>Last time</span><span>' + (iso ? (e.unit) : esc(e.unit) + (isAssisted(e.name) ? " assist" : "")) + "</span><span>" + (iso ? "Time" : "Reps") + "</span><span>" + (iso ? "" : "Left") + "</span><span></span></div>" + rows + ghosts.join("") + "</div>";
+    const body = strip + moved + '<div class="wl-main" id="wl-main"><h3 class="wl-name">' + esc(e.name) + "</h3>" + (aim ? '<p class="wl-aim">' + aim + "</p>" : "") +
+      (seg || hv ? '<div class="wl-tools">' + (hv ? '<button class="try" data-action="try-heavier" data-id="' + e.id + '"><b>' + hv.text + "?</b><span>" + hv.why + "</span></button>" : "") + seg + "</div>" : "") + table + "</div>";
+    // By your thumb: the remote for the set you're on, then two buttons (or the pad while you type)
     const idx = order.indexOf(e), next = order.slice(idx + 1).concat(order.slice(0, idx)).find((x) => x !== e && (exState(x) === "plan" || ensureSets(x).some((y) => !isDone(y))));
-    const nSets = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), setNo = l.slice(0, k + 1).filter((y) => y.kind !== "warm").length;
-    let main;
-    if (editing) main = '<button class="btn wide" data-action="set-back" data-id="' + e.id + '">Save set ' + (cs.kind === "warm" ? "(warm-up)" : setNo) + "</button>";
-    else if (pending) main = '<button class="btn wide done" data-action="set-log" data-id="' + e.id + '">' + (cs.kind === "warm" ? "Done with the warm-up" : "Done with set " + setNo) + "</button>";
-    else if (next) main = '<button class="btn wide" data-action="focus-ex" data-id="' + next.id + '">Next: ' + esc(next.name) + "</button>";
-    else main = '<button class="btn wide done" data-action="w-save">' + (w.saved ? "Save changes" : "Finish workout") + "</button>";
-    const foot = np && np.t === "set"
-      ? '<div class="wl-pad"><div class="seg wl-kinds" role="group" aria-label="Set type">' + KINDS.map(([v, t]) => '<button data-action="set-kind-v" data-id="' + e.id + '" data-v="' + v + '" aria-pressed="' + ((cs.kind || "") === v) + '">' + t + "</button>").join("") + "</div>" + npKeys(npNextLabel()) + "</div>"
-      : '<p class="wl-next">' + (next && (pending || editing) ? '<button class="linkbtn" data-action="focus-ex" data-id="' + next.id + '">Up next: ' + esc(next.name) + "</button>" : "<span></span>") +
-        (nSets && (next || pending || editing) ? '<button class="linkbtn" data-action="w-save">' + (w.saved ? "Save" : "Finish") + "</button>" : "") + "</p>" + main;
-    return { body, foot, nDone };
+    const nSets = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), setNo = k >= 0 ? l.slice(0, k + 1).filter((y) => y.kind !== "warm").length : 0;
+    const planN = Math.max(plan, l.filter((y) => y.kind !== "warm").length);
+    const rest = wRest && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : "";
+    const rmOK = editing || (k >= 0 && l.length > 1 && k >= plan);
+    const remote = k < 0 ? "" : '<div class="wl-remote"><div class="wl-rh"><b>' + (cs.kind === "warm" ? "Warm-up" : "Set " + setNo + " of " + planN) + "</b>" +
+      '<button class="wl-kind" data-action="set-kind" data-id="' + e.id + '">' + kindWord(cs.kind) + WL_IC.caret + "</button>" + (iso ? isoBtn(e) : "") + '<span class="wl-sp"></span>' +
+      (rmOK ? '<button class="wl-rm" data-action="set-rm" data-id="' + e.id + '">Remove</button>' : rest) + "</div>" +
+      '<div class="dock-vals">' + dockVal(e, k, "w", cs) + dockVal(e, k, "r", cs) + "</div>" +
+      (last.length ? '<p class="dock-cmp" id="dcmp-' + e.id + '">' + cmpLine(e) + "</p>" : "") +
+      (iso || typing ? "" : rirRow(e, cs)) + "</div>";
+    const key = (cls, action, id, inner) => '<button class="wl-key ' + cls + '" data-action="' + action + '"' + (id ? ' data-id="' + id + '"' : "") + ">" + inner + "</button>";
+    const nextKey = (x) => key("tone", "focus-ex", x.id, '<span class="wl-kt"><small>Next</small><b>' + esc(x.name) + "</b></span>" + WL_IC.arrow);
+    const finish = key("red", "w-save", "", WL_IC.flag + (w.saved ? "Save changes" : "Finish workout"));
+    let btns;
+    if (editing) btns = (next ? nextKey(next) : "<span></span>") + key("ink", "set-back", e.id, WL_IC.check + "Save set " + (cs.kind === "warm" ? "" : setNo));
+    else if (pending) btns = (next ? nextKey(next) : nSets ? key("tone", "w-save", "", WL_IC.flag + "Finish") : "<span></span>") + key("red", "set-log", e.id, WL_IC.check + (cs.kind === "warm" ? "Done with warm-up" : "Done with set " + setNo));
+    else btns = key("tone", "set-more", e.id, WL_IC.plus + "Set " + (l.filter((y) => y.kind !== "warm").length + 1)) + (next ? key("ink", "focus-ex", next.id, '<span class="wl-kt"><small>Next</small><b>' + esc(next.name) + "</b></span>" + WL_IC.arrow) : finish);
+    const done = k < 0 ? doneCard(e) : "";
+    const foot = done + remote + (typing ? '<div class="wl-pad">' + rirRow(e, cs) + npKeys(npNextLabel()) + "</div>" : '<div class="wl-btns">' + btns + "</div>");
+    return { body, foot, nDone: doneSets(e).length };
   }
+  // Reps left in the tank, one tap (on the remote, or on the pad while you type)
+  const rirRow = (e, cs) => '<div class="wl-rir" role="group" aria-label="Reps left in the tank"><span>Reps left</span>' + RIR.map((v) => '<button data-action="set-rir" data-id="' + e.id + '" data-v="' + v + '" aria-pressed="' + (cs.rir === v || (v === 0 && cs.kind === "fail" && cs.rir == null)) + '">' + (v === 4 ? "4+" : v) + "</button>").join("") + "</div>";
+  // Every set done: how it went against last time, in place of the remote
+  function exChange(e) {
+    const bw = toUnit(bodyFinder()(viewDate || todayISO()), S().unit, e.unit || S().unit), sc = (x) => setScore(e.name, +x.w || 0, +x.r || 0, bw);
+    const a = Math.max(0, ...workSets(e).map(sc)), lw = lastSetsOf(e).filter((x) => x.kind !== "warm"), b = Math.max(0, ...lw.map(sc));
+    if (!(a > 0) || !(b > 0)) return null;
+    const pct = (a / b - 1) * 100, st = pct > 0.5 ? "up" : pct < -0.5 ? "down" : "same";
+    return { st, pct: st === "same" ? "= Same" : (st === "up" ? "▲ " : "▼ ") + Math.abs(pct).toFixed(Math.abs(pct) < 10 ? 1 : 0) + "%" };
+  }
+  function doneCard(e) {
+    const c = exChange(e), n = doneSets(e).length;
+    return '<div class="wl-donecard">' + (c ? '<b class="wl-big ' + c.st + '">' + c.pct + "</b><span>" + (c.st === "same" ? "Matches last time." : "on last time.") + "</span>" : '<b class="wl-big">' + n + "</b><span>" + (n === 1 ? "set" : "sets") + " done. Today sets the mark.</span>") + "</div>";
+  }
+  const restTxt = () => { const s = Math.max(0, Math.floor((Date.now() - wRest.at) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const elapsedTxt = (w) => { if (!w || !w.startedAt || w.saved) return ""; const m = Math.floor((Date.now() - w.startedAt) / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " m"; };
+  // The rest timer counts up from the set you just finished; the header's time from when the workout started
+  let wTick = null;
+  function wlTick() {
+    clearInterval(wTick);
+    wTick = setInterval(() => {
+      if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; return; }
+      const r = document.getElementById("wl-rest"); if (r && wRest) r.innerHTML = WL_IC.timer + "Rest " + restTxt();
+      const t = document.getElementById("wl-time"), w = peekDay(viewDate).workout; if (t) t.textContent = elapsedTxt(w);
+      if (wMoved && wMoved.until <= Date.now()) { wMoved = null; const m = sheet.querySelector(".wl-moved"); if (m) m.remove(); }
+    }, 1000);
+  }
+  let wRest = null, wMoved = null, wMenu = false;
+  const WL_IC = {
+    check: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+    timer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 13V9.5M9.5 3h5M18 6.5l1.5-1.5"/><circle cx="12" cy="13" r="7.5"/></svg>',
+    caret: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>',
+    flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12l-2.5 4.5L18 13H6"/></svg>',
+    dots: '<svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><rect x="3.5" y="10.5" width="3.5" height="3.5"/><rect x="10.25" y="10.5" width="3.5" height="3.5"/><rect x="17" y="10.5" width="3.5" height="3.5"/></svg>',
+    chev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+    back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6M11 6l-6 6 6 6"/></svg>',
+  };
+  // Swipe across the exercise (its name and table) to move to the next or the one before, as on the strip
+  let wlSw = null;
+  sheet.addEventListener("touchstart", (ev) => { const m = ev.target.closest(".wl-main"); wlSw = m && ev.touches.length === 1 ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
+  sheet.addEventListener("touchend", (ev) => {
+    if (!wlSw || !ev.changedTouches.length) return;
+    const dx = ev.changedTouches[0].clientX - wlSw.x, dy = ev.changedTouches[0].clientY - wlSw.y, quick = Date.now() - wlSw.t < 700; wlSw = null;
+    if (!quick || Math.abs(dx) < 60 || Math.abs(dx) < 2 * Math.abs(dy)) return;
+    const w = peekDay(viewDate).workout; if (!w || sheetMode) return;
+    const shown = sheetEx(w), gs = sheetGroups({ type: w.type, exercises: shown }), own = groupsFor(w.type), order = gs.flatMap((g) => shown.filter((x) => inGroup(x, g, own)));
+    const i = order.findIndex((x) => x.id === wFocus), to = order[i + (dx < 0 ? 1 : -1)];
+    if (!to) return;
+    if (np && np.t === "set") { npCommit(); np = null; }
+    buzz("tick"); wFocus = to.id; wMoved = null; delete curSet[to.id]; drawWorkout(); showStripCard();
+  }, { passive: true });
   function showStripCard() {
     const s = document.getElementById("wl-strip"), c = s && s.querySelector(".wl-card.cur");
     if (!s || !c) return;
@@ -7505,8 +7850,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (!wEdit && wAddGroup == null && shown.length) { // v1.5: one exercise at a time
       const order = gs.flatMap((g) => shown.filter((e) => inGroup(e, g, own))), st0 = document.getElementById("wl-strip"), left = st0 ? st0.scrollLeft : 0, f0 = wFocus;
       const F = focusHTML(w, order, gs, own);
-      sheet.innerHTML = '<div class="sheet-inner ws wl"><div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + dayLabel(viewDate) + "</span>" +
-        '<button class="linkbtn wl-edit" data-action="w-edit">Edit</button>' + WS_X + "</div>" + F.body + '<div class="sheet-foot wl-foot">' + F.foot + "</div></div>";
+      const nAll = order.length, at = order.findIndex((x) => x.id === wFocus) + 1, nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0);
+      const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="w-edit" role="menuitem">Reorder or rename</button><button data-action="wadd-open" role="menuitem">Add an exercise</button>' +
+        (nLogged ? '<button data-action="w-save" role="menuitem">' + (w.saved ? "Save changes" : "Finish workout") + "</button>" : "") + "</div>";
+      sheet.innerHTML = '<div class="sheet-inner ws wl"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + (viewDate === todayISO() || practice ? at + " of " + nAll + " exercises" : dayLabel(viewDate)) + "</span></div>" +
+        '<span class="wl-time num" id="wl-time">' + elapsedTxt(w) + '</span><button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + F.body + '<div class="sheet-foot wl-foot">' + F.foot + "</div></div>";
+      if (!wTick) wlTick();
       sheet.scrollTop = scroll;
       const st1 = document.getElementById("wl-strip");
       if (st1) st1.scrollLeft = left;
@@ -7758,6 +8107,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (np && np.t !== "set" && !ev.target.closest("[data-action], #numpad")) npClose();
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm && !ev.target.closest(".coach-menu, [data-action=coach-menu]")) { cm.classList.remove("menu-open"); cm.querySelector(".coach-dots").setAttribute("aria-expanded", "false"); }
+    if (wMenu && !ev.target.closest("[data-action=wl-menu]")) { wMenu = false; const m = document.querySelector(".wl-menu"); if (m) m.classList.remove("open"); }
     const el = ev.target.closest("[data-action]");
     if (!el) return;
     const a = el.dataset.action;
@@ -7890,6 +8240,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "plan-pick": { if (!planD) break; const k = el.dataset.k; if (planD.picks[k]) delete planD.picks[k]; else planD.picks[k] = true; if (planD.tgOpen === k) planD.tgOpen = null; buzz("tick"); drawPlan(); break; }
       case "plan-tg": if (planD) { planD.tgOpen = planD.tgOpen === el.dataset.k ? null : el.dataset.k; drawPlan(); } break;
       case "plan-tg-v": if (planD) { planD.targets[el.dataset.k] = el.dataset.v; planD.tgOpen = null; drawPlan(); } break;
+      case "plan-go": if (planD) { planD.gi = Math.max(0, Math.min(planD.groups.length - 1, +el.dataset.i)); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
+      case "plan-more": if (planD) { planD.more[planD.groups[planD.gi]] = true; drawPlan(); } break;
       case "plan-next": if (planD) { planD.gi = Math.min(planD.groups.length - 1, planD.gi + 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
       case "plan-back": if (planD) { planD.gi = Math.max(0, planD.gi - 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
       case "plan-start": if (planD) planStart(); break;
@@ -7908,10 +8260,20 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         delete cs.done; delete curSet[e.id]; if (np && np.t === "set") np = null;
         const lp = e.last || [], n = doneSets(e).length;
         if (n < plannedSets(e)) l.push({ ...nextSet(e), done: false, ...(lp[n] && lp[n].kind ? { kind: lp[n].kind } : {}) });
-        buzz("confirm"); syncEx(e); save(viewDate); render(); drawWorkout();
-        const c = document.getElementById("cur-" + e.id); if (c) showEl(c, 70);
+        wRest = { at: Date.now() };
+        buzz("confirm"); syncEx(e); save(viewDate); render();
+        // The last planned set: on to the next exercise by itself (like MacroFactor), saying how this one went, with a
+        // way back for one more set for a few seconds
+        const w = peekDay(viewDate).workout, shown = w ? sheetEx(w) : [], gs = w ? sheetGroups({ type: w.type, exercises: shown }) : [], own = w ? groupsFor(w.type) : [];
+        const order = gs.flatMap((g) => shown.filter((x) => inGroup(x, g, own))), i = order.findIndex((x) => x.id === e.id);
+        const nx = n >= plannedSets(e) && !l.some((x) => !isDone(x)) ? order.slice(i + 1).concat(order.slice(0, i)).find((x) => x !== e && (exState(x) === "plan" || ensureSets(x).some((y) => !isDone(y)))) : null;
+        if (nx) { const c = exChange(e); wMoved = { id: e.id, to: nx.id, until: Date.now() + 6000, pct: c ? c.pct : "", st: c ? c.st : "" }; wFocus = nx.id; delete curSet[nx.id]; }
+        drawWorkout();
+        if (nx) showStripCard();
         break;
       }
+      case "wl-menu": wMenu = !wMenu; { const m = document.querySelector(".wl-menu"); if (m) m.classList.toggle("open", wMenu); el.setAttribute("aria-expanded", String(wMenu)); } break;
+      case "set-more-back": { const e = findEx(el.dataset.id); if (!e) break; wMoved = null; wFocus = e.id; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; drawWorkout(); showStripCard(); break; }
       case "set-more": { const e = findEx(el.dataset.id); if (!e) break; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; drawWorkout(); const c = document.getElementById("cur-" + e.id); if (c) showEl(c, 70); break; }
       case "set-back": { const e = findEx(el.dataset.id); if (e) { delete curSet[e.id]; if (np && np.t === "set") np = null; syncEx(e); save(viewDate); drawWorkout(); } break; }
       case "set-rm": {
