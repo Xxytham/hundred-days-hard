@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5-beta.4 · Log by muscle group
+- The workout moves by muscle group now. A box per group at the top shows how many of its exercises are done; tap one or swipe. Each group lists all its exercises, so do them in any order.
+- Logging works like MacroFactor: last time's sets are already in as rows, tap the box to log one, tap a number to change it. The pad has − and + beside the number, reps left, warm-up, failure and partial, and Log set, which moves to the next set.
+- Each exercise has its own ⋯ to rename it, move it to another group, move it up or down, or skip it today. Add an exercise right in the group. The old reorder screen, and its Finish button, are gone.
+- Nothing jumps ahead by itself. A finished group offers the next one, and finishing early asks first.
+- A set with 0 reps is removed, in past workouts too. Tap a ticked box to untick a set.
+- The coach checks miles and minutes against your real numbers, and drops sentences with numbers written as words.
+
 ## v1.5-beta.3 · Workout log, round 3
 - Nothing to scroll while you lift. The top is a row of cards, one per exercise with a small bar for each set, grouped by muscle: the one you're on in black, finished ones ticked. Tap one to jump, or swipe across the exercise.
 - Your sets sit in a table with last time beside them. Under it: the set you're on, its type, a rest timer that starts when you finish a set, weight and reps, and reps left.
