@@ -1722,6 +1722,15 @@ div.st-main { cursor: default; }
 .wl-tools .try { margin: 0; }
 /* Round 5 (v1.5-beta.4): by muscle group, logged like MacroFactor. Sections with room between them instead of a stack
    of look-alike bars: the group boxes, the exercise and its sets (no lines, just space), then the rest of the group. */
+.logwk { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 14px; color: var(--dim); }
+.logwk-sq { display: flex; gap: 3px; }
+.logwk-sq i { width: 14px; height: 14px; background: color-mix(in srgb, var(--ink) 10%, var(--sq)); }
+.logwk-sq i.on { background: var(--red); }
+.logwk-sq i.now:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ink); background: none; }
+.bd-cheer { margin: 8px 0 0; font-size: 15px; color: var(--dim); }
+.bd-cheer:empty { display: none; }
+.src-pick { margin: 10px 0 2px; display: grid; grid-template-columns: 1fr 1fr; }
+.src-pick button { min-height: 44px; }
 .wl5 .wl-head h2 { font-size: 26px; }
 .wl5-groups { display: flex; gap: 6px; margin: 12px -16px 0; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .wl5-groups::-webkit-scrollbar { display: none; }
@@ -2161,6 +2170,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   } catch (e) { /* storage unavailable */ }
 
   const S = () => state.settings;
+  // Where watch data comes from (v1.5): Samsung Health, or Garmin Connect (Ryan's code starts on Garmin). Both reach
+  // the app through Health Connect; the chosen app's numbers win when several share the same thing.
+  const healthSrc = () => S().healthSource || (S().code === "Ryans" ? "garmin" : "samsung");
+  const SRC = () => (healthSrc() === "garmin" ? "Garmin Connect" : "Samsung Health");
+  const srcHowTo = () => (healthSrc() === "garmin"
+    ? "In Garmin Connect, open its settings and find <b>Health Connect</b> (under Connected apps), then turn on sharing for <b>Steps</b>, <b>Sleep</b>, <b>Heart rate</b>, <b>Exercise</b> and <b>Weight</b>."
+    : "In Samsung Health, open <b>Settings → Health Connect</b> and let it share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.");
+  const srcPick = () => '<div class="seg src-pick" role="group" aria-label="Your watch app">' + [["samsung", "Samsung Health"], ["garmin", "Garmin Connect"]].map(([v, t]) => '<button data-action="health-src" data-v="' + v + '" aria-pressed="' + (healthSrc() === v) + '">' + t + "</button>").join("") + "</div>";
   const dayNum = (s) => diffDays(S().startDate, s) + 1;
   // Where a date sits: its day in the round being played (r: null), or in a finished round (r: its number), or null
   // before any round. Day numbers count from the current day 1, so an earlier round's days would read as day −20.
@@ -2289,8 +2306,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
   const workoutRule = () => {
     const t = workoutsTarget(), rest = restDays().length ? " On rest days (" + restDays().join(", ") + "), a walk of a mile or more, or any cardio, is enough." : "";
-    return (t === 1 ? "Ticks itself when you save " + liftNames() + " here, or Samsung Health records cardio."
-      : t + " workouts means one " + liftNames() + " saved here plus " + (t - 1) + " cardio session" + (t > 2 ? "s" : "") + " from Samsung Health (runs, rides, swims, sports, hikes, or walks of a mile or more).") + rest;
+    return (t === 1 ? "Ticks itself when you save " + liftNames() + " here, or " + SRC() + " records cardio."
+      : t + " workouts means one " + liftNames() + " saved here plus " + (t - 1) + " cardio session" + (t > 2 ? "s" : "") + " from " + SRC() + " (runs, rides, swims, sports, hikes, or walks of a mile or more).") + rest;
   };
   const METRICS = {
     steps: { label: (st) => (+st.stepsTarget).toLocaleString() + " steps", value: (d) => (d.health ? d.health.steps : null), target: (st) => st.stepsTarget, show: (v, st) => fmt(v) + " / " + fmt(st.stepsTarget) },
@@ -2577,12 +2594,13 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     try { full = Date.now() - (+localStorage.getItem(key) || 0) > 4 * 3600000 || localStorage.getItem(key + ".from") !== S().startDate; } catch (e) { /* ignore */ }
     const from = full ? [S().startDate, addDays(t, -400)].sort()[1] : [S().startDate, addDays(t, -3)].sort()[1];
     healthFull = full;
+    if (bridge.setHealthSource) bridge.setHealthSource(healthSrc());
     bridge.healthSync(from, t, scope);
   }
   window.__healthResult = function (res) {
     healthBusy = false;
     if (healthNext) { const n = healthNext; healthNext = ""; setTimeout(() => healthSync(n), 0); } // one asked for while this ran
-    if (ptrBusy) ptrDone(res && res.ok ? "Updated from Samsung Health" : "Couldn't reach Samsung Health");
+    if (ptrBusy) ptrDone(res && res.ok ? "Updated from " + SRC() + "" : "Couldn't reach " + SRC() + "");
     if (coachAwait && (healthScope === "stats" || !res || !res.ok)) { coachAwait = 0; setTimeout(() => coachWrite(false), 0); } // the coach's sync is in: write now
     if (!res || !res.ok) { if (res && res.error === "permission") { health = "not_granted"; render(); } return; }
     setTimeout(() => coachWrite(false), 0);
@@ -2597,7 +2615,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const next = { ...day };
       if (day.kcalSrc !== "manual" && h.kcal != null) {
         const k = Math.round(h.kcal), p = h.protein != null ? Math.round(h.protein) : day.protein;
-        if (k !== day.kcal || p !== day.protein) { next.kcal = k; next.protein = p; next.kcalSrc = "health"; changed = true; }
+        if (k !== day.kcal || p !== day.protein) { if (d === todayISO() && k > (day.kcal || 0) && noCoach()) cheerFood = d; next.kcal = k; next.protein = p; next.kcalSrc = "health"; changed = true; }
       }
       if (!day.weight && h.weightKg) {
         next.weight = Math.round((S().unit === "lb" ? h.weightKg * KG_TO_LB : h.weightKg) * 10) / 10;
@@ -2614,11 +2632,13 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (changed) { autoProteinHabit(next, d); state.days[d] = next; save(d); }
     });
     render();
+    if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t) toast(t); }
   };
+  let cheerFood = "";
   window.__healthPermission = function (status) {
     health = status;
-    if (status === "granted") { toast("Connected to Samsung Health"); healthSync(); }
-    else toast("Samsung Health wasn't connected");
+    if (status === "granted") { toast("Connected to " + SRC() + ""); healthSync(); }
+    else toast("" + SRC() + " wasn't connected");
     render();
   };
   // Goal notifications are on unless turned off; Android asks for permission once.
@@ -2942,7 +2962,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // While it writes: a small barbell being loaded, plate by plate, with a line about what it's reading.
   const CAPTIONS = {
-    intro: ["Warming up", "Getting to know you"], sync: ["Syncing Samsung Health", "Getting your latest numbers"], note: ["Reading your day", "Checking calories and protein", "Looking at your lifts", "Putting it into words"],
+    intro: ["Warming up", "Getting to know you"], sync: ["Syncing " + SRC() + "", "Getting your latest numbers"], note: ["Reading your day", "Checking calories and protein", "Looking at your lifts", "Putting it into words"],
     early: ["Looking at the day ahead", "Putting it into words"], morning: ["Reading last night's sleep", "Checking your heart rate", "Looking at today", "Putting it into words"],
     afternoon: ["Adding up today's meals", "Checking your steps", "Seeing what's next", "Putting it into words"], evening: ["Seeing what's left", "Checking your steps", "Putting it into words"],
     night: ["Going over your day", "Checking the week", "Looking at tomorrow", "Putting it into words"], workout: ["Going over your workout", "Comparing your lifts", "Putting it into words"],
@@ -4020,7 +4040,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         fld("su-steps", "Steps a day", draft.steps, 'inputmode="numeric" min="0" step="500"') +
         fld("su-sleep", "Hours of sleep a night", draft.sleep, 'inputmode="decimal" min="0" step="0.5"') +
         fld("su-wo", "Workouts a day", draft.wo, 'inputmode="numeric" min="1" max="5"') +
-        '<p class="hint">With 2 or more, one is a lift saved here and the rest is cardio from Samsung Health.</p>' + nav();
+        '<p class="hint">With 2 or more, one is a lift saved here and the rest is cardio from ' + SRC() + '.</p>' + nav();
     } else if (key === "ladders") {
       const list = state.goals.list, kept = (g) => !draft.fresh && draft.keep.includes(g.id), mine = new Set(list.filter(kept).map((g) => g.name));
       const steps = (g) => g.steps.filter((x) => x.done).length + " of " + g.steps.length;
@@ -4087,12 +4107,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const st = { ...S(), stepsTarget: draft.steps ?? S().stepsTarget, sleepTarget: draft.sleep ?? S().sleepTarget, workoutsTarget: draft.wo ?? workoutsTarget() };
       body = bar + '<h1 class="setup-title">Daily tasks</h1><p class="setup-lead">Do all of them to keep your streak. Tap to remove any you don\'t want, or add your own.</p>' +
         '<div class="pick">' + all.map((t) => '<button data-action="su-task" data-id="' + t.id + '" aria-pressed="' + draft.tasks.includes(t.id) + '">' + esc(METRICS[t.id] ? METRICS[t.id].label(st) : t.name) + (auto(t.id) ? ' <span class="auto-tag">ticks itself</span>' : "") + "</button>").join("") + "</div>" +
-        (bridge && health !== "unavailable" ? '<p class="hint">Tasks marked <span class="auto-tag">ticks itself</span> tick themselves from Samsung Health or when you save a workout.</p>' : "") +
+        (bridge && health !== "unavailable" ? '<p class="hint">Tasks marked <span class="auto-tag">ticks itself</span> tick themselves from ' + SRC() + ' or when you save a workout.</p>' : "") +
         '<form class="inline" id="su-task-form"><input class="field" id="su-task-new" placeholder="Add your own task" maxlength="60" autocomplete="off"><button class="btn secondary" type="submit">Add</button></form>' + nav();
     } else if (key === "health") {
       const on = health === "granted";
-      body = bar + '<h1 class="setup-title">Samsung Health</h1><p class="setup-lead">Food, weight, steps, sleep and workouts from Samsung Health fill in here by themselves, and tick your tasks.</p>' +
-        (on ? '<p class="sync"><b>Connected.</b></p>' : '<ol class="steps"><li>In Samsung Health, open <b>Settings → Health Connect</b> and let it share <b>Nutrition</b>, <b>Weight</b>, <b>Steps</b>, <b>Sleep</b> and <b>Exercise</b>.</li><li>Then tap <b>Connect</b> below and allow them.</li></ol><button class="btn wide" data-action="health-connect">Connect Samsung Health</button>') +
+      body = bar + '<h1 class="setup-title">Your watch</h1><p class="setup-lead">Steps, sleep, workouts and weight from ' + SRC() + ' fill in here by themselves, and tick your tasks.</p>' +
+        srcPick() + (on ? '<p class="sync"><b>Connected.</b></p>' : '<ol class="steps"><li>' + srcHowTo() + '</li><li>Then tap <b>Connect</b> below and allow them.</li></ol><button class="btn wide" data-action="health-connect">Connect ' + SRC() + '</button>') +
         nav(on ? "Next" : "Skip for now");
     } else {
       body = '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
@@ -4118,7 +4138,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function coachLine(day, isToday) {
     const parts = [];
     if (day.kcal == null) {
-      parts.push(isToday ? (health === "granted" ? "Today's food will show up here as you log it in Samsung Health." : "Enter today's totals from Samsung Health when you're done eating.") : "No calories were entered for this day.");
+      parts.push(isToday ? (health === "granted" ? (healthSrc() === "garmin" ? "Tap Calories to type what you've eaten, or log it in a food app that shares with Health Connect." : "Today's food will show up here as you log it in " + SRC() + ".") : "Enter today's totals from " + SRC() + " when you're done eating.") : "No calories were entered for this day.");
     } else {
       const c = calStatus(day.kcal, viewDate), pLeft = TG(viewDate).proteinGoal - (day.protein || 0);
       const prot = pLeft > 0 ? "<strong>" + fmt(pLeft) + " g</strong> protein to go." : "protein goal hit.";
@@ -4276,11 +4296,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   function sourceHTML(day, isToday) {
     if (health === "granted") {
-      if (day.kcalSrc === "manual") return '<div class="source"><span>Typed in by you.</span><button class="linkbtn" data-action="use-health">Use Samsung Health numbers</button></div>';
-      return '<div class="source"><span>' + (day.kcalSrc === "health" ? "From Samsung Health" : "Waiting for Samsung Health") + (healthSyncedAt ? ", checked " + fmtTime(healthSyncedAt) : "") + "</span></div>";
+      if (day.kcalSrc === "manual") return '<div class="source"><span>Typed in by you.</span><button class="linkbtn" data-action="use-health">Use ' + SRC() + ' numbers</button></div>';
+      return '<div class="source"><span>' + (day.kcalSrc === "health" ? "From " + SRC() + "" : "Waiting for " + SRC() + "") + (healthSyncedAt ? ", checked " + fmtTime(healthSyncedAt) : "") + "</span></div>";
     }
-    if (health === "not_granted" || health === "denied") return '<div class="source"><button class="linkbtn" data-action="health-connect">Fill these in automatically from Samsung Health</button></div>';
-    return isToday ? '<div class="source"><span>Copy the day\'s totals from Samsung Health.</span></div>' : "";
+    if (health === "not_granted" || health === "denied") return '<div class="source"><button class="linkbtn" data-action="health-connect">Fill these in automatically from ' + SRC() + '</button></div>';
+    return isToday ? '<div class="source"><span>Copy the day\'s totals from ' + SRC() + '.</span></div>' : "";
   }
 
   function renderToday() {
@@ -4311,7 +4331,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           return '<button class="habit task' + (on ? " done" : "") + '" data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '">' +
             '<span class="l">' + box + '</span><span class="habit-name">' + esc(taskName(h, st)) + under + "</span>" + sub + "</button>";
         }).join("") + "</div>" +
-        (needsPerm ? '<button class="linkbtn" data-action="health-connect">Let Samsung Health tick steps, sleep and workouts</button>' : "")
+        (needsPerm ? '<button class="linkbtn" data-action="health-connect">Let ' + SRC() + ' tick steps, sleep and workouts</button>' : "")
       : '<p class="empty">No daily tasks yet. Add them in Settings.</p>';
 
 
@@ -4340,6 +4360,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       restoreCard +
       (foodOn() ? '<section class="z z-food" aria-labelledby="h-food">' + zhead("Food", isToday ? "today" : dayRef(viewDate), "h-food") +
         (isToday && day.kcal != null && coachZoneOn() && partNow() !== "early" ? "" : '<p class="coach">' + coachLine(day, isToday) + "</p>") + // the coach's list says what's still to go
+        (isToday && noCoach() ? logWeekHTML(viewDate) : "") +
         '<div class="food2">' + foodBoxes(day) + "</div>" + sourceHTML(day, isToday) + "</section>" : "") +
       '<section class="z z-tasks paper" aria-labelledby="h-tasks">' + zhead("Tasks", tasks.length ? doneOn(viewDate) + " of " + tasks.length : "", "h-tasks") + habits + "</section>" +
       workoutPanel(day) +
@@ -4634,7 +4655,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const add = AUTO_IDS.filter((id) => !activeTasks().some((h) => h.id === id));
     if (!add.length) return "";
     const names = add.map((id) => "<b>" + esc(METRICS[id].label(S())) + "</b>");
-    return '<div class="notice" data-l="New"><b>Tasks that tick themselves</b><span class="hint">Samsung Health can tick ' + names.join(" and ") + ' for you. They start counting today, so your streak is safe.</span>' +
+    return '<div class="notice" data-l="New"><b>Tasks that tick themselves</b><span class="hint">' + SRC() + ' can tick ' + names.join(" and ") + ' for you. They start counting today, so your streak is safe.</span>' +
       '<div class="btn-row"><button class="btn" data-action="offer-add">Add them</button><button class="btn secondary" data-action="offer-skip">No thanks</button></div></div>';
   }
 
@@ -4643,7 +4664,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function workoutOfferHTML() {
     if (S().workoutOffered || !bridge || health === "unavailable" || !S().setupDone || !activeTasks().some((h) => h.id === "workout")) return "";
     const n = woChoice || workoutsTarget();
-    return '<div class="notice" data-l="New"><b>Workouts from Samsung Health now count</b><span class="hint">Cardio from Samsung Health (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the ' + liftNames() + ' you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
+    return '<div class="notice" data-l="New"><b>Workouts from ' + SRC() + ' now count</b><span class="hint">Cardio from ' + SRC() + ' (runs, rides, swims, sports, hikes, walks of a mile or more) now counts toward your workout task, alongside the ' + liftNames() + ' you save here. With 2 a day, you need one of each. How many workouts a day?</span>' +
       '<div class="pick">' + [1, 2, 3].map((v) => '<button data-action="wo-n" data-v="' + v + '" aria-pressed="' + (n === v) + '">' + v + " a day</button>").join("") + "</div>" +
       '<div class="btn-row"><button class="btn" data-action="wo-on">Turn on</button><button class="btn secondary" data-action="wo-skip">No thanks</button></div></div>';
   }
@@ -6023,7 +6044,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function renderStats() {
     const missing = bridge && health !== "unavailable" ? healthMissing().filter((x) => WATCH_STATS.includes(x)) : [];
     // Asks once per set of missing stats; "Not now" hides it until something else is missing.
-    const offer = missing.length && S().watchOffer !== missing.join() ? '<div class="notice"><b>Add more from your watch</b><span class="hint">Let Samsung Health share ' + missing.join(", ") + " and they'll show up here.</span><div class=\"btn-row\"><button class=\"btn\" data-action=\"health-connect\">Connect</button><button class=\"btn secondary\" data-action=\"watch-later\" data-v=\"" + esc(missing.join()) + "\">Not now</button></div></div>" : "";
+    const offer = missing.length && S().watchOffer !== missing.join() ? '<div class="notice"><b>Add more from your watch</b><span class="hint">Let ' + SRC() + ' share ' + missing.join(", ") + " and they'll show up here.</span><div class=\"btn-row\"><button class=\"btn\" data-action=\"health-connect\">Connect</button><button class=\"btn secondary\" data-action=\"watch-later\" data-v=\"" + esc(missing.join()) + "\">Not now</button></div></div>" : "";
     burnSetup();
     const data = {};
     const noFood = !foodOn(), FOOD_STATS = ["kcal", "protein", "balance"];
@@ -6047,7 +6068,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     const list = sList;
     const grid = list.filter((b, i) => i !== si).map((b) => statTile(b, false)).join("");
-    const extra = statTab === "heart" && !list.some((b) => b.m.k === "hrv") ? '<p class="hint">Samsung Health keeps HRV and stress to itself; it doesn\'t share them with other apps.</p>' : "";
+    const extra = statTab === "heart" && !list.some((b) => b.m.k === "hrv") ? '<p class="hint">' + SRC() + ' keeps HRV and stress to itself; it doesn\'t share them with other apps.</p>' : "";
     const split = statTab === "food" ? macroSplit() : null;
     const head = split ? '<p class="hint num food-split">Over the last 7 days, <b>' + split.p + "%</b> of calories came from protein, <b>" + split.c + "%</b> from carbs and <b>" + split.f + "%</b> from fat.</p>" : "";
     const html = offer + chips + '<div class="s-detail">' + statDetail(list[si]) + "</div>" +
@@ -6466,8 +6487,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     // there: the same setting as under Targets, with the same input (only one row is open at a time, so ids don't clash).
     const tickGoal = (h) => {
       const from = " A change counts from today.";
-      if (h.id === "steps" && hasHealth) return stDesc("Ticks itself when Samsung Health counts this many steps." + from) + stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"');
-      if (h.id === "sleep" && hasHealth) return stDesc("Ticks itself when Samsung Health says you slept this long." + from) + stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"');
+      if (h.id === "steps" && hasHealth) return stDesc("Ticks itself when " + SRC() + " counts this many steps." + from) + stNum("set-steps", "Steps a day", s.stepsTarget, 'inputmode="numeric" min="0" step="500"');
+      if (h.id === "sleep" && hasHealth) return stDesc("Ticks itself when " + SRC() + " says you slept this long." + from) + stNum("set-sleep", "Hours a night", s.sleepTarget, 'inputmode="decimal" min="0" step="0.5"');
       if (h.id === "workout") return stDesc(esc(hasHealth ? workoutRule() : "Ticks itself when you save " + liftNames() + " here.") + from) + stNum("set-workouts", "Workouts a day", workoutsTarget(), 'inputmode="numeric" min="1" max="5"');
       if (h.id === "protein" && fo) return stDesc("Ticks itself when you reach this much protein." + from) + stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"');
       return "";
@@ -6499,8 +6520,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       apk && stRow("widget", "Home-screen widget", bg && hasHealth ? "Only when the app opens" : "",
         stDesc("Hold the home screen, tap <b>Widgets</b>, then <b>100 Days Hard</b>.") +
         (bg && hasHealth ? '<div class="btn-row"><button class="btn secondary" data-action="health-connect">Update it in the background</button></div>' : "")),
-      apk && hasHealth && stRow("health", "Samsung Health", hOn ? (missing.length ? "Partly shared" : "Connected") : "Not connected",
-        (hOn && missing.length ? stDesc("Not shared: " + esc(missing.join(", ")) + ".") : !hOn ? stDesc("In Samsung Health, open <b>Settings → Health Connect</b> and allow Nutrition, Weight, Steps, Sleep and Exercise. Then connect here.") : "") +
+      apk && hasHealth && stRow("health", "" + SRC() + "", hOn ? (missing.length ? "Partly shared" : "Connected") : "Not connected",
+        (hOn && missing.length ? stDesc("Not shared: " + esc(missing.join(", ")) + ".") : !hOn ? stDesc(srcHowTo() + " Then connect here.") : "") + srcPick() +
         '<div class="btn-row">' + (hOn && !missing.length ? '<button class="btn secondary" data-action="health-sync">Check now</button>' : '<button class="btn" data-action="health-connect">' + (hOn ? "Allow the rest" : "Connect") + "</button>") +
         '<button class="btn secondary" data-action="health-settings">Health Connect</button></div>', { warn: hOn && missing.length > 0 }),
     ]);
@@ -7223,7 +7244,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }).join("");
     return '<div class="sheet-inner bd bd2"><div class="grab"></div>' +
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + dayLabel(date) + "</span>" + WS_X + "</div>" +
-      '<p class="bd-head">' + head + "</p>" + strip +
+      '<p class="bd-head">' + head + "</p>" + strip + (practice ? "" : '<p class="bd-cheer">' + esc(workoutCheer(date)) + "</p>") +
       '<div class="mini-stats">' + stats + "</div>" +
       (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, " + dayRef(last) + ".</p>" : comp ? "" : '<p class="hint">Next time, this shows what changed.</p>') +
       (recs ? '<section class="bd-sec"><h3 class="bd-h">New bests</h3><div class="bd-recs">' + recs + "</div></section>" : "") +
@@ -7452,7 +7473,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const hadGoal = d.protein != null && d.protein >= TG(viewDate).proteinGoal;
       d[key] = n; d.kcalSrc = "manual";
       if (!hadGoal) autoProteinHabit(d, viewDate);
-      save(viewDate); toast("Saved");
+      save(viewDate); toast(key === "kcal" ? foodCheer(viewDate) || "Saved" : "Saved");
     }
   }
   const npKeys = (next) => {
@@ -7962,6 +7983,40 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
     kb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17v10h-17zM7 8.5h1M11.5 8.5h1M16 8.5h1M8 12h8M9 18.5l3 2.5 3-2.5"/></svg>',
   };
+  // ---------- cheering on the logging (v1.5) ----------
+  // Ryan's phone can't run the coach (no Gemini Nano), and logging food and workouts is the habit that needs help. So the
+  // app says a word itself when calories are logged (typed, or arriving from a food app), shows the days logged this week
+  // in the Food zone, and says where a workout sits in the round. Plain and warm, never an exclamation mark.
+  const noCoach = () => aiState !== "available" || coachMode() === "off";
+  function logStreak(date) { let n = 0, d = date; while (n < 400 && peekDay(d).kcal > 0) { n++; d = addDays(d, -1); } return n; }
+  const seedOf = (str) => [...String(str)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
+  const pickOne = (list, seed) => list[Math.abs(seed) % list.length];
+  const ordn = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const STREAK_MARKS = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 75, 90, 100];
+  function foodCheer(date) {
+    const d = peekDay(date), k = d.kcal || 0;
+    if (!(k > 0)) return "";
+    const st = calStatus(k, date), n = logStreak(date), seed = seedOf(date + k), build = calAim(date) === "build";
+    const pOk = d.protein != null && d.protein >= TG(date).proteinGoal;
+    const a = st.state === "met" ? pickOne(build ? ["Goal reached. That's the day fed properly.", "Calories in. Exactly what building takes."] : ["Right in your range. A day well counted.", "In your range. That's the day done right.", "Bang in your range. Nicely judged."], seed)
+      : st.state === "over" ? pickOne(["Logged, even past the range. Counting the big days is what keeps the week honest.", "Over today, and logged anyway. That's the part that counts."], seed)
+      : pickOne(["Logged. About " + fmt(st.left) + " kcal to go " + (build ? "to your goal." : "until your range."), "Counted. " + fmt(st.left) + " kcal " + (build ? "still to eat today." : "until your range."), "Nice, that's in. " + fmt(st.left) + " kcal " + (build ? "to go." : "until your range.")], seed);
+    const b = STREAK_MARKS.includes(n) ? n + " days of logging in a row. That's the habit most people never build."
+      : n >= 2 ? "Day " + n + " of logging in a row." : pOk && st.state !== "over" ? "Protein's covered too." : "";
+    return a + (b ? " " + b : "");
+  }
+  // The Food zone's week (no coach): the last 7 days as squares, red where food was logged
+  function logWeekHTML(date) {
+    const days = [...Array(7)].map((_, i) => addDays(date, i - 6)), on = days.filter((x) => peekDay(x).kcal > 0).length, n = logStreak(date) || logStreak(addDays(date, -1));
+    const text = n >= 2 ? "Logged " + n + " days in a row" : on + " of the last 7 days logged";
+    return '<div class="logwk" role="img" aria-label="' + text + '"><span class="logwk-sq">' + days.map((x) => '<i class="' + (peekDay(x).kcal > 0 ? "on" : "") + (x === date ? " now" : "") + '"></i>').join("") + "</span><span>" + text + "</span></div>";
+  }
+  // Where a workout sits: "Your 9th workout this round, and the 3rd this week."
+  function workoutCheer(date) {
+    const all = savedSessions(null).filter((d) => d >= S().startDate && d <= date && d !== PRACTICE_DATE), wk = all.filter((d) => d > addDays(date, -7));
+    if (!all.length) return "";
+    return all.length === 1 ? "Your first workout this round. The first one is the hardest to start." : "Your " + ordn(all.length) + " workout this round" + (wk.length > 1 ? ", and the " + ordn(wk.length) + " this week." : ".");
+  }
   // ---------- the workout log, round 5 (v1.5-beta.4): by muscle group, logged like MacroFactor ----------
   // The top is a box per muscle group (name, how many of its exercises are done, a bar each). A group shows all its
   // exercises, done in any order: the open one is a table (Set, Previous, lb, Reps, a box to tick), with last time's
@@ -7991,7 +8046,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       toast("A set with 0 " + (isIso(e.name) ? "seconds" : "reps") + " isn't kept");
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
+      const first = !w.exercises.some((y) => doneSets(y).length);
       delete x.done; wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
+      if (first && noCoach() && !practice) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wJustDone = e.id; // its last set: if that finishes the group, the group's summary shows
       buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
@@ -8495,7 +8552,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         AUTO_IDS.filter((id) => !activeTasks().some((h) => h.id === id)).forEach((id) => addTask(id, METRICS[id].label(S())));
         S().autoOffered = true; save("settings"); reTick(); render(true);
         if (bridge && healthMissing().length) bridge.healthConnect();
-        toast("Added. They tick themselves from Samsung Health.");
+        toast("Added. They tick themselves from " + SRC() + ".");
         break;
       }
       case "offer-skip": S().autoOffered = true; save("settings"); render(true); break;
@@ -8893,7 +8950,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "save-backup": saveBackupFile(); break;
       case "health-connect": if (bridge) bridge.healthConnect(); break;
       case "health-settings": if (bridge) bridge.healthSettings(); break;
-      case "health-sync": healthSync(); toast("Checking Samsung Health"); break;
+      case "health-sync": healthSync(); toast("Checking " + SRC() + ""); break;
+      case "health-src": {
+        if (healthSrc() === el.dataset.v) break;
+        S().healthSource = el.dataset.v; save("settings");
+        try { ["", ".stats"].forEach((x) => localStorage.removeItem("hundred-days-hard.fullSync" + x)); } catch (e) { /* ignore */ }
+        if (bridge && bridge.setHealthSource) bridge.setHealthSource(el.dataset.v);
+        render(); if (health === "granted") healthSync("today");
+        toast("Using " + SRC() + " for your watch data");
+        break;
+      }
       case "use-health": { const d = day(); d.kcalSrc = null; save(viewDate); healthSync(); render(true); break; }
     }
   });

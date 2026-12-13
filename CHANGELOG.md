@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5 · New workout log
+- The new workout log is out of beta. Plan the day first, then log by muscle group: a box per group at the top, every exercise in it to do in any order, last time's sets already filled in to tick. Tap a number to change it, with − and + beside it, reps left and warm-up, failure or partial. Practice it any time by holding +.
+- After a workout, the breakdown shows the time, weight moved, sets and effort, new bests, the muscles you worked this week, and every lift with what to try next time.
+- Garmin Connect works now. In Settings → Tracking, pick Samsung Health or Garmin Connect, and the app reads that one's steps, sleep, heart rate, workouts and weight through Health Connect.
+- Without the coach, the app cheers you on itself: a word when you log calories, how many days in a row you've logged, and where a workout sits in your round.
+- A set with 0 reps is removed, in past workouts too.
+
 ## v1.5-beta.4 · Log by muscle group
 - The workout moves by muscle group now. A box per group at the top shows how many of its exercises are done; tap one or swipe. Each group lists all its exercises, so do them in any order.
 - Logging works like MacroFactor: last time's sets are already in as rows, tap the box to log one, tap a number to change it. The pad has − and + beside the number, reps left, warm-up, failure and partial, and Log set, which moves to the next set.

@@ -687,6 +687,12 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Which app's numbers win when several share the same thing through Health Connect: "samsung" or "garmin". */
+        @JavascriptInterface
+        public void setHealthSource(String source) {
+            prefs.edit().putString("healthSource", "garmin".equals(source) ? "garmin" : "samsung").apply();
+        }
+
         /** scope: "today" (what the Today tab needs) or "stats" (everything, for the Stats tab). */
         @JavascriptInterface
         public void healthSync(String fromIso, String toIso, String scope) {

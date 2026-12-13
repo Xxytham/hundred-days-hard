@@ -139,6 +139,16 @@ final class HealthReader {
                 n.getVitaminC(), n.getVitaminD(), n.getVitaminE(), n.getVitaminK(), n.getVitaminB6(), n.getVitaminB12(), n.getFolate(), n.getCaffeine()};
     }
     private static final String SAMSUNG_HEALTH = "com.sec.android.app.shealth";
+    static final String GARMIN_CONNECT = "com.garmin.android.apps.connectmobile";
+    /** The app whose numbers win when several share the same thing (Settings → Tracking; Samsung Health unless the page says Garmin Connect). */
+    private static volatile String prefer = SAMSUNG_HEALTH;
+    /** Which app's records to use: the chosen one, else Samsung Health, else Garmin Connect, else none (all of them). */
+    private static String pref(Map<String, ?> origins) {
+        if (origins.containsKey(prefer)) return prefer;
+        if (origins.containsKey(SAMSUNG_HEALTH)) return SAMSUNG_HEALTH;
+        if (origins.containsKey(GARMIN_CONNECT)) return GARMIN_CONNECT;
+        return null;
+    }
 
     private HealthReader() { }
 
@@ -207,6 +217,7 @@ final class HealthReader {
     }
 
     static void read(Context c, String fromIso, String toIso, int scope, Executor ex, Consumer<String> done) {
+        prefer = "garmin".equals(c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("healthSource", "")) ? GARMIN_CONNECT : SAMSUNG_HEALTH;
         if (!"granted".equals(status(c))) {
             done.accept("{\"ok\":false,\"error\":\"permission\"}");
             return;
@@ -406,9 +417,10 @@ final class HealthReader {
         return map.computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin == null ? "" : origin, k -> new double[size]);
     }
 
-    /** Samsung Health's numbers when it wrote any that day, so data copied into two apps isn't counted twice. */
+    /** The chosen app's numbers when it wrote any that day, so data copied into two apps isn't counted twice. */
     private static double[] pick(Map<String, double[]> origins, int size) {
-        if (origins.containsKey(SAMSUNG_HEALTH)) return origins.get(SAMSUNG_HEALTH);
+        String k = pref(origins);
+        if (k != null) return origins.get(k);
         double[] sum = new double[size];
         for (double[] t : origins.values()) for (int i = 0; i < size; i++) sum[i] = i == 2 ? Math.max(sum[i], t[i]) : sum[i] + t[i];
         return sum;
@@ -435,7 +447,8 @@ final class HealthReader {
             }
             for (Map.Entry<String, Map<String, double[]>> e : nutr.entrySet()) {
                 int n = NUTR.length;
-                double[] t = e.getValue().get(SAMSUNG_HEALTH);
+                String k = pref(e.getValue());
+                double[] t = k != null ? e.getValue().get(k) : null;
                 if (t == null) {
                     t = new double[n * 2];
                     for (double[] o : e.getValue().values()) for (int i = 0; i < n * 2; i++) t[i] = i < n ? t[i] + o[i] : Math.max(t[i], o[i]);
@@ -451,8 +464,9 @@ final class HealthReader {
             }
             for (Map.Entry<String, Map<String, JSONArray>> e : workouts.entrySet()) {
                 Map<String, JSONArray> origins = e.getValue();
-                JSONArray list = origins.containsKey(SAMSUNG_HEALTH) ? origins.get(SAMSUNG_HEALTH) : new JSONArray();
-                if (!origins.containsKey(SAMSUNG_HEALTH)) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
+                String k = pref(origins);
+                JSONArray list = k != null ? origins.get(k) : new JSONArray();
+                if (k == null) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
                 day(days, e.getKey()).put("sessions", list);
             }
             for (Map.Entry<String, Map<String, double[]>> e : stages.entrySet()) {
@@ -464,8 +478,9 @@ final class HealthReader {
             }
             for (Map.Entry<String, Map<String, double[]>> e : nights.entrySet()) {
                 if (e.getKey().compareTo(fromIso) < 0) continue;
-                // Samsung Health's night if it has one, else the longest any app recorded
-                double[] t = e.getValue().get(SAMSUNG_HEALTH);
+                // The chosen app's night if it has one, else the longest any app recorded
+                String k = pref(e.getValue());
+                double[] t = k != null ? e.getValue().get(k) : null;
                 if (t == null) for (double[] o : e.getValue().values()) if (t == null || o[0] > t[0]) t = o;
                 if (t == null || t[0] <= 0) continue;
                 JSONObject d = day(days, e.getKey());
@@ -473,8 +488,9 @@ final class HealthReader {
             }
             for (Map.Entry<String, Map<String, JSONArray>> e : meals.entrySet()) {
                 Map<String, JSONArray> origins = e.getValue();
-                JSONArray list = origins.containsKey(SAMSUNG_HEALTH) ? origins.get(SAMSUNG_HEALTH) : new JSONArray();
-                if (!origins.containsKey(SAMSUNG_HEALTH)) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
+                String k = pref(origins);
+                JSONArray list = k != null ? origins.get(k) : new JSONArray();
+                if (k == null) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
                 day(days, e.getKey()).put("meals", list);
             }
             for (Map.Entry<String, Map<String, double[]>> e : burned.entrySet()) {
@@ -488,7 +504,8 @@ final class HealthReader {
                 boolean avg = AVERAGED.contains(m.getKey());
                 for (Map.Entry<String, Map<String, double[]>> e : m.getValue().entrySet()) {
                     Map<String, double[]> origins = e.getValue();
-                    double[] t = origins.containsKey(SAMSUNG_HEALTH) ? origins.get(SAMSUNG_HEALTH) : null;
+                    String k = pref(origins);
+                    double[] t = k != null ? origins.get(k) : null;
                     if (t == null) for (double[] o : origins.values()) if (t == null || o[2] > t[2]) t = o;
                     if (t == null || t[1] == 0) continue;
                     double v = avg ? t[0] / t[1] : t[3];
