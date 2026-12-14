@@ -1803,6 +1803,13 @@ div.st-main { cursor: default; }
 .wl5-add small { font-size: 13px; color: var(--dim); }
 .wl5-add div { display: flex; gap: 8px; }
 .wl5-add .field { flex: 1; min-width: 0; }
+.wl5-sugg, .wl5-add .wl5-sugg { display: flex; flex-direction: column; gap: 0; }
+.wl5-sugg:empty, .wl5-add .wl5-sugg:empty { display: none; }
+.wl5-sg { min-height: 50px; border: 0; border-top: 1px solid #E3E1DC; background: none; padding: 0 2px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); }
+.wl5-sg:first-child { border-top: 0; }
+.wl5-sg.new svg { width: 18px; height: 18px; flex: none; stroke-width: 2.4; }
+.wl5-sg.new .wl5-xn { font-weight: 650; }
+.pl-sugg { margin-top: 4px; }
 .wl5 .ex-edit.renaming, .wl5 .ex-ask { margin: 4px 0; }
 .sheet.world.light .wl5 .wl-foot { border-top: 0; }
 .wl5-pad { margin: 0 -16px; padding: 12px 16px 6px; background: #FFFFFF; box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.08), 0 -1px 0 #E3E1DC; display: grid; gap: 12px; }
@@ -6784,6 +6791,74 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return null;
   }
 
+  // ---------- finding an exercise you've done (v1.5.1) ----------
+  // Adding one in a workout searches everything you've logged or planned, so you don't need its exact name:
+  // "lat pull" finds Lat pulldown, "db" finds Dumbbell press, "pullup" finds Pull-ups, one typo is forgiven.
+  const EX_ALIAS = { db: "dumbbell", dbs: "dumbbell", bb: "barbell", kb: "kettlebell", ohp: "overhead press", rdl: "romanian deadlift", sldl: "stiff leg deadlift",
+    bw: "bodyweight", tri: "tricep", bi: "bicep", ext: "extension", hs: "handstand", sl: "single leg" };
+  const exStem = (t) => (t.length > 3 && /[^s]s$/.test(t) ? t.slice(0, -1) : t);
+  const exWords = (s) => String(s).toLowerCase().replace(/[’'`]/g, "").split(/[^a-z0-9]+/).filter(Boolean).map(exStem);
+  function editsLe1(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, d = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      if (++d > 1) return false;
+      if (a[i + 1] === b[j] && a[i] === b[j + 1]) { i += 2; j += 2; } // swapped letters
+      else if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  // How well one typed word fits a word of the name: 3 starts it, 2 it's the name's word plus an ending, 1 a typo
+  function wordFit(q, words) {
+    let best = 0;
+    for (const w of words) {
+      if (w.startsWith(q)) return 3;
+      if (q.length >= 4 && q.startsWith(w) && q.length - w.length <= 2) best = Math.max(best, 2);
+      else if (q.length >= 4 && (editsLe1(q, w.slice(0, q.length)) || editsLe1(q, w))) best = Math.max(best, 1);
+    }
+    return best;
+  }
+  // Every exercise you've logged or planned (one per name, newest spelling), with how often and when you last did it
+  function exCatalog(w) {
+    const m = new Map(), put = (name, date, group, inW) => {
+      const k = exKey(name); if (!k) return;
+      const o = m.get(k) || { name, n: 0, last: null, group, inW: false };
+      if (date) { o.n++; if (!o.last || date > o.last) { o.last = date; o.name = name; if (validGroup(group)) o.group = group; } }
+      if (inW) o.inW = true;
+      if (o.group == null && validGroup(group)) o.group = group;
+      m.set(k, o);
+    };
+    Object.keys(state.days).forEach((d) => { const x = state.days[d].workout; if (d !== PRACTICE_DATE && d !== viewDate && x && x.saved) x.exercises.forEach((e) => put(e.name, d, e.group)); });
+    Object.keys(S().plans || {}).forEach((t) => (storedPlan(t) || []).forEach((p) => { if (!p.off) put(p.name, null, p.group); }));
+    if (w) w.exercises.forEach((e) => put(e.name, null, e.group, true));
+    return [...m.values()];
+  }
+  function exSearch(q, w, group) {
+    const qw = exWords(q), qc = qw.join("");
+    if (!qw.length) return [];
+    // A short form fits the word itself ("DB row") or what it stands for ("Dumbbell row")
+    const fitOf = (t, words) => Math.max(wordFit(t, words), EX_ALIAS[t] ? Math.min(...exWords(EX_ALIAS[t]).map((u) => wordFit(u, words))) : 0);
+    const today = viewDate;
+    return exCatalog(w).map((o) => {
+      const words = exWords(o.name), nc = words.join("");
+      const fits = qw.map((t) => fitOf(t, words)), joined = qc.length >= 3 && nc.includes(qc);
+      if (!joined && fits.some((f) => !f)) return null;
+      let s = fits.reduce((a, f) => a + f * 4, 0) + (joined ? 10 : 0) + (nc.startsWith(qc) ? 8 : 0) + (exKey(o.name) === exKey(q) ? 100 : 0);
+      s += (o.inW ? -15 : 0) + Math.min(o.n, 15) * 0.6 + (o.last && diffDays(o.last, today) <= 14 ? 3 : 0) + (group != null && o.group === group ? 2 : 0);
+      return { ...o, s };
+    }).filter(Boolean).sort((a, b) => b.s - a.s || (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name));
+  }
+  // The rows under the add box: up to 6 matches, then the typed name as a new one unless it's already there
+  function addSuggHTML(q, w, group, action) {
+    q = String(q || "").trim().replace(/\s+/g, " ");
+    if (!q) return "";
+    const hits = exSearch(q, w, group).slice(0, 6), exact = hits.some((h) => exKey(h.name) === exKey(q));
+    const when = (h) => (h.inW ? "In this workout" : !h.last ? "On your plan" : h.last === todayISO() ? "Today" : h.last === addDays(todayISO(), -1) ? "Yesterday" : fmtDate(h.last, { month: "short", day: "numeric" }));
+    return hits.map((h) => '<button type="button" class="wl5-sg" data-action="' + action + '" data-n="' + esc(h.name) + '" data-keepfocus><span class="wl5-xn">' + esc(h.name) + '</span><span class="wl5-xs">' + when(h) + "</span></button>").join("") +
+      (exact ? "" : '<button type="button" class="wl5-sg new" data-action="' + action + '" data-n="' + esc(q) + '" data-keepfocus>' + WL_IC.plus + '<span class="wl5-xn">' + esc(q) + '</span><span class="wl5-xs">New</span></button>');
+  }
+
   // ---------- plans: your list for each day type ----------
   // Push and Pull are split into muscle groups; Legs isn't (for now). Abs can go on any day.
   const GROUPS = { push: ["chest", "triceps", "shoulders", "abs"], pull: ["back", "biceps", "forearms", "abs"], legs: ["", "abs"], other: ["", "abs"],
@@ -7829,10 +7904,29 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       (P.groups.length > 1 ? tabs : "") +
       '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? (picked.length ? picked.length + " picked" + (P.fromLast ? ", as last time" : "") + ". " : "") + "Tap to add or take off." : "Nothing here yet. Add one below, or skip this group today.") + "</p></div>" +
       (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : "") +
-      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Add a new one" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="New exercise for ' + esc(groupWord(g)) + '"><button class="wl-key tone sm" type="submit">Add</button></form>' +
+      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Search or add a new one" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Find an exercise, or add a new one for ' + esc(groupWord(g)) + '"><button class="wl-key tone sm" type="submit">Add</button></form><div class="wl5-sugg pl-sugg" id="pl-sugg"></div>' +
       '<div class="sheet-foot wl-foot"><div class="wl-btns' + (P.gi ? "" : " one") + '">' + (P.gi ? key("tone", "plan-back", WL_IC.back + "Back") : "") +
       (last ? key("red", "plan-start", WL_IC.check + "Start " + esc(typeName(P.type).toLowerCase()) + " day", !n)
         : key("ink", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
+  }
+  // Adds an exercise to the plan's group on screen by name (picked from the search, or typed)
+  function plAddName(raw) {
+    const name = String(raw || "").trim().replace(/\s+/g, " ");
+    if (!name || !planD) return;
+    const g = planD.groups[planD.gi], k = exKey(name);
+    const have = planD.groups.some((gg) => planCands(planD.type, gg).some((x) => exKey(x.name) === k));
+    let went = null;
+    if (!have) {
+      const gg = guessAny(name), kg = knownGroup(name, planD.type), own = groupsFor(planD.type);
+      const grp = kg != null && kg !== g && planD.groups.includes(own.includes(kg) ? kg : OTHER) ? kg : g === OTHER ? (gg != null ? gg : own[0]) : g;
+      planD.adds.push({ name, group: grp });
+      const page = own.includes(grp) ? grp : OTHER;
+      if (page !== g) went = groupWord(page);
+    }
+    planD.picks[k] = true; buzz("confirm");
+    if (document.activeElement) document.activeElement.blur();
+    drawPlan();
+    if (went) toast(name + " went under " + went);
   }
   // The plan's rows for one group: picked ones first as they come, the others after; past the fold, "+ N more"
   function plRows(P, list, hide) {
@@ -8025,6 +8119,26 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // set. Nothing moves on by itself: a finished group offers Next, and the last one Finish workout. Each exercise has
   // its own ⋯ (rename, move to another group, up or down, skip today), so there's no separate reorder screen.
   let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false, wJustDone = null;
+  let wAddQ = ""; // what's typed in the add box, kept across redraws
+  // Adds an exercise by name (picked from the search, or typed). One you've done before goes where you've had it, and
+  // the screen moves to that group; a new one joins the group you're looking at (Other: where its name says).
+  function wlAddName(raw) {
+    const name = String(raw || "").trim().replace(/\s+/g, " "), w = getDay(viewDate).workout;
+    if (!name || !w) return;
+    const own = groupsFor(w.type), show = (g) => { wGroup = own.includes(g) ? g : OTHER; };
+    const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
+    if (document.activeElement) document.activeElement.blur();
+    wAdding = false; wAddQ = "";
+    if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); render(); drawWorkout(); return; }
+    if (dup) { wFocus = dup.id; show(dup.group); drawWorkout(); toast(dup.name + " is already in this workout"); return; }
+    const kg = knownGroup(name, w.type), gg = guessAny(name), here = wGroup && wGroup !== OTHER ? wGroup : null;
+    const g = kg != null ? kg : here != null ? here : gg != null && !own.includes(gg) ? gg : own[0];
+    const ne = newEx(name, w.type, g);
+    w.exercises.push(ne); wFocus = ne.id;
+    const moved = here != null && g !== here;
+    show(g); buzz("confirm"); save(viewDate); render(); drawWorkout();
+    if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
+  }
   const exFinished = (x) => exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y));
   // Last time's sets that aren't in today's list yet become rows to tick (pending, done: false)
   function fillPlanned(e) {
@@ -8097,7 +8211,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         (exState(x) === "done" ? n + (n === 1 ? " set" : " sets") : esc(lastTxt(x))) + "</span></button>" + dots(x) + exMenu(x) + "</div>";
     };
     const add = wAdding
-      ? '<form class="wl5-add" id="wl5-add"><small>New in ' + esc(gName) + '</small><div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Exercise name" aria-label="New exercise in ' + esc(gName) + '"><button class="wl-key ink sm" type="submit">Add</button></div></form>'
+      ? '<form class="wl5-add" id="wl5-add"><div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Search your exercises" aria-label="Find an exercise, or name a new one" value="' + esc(wAddQ) + '"><button class="wl-key ink sm" type="submit">Add</button></div>' +
+        '<small>Find one you\'ve done by part of its name, or type a new one for ' + esc(gName) + '.</small><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>"
       : '<button class="wl5-addb" data-action="wl-add-open">' + WL_IC.plus + "Add an exercise</button>";
     let body;
     if (fin(g) && wJustDone && wFocus === wJustDone) wFocus = null;
@@ -8662,7 +8777,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         } else { const j = wExtra.findIndex((x) => x.id === id); if (j >= 0) wExtra.splice(j, 1); drawWorkout(); }
         break;
       }
-      case "wl-add-open": wAdding = true; wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wl5-add-in"); if (f) { f.focus(); fitTyping(); } }, 30); break;
+      case "wl-add-pick": wlAddName(el.dataset.n); break;
+      case "pl-add-pick": plAddName(el.dataset.n); break;
+      case "wl-add-open": wAdding = true; wAddQ = ""; wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wl5-add-in"); if (f) { f.focus(); fitTyping(); } }, 30); break;
       case "wl-finish": {
         const w = day().workout; if (!w) break;
         wMenu = false;
@@ -8968,32 +9085,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     ev.preventDefault();
     const f = ev.target;
     const val = (id) => document.getElementById(id).value.trim();
-    if (f.id === "pl-add") {
-      const name = val("pl-new").replace(/\s+/g, " ");
-      if (!name || !planD) return;
-      const g = planD.groups[planD.gi], k = exKey(name);
-      const have = planD.groups.some((gg) => planCands(planD.type, gg).some((x) => exKey(x.name) === k));
-      if (!have) { const gg = guessAny(name); planD.adds.push({ name, group: g === OTHER ? (gg != null ? gg : groupsFor(planD.type)[0]) : g }); }
-      planD.picks[k] = true; buzz("confirm");
-      if (document.activeElement) document.activeElement.blur();
-      drawPlan(); return;
-    }
-    if (f.id === "wl5-add") {
-      const name = val("wl5-add-in").replace(/\s+/g, " "), w = getDay(viewDate).workout;
-      if (!name || !w) return;
-      const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
-      if (document.activeElement) document.activeElement.blur();
-      wAdding = false;
-      if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; save(viewDate); render(); drawWorkout(); return; }
-      if (dup) { wFocus = dup.id; drawWorkout(); toast(dup.name + " is already in this workout"); return; }
-      // It joins the group you're looking at (Other: where you've had it before, else where its name says)
-      const own = groupsFor(w.type), kg = knownGroup(name, w.type), gg = kg != null ? kg : guessAny(name);
-      const g = wGroup && wGroup !== OTHER ? wGroup : gg != null && !own.includes(gg) ? gg : own[0];
-      const ne = newEx(name, w.type, g);
-      w.exercises.push(ne); wFocus = ne.id;
-      buzz("confirm"); save(viewDate); render(); drawWorkout();
-      return;
-    }
+    if (f.id === "pl-add") { plAddName(val("pl-new")); return; }
+
+    if (f.id === "wl5-add") { wlAddName(val("wl5-add-in")); return; }
     if (f.id === "wadd-form") {
       const name = val("wadd-name").replace(/\s+/g, " ");
       const w = getDay(viewDate).workout;
@@ -9056,6 +9150,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
   document.addEventListener("input", (ev) => {
     const t = ev.target, v = Math.round(+t.value);
+    if (t.id === "wl5-add-in" || t.id === "pl-new") {
+      const box = document.getElementById(t.id === "pl-new" ? "pl-sugg" : "wl5-sugg");
+      if (t.id === "wl5-add-in") { wAddQ = t.value; if (box) box.innerHTML = addSuggHTML(t.value, getDay(viewDate).workout, wGroup, "wl-add-pick"); }
+      else if (box && planD) box.innerHTML = addSuggHTML(t.value, null, planD.groups[planD.gi], "pl-add-pick");
+      return;
+    }
     if (t.id === "su-day" && v >= 1 && v <= draft.len) { draft.day = v; setupDayHint(); }
     else if (t.id === "su-len" && v >= 1 && v <= 1000) { draft.len = v; draft.day = Math.min(draft.day, v); }
     else if (t.id === "su-kcal" && v > 0) draft.kcal = v;

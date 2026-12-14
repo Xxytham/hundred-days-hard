@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.5.1 · Search when adding an exercise
+- Adding an exercise searches everything you've logged. Type part of a name, like "lat pull", "db row" or "pullup", and pick it from the list. Small typos are fine.
+- One you've done before goes back to its own group, with last time's sets filled in. Anything new is added as you typed it.
+- The plan screen's add box searches the same way.
+
 ## v1.5 · New workout log
 - The new workout log is out of beta. Plan the day first, then log by muscle group: a box per group at the top, every exercise in it to do in any order, last time's sets already filled in to tick. Tap a number to change it, with − and + beside it, reps left and warm-up, failure or partial. Practice it any time by holding +.
 - After a workout, the breakdown shows the time, weight moved, sets and effort, new bests, the muscles you worked this week, and every lift with what to try next time.
