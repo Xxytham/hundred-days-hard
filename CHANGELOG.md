@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.6 · Rowing
+- Rowing, for those who row: turn it on in Settings, under Tracking. It's off unless you turn it on.
+- Type your times for 500 m, 1,000 m, 2,000 m, 5,000 m and more (Stats → Rowing, or Rowing in the + menu), and each distance gets its own chart.
+- Rowing sessions from your watch or your rowing machine's app come in through Health Connect, with their distance.
+- A predicted 2,000 m: with times on both sides of 2,000 m it reads your own curve, otherwise it uses Paul's law, the rule most rowing apps use. A faster row only ever makes it faster.
+- How you compare: where your 2,000 m puts you among rowers your age, sex and weight class, from Beginner to Elite.
+- A typed row of 10 minutes or more counts as cardio for your workout task.
+
 ## v1.5.1 · Search when adding an exercise
 - Adding an exercise searches everything you've logged. Type part of a name, like "lat pull", "db row" or "pullup", and pick it from the list. Small typos are fine.
 - One you've done before goes back to its own group, with last time's sets filled in. Anything new is added as you typed it.

@@ -339,6 +339,17 @@ final class HealthReader {
                                     long n = 0;
                                     for (StepsRecord st : stepRecords) if (inside(st.getStartTime(), st.getEndTime(), w)) n += st.getCount();
                                     if (n > 0) o.put("steps", n);
+                                    o.put("sec", Duration.between(w.getStartTime(), w.getEndTime()).getSeconds());
+                                    if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING_MACHINE) {
+                                        // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction. Each app's
+                                        // distance is added up on its own and the most is kept, so two apps can't double it.
+                                        o.put("row", true);
+                                        Map<String, Double> per = new HashMap<>();
+                                        for (DistanceRecord d : distances) if (inside(d.getStartTime(), d.getEndTime(), w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
+                                        double m = 0;
+                                        for (double v : per.values()) m = Math.max(m, v);
+                                        if (m > 0) o.put("m", Math.round(m));
+                                    }
                                     if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) {
                                         // Walks only count as cardio from a mile up, so send their distance (steps are the
                                         // fallback when no distance was recorded).
@@ -467,6 +478,26 @@ final class HealthReader {
                 String k = pref(origins);
                 JSONArray list = k != null ? origins.get(k) : new JSONArray();
                 if (k == null) for (JSONArray a : origins.values()) for (int i = 0; i < a.length(); i++) list.put(a.get(i));
+                else {
+                    // Rows from other apps (a rowing machine's own app, say) are kept too, unless the chosen app
+                    // already has a session at that time.
+                    for (Map.Entry<String, JSONArray> o : origins.entrySet()) {
+                        if (o.getKey().equals(k)) continue;
+                        for (int i = 0; i < o.getValue().length(); i++) {
+                            JSONObject r = o.getValue().optJSONObject(i);
+                            if (r == null || !r.optBoolean("row")) continue;
+                            long s0 = r.optLong("start"), s1 = s0 + r.optLong("sec") * 1000;
+                            boolean clash = false;
+                            for (int j = 0; j < list.length(); j++) {
+                                JSONObject q = list.optJSONObject(j);
+                                if (q == null) continue;
+                                long q0 = q.optLong("start"), q1 = q0 + Math.max(q.optLong("sec"), q.optLong("min") * 60) * 1000;
+                                if (s0 < q1 && q0 < s1) { clash = true; break; }
+                            }
+                            if (!clash) list.put(r);
+                        }
+                    }
+                }
                 day(days, e.getKey()).put("sessions", list);
             }
             for (Map.Entry<String, Map<String, double[]>> e : stages.entrySet()) {
