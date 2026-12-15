@@ -63,6 +63,7 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int REQ_HEALTH = 1;
     private static final int REQ_RESTORE = 2;
+    private static final int REQ_TEXT = 7; // a text file for the page (a rowing logbook's CSV)
     private static final int REQ_NOTIFY = 3;
     static volatile boolean visible = false; // goal notifications stay quiet while the app is on screen
     private static final String BACKUP_NAME = "100-days-hard-backup.json";
@@ -262,8 +263,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQ_RESTORE || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode == REQ_TEXT && (resultCode != RESULT_OK || data == null || data.getData() == null)) { js("window.__pickedText && window.__pickedText(null)"); return; }
+        if ((requestCode != REQ_RESTORE && requestCode != REQ_TEXT) || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        final String cb = requestCode == REQ_TEXT ? "window.__pickedText" : "window.__restoreText";
         io.execute(() -> {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -271,9 +274,9 @@ public class MainActivity extends Activity {
                 int n;
                 while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                 String text = out.toString("UTF-8");
-                js("window.__restoreText(" + JSONObject.quote(text) + ")");
+                js(cb + "(" + JSONObject.quote(text) + ")");
             } catch (Exception e) {
-                js("window.__restoreText('')");
+                js(cb + "('')");
             }
         });
     }
@@ -625,6 +628,17 @@ public class MainActivity extends Activity {
                 pick.addCategory(Intent.CATEGORY_OPENABLE);
                 pick.setType("*/*");
                 startActivityForResult(pick, REQ_RESTORE);
+            });
+        }
+
+        // Opens the file picker for a text file; its contents go to window.__pickedText (null if none was picked)
+        @JavascriptInterface
+        public void pickText() {
+            runOnUiThread(() -> {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("*/*");
+                startActivityForResult(pick, REQ_TEXT);
             });
         }
 

@@ -11,6 +11,7 @@ import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.BasalMetabolicRateRecord;
 import android.health.connect.datatypes.BodyFatRecord;
 import android.health.connect.datatypes.DistanceRecord;
+import android.health.connect.datatypes.ExerciseRoute;
 import android.health.connect.datatypes.ExerciseSessionRecord;
 import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.HeartRateRecord;
@@ -75,12 +76,14 @@ final class HealthReader {
     static final String HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
     // And this lets the hourly background sync (SyncJob) read while the app is closed (Android 15+).
     static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
+    // GPS routes of other apps' sessions, for the distance of a row on the water (Android 15+)
+    static final String ROUTES = "android.permission.health.READ_EXERCISE_ROUTES";
     private static final boolean HAS_HISTORY = Build.VERSION.SDK_INT >= 35;
     static final String[] PERMISSIONS = HAS_HISTORY
-            ? new String[] {NUTRITION, WEIGHT, STEPS, SLEEP, EXERCISE, ACTIVE_CAL, TOTAL_CAL, DISTANCE, BODY_FAT, RESTING_HR, HRV, VO2, HEART_RATE, SPO2, BMR, HISTORY, BACKGROUND}
+            ? new String[] {NUTRITION, WEIGHT, STEPS, SLEEP, EXERCISE, ACTIVE_CAL, TOTAL_CAL, DISTANCE, BODY_FAT, RESTING_HR, HRV, VO2, HEART_RATE, SPO2, BMR, HISTORY, BACKGROUND, ROUTES}
             : new String[] {NUTRITION, WEIGHT, STEPS, SLEEP, EXERCISE, ACTIVE_CAL, TOTAL_CAL, DISTANCE, BODY_FAT, RESTING_HR, HRV, VO2, HEART_RATE, SPO2, BMR};
     private static final String[] NAMES = {"food", "weight", "steps", "sleep", "workouts", "active calories", "calories burned", "distance",
-            "body fat", "resting heart rate", "heart rate variability", "VO2 max", "heart rate", "blood oxygen", "BMR", "older history", "background updates"};
+            "body fat", "resting heart rate", "heart rate variability", "VO2 max", "heart rate", "blood oxygen", "BMR", "older history", "background updates", "exercise routes"};
     // Stats sent as the day's average rather than its latest reading.
     private static final HashSet<String> AVERAGED = new HashSet<>(Arrays.asList("hrv", "sleepHr", "spo2"));
 
@@ -348,7 +351,20 @@ final class HealthReader {
                                         for (DistanceRecord d : distances) if (inside(d.getStartTime(), d.getEndTime(), w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
                                         double m = 0;
                                         for (double v : per.values()) m = Math.max(m, v);
+                                        // On the water a watch often keeps only the GPS track: the distance is worked out from it
+                                        boolean track = false;
+                                        try {
+                                            if (w.hasRoute() && w.getRoute() != null) {
+                                                List<ExerciseRoute.Location> pts = w.getRoute().getRouteLocations();
+                                                double g = 0;
+                                                for (int i = 1; i < pts.size(); i++) g += metres(pts.get(i - 1), pts.get(i));
+                                                track = pts.size() > 1;
+                                                if (m <= 0 && g > 0) m = g;
+                                            }
+                                        } catch (Exception ignored) { }
                                         if (m > 0) o.put("m", Math.round(m));
+                                        // A row on the water: "Rowing" (not the machine) with a GPS track, or one the app called outdoor
+                                        if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING && (track || w.hasRoute())) o.put("water", true);
                                     }
                                     if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) {
                                         // Walks only count as cardio from a mile up, so send their distance (steps are the
@@ -399,6 +415,14 @@ final class HealthReader {
     }
 
     // Calories recorded inside a session's time window (a minute of slack either side).
+    // Metres between two GPS points (haversine)
+    private static double metres(ExerciseRoute.Location a, ExerciseRoute.Location b) {
+        double r = 6371000, la1 = Math.toRadians(a.getLatitude()), la2 = Math.toRadians(b.getLatitude());
+        double dl = la2 - la1, dn = Math.toRadians(b.getLongitude() - a.getLongitude());
+        double h = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(la1) * Math.cos(la2) * Math.sin(dn / 2) * Math.sin(dn / 2);
+        return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
+    }
+
     private static boolean inside(Instant s, Instant e, ExerciseSessionRecord w) {
         return !s.isBefore(w.getStartTime().minusSeconds(60)) && !e.isAfter(w.getEndTime().plusSeconds(60));
     }

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7 · Rowing gets its own tab
+- Rowing moved out of Stats into its own tab at the bottom, next to Today. Stats has room to breathe again.
+- Add a row is the first thing on the tab: pick the distance, type the time on a big pad the way the erg shows it (7 4 5 for 7:45, then . for tenths), and see the split as you type. On the erg or on the water, today, yesterday or earlier.
+- Rows from your watch show up even when it didn't record the metres (a watch can't measure a rowing machine), with their time.
+- Rows on the water get their distance from the GPS route. Android asks once to let the app read routes.
+- Bring in your Concept2 logbook: export the CSV on log.concept2.com and choose it in the Rowing tab. Choosing a newer file later adds only what's new; intervals are kept apart from steady pieces.
+- If your watch has rows and Rowing is off, Today asks once whether to add the tab.
+
 ## v1.6 · Rowing
 - Rowing, for those who row: turn it on in Settings, under Tracking. It's off unless you turn it on.
 - Type your times for 500 m, 1,000 m, 2,000 m, 5,000 m and more (Stats → Rowing, or Rowing in the + menu), and each distance gets its own chart.
