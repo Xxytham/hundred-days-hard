@@ -1846,6 +1846,33 @@ div.st-main { cursor: default; }
 .rw-val.on { box-shadow: inset 0 -4px 0 var(--blue); }
 .rw-line { margin: -4px 0 0; min-height: 20px; font-size: 14px; color: var(--dim); }
 .rw-line b { color: var(--ink); }
+.rw-ses { margin: 0; font-size: 15px; color: var(--dim); }
+.rw-ses b { color: var(--ink); }
+.rw-dist { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--hair); padding-bottom: 6px; }
+.rw-dist b { font-family: var(--font-display); font-size: 34px; font-weight: 900; line-height: 1; }
+.rw-time { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1.25fr); align-items: end; gap: 4px; }
+.rw-tb { min-width: 0; padding: 8px 6px 6px; border: 0; background: var(--sq); color: var(--ink); text-align: center; box-shadow: inset 0 -4px 0 transparent; }
+.rw-tb.on { box-shadow: inset 0 -4px 0 var(--blue); }
+.rw-tb b { font-family: var(--font-display); font-size: 52px; font-weight: 900; line-height: 1; white-space: nowrap; }
+.rw-tb b i { font-style: normal; color: var(--dim); opacity: 0.35; }
+.rw-sep { font-family: var(--font-display); font-size: 44px; font-weight: 900; line-height: 1; padding-bottom: 8px; }
+.rw-labs { display: grid; grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1.25fr) 14px minmax(0, 1.25fr); margin-top: -6px; font-size: 13px; color: var(--dim); text-align: center; }
+.rw-labs span:nth-child(2) { grid-column: 3; } .rw-labs span:nth-child(3) { grid-column: 5; }
+.rw-k.fn { font-family: var(--font-body); font-size: 15px; font-weight: 600; }
+.row-all > li + li { border-top: 1px solid var(--hair); }
+.row-s { padding: 4px 0 8px; }
+.row-sb { width: 100%; display: grid; gap: 8px; padding: 10px 0 4px; border: 0; background: none; color: var(--ink); text-align: left; }
+.row-sh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.row-sh b { font-size: 16px; font-weight: 700; }
+.row-sh small { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.row-sts { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.row-st { display: grid; }
+.row-st b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; }
+.row-st small { font-size: 13px; color: var(--dim); }
+.row-cta { display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 40px; padding: 0 12px; background: var(--ink); color: var(--wall); font-size: 15px; font-weight: 700; }
+.row-cta svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.row-s .row-list { margin-left: 14px; padding-left: 12px; border-left: 3px solid var(--ink); }
+.row-all > .row-t:first-child, .row-s .row-t:first-child { border-top: 0; }
 .rw-keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .rw-k { height: 52px; border: 0; background: var(--sq); color: var(--ink); font-family: var(--font-display); font-size: 26px; font-weight: 700; touch-action: manipulation; }
 .rw-k:active { transform: scale(0.96); }
@@ -2205,7 +2232,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (day.workout && day.workout.saved && Array.isArray(day.workout.exercises)) dropZeroSets(day.workout);
     if (day.workout && !day.workout.saved && Array.isArray(day.workout.exercises)) day.workout.exercises.forEach(prepDraftEx);
     // Rowing times you typed (v1.6): keep only whole ones
-    if (Array.isArray(day.rows)) { day.rows = day.rows.filter((r) => r && +r.m > 0 && +r.sec > 0).map((r) => Object.assign({ id: String(r.id || Math.random().toString(36).slice(2, 10)), m: +r.m, sec: +r.sec }, r.water ? { water: true } : {}, r.iv ? { iv: true } : {}, r.src ? { src: String(r.src) } : {}, r.c2 ? { c2: String(r.c2) } : {})); if (!day.rows.length) delete day.rows; }
+    if (Array.isArray(day.rows)) { day.rows = day.rows.filter((r) => r && +r.m > 0 && +r.sec > 0).map((r) => Object.assign({ id: String(r.id || Math.random().toString(36).slice(2, 10)), m: +r.m, sec: +r.sec }, r.water ? { water: true } : {}, r.iv ? { iv: true } : {}, r.src ? { src: String(r.src) } : {}, r.c2 ? { c2: String(r.c2) } : {}, r.ses ? { ses: +r.ses } : {})); if (!day.rows.length) delete day.rows; }
     else delete day.rows;
     return day;
   }
@@ -5138,26 +5165,29 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const ROW_DISTS = [500, 1000, 2000, 5000, 6000, 10000];
   const rowSplit = (e) => e.sec / (e.m / 500);
   // 1:23.4, or 1:02:03.4 past an hour; tenths only where a row has them
+  // 1:23.4 like the erg's monitor; tenths === 2 for a time you logged to the hundredth (3:24.57); false for whole seconds
   function fmtRow(sec, tenths) {
-    const t = Math.round(sec * (tenths === false ? 1 : 10)) / (tenths === false ? 1 : 10), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
-    const ss = (s < 10 ? "0" : "") + (tenths === false ? Math.round(s) : s.toFixed(1));
+    const dp = tenths === false ? 0 : tenths === 2 ? 2 : 1, f = Math.pow(10, dp);
+    const t = Math.round(sec * f) / f, h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const ss = (s < 10 ? "0" : "") + s.toFixed(dp);
     return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + ss;
   }
   const fmtM = (m) => Math.round(m).toLocaleString("en-US") + " m";
+  const rowT = (e) => fmtRow(e.sec, e.typed && !e.src ? 2 : 1); // a row's own time, as it was logged
   // Every row, typed, imported or synced: { d, m (0 when the watch kept no distance), sec, water, iv (intervals), typed, src,
   // id, name, start }. A synced row that matches one you typed or imported (same day, distance and time within 3%) is left out.
   function rowsAll() {
     const out = [];
     Object.keys(state.days).sort().forEach((d) => {
       if (d === PRACTICE_DATE) return;
-      const day = state.days[d], mine = (Array.isArray(day.rows) ? day.rows : []).map((r) => ({ d, m: +r.m, sec: +r.sec, id: r.id, typed: true, water: !!r.water, iv: !!r.iv, src: r.src || "" }));
+      const day = state.days[d], mine = (Array.isArray(day.rows) ? day.rows : []).map((r) => ({ d, m: +r.m, sec: +r.sec, id: r.id, typed: true, water: !!r.water, iv: !!r.iv, src: r.src || "", ses: r.ses || null }));
       mine.forEach((r) => out.push(r));
       ((day.health && day.health.sessions) || []).forEach((x) => {
         if (!(x.row || /rowing/i.test(x.name || ""))) return;
         const sec = +x.sec || (+x.min || 0) * 60, m = +x.m || 0;
         if (!(sec > 0)) return;
         if (m && mine.some((r) => Math.abs(r.m - m) <= r.m * 0.03 && Math.abs(r.sec - sec) <= r.sec * 0.03)) return;
-        out.push({ d, m, sec, name: x.name, start: x.start, water: !!x.water });
+        out.push({ d, m, sec, name: x.name, start: x.start, water: !!x.water, hr: +x.hr || 0, hrMax: +x.hrMax || 0, kcal: +x.kcal || 0 });
       });
     });
     return out;
@@ -5219,35 +5249,46 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- the Rowing tab (v1.7): its own place at the bottom, once Rowing is on ----------
   function renderRowing() {
+    // Once (v1.8): read the whole challenge again so sessions already here come back with their heart rate
+    try { if (bridge && !localStorage.getItem("hundred-days-hard.rowHr")) { localStorage.setItem("hundred-days-hard.rowHr", "1"); ["", ".stats"].forEach((x) => localStorage.removeItem("hundred-days-hard.fullSync" + x)); setTimeout(() => healthSync(), 0); } } catch (e) { /* ignore */ }
     const all = rowsAll(), list = rowEfforts(), t = todayISO(), p = rowPredict(list, t);
-    const water = all.filter((e) => e.water && e.m > 0 && e.sec > 0);
-    let out = '<div class="row-top">' + (p ? '<div class="s-hero"><b class="num">' + esc(fmtRow(p.sec)) + "</b><span>predicted 2,000 m</span></div>" : "") +
-      '<button class="row-addbtn" data-action="row-open">' + WL_IC.plus + "Add a row</button></div>";
+    const water = all.filter((e) => e.water && e.m > 0 && e.sec > 0), sessions = all.filter((e) => !e.typed);
+    // The big figure: the predicted 2,000 m once there's a time to work from; before that, the time rowed lately
+    let hero = "";
+    if (p) hero = '<div class="s-hero"><b class="num">' + esc(fmtRow(p.sec)) + "</b><span>predicted 2,000 m</span></div>";
+    else {
+      const recent = sessions.filter((e) => diffDays(e.d, t) < 30), sec = recent.reduce((a, e) => a + e.sec, 0);
+      if (sec >= 60) hero = '<div class="s-hero"><b class="num">' + unitSmall(esc(hm(sec / 60))) + "</b><span>rowed in the last 30 days</span></div>";
+    }
+    let out = '<div class="row-top">' + hero + '<button class="row-addbtn" data-action="row-open">' + WL_IC.plus + "Log a time</button></div>";
     if (p) {
       const f = p.from, real = Math.abs(f.m - 2000) <= 10;
       out += '<p class="hint row-how">' + (real ? "Your 2,000 m " + rowWhen(f.d) + "." :
-        p.tuned ? "Read off your own curve, between your " + fmtM(p.tuned[0].m) + " in <b>" + fmtRow(p.tuned[0].sec) + "</b> and your " + fmtM(p.tuned[1].m) + " in <b>" + fmtRow(p.tuned[1].sec) + "</b>." :
-        "Worked out from your " + fmtM(f.m) + " in <b>" + fmtRow(f.sec) + "</b> " + rowWhen(f.d) + ", using Paul's law: about 5 seconds slower per 500 m each time the distance doubles." +
+        p.tuned ? "Read off your own curve, between your " + fmtM(p.tuned[0].m) + " in <b>" + rowT(p.tuned[0]) + "</b> and your " + fmtM(p.tuned[1].m) + " in <b>" + rowT(p.tuned[1]) + "</b>." :
+        "Worked out from your " + fmtM(f.m) + " in <b>" + rowT(f) + "</b> " + rowWhen(f.d) + ", using Paul's law: about 5 seconds slower per 500 m each time the distance doubles." +
         (p.rough ? " A test nearer 2,000 m will make it sharper." : "")) + "</p>";
-    }
-    // The chart: the predicted 2,000 m as it stood each day you rowed, your best each day at one distance, or the
-    // split of your rows on the water
+    } else if (sessions.length) out += '<p class="hint row-how">Tap a session below to log the time you rowed in it, and your predicted 2,000 m shows here.</p>';
+    // The chart: the predicted 2,000 m as it stood each day you rowed, your best each day at one distance, the split of
+    // your rows on the water, or the average heart rate of each session
     const dists = ROW_DISTS.filter((x) => list.some((e) => rowBucket(e.m) === x));
-    const views = (p ? [["pred", "Predicted"]] : []).concat(dists.map((x) => [String(x), x.toLocaleString("en-US")])).concat(water.length ? [["water", "Water"]] : []);
+    const hrs = sessions.filter((e) => e.hr > 0);
+    const views = (p ? [["pred", "Predicted"]] : []).concat(dists.map((x) => [String(x), x.toLocaleString("en-US")])).concat(water.length ? [["water", "Water"]] : []).concat(hrs.length > 1 ? [["hr", "Heart rate"]] : []);
     if (views.length) {
       if (!views.some(([k]) => k === rowView)) rowView = views[0][0];
-      const days = [...new Set((rowView === "water" ? water : list).map((e) => e.d))];
+      const src = rowView === "water" ? water : rowView === "hr" ? hrs : list, days = [...new Set(src.map((e) => e.d))];
       const pts = rowView === "pred" ? days.map((d) => { const q = rowPredict(list, d); return q ? { n: dayNum(d), v: -q.sec, d } : null; }).filter(Boolean)
         : rowView === "water" ? days.map((d) => ({ n: dayNum(d), v: -Math.min(...water.filter((e) => e.d === d).map(rowSplit)), d }))
+        : rowView === "hr" ? days.map((d) => { const l = hrs.filter((e) => e.d === d); return { n: dayNum(d), v: Math.round(l.reduce((a, e) => a + e.hr, 0) / l.length), d }; })
         : days.map((d) => { const l = list.filter((e) => e.d === d && rowBucket(e.m) === +rowView); return l.length ? { n: dayNum(d), v: -Math.min(...l.map((e) => e.sec * +rowView / e.m)), d } : null; }).filter(Boolean);
-      const up = pts.length > 1 && pts[pts.length - 1].v > pts[0].v + 0.05, down = pts.length > 1 && pts[pts.length - 1].v < pts[0].v - 0.05;
-      const cap = rowView === "pred" ? "Your predicted 2,000 m as it stood each day you rowed." : rowView === "water" ? "Your best split per 500 m on the water each day." : "Your best " + fmtM(+rowView) + " each day.";
+      const isHr = rowView === "hr", up = !isHr && pts.length > 1 && pts[pts.length - 1].v > pts[0].v + 0.05, down = !isHr && pts.length > 1 && pts[pts.length - 1].v < pts[0].v - 0.05;
+      const cap = rowView === "pred" ? "Your predicted 2,000 m as it stood each day you rowed. Higher is faster." : rowView === "water" ? "Your best split per 500 m on the water each day. Higher is faster."
+        : isHr ? "Your average heart rate in each session, in beats a minute." : "Your best " + fmtM(+rowView) + " each day. Higher is faster.";
       out += '<section class="row-chart" aria-label="Chart"><nav class="secs types row-dists" aria-label="What to chart">' + views.map(([k, n]) =>
         '<button data-action="row-view" data-k="' + k + '" aria-pressed="' + (rowView === k) + '">' + n + "</button>").join("") + "</nav>" +
-        (pts.length > 1 ? lineChart([{ pts, cls: up ? "up" : down ? "down" : "" }], { label: cap, minSpan: 4, fmt: (v) => fmtRow(-v, false), h: 170 }) + '<p class="hint">' + cap + " Higher is faster.</p>"
-          : '<p class="hint">One more ' + (rowView === "pred" ? "row" : rowView === "water" ? "row on the water" : fmtM(+rowView)) + " and this becomes a line.</p>") + "</section>";
+        (pts.length > 1 ? lineChart([{ pts, cls: up ? "up" : down ? "down" : "" }], { label: cap, minSpan: isHr ? 10 : 4, fmt: isHr ? (v) => String(Math.round(v)) : (v) => fmtRow(-v, false), h: 170 }) + '<p class="hint">' + cap + "</p>"
+          : '<p class="hint">One more ' + (rowView === "pred" ? "time" : rowView === "water" ? "row on the water" : isHr ? "session" : fmtM(+rowView)) + " and this becomes a line.</p>") + "</section>";
     }
-    return out + rowCompare(p) + rowListHTML(all) + rowSourcesHTML(all);
+    return out + rowListHTML(all) + rowCompare(p) + rowSourcesHTML(all);
   }
   function rowCompare(p) {
     const head = '<div class="panel-head"><h2 id="h-rcmp">How you compare</h2></div>';
@@ -5267,107 +5308,133 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       (weighed ? ", as a " + (light ? "lightweight" : "heavyweight") + " rower" : "") + ". People who log their rows are fitter than most, so the middle here is a regular rower. " +
       '<button class="linkbtn" data-action="open-settings" data-to="st-about">Change age or sex</button></p></section>';
   }
+  // Your rows: each session from the watch is a block you can tap to log the time you rowed in it (its pieces sit
+  // under it); times logged on their own are rows of their own.
   function rowListHTML(all) {
-    if (!all.length) return '<section class="panel" aria-labelledby="h-rows"><div class="panel-head"><h2 id="h-rows">Your rows</h2></div><p class="hint">Nothing yet. Add a row above, bring in your Concept2 logbook below, or row with your watch on.</p></section>';
-    const l = all.slice().sort((a, b) => b.d.localeCompare(a.d) || (b.start || 0) - (a.start || 0)), shown = rowAll ? l : l.slice(0, 6);
+    if (!all.length) return '<section class="panel" aria-labelledby="h-rows"><div class="panel-head"><h2 id="h-rows">Your rows</h2></div><p class="hint">Nothing yet. Log a time above, bring in your Concept2 logbook below, or row with your watch on.</p></section>';
     const ergs = rowEfforts(), bestAt = {};
     ergs.forEach((e) => { const k = rowBucket(e.m); if (k && (!bestAt[k] || e.sec * k / e.m < bestAt[k])) bestAt[k] = e.sec * k / e.m; });
-    const rows = shown.map((e) => {
-      const k = !e.water && !e.iv && e.m > 0 ? rowBucket(e.m) : null, pb = k && Math.abs(e.sec * k / e.m - bestAt[k]) < 0.05 && ergs.filter((x) => rowBucket(x.m) === k).length > 1;
-      const from = e.typed ? (e.src === "c2" ? "Concept2 logbook" : "") : (e.name || "watch");
-      const bits = [e.m > 0 ? fmtRow(rowSplit(e)) + " per 500 m" : "no distance recorded", dayRef(e.d)].concat(e.water ? ["on the water"] : e.iv ? ["intervals"] : []).concat(from ? ["from " + (e.typed ? from : from.toLowerCase())] : []);
-      return '<li class="row-t"><span class="row-d">' + (e.m > 0 ? fmtM(e.m) : e.water ? "Water" : "Erg") + "</span>" + '<b class="num">' + fmtRow(e.sec, !!e.typed) + (pb ? ' <span class="row-pb">Best</span>' : "") + "</b>" +
+    const piece = (e) => {
+      const k = !e.water && !e.iv && e.m > 0 ? rowBucket(e.m) : null, pb = k && Math.abs(e.sec * k / e.m - bestAt[k]) < 0.005 && ergs.filter((x) => rowBucket(x.m) === k).length > 1;
+      const bits = [fmtRow(rowSplit(e)) + " per 500 m"].concat(e.ses ? [] : [dayRef(e.d)]).concat(e.water && !e.ses ? ["on the water"] : e.iv ? ["intervals"] : []).concat(e.src === "c2" ? ["from Concept2 logbook"] : []);
+      return '<li class="row-t"><span class="row-d">' + fmtM(e.m) + "</span>" + '<b class="num">' + rowT(e) + (pb ? ' <span class="row-pb">Best</span>' : "") + "</b>" +
         '<small class="num">' + esc(bits.join(", ")) + "</small>" +
-        (e.typed ? '<button class="del" data-action="row-del" data-d="' + e.d + '" data-id="' + esc(e.id) + '" aria-label="Remove this row">×</button>' : "") + "</li>";
-    }).join("");
-    return '<section class="panel" aria-labelledby="h-rows"><div class="panel-head"><h2 id="h-rows">Your rows</h2></div><ul class="row-list">' + rows + "</ul>" +
-      (l.length > 6 ? '<button class="linkbtn" data-action="row-all">' + (rowAll ? "Show fewer" : "Show all " + l.length) + "</button>" : "") + "</section>";
+        '<button class="del" data-action="row-del" data-d="' + e.d + '" data-id="' + esc(e.id) + '" aria-label="Remove this time">×</button></li>';
+    };
+    const stat = (v, u) => '<span class="row-st"><b class="num">' + v + "</b><small>" + u + "</small></span>";
+    const block = (s) => {
+      const mine = all.filter((e) => e.typed && e.ses === s.start), when = fmtDate(s.d, { weekday: "short", month: "short", day: "numeric" }) + (s.start ? ", " + clockTxt(minOf(s.start)) : "");
+      const stats = [stat(fmtRow(s.sec, false), "long")].concat(s.m > 0 ? [stat(fmtRow(rowSplit(s)), "per 500 m")] : []).concat(s.hr > 0 ? [stat(s.hr, "avg bpm"), stat(s.hrMax, "max bpm")] : []).concat(s.kcal > 0 ? [stat(s.kcal, "kcal")] : []);
+      return '<li class="row-s"><button class="row-sb" data-action="row-log" data-d="' + s.d + '" data-start="' + (s.start || "") + '">' +
+        '<span class="row-sh"><b>' + (s.water ? "On the water" : "Erg") + (s.m > 0 ? ", " + fmtM(s.m) : "") + "</b><small>" + esc(when) + "</small></span>" +
+        '<span class="row-sts">' + stats.join("") + "</span>" + '<span class="row-cta">' + WL_IC.plus + (mine.length ? "Log another time" : "Log a time from this session") + "</span></button>" +
+        (mine.length ? '<ul class="row-list">' + mine.map(piece).join("") + "</ul>" : "") + "</li>";
+    };
+    // Newest first; a session's logged times go with it, other times stand alone
+    const items = all.filter((e) => !e.typed || !e.ses || !all.some((s) => !s.typed && s.start === e.ses)).sort((a, b) => b.d.localeCompare(a.d) || (b.start || 0) - (a.start || 0));
+    const shown = rowAll ? items : items.slice(0, 6);
+    return '<section class="panel" aria-labelledby="h-rows"><div class="panel-head"><h2 id="h-rows">Your rows</h2></div><ul class="row-list row-all">' +
+      shown.map((e) => (e.typed ? piece(e) : block(e))).join("") + "</ul>" +
+      (items.length > 6 ? '<button class="linkbtn" data-action="row-all">' + (rowAll ? "Show fewer" : "Show all " + items.length) + "</button>" : "") + "</section>";
   }
   // Where rows come from: what the watch sent, the GPS routes it may need, and the Concept2 logbook import
   function rowSourcesHTML(all) {
-    const synced = all.filter((e) => !e.typed), noDist = synced.filter((e) => !(e.m > 0)).length, c2 = all.filter((e) => e.src === "c2").length;
-    const routes = bridge && rowRoutesMissing();
-    const watch = synced.length ? "From " + SRC() + ": <b>" + synced.length + "</b> " + (synced.length === 1 ? "row" : "rows") + (noDist ? ", " + noDist + " without a distance" : "") + "."
-      : bridge ? "Nothing from " + SRC() + " yet. Rows it records as <b>Rowing machine</b> or <b>Rowing</b> show up here." : "";
+    const synced = all.filter((e) => !e.typed), c2 = all.filter((e) => e.src === "c2").length;
+    const routes = bridge && rowRoutesMissing() && synced.some((e) => e.water && !(e.m > 0));
+    const watch = synced.length ? "From " + SRC() + ": <b>" + synced.length + "</b> " + (synced.length === 1 ? "session" : "sessions") + ". A watch can't count a rowing machine's metres, so tap a session to log your time and distance in it."
+      : bridge ? "Nothing from " + SRC() + " yet. Sessions it records as <b>Rowing machine</b> or <b>Rowing</b> show up here, with their heart rate." : "";
     return '<section class="panel" aria-labelledby="h-rsrc"><div class="panel-head"><h2 id="h-rsrc">Bring rows in</h2></div>' +
-      (watch ? '<p class="hint">' + watch + (noDist ? " A watch can't measure a rowing machine's metres, so those show their time only; type the distance in with Add a row." : "") + "</p>" : "") +
-      (routes ? '<p class="hint">Rows on the water come in with their distance when the app can read their GPS route.</p><div class="btn-row"><button class="btn secondary" data-action="health-connect">Allow GPS routes</button></div>' : "") +
+      (watch ? '<p class="hint">' + watch + "</p>" : "") +
+      (routes ? '<p class="hint">Rows on the water get their distance from the GPS route. Android only allows that in Health Connect: open it, tap <b>Exercise routes</b> and choose <b>Allow all</b>.</p><div class="btn-row"><button class="btn secondary" data-action="health-settings">Open Health Connect</button></div>' : "") +
       '<p class="hint"><b>Concept2 logbook.</b> On log.concept2.com, open <b>History</b>, pick the season and tap <b>Export</b> for the CSV file. Then choose it here.' + (c2 ? " " + c2 + " rows came from it so far; choosing a newer file adds only what's new." : "") + "</p>" +
       '<div class="btn-row"><button class="btn" data-action="row-import">Choose the CSV file</button></div><input type="file" id="row-file" accept=".csv,text/csv,text/plain" hidden></section>';
   }
   const rowRoutesMissing = () => { try { return bridge && bridge.healthMissing ? JSON.parse(bridge.healthMissing()).includes("exercise routes") : false; } catch (e) { return false; } };
 
-  // ---------- adding a row: a sheet with its own number pad, so the phone keyboard never jumps the page ----------
-  // The time is typed the way the erg shows it: 7 4 5 is 7:45, then . 3 for 7:45.3; 1 0 2 0 3 is 1:02:03.
+  // ---------- logging a time: a sheet with its own number pad, so the phone keyboard never jumps the page ----------
+  // The distance shows as one line (1,000 m unless you change it). The time is three boxes, minutes : seconds .
+  // hundredths, and typing moves on by itself: one digit of minutes (two from 3,000 m, or a 2,000 m starting with 1),
+  // then two of seconds, then two of hundredths. From a session, the time is logged in it (its day, and erg or water).
   let rw = null;
-  function rowOpen() {
-    let d0 = 2000, w0 = false;
-    try { d0 = +localStorage.getItem("hundred-days-hard.rowD") || 2000; w0 = localStorage.getItem("hundred-days-hard.rowW") === "1"; } catch (e) { /* private mode */ }
+  function rowOpen(ses) {
+    let d0 = 1000, w0 = false;
+    try { d0 = +localStorage.getItem("hundred-days-hard.rowD") || 1000; w0 = localStorage.getItem("hundred-days-hard.rowW") === "1"; } catch (e) { /* private mode */ }
     const other = !ROW_DISTS.includes(d0);
-    rw = { m: other ? 0 : d0, other, mBuf: other ? String(d0) : "", t: "", dot: false, tenth: "", f: "t", water: w0, day: todayISO(), early: false };
+    rw = { m: other ? 0 : d0, other, mBuf: other ? String(d0) : "", mm: "", ss: "", hh: "", f: "mm", water: ses ? !!ses.water : w0, day: ses ? ses.d : todayISO(), early: false, pick: false, ses: ses || null };
     sheetMode = "row";
     openSheet('<div class="rw" id="rw"></div>');
     sheet.classList.add("tall");
     drawRow();
   }
   const rwMetres = () => (rw.other ? +rw.mBuf || 0 : rw.m);
-  // The digits typed, as h:mm:ss (seconds the last two, minutes the two before, hours the rest)
+  const rwMinDigits = () => (rwMetres() >= 3000 || (rwMetres() >= 2000 && rw.mm === "1") ? 2 : 1);
   function rwSecs() {
-    if (!rw.t) return null;
-    const d = rw.t, ss = +d.slice(-2), mm = +(d.slice(-4, -2) || 0), hh = +(d.slice(0, -4) || 0);
-    if (ss >= 60 || (hh && mm >= 60)) return NaN;
-    return hh * 3600 + mm * 60 + ss + (rw.tenth ? +rw.tenth / 10 : 0);
-  }
-  function rwShown() {
-    const d = rw.t;
-    if (!d && !rw.dot) return "";
-    const body = d.length <= 2 ? d || "0" : d.length <= 4 ? d.slice(0, -2) + ":" + d.slice(-2) : d.slice(0, -4) + ":" + d.slice(-4, -2) + ":" + d.slice(-2);
-    return body + (rw.dot ? "." + rw.tenth : "");
+    if (!rw.mm && !rw.ss && !rw.hh) return null;
+    const ss = rw.ss ? +rw.ss.padEnd(2, "0") : 0;
+    if (ss >= 60) return NaN;
+    return (+rw.mm || 0) * 60 + ss + (rw.hh ? +rw.hh.padEnd(2, "0") / 100 : 0);
   }
   function drawRow() {
     const el = document.getElementById("rw"); if (!el || !rw) return;
-    const m = rwMetres(), sec = rwSecs(), t = todayISO(), y = addDays(t, -1);
-    const tShow = rwShown(), split = m >= 100 && sec > 0 ? sec / (m / 500) : null;
-    const line = sec !== sec ? "Seconds go up to 59." : split && split >= 60 && split <= (rw.water ? 360 : 300) ? "<b>" + fmtRow(split) + "</b> per 500 m" : rw.t.length >= 3 && split ? "That's " + fmtRow(split) + " per 500 m. Check the time." : "Type it as the erg shows it: 7 4 5 for 7:45, then . for tenths.";
-    const key = (k, cls, lab) => '<button class="rw-k' + (cls ? " " + cls : "") + '" data-action="rw-key" data-k="' + k + '"' + (lab ? ' aria-label="' + lab + '"' : "") + ">" + (k === "back" ? "⌫" : k) + "</button>";
-    const ok = m >= 100 && sec > 0 && split >= 60 && split <= (rw.water ? 360 : 300);
-    el.innerHTML = '<div class="rw-head"><h2>Add a row</h2>' + WS_X + "</div>" +
-      '<div class="rw-where" role="group" aria-label="Where"><button data-action="rw-where" data-v="0" aria-pressed="' + !rw.water + '">On the erg</button><button data-action="rw-where" data-v="1" aria-pressed="' + rw.water + '">On the water</button></div>' +
-      '<div class="rw-dists" role="group" aria-label="Distance">' + ROW_DISTS.map((x) => '<button data-action="rw-d" data-m="' + x + '" aria-pressed="' + (!rw.other && rw.m === x) + '">' + x.toLocaleString("en-US") + "</button>").join("") +
-      '<button data-action="rw-d" data-m="other" aria-pressed="' + rw.other + '">Other</button></div>' +
-      '<div class="rw-vals' + (rw.other ? " two" : "") + '">' + (rw.other ? '<button class="rw-val' + (rw.f === "m" ? " on" : "") + '" data-action="rw-field" data-f="m"><small>Metres</small><b class="num">' + (rw.mBuf ? (+rw.mBuf).toLocaleString("en-US") : '<i>0</i>') + "</b></button>" : "") +
-      '<button class="rw-val' + (rw.f === "t" ? " on" : "") + '" data-action="rw-field" data-f="t"><small>Time' + (rw.other ? "" : " for " + fmtM(m)) + '</small><b class="num">' + (tShow ? esc(tShow) : "<i>" + (rw.other ? "0:00" : "0:00.0") + "</i>") + "</b></button></div>" +
+    const m = rwMetres(), sec = rwSecs(), t = todayISO(), y = addDays(t, -1), lim = rw.water ? 360 : 300;
+    const split = m >= 100 && sec > 0 ? sec / (m / 500) : null, done = rw.ss.length === 2;
+    const line = sec !== sec ? "Seconds go up to 59." : split && done && split >= 60 && split <= lim ? "<b>" + fmtRow(split) + "</b> per 500 m" : split && done ? "That's " + fmtRow(split) + " per 500 m. Check the time." : "Minutes, then seconds, then hundredths. It moves on by itself.";
+    const box = (f, v, n, lab) => '<button class="rw-tb' + (rw.f === f ? " on" : "") + '" data-action="rw-field" data-f="' + f + '" aria-label="' + lab + '"><b class="num">' + (v ? esc(v) + '<i>' + "0".repeat(Math.max(0, n - v.length)) + "</i>" : "<i>" + "0".repeat(n) + "</i>") + "</b></button>";
+    const key = (k, cls, lab) => '<button class="rw-k' + (cls ? " " + cls : "") + '" data-action="rw-key" data-k="' + k + '"' + (lab ? ' aria-label="' + lab + '"' : "") + ">" + (k === "back" ? "⌫" : k === "clear" ? "Clear" : k) + "</button>";
+    const ok = m >= 100 && sec > 0 && done && split >= 60 && split <= lim;
+    const ses = rw.ses, sesTxt = ses ? (ses.water ? "On the water" : "Erg") + ", " + fmtDate(ses.d, { weekday: "short", month: "short", day: "numeric" }) + (ses.start ? ", " + clockTxt(minOf(ses.start)) : "") : "";
+    el.innerHTML = '<div class="rw-head"><h2>Log a time</h2>' + WS_X + "</div>" +
+      (ses ? '<p class="rw-ses">In your session: <b>' + esc(sesTxt) + "</b></p>"
+        : '<div class="rw-where" role="group" aria-label="Where"><button data-action="rw-where" data-v="0" aria-pressed="' + !rw.water + '">On the erg</button><button data-action="rw-where" data-v="1" aria-pressed="' + rw.water + '">On the water</button></div>') +
+      '<div class="rw-dist"><b class="num">' + (m >= 100 ? fmtM(m) : "Metres") + '</b><button class="linkbtn" data-action="rw-pick">' + (rw.pick ? "Done" : "Change") + "</button></div>" +
+      (rw.pick ? '<div class="rw-dists" role="group" aria-label="Distance">' + ROW_DISTS.map((x) => '<button data-action="rw-d" data-m="' + x + '" aria-pressed="' + (!rw.other && rw.m === x) + '">' + x.toLocaleString("en-US") + "</button>").join("") +
+        '<button data-action="rw-d" data-m="other" aria-pressed="' + rw.other + '">Other</button></div>' : "") +
+      (rw.other ? '<button class="rw-val' + (rw.f === "m" ? " on" : "") + '" data-action="rw-field" data-f="m"><small>Metres</small><b class="num">' + (rw.mBuf ? (+rw.mBuf).toLocaleString("en-US") : "<i>0</i>") + "</b></button>" : "") +
+      '<div class="rw-time" aria-label="Time">' + box("mm", rw.mm, rwMinDigits(), "Minutes") + '<span class="rw-sep">:</span>' + box("ss", rw.ss, 2, "Seconds") + '<span class="rw-sep">.</span>' + box("hh", rw.hh, 2, "Hundredths") + "</div>" +
+      '<div class="rw-labs"><span>min</span><span>sec</span><span>hundredths</span></div>' +
       '<p class="rw-line">' + line + "</p>" +
-      '<div class="rw-days" role="group" aria-label="Day"><button data-action="rw-day" data-v="' + t + '" aria-pressed="' + (rw.day === t && !rw.early) + '">Today</button><button data-action="rw-day" data-v="' + y + '" aria-pressed="' + (rw.day === y && !rw.early) + '">Yesterday</button>' +
-      (rw.early ? '<input class="field rw-date" id="rw-date" type="date" max="' + t + '" value="' + rw.day + '" aria-label="Day">' : '<button data-action="rw-day" data-v="early" aria-pressed="false">Earlier</button>') + "</div>" +
-      '<div class="rw-keys">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((k) => key(k)).join("") + key(".", rw.f === "m" ? "dim" : "", "Tenths") + key("0") + key("back", "", "Delete") + "</div>" +
-      '<button class="btn rw-go" data-action="rw-add"' + (ok ? "" : ' aria-disabled="true"') + ">Add row</button>";
+      (ses ? "" : '<div class="rw-days" role="group" aria-label="Day"><button data-action="rw-day" data-v="' + t + '" aria-pressed="' + (rw.day === t && !rw.early) + '">Today</button><button data-action="rw-day" data-v="' + y + '" aria-pressed="' + (rw.day === y && !rw.early) + '">Yesterday</button>' +
+        (rw.early ? '<input class="field rw-date" id="rw-date" type="date" max="' + t + '" value="' + rw.day + '" aria-label="Day">' : '<button data-action="rw-day" data-v="early" aria-pressed="false">Earlier</button>') + "</div>") +
+      '<div class="rw-keys">' + ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((k) => key(k)).join("") + key("clear", "fn", "Clear") + key("0") + key("back", "", "Delete") + "</div>" +
+      '<button class="btn rw-go" data-action="rw-add"' + (ok ? "" : ' aria-disabled="true"') + ">Log " + (m >= 100 ? fmtM(m) : "it") + "</button>";
   }
   function rwKey(k) {
     if (!rw) return;
+    if (k === "clear") { if (rw.f === "m") rw.mBuf = ""; else { rw.mm = rw.ss = rw.hh = ""; rw.f = "mm"; } drawRow(); return; }
     if (rw.f === "m") {
       if (k === "back") rw.mBuf = rw.mBuf.slice(0, -1);
       else if (/\d/.test(k) && rw.mBuf.length < 6 && !(k === "0" && !rw.mBuf)) rw.mBuf += k;
-    } else if (k === "back") { if (rw.dot && rw.tenth) rw.tenth = ""; else if (rw.dot) rw.dot = false; else rw.t = rw.t.slice(0, -1); }
-    else if (k === ".") rw.dot = true;
-    else if (/\d/.test(k)) { if (rw.dot) { if (!rw.tenth) rw.tenth = k; } else if (rw.t.length < 6 && !(k === "0" && !rw.t)) rw.t += k; }
+      drawRow(); return;
+    }
+    if (k === "back") {
+      // Back through the boxes: hundredths, then seconds, then minutes
+      if (rw.f === "hh" && !rw.hh) rw.f = "ss";
+      if (rw.f === "ss" && !rw.ss) rw.f = "mm";
+      rw[rw.f] = rw[rw.f].slice(0, -1);
+      drawRow(); return;
+    }
+    if (!/\d/.test(k)) return;
+    if (rw.f === "mm") { rw.mm += k; if (rw.mm.length >= rwMinDigits()) rw.f = "ss"; }
+    else if (rw.f === "ss") { if (rw.ss.length < 2) rw.ss += k; if (rw.ss.length === 2) rw.f = "hh"; }
+    else if (rw.f === "hh" && rw.hh.length < 2) rw.hh += k;
     drawRow();
   }
   function rwAdd() {
     const m = rwMetres(), sec = rwSecs(), d = rw.day;
     if (!(m >= 100)) { toast(rw.other ? "Type the distance in metres" : "Pick a distance"); return; }
-    if (!(sec > 0)) { toast(sec !== sec ? "Seconds go up to 59" : "Type the time"); return; }
+    if (sec !== sec) { toast("Seconds go up to 59"); return; }
+    if (!(sec > 0) || rw.ss.length < 2) { toast("Type the time: minutes, then seconds"); return; }
     const sp = sec / (m / 500);
     if (sp < 60 || sp > (rw.water ? 360 : 300)) { toast("That's " + fmtRow(sp) + " per 500 m. Check the time"); return; }
     if (d > todayISO()) { toast("Pick today or an earlier day"); return; }
-    try { localStorage.setItem("hundred-days-hard.rowD", String(m)); localStorage.setItem("hundred-days-hard.rowW", rw.water ? "1" : "0"); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("hundred-days-hard.rowD", String(m)); if (!rw.ses) localStorage.setItem("hundred-days-hard.rowW", rw.water ? "1" : "0"); } catch (e) { /* ignore */ }
     const k = rowBucket(m), prev = !rw.water && k ? rowEfforts().filter((e) => rowBucket(e.m) === k) : [];
-    const day = getDay(d); day.rows = (day.rows || []).concat([Object.assign({ id: uid(), m, sec }, rw.water ? { water: true } : {})]);
+    const day = getDay(d); day.rows = (day.rows || []).concat([Object.assign({ id: uid(), m, sec: Math.round(sec * 100) / 100 }, rw.water ? { water: true } : {}, rw.ses && rw.ses.start ? { ses: +rw.ses.start } : {})]);
     autoMetricHabits(day, d); save(d);
-    const p = rowPredict(rowEfforts(), todayISO()), pb = prev.length && sec * k / m < Math.min(...prev.map((e) => e.sec * k / e.m)) - 0.05;
+    const p = rowPredict(rowEfforts(), todayISO()), pb = prev.length && sec * k / m < Math.min(...prev.map((e) => e.sec * k / e.m)) - 0.005;
     const rw0 = rw;
     buzz("confirm"); closeSheet(); if (rw0.water) rowView = "water"; rw = null; render(true);
-    toast((pb ? "A new best " + fmtM(k) + "." : fmtM(m) + " in " + fmtRow(sec) + " added.") + (p && !rw0.water ? " Predicted 2,000 m: " + fmtRow(p.sec) + "." : ""));
+    toast((pb ? "A new best " + fmtM(k) + "." : fmtM(m) + " in " + fmtRow(sec, 2) + " logged.") + (p && !rw0.water ? " Predicted 2,000 m: " + fmtRow(p.sec) + "." : ""));
   }
 
   // ---------- Concept2 logbook (its CSV export from log.concept2.com) ----------
@@ -8925,7 +8992,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "fab", "fab-close", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start", "skip-beta", "try-beta"]);
@@ -9384,9 +9451,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "row-view": rowView = el.dataset.k; render(true); break;
       case "row-all": rowAll = !rowAll; render(true); break;
       case "rw-key": rwKey(el.dataset.k); break;
-      case "rw-field": if (rw) { rw.f = el.dataset.f; drawRow(); } break;
+      case "rw-field": if (rw) { rw.f = el.dataset.f; if (rw.f !== "m") rw[rw.f] = ""; if (rw.f === "mm") rw.ss = rw.hh = ""; if (rw.f === "ss") rw.hh = ""; drawRow(); } break;
+      case "rw-pick": if (rw) { rw.pick = !rw.pick; drawRow(); } break;
+      case "row-log": {
+        const d = el.dataset.d, st = +el.dataset.start || 0, x = rowsAll().find((e) => !e.typed && e.d === d && (+e.start || 0) === st);
+        rowOpen(x ? { d, start: st || null, water: x.water } : { d, start: st || null, water: false });
+        break;
+      }
       case "rw-where": if (rw) { rw.water = el.dataset.v === "1"; drawRow(); } break;
-      case "rw-d": if (rw) { if (el.dataset.m === "other") { rw.other = true; rw.f = "m"; } else { rw.other = false; rw.m = +el.dataset.m; rw.f = "t"; } drawRow(); } break;
+      case "rw-d": if (rw) { if (el.dataset.m === "other") { rw.other = true; rw.f = "m"; } else { rw.other = false; rw.m = +el.dataset.m; rw.f = rw.mm ? rw.f : "mm"; rw.pick = false; } drawRow(); } break;
       case "rw-day": if (rw) { if (el.dataset.v === "early") { rw.early = true; drawRow(); const f = document.getElementById("rw-date"); if (f) { try { f.showPicker(); } catch (e) { f.focus(); } } } else { rw.early = false; rw.day = el.dataset.v; drawRow(); } } break;
       case "rw-add": if (rw) rwAdd(); break;
       case "row-import": {
@@ -9620,7 +9693,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   document.addEventListener("keydown", (ev) => {
     // The add-a-row pad from a computer keyboard
     if (rw && sheetMode === "row" && !(ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA")) {
-      const k = /^[0-9.]$/.test(ev.key) ? ev.key : ev.key === "Backspace" ? "back" : null;
+      const k = /^[0-9]$/.test(ev.key) ? ev.key : ev.key === "Backspace" ? "back" : null;
       if (k) { ev.preventDefault(); rwKey(k); return; }
       if (ev.key === "Enter") { ev.preventDefault(); rwAdd(); return; }
     }

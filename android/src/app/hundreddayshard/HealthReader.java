@@ -326,6 +326,7 @@ final class HealthReader {
                         readAll(c, hcm, at(scope, TODAY, ACTIVE_CAL), ActiveCaloriesBurnedRecord.class, range, ex, active ->
                         readAll(c, hcm, at(scope, TODAY, TOTAL_CAL), TotalCaloriesBurnedRecord.class, range, ex, total ->
                         readAll(c, hcm, at(scope, TODAY, DISTANCE), DistanceRecord.class, range, ex, distances -> {
+                            List<Object[]> rowWins = new ArrayList<>(); // rowing sessions, for their heart rate
                             for (ExerciseSessionRecord w : sessions) {
                                 try {
                                     JSONObject o = new JSONObject();
@@ -347,6 +348,7 @@ final class HealthReader {
                                         // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction. Each app's
                                         // distance is added up on its own and the most is kept, so two apps can't double it.
                                         o.put("row", true);
+                                        rowWins.add(new Object[] {w.getStartTime(), w.getEndTime(), o});
                                         Map<String, Double> per = new HashMap<>();
                                         for (DistanceRecord d : distances) if (inside(d.getStartTime(), d.getEndTime(), w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
                                         double m = 0;
@@ -379,6 +381,7 @@ final class HealthReader {
                                     workouts.computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin == null ? "" : origin, k -> new JSONArray()).put(o);
                                 } catch (Exception ignored) { }
                             }
+                            rowHeart(c, hcm, ex, rowWins, 0, () ->
                             readAll(c, hcm, at(scope, STATS, BODY_FAT), BodyFatRecord.class, range, ex, fat ->
                             readAll(c, hcm, at(scope, STATS, RESTING_HR), RestingHeartRateRecord.class, range, ex, resting ->
                             readAll(c, hcm, at(scope, STATS, HRV), HeartRateVariabilityRmssdRecord.class, range, ex, hrv ->
@@ -406,11 +409,32 @@ final class HealthReader {
                                 for (TotalCaloriesBurnedRecord r : total) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[0] += r.getEnergy().getInCalories() / 1000.0;
                                 for (ActiveCaloriesBurnedRecord r : active) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[1] += r.getEnergy().getInCalories() / 1000.0;
                                 done.accept(toJson(food, nutr, weightKg, steps, sleep, workouts, stats, stages, burned, nights, meals, fromIso));
-                            })))))));
+                            }))))))));
                         }))));
                     });
                 });
             });
+        });
+    }
+
+    // Heart rate during each rowing session (average and highest), read one session at a time, newest 80 at most, so a
+    // whole season of heart-rate samples is never read at once.
+    private static void rowHeart(Context c, HealthConnectManager hcm, Executor ex, List<Object[]> wins, int i, Runnable done) {
+        if (i == 0) wins.sort((a, b) -> ((Instant) b[0]).compareTo((Instant) a[0]));
+        if (i >= Math.min(80, wins.size()) || !has(c, HEART_RATE)) { done.run(); return; }
+        Instant s = (Instant) wins.get(i)[0], e = (Instant) wins.get(i)[1];
+        JSONObject o = (JSONObject) wins.get(i)[2];
+        TimeInstantRangeFilter r = new TimeInstantRangeFilter.Builder().setStartTime(s).setEndTime(e).build();
+        readAll(c, hcm, HEART_RATE, HeartRateRecord.class, r, ex, hearts -> {
+            long sum = 0, max = 0;
+            int n = 0;
+            for (HeartRateRecord h : hearts) for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
+                if (hs.getTime().isBefore(s) || hs.getTime().isAfter(e)) continue;
+                long b = hs.getBeatsPerMinute();
+                sum += b; n++; if (b > max) max = b;
+            }
+            try { if (n > 0) { o.put("hr", Math.round((double) sum / n)); o.put("hrMax", max); } } catch (Exception ignored) { }
+            rowHeart(c, hcm, ex, wins, i + 1, done);
         });
     }
 

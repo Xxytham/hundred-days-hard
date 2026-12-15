@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8 · Log your rowing times
+- Tap a session from your watch on the Rowing tab to log the time you rowed in it. It says 1,000 m (tap Change for another distance), and the time goes in like a stopwatch: one digit of minutes, two of seconds, two of hundredths, moving on by itself.
+- Each session shows how long it was, your average and highest heart rate, and the calories. The times you log sit under it.
+- A heart rate chart, one point per session.
+- Rows on the water: Open Health Connect takes you to where Android lets the app read GPS routes (the old button only said Connected).
+
 ## v1.7 · Rowing gets its own tab
 - Rowing moved out of Stats into its own tab at the bottom, next to Today. Stats has room to breathe again.
 - Add a row is the first thing on the tab: pick the distance, type the time on a big pad the way the erg shows it (7 4 5 for 7:45, then . for tenths), and see the split as you type. On the erg or on the water, today, yesterday or earlier.
