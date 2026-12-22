@@ -1888,6 +1888,13 @@ div.st-main { cursor: default; }
 .pl-sugg { margin-top: 4px; }
 .wl5 .ex-edit.renaming, .wl5 .ex-ask { margin: 4px 0; }
 .sheet.world.light .wl5 .wl-foot { border-top: 0; }
+.wl5-row { position: relative; transition: transform 200ms var(--ease), opacity 200ms var(--ease); }
+.wl5-row.holding { animation: wl5-hold 550ms linear forwards; }
+.wl5-row.holding::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: var(--red); transform-origin: left center; animation: wl5-holdbar 550ms linear forwards; }
+.wl5-row.gone { transform: translateX(-44px) scale(0.95); opacity: 0; }
+@keyframes wl5-hold { 0% { transform: none; opacity: 1; } 70% { transform: scale(0.97); opacity: 0.6; } 80% { transform: scale(0.97) translateX(-3px); } 90% { transform: scale(0.97) translateX(3px); } 100% { transform: scale(0.96); opacity: 0.5; } }
+@keyframes wl5-holdbar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .wl5-row.holding, .wl5-row.holding::after { animation: none; } .wl5-row { transition: none; } }
 .wl5-cmpr { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
 .wl5-arr { display: inline-flex; align-items: center; margin-left: 10px; align-self: center; }
 .cmp-arrow { font-family: var(--font-body); font-size: 26px; line-height: 1; font-weight: 800; }
@@ -7049,7 +7056,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // While a sheet is up, the page behind it can't scroll: swiping a sheet with nothing to scroll (or the dimmed area
   // around it) used to move the page underneath.
   new MutationObserver(() => document.documentElement.classList.toggle("sheet-open", !sheet.hidden)).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
-  sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input")) ev.preventDefault(); }, { passive: false });
+  // (A strip that scrolls sideways, like the workout's group boxes, still scrolls: v1.8.3, it couldn't reach Other.)
+  sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input, .wl5-groups, .wl-strip, .pl-tabs")) ev.preventDefault(); }, { passive: false });
   backdrop.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
   // What's new, once, for people who used the app before the redesign: settings.seenRedesign is unset for them (it's
   // optional; unset = not seen yet) and set at the end of setup, so fresh installs never see it. It's marked seen as
@@ -7065,7 +7073,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -8561,6 +8569,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // set. Nothing moves on by itself: a finished group offers Next, and the last one Finish workout. Each exercise has
   // its own ⋯ (rename, move to another group, up or down, skip today), so there's no separate reorder screen.
   let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false, wJustDone = null;
+  let wShownKey = null, wSlide = 0; // the group and exercise last drawn, and which way the next one slides in
   let wAddQ = ""; // what's typed in the add box, kept across redraws
   // Adds an exercise by name (picked from the search, or typed). One you've done before goes where you've had it, and
   // the screen moves to that group; a new one joins the group you're looking at (Other: where its name says).
@@ -8605,7 +8614,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const first = !w.exercises.some((y) => doneSets(y).length);
       delete x.done; wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
       if (first && noCoach() && !practice) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
-      if (!l.some((y) => !isDone(y))) wJustDone = e.id; // its last set: if that finishes the group, the group's summary shows
+      if (!l.some((y) => !isDone(y))) { wJustDone = e.id; if (!wFocus) wFocus = e.id; wlMoveOn(e); } // its last set: the group's summary if that finishes the group, else on to the next exercise
       buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
         const nx = l.findIndex((y, i) => i > k && !isDone(y));
@@ -8613,6 +8622,44 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
     }
     syncEx(e); save(viewDate); render(); drawWorkout(); wlReveal();
+  }
+  // An exercise just finished: after a moment to see it ticked, the next one still to do in its group slides in
+  function wlMoveOn(e) {
+    setTimeout(() => { if (sheetMode || sheet.hidden || wFocus !== e.id || !exFinished(e)) return; wFocus = null; drawWorkout(); }, 500);
+  }
+  // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
+  // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
+  let rowHold = null, rowSwallow = false; // rowSwallow: the click that the hold's own release makes is ignored, nothing after it
+  function rowHoldCancel() { if (!rowHold) return; clearTimeout(rowHold.t); rowHold.row.classList.remove("holding"); rowHold = null; }
+  sheet.addEventListener("pointerdown", (ev) => {
+    const row = ev.target.closest && ev.target.closest(".wl5-row[data-k]");
+    rowHoldCancel(); rowSwallow = false;
+    if (!row || ev.button > 0) return;
+    row.classList.add("holding");
+    rowHold = { row, x0: ev.clientX, y0: ev.clientY, t: setTimeout(() => {
+      rowHold = null; rowSwallow = true;
+      const e = findEx(row.dataset.id), k = +row.dataset.k;
+      if (!e) { row.classList.remove("holding"); return; }
+      buzz("end");
+      row.classList.remove("holding"); row.classList.add("gone");
+      setTimeout(() => removeSetAt(e, k), reduceMotion ? 0 : 200);
+    }, 550) };
+  });
+  sheet.addEventListener("pointermove", (ev) => { if (rowHold && Math.hypot(ev.clientX - rowHold.x0, ev.clientY - rowHold.y0) > 10) rowHoldCancel(); });
+  ["pointerup", "pointercancel"].forEach((t) => sheet.addEventListener(t, rowHoldCancel));
+  sheet.addEventListener("click", (ev) => { if (rowSwallow) { rowSwallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // the release isn't a tap
+  function removeSetAt(e, k) {
+    const l = ensureSets(e), gone = l[k];
+    if (!gone) return;
+    const was = l.map((x) => ({ ...x })), id = e.id;
+    l.splice(k, 1); delete curSet[e.id];
+    if (!l.length) { const b = (e.last || [])[0] || gone; l.push({ w: b.w, r: b.r, done: false }); }
+    if (np && np.t === "set" && np.id === e.id) np = null;
+    const done = l.some(isDone) && l.every(isDone);
+    if (done) { wJustDone = e.id; wFocus = e.id; }
+    syncEx(e); save(viewDate); render(); drawWorkout();
+    if (done) wlMoveOn(e);
+    toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
   // Keep the row being typed into above the pad
   function wlReveal() {
@@ -8660,6 +8707,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (fin(g) && wJustDone && wFocus === wJustDone) wFocus = null;
     wJustDone = null;
     const open = list.find((x) => x.id === wFocus) || (fin(g) ? null : list.find((x) => !exFinished(x)));
+    // Moving to another exercise or group slides the new one in from the side it sits on (v1.8.3)
+    const showKey = g + "|" + (open ? open.id : "~");
+    if (wShownKey && wShownKey !== showKey) {
+      const cut = wShownKey.indexOf("|"), pg = wShownKey.slice(0, cut), pid = wShownKey.slice(cut + 1), gi = groups.indexOf(g), pgi = groups.indexOf(pg);
+      const oi = open ? list.indexOf(open) : list.length, pi = list.findIndex((x) => x.id === pid);
+      wSlide = pgi >= 0 && pgi !== gi ? (gi > pgi ? 1 : -1) : pi < 0 || oi >= pi ? 1 : -1;
+    }
+    wShownKey = showKey;
     if (!open) {
       const up = list.filter((x) => { const c = exChange(x); return c && c.st === "up"; }).length, comp = list.filter((x) => exChange(x)).length;
       body = '<section class="wl5-sec"><h3 class="wl5-t">' + esc(gName) + " done</h3>" + (comp ? '<p class="wl5-l">' + (up ? '<b class="up">▲ ' + up + " of " + comp + "</b> up on last time." : "Holding steady against last time.") + "</p>" : "") + "</section>" +
@@ -8677,7 +8732,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const rows = l.map((x, i) => {
         const d = isDone(x), sel = i === selK, v = sel ? curVals(e) : x, t = tag(x);
         const cellW = sel && np.f === "w" ? npShow("set", fmtW(x.w), e.id, "w") : W(v), cellR = sel && np.f === "r" ? npShow("set", x.r, e.id, "r") : R(v);
-        return '<div class="wl5-row' + (d ? " done" : i === nextIdx ? " next" : "") + (sel ? " sel" : "") + '">' +
+        return '<div class="wl5-row' + (d ? " done" : i === nextIdx ? " next" : "") + (sel ? " sel" : "") + '" data-id="' + e.id + '" data-k="' + i + '">' +
           '<span class="wl5-n">' + lab(i) + '</span><span class="wl5-p">' + prevOf(i) + "</span>" +
           '<button class="wl5-c' + (sel && np.f === "w" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="w"' + (sel ? ' id="tw-' + e.id + '"' : "") + ' aria-label="Weight, set ' + lab(i) + '">' + cellW + "</button>" +
           '<button class="wl5-c' + (sel && np.f === "r" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="r" aria-label="' + (iso ? "Time" : "Reps") + ", set " + lab(i) + '"><span' + (sel ? ' id="tr-' + e.id + '"' : "") + ">" + cellR + "</span>" + (t ? '<i class="wl5-tag">' + t + "</i>" : "") + "</button>" +
@@ -8756,7 +8811,18 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + G.boxes + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
       sheet.scrollTop = scroll;
-      const g2 = document.getElementById("wl5-groups"); if (g2) { g2.scrollLeft = gLeft; const on = g2.querySelector(".on"); if (on && (on.offsetLeft < g2.scrollLeft || on.offsetLeft + on.offsetWidth > g2.scrollLeft + g2.clientWidth)) g2.scrollLeft = on.offsetLeft - 16; }
+      if (wSlide) {
+        const dir = wSlide; wSlide = 0;
+        if (!reduceMotion) sheet.querySelectorAll(".wl5-sec").forEach((el) => el.animate && el.animate([{ opacity: 0.2, transform: "translateX(" + dir * 28 + "px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+      }
+      // The group boxes keep their place, and the open one is always in view (measured on screen: offsetLeft was off, so a
+      // fifth box, Other, could stay hidden past the edge)
+      const g2 = document.getElementById("wl5-groups");
+      if (g2) {
+        g2.scrollLeft = gLeft;
+        const on = g2.querySelector(".on");
+        if (on) { const r = on.getBoundingClientRect(), b = g2.getBoundingClientRect(); if (r.left < b.left + 8) g2.scrollLeft -= b.left + 16 - r.left; else if (r.right > b.right - 8) g2.scrollLeft += r.right - b.right + 16; }
+      }
       return;
     }
     const body = wEdit

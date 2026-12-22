@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.3 · Hold to remove a set
+- Hold a set for about half a second to remove it. The row shakes a little and a red line fills under it, the phone buzzes, and it slides away. Undo brings it back.
+- If every set left is ticked after you remove one, the exercise counts as done.
+- After the last set of an exercise, the next one in the group slides in after a short pause. Moving between groups slides too.
+- The Other box (and any box past the fourth) can be reached again: the row of boxes scrolls sideways and keeps the one you're on in view.
+- Time it for holds like a dead hang works as before.
+
 ## v1.8.2 · Just an arrow
 - Up or down from last time is now just an arrow beside the number you're typing: green ▲ when you're ahead, red ▼ when you're behind, a grey = when it's even. No words.
 
