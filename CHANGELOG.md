@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.8.1 · Up or down from last time
+- The line saying whether a set is up or down from last time is back, above the number while you type: "▲ 4.8% vs set 1 last time, 165×12 lb". When you're even or behind, it says how many reps beat it ("13 reps beats it") instead of "Matches it"; ahead, it says Ahead.
+- Holds (planks, dead hangs) have Time it again, next to Warm-up and on the pad. It times the first set still to do.
+
 ## v1.8 · Log your rowing times
 - Tap a session from your watch on the Rowing tab to log the time you rowed in it. It says 1,000 m (tap Change for another distance), and the time goes in like a stopwatch: one digit of minutes, two of seconds, two of hundredths, moving on by itself.
 - Each session shows how long it was, your average and highest heart rate, and the calories. The times you log sit under it.
