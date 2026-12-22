@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.8.2 · Just an arrow
+- Up or down from last time is now just an arrow beside the number you're typing: green ▲ when you're ahead, red ▼ when you're behind, a grey = when it's even. No words.
+
 ## v1.8.1 · Up or down from last time
 - The line saying whether a set is up or down from last time is back, above the number while you type: "▲ 4.8% vs set 1 last time, 165×12 lb". When you're even or behind, it says how many reps beat it ("13 reps beats it") instead of "Matches it"; ahead, it says Ahead.
 - Holds (planks, dead hangs) have Time it again, next to Warm-up and on the pad. It times the first set still to do.
