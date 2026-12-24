@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9-beta.1 · Push-up counter
+- An experiment: open a push-up exercise in your workout and tap Count reps. Lay the phone flat under your chest, and the whole screen becomes your count, with a buzz on every rep.
+- It starts by itself once the phone is down, and stops when you pick it up. Fix the number if it missed one, then save it as your set.
+- It uses the light and proximity sensors, never the camera, and asks for no permissions.
+- Don't want it? Tap I don't want this the first time, or switch it off in Settings, under Tracking.
+
 ## v1.8.4 · Moves on when you say
 - Ticking your last set no longer jumps to the next exercise. You stay where you are, and a Next button at the bottom names what's next. Tap it and the page slides over.
 - An exercise's ⋯ menu always opens fully on screen: above the exercise when there's no room below it.

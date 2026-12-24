@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private static final String BACKUP_DIR = Environment.DIRECTORY_DOWNLOADS + "/100 Days Hard";
 
     private WebView web;
+    private RepSensor reps; // the push-up counter's sensors, while it's counting
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -179,6 +180,7 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         visible = false;
+        if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
     }
 
     @Override
@@ -584,6 +586,27 @@ public class MainActivity extends Activity {
                 long[] t = {0, (long) (60 * len), 25, (long) (220 * len), (long) (140 * len), (long) (120 * len), (long) (160 * len * k)};
                 int[] a = {0, Math.round(255 * Math.min(1f, amp + 0.2f)), 0, Math.round(210 * amp), Math.round(140 * amp), Math.round(90 * amp), Math.round(45 * amp)};
                 v.vibrate(v.hasAmplitudeControl() ? android.os.VibrationEffect.createWaveform(t, a, -1) : android.os.VibrationEffect.createWaveform(new long[] {0, (long) (60 * len), 25, (long) (300 * len)}, -1));
+            } catch (Exception ignored) { }
+        }
+
+        /** The push-up counter: sensor readings to window.__rep, and the screen kept on, until repStop(). */
+        @JavascriptInterface
+        public void repStart() {
+            runOnUiThread(() -> { if (reps == null) reps = new RepSensor(MainActivity.this, MainActivity.this::js); reps.start(); });
+        }
+
+        @JavascriptInterface
+        public void repStop() {
+            runOnUiThread(() -> { if (reps != null) reps.stop(); });
+        }
+
+        /** One rep counted: a firm knock you can feel, and hear through the floor. */
+        @JavascriptInterface
+        public void repBuzz() {
+            try {
+                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+                if (v != null && v.hasVibrator()) v.vibrate(android.os.VibrationEffect.createOneShot(45, v.hasAmplitudeControl() ? 255 : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (Exception ignored) { }
         }
 
