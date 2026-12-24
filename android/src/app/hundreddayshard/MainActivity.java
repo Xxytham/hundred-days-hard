@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle state) {
+        if ("onyx".equals(theme())) setTheme(R.style.AppThemeOnyx);
         super.onCreate(state);
         if (getActionBar() != null) getActionBar().hide();
         getWindow().setDecorFitsSystemWindows(false);
@@ -194,14 +195,19 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> web.evaluateJavascript(code, null));
     }
 
+    // The theme picked in the app's Settings: "auto" (the phone's), "light", "dark" or "onyx" (true black)
+    private String theme() { return getSharedPreferences("app", MODE_PRIVATE).getString("theme", "auto"); }
+
     private boolean isDark() {
+        String t = theme();
+        if (!"auto".equals(t)) return !"light".equals(t);
         return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
     }
 
     private void applyTheme() {
         boolean dark = isDark();
-        int bg = dark ? Color.parseColor("#141518") : Color.parseColor("#F4F4F2");
+        int bg = "onyx".equals(theme()) ? Color.BLACK : dark ? Color.parseColor("#141518") : Color.parseColor("#F4F4F2");
         root.setBackgroundColor(bg);
         web.setBackgroundColor(bg);
         WindowInsetsController c = getWindow().getInsetsController();
@@ -598,6 +604,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void repStop() {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
+        }
+
+        /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
+        @JavascriptInterface
+        public void setTheme(String t) {
+            final String v = "light".equals(t) || "dark".equals(t) || "onyx".equals(t) ? t : "auto";
+            if (v.equals(theme())) return;
+            prefs.edit().putString("theme", v).apply();
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    // Android keeps both, so the launch screen is right before the app has started
+                    try {
+                        android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
+                        um.setApplicationNightMode("light".equals(v) ? android.app.UiModeManager.MODE_NIGHT_NO
+                                : "auto".equals(v) ? android.app.UiModeManager.MODE_NIGHT_AUTO : android.app.UiModeManager.MODE_NIGHT_YES);
+                        getSplashScreen().setSplashScreenTheme("onyx".equals(v) ? R.style.AppThemeOnyx : R.style.AppTheme);
+                    } catch (Exception ignored) { }
+                }
+                applyTheme();
+            });
         }
 
         /** Keeps the screen on while a hold is being timed. */

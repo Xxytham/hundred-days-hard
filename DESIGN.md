@@ -190,3 +190,7 @@ The day sheet's top: the weekday in bold, then the date; beside the number, one 
 ## The counter (v1.9)
 
 Counting push-ups and timing holds happens on a screen of its own, and deliberately isn't a calendar page: the owner asked for something that isn't a copy of anything else in the app. Black in both themes, flat, no paper, no Bodoni. Every rep or second lays a red band across the full width, stacked from the floor; the top of the screen is last time's count, so you can tell how close you are without reading. One white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up or from a bar. Red still means done, yellow still means a new best (one band on top). It grows out of the button that opened it and shrinks back into it. Use it for anything the app counts or times live; use it for nothing else.
+
+## Onyx (v1.9)
+
+A theme picked in Settings, Appearance, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.

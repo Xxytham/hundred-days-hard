@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.9-beta.3 · Onyx, a true black theme
+- Settings has an Appearance section: Auto (follows your phone), Light, Dark and Onyx.
+- Onyx is true black for OLED screens, everywhere: the day sheet, the workout log and the launch screen too.
+
 ## v1.9-beta.2 · One counter for reps and holds
 - The push-up counter has its own look: a black screen that fills with a red band for every rep, up to last time's count, with one big number on it. A new best gets a yellow band.
 - Time it (dead hangs, planks and other holds) uses the same screen, filling a band a second. Tap anywhere to stop, fix the time if you need to, and Save ticks the set.
