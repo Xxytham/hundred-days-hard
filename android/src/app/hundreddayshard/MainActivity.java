@@ -600,6 +600,15 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
         }
 
+        /** Keeps the screen on while a hold is being timed. */
+        @JavascriptInterface
+        public void keepAwake(boolean on) {
+            runOnUiThread(() -> {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
+        }
+
         /** One rep counted: a firm knock you can feel, and hear through the floor. */
         @JavascriptInterface
         public void repBuzz() {

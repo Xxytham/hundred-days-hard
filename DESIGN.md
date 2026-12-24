@@ -186,3 +186,7 @@ The owner found one long list of "rule, label, rule" flat: "no way to feel like 
 This replaces "no cards" for Today: these are surfaces from the calendar's world (wall, band, paper, reversed print), not rounded cards.
 
 The day sheet's top: the weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. The green backup dot is gone (the owner called it an AI cliché): nothing shows while backups are fine, and "Backup due" (yellow underline) or "Back up now" appears by the date when one is due. Same on the other tabs' header.
+
+## The counter (v1.9)
+
+Counting push-ups and timing holds happens on a screen of its own, and deliberately isn't a calendar page: the owner asked for something that isn't a copy of anything else in the app. Black in both themes, flat, no paper, no Bodoni. Every rep or second lays a red band across the full width, stacked from the floor; the top of the screen is last time's count, so you can tell how close you are without reading. One white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up or from a bar. Red still means done, yellow still means a new best (one band on top). It grows out of the button that opened it and shrinks back into it. Use it for anything the app counts or times live; use it for nothing else.

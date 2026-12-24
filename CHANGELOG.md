@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9-beta.2 · One counter for reps and holds
+- The push-up counter has its own look: a black screen that fills with a red band for every rep, up to last time's count, with one big number on it. A new best gets a yellow band.
+- Time it (dead hangs, planks and other holds) uses the same screen, filling a band a second. Tap anywhere to stop, fix the time if you need to, and Save ticks the set.
+- Both open out of the button you tapped and close back into it.
+- Closing the counter without saving says so, with an Undo that saves it.
+
 ## v1.9-beta.1 · Push-up counter
 - An experiment: open a push-up exercise in your workout and tap Count reps. Lay the phone flat under your chest, and the whole screen becomes your count, with a buzz on every rep.
 - It starts by itself once the phone is down, and stops when you pick it up. Fix the number if it missed one, then save it as your set.

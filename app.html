@@ -1810,35 +1810,42 @@ div.st-main { cursor: default; }
 .wl5-add small { font-size: 13px; color: var(--dim); }
 .wl5-add div { display: flex; gap: 8px; }
 .wl5-add .field { flex: 1; min-width: 0; }
-/* Push-up counter (v1.9): the day sheet with one number on it, filling the screen, read from a push-up above it */
-#rep { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; touch-action: none; animation: up var(--t) var(--ease); }
-#rep .bind { flex: none; height: calc(var(--sat) + 14px); }
-#rep .stack { flex: none; } #rep .stack { padding-bottom: var(--sab); }
-.rep-in { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px max(16px, var(--sar)) 16px max(16px, var(--sal)); position: relative; z-index: 1; }
-.rep-top { display: flex; justify-content: space-between; align-items: flex-start; font-size: 17px; color: var(--dim); }
-.rep-top b { display: block; font-size: 20px; line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
-.rep-x { flex: none; width: 48px; height: 48px; margin: -8px -12px 0 0; border: 0; background: none; color: var(--ink); display: grid; place-items: center; }
+/* The counter (v1.9), for push-ups and for timed holds: its own room, black in both themes. Every rep or second lays a red band across the whole screen, from the
+   floor up; the top is last time's count. One plain number over it, read from a push-up above it. */
+.repx { --ink: #FFFFFF; --dim: #B4B2AD; position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; background: #121212; color: #FFFFFF; touch-action: none; }
+.rep-top { flex: none; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: calc(var(--sat) + 8px) max(16px, var(--sar)) 8px max(16px, var(--sal)); font-size: 18px; font-weight: 700; } /* stays black: the light sensor sits under here on many phones */
+.rep-top > span { min-width: 0; overflow-wrap: anywhere; } .rep-top small { margin-left: 8px; font-size: 16px; font-weight: 500; color: var(--dim); white-space: nowrap; }
+.rep-x { flex: none; width: 48px; height: 48px; margin-right: -12px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
 .rep-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-.rep-main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.rep-n { font-family: var(--font-display); font-weight: 900; line-height: 0.8; letter-spacing: -0.03em; text-align: center; font-size: min(74vw, 48vh); padding-bottom: 0.08em; }
-.rep-n.w1 { font-size: min(104vw, 52vh); } .rep-n.w3 { font-size: min(50vw, 48vh); }
-.rep-n.dim { color: color-mix(in srgb, var(--ink) 34%, transparent); }
-.rep-was { margin: 18px 0 0; min-height: 34px; text-align: center; font-size: 26px; line-height: 1.3; font-weight: 600; color: var(--dim); }
-.rep-hl { padding: 0 6px; color: var(--ink); background: linear-gradient(transparent 50%, var(--yellow) 50%, var(--yellow) 94%, transparent 94%); }
-.rep-sq { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 16px; }
-.rep-sq i { width: 16px; height: 16px; background: var(--sq); } .rep-sq i.on { background: var(--red); }
-#rep .wl-key svg { fill: none; stroke: currentColor; stroke-linecap: square; }
-#rep.ph-done .rep-n { font-size: min(74vw, 34vh); } #rep.ph-done .rep-n.w3 { font-size: min(50vw, 34vh); }
-#rep.ph-how .rep-main { overflow-y: auto; justify-content: safe center; } #rep.ph-how { touch-action: pan-y; }
-.rep-foot { flex: none; display: grid; gap: 4px; min-height: 66px; padding-top: 12px; }
+.rep-room { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.rep-st { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
+.rep-st i { flex: none; height: calc(100% / var(--of)); background: #D4202C; box-shadow: inset 0 2px 0 #121212; }
+.rep-st.wait i { background: #2C2C2C; } .rep-st i.best { background: #F5C518; }
+.rep-mark { position: relative; min-height: 30px; padding: 10px max(16px, var(--sal)) 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.rep-mark b { padding: 1px 8px; margin-left: -8px; background: #F5C518; color: #121212; font-weight: 800; }
+.rep-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.rep-n { font-family: var(--font-body); font-weight: 900; line-height: 0.76; letter-spacing: -0.06em; text-indent: -0.06em; text-align: center; font-size: min(82vw, 50vh); }
+.rep-n.w1 { font-size: min(116vw, 56vh); } .rep-n.w3 { font-size: min(55vw, 50vh); } .rep-n.w4 { font-size: min(49vw, 50vh); }
+.repx.ph-done .rep-n { font-size: min(72vw, 36vh); } .repx.ph-done .rep-n.w3 { font-size: min(52vw, 36vh); } .repx.ph-done .rep-n.w4 { font-size: min(46vw, 36vh); }
+.repx.ph-done .rep-no { background: #121212; }
+.rep-say { margin: 34px 16px 0; text-align: center; font-size: 26px; line-height: 1.25; font-weight: 700; }
+.rep-foot { position: relative; flex: none; display: grid; gap: 8px; min-height: 66px; padding: 12px max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); }
 .rep-foot:empty { visibility: hidden; }
-.rep-no { min-height: 48px; border: 0; background: none; font-size: 16px; font-weight: 600; color: var(--dim); }
-.rep-fix { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 20px; }
-.rep-how h2 { font-size: 34px; line-height: 1.05; } .rep-how p { margin: 14px 0 0; font-size: 17px; line-height: 1.45; } .rep-how .rep-ex { font-size: 15px; color: var(--dim); }
+.rep-k { min-height: 62px; border: 0; padding: 0 14px; background: #FFFFFF; color: #121212; font-size: 18px; font-weight: 700; transition: transform 90ms ease; }
+.rep-k:active { transform: scale(0.97); } .rep-k:disabled { opacity: 0.4; } .rep-k.dk { background: #121212; color: #FFFFFF; }
+.rep-k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; vertical-align: middle; }
+.rep-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rep-no { min-height: 48px; border: 0; background: none; font-size: 16px; font-weight: 600; color: inherit; }
+.repx.ph-how .rep-main { overflow-y: auto; justify-content: safe center; } .repx.ph-how { touch-action: pan-y; }
+.rep-how { padding: 0 max(16px, var(--sar)) 0 max(16px, var(--sal)); }
+.rep-how h2 { font-family: var(--font-body); font-size: 34px; line-height: 1.05; font-weight: 900; letter-spacing: -0.03em; }
+.rep-how p { margin: 14px 0 0; font-size: 17px; line-height: 1.45; } .rep-how .rep-ex { font-size: 15px; color: var(--dim); }
 .rep-pic { display: block; width: 100%; max-width: 340px; margin: 18px auto 6px; fill: none; stroke-linecap: square; }
-.rep-pic .fl { stroke: var(--sheet-edge); stroke-width: 3; } .rep-pic .bo { stroke: var(--ink); stroke-width: 20; stroke-linejoin: round; } .rep-pic .ar { stroke-width: 11; } .rep-pic circle { fill: var(--ink); } .rep-pic .ph { stroke: var(--blue); stroke-width: 7; }
-@media (max-height: 640px) { .rep-n { font-size: min(74vw, 40vh); } .rep-n.w1 { font-size: 40vh; } #rep.ph-done .rep-n { font-size: 28vh; } .rep-was { margin-top: 10px; } .rep-fix { margin-top: 10px; } .rep-how h2 { font-size: 28px; } .rep-how p { font-size: 15px; margin-top: 10px; } .rep-pic { max-width: 240px; margin: 12px auto 4px; } }
-@media (prefers-reduced-motion: reduce) { #rep { animation: none; } }
+.rep-pic .fl { stroke: #4A4A4A; stroke-width: 3; } .rep-pic .bo { stroke: #FFFFFF; stroke-width: 20; } .rep-pic .ar { stroke-width: 11; } .rep-pic circle { fill: #FFFFFF; } .rep-pic .ph { stroke: #D4202C; stroke-width: 8; }
+@media (max-height: 640px) { .rep-how h2 { font-size: 28px; } .rep-how p { font-size: 15px; margin-top: 10px; } .rep-pic { max-width: 220px; margin: 10px auto 4px; } .repx.ph-done .rep-n { font-size: 28vh; } .rep-say { margin-top: 20px; } .rep-k { min-height: 54px; } }
+/* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
+.rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
+.rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
 /* Rowing (v1.6) */
 .row-how { margin: 0; font-size: 15px; }
 .row-dists { gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
@@ -7109,7 +7116,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; isoStop(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -8152,51 +8159,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       '<button class="sbtn" data-action="ex-step"' + at + ' data-d="1" aria-label="More ' + lab + '">+</button></span></div>';
   }
   // ---------- hold timer ----------
-  // A hold can be timed instead of typed: tap Time it, get a 3-second count-in (a tick each second), then it counts up
-  // (a buzz when it starts, and another when you pass last time's time for this set). Tap it again to stop: the seconds
-  // go into the set you're on. Anything else you tap stops it too and keeps the time. It runs on the clock, so it stays
-  // right if the screen dims.
+  // A hold can be timed instead of typed: Time it opens the counter (repOpen()), with a 3-second count-in, then the
+  // seconds fill the screen (a buzz when it starts, and another when you reach last time's time for this set).
   const ISO_STEP = 5;
-  let isoT = null; // { id, t0: when counting starts (ms), goal: last time's seconds for this set, n, go, hit, int }
-  const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>', STOP = '<svg viewBox="0 0 24 24"><path d="M7 7h10v10H7z"/></svg>';
-  function isoLabel() {
-    const ms = Date.now() - isoT.t0;
-    return ms < 0 ? "Get set " + Math.ceil(-ms / 1000) : fmtSec(Math.floor(ms / 1000));
-  }
-  const isoBtn = (e) => {
-    const on = !!isoT && isoT.id === e.id;
-    return '<button class="iso-btn' + (on ? " on" : "") + '" id="iso-btn" data-action="iso-timer" data-id="' + e.id + '" aria-label="' + (on ? "Stop the timer" : "Time this hold") + '">' + (on ? STOP : PLAY) + '<span class="num">' + (on ? isoLabel() : "Time it") + "</span></button>";
-  };
-  function isoTick() {
-    if (!isoT) return;
-    const ms = Date.now() - isoT.t0;
-    if (ms < 0) { const n = Math.ceil(-ms / 1000); if (n !== isoT.n) { isoT.n = n; buzz("tick"); } }
-    else {
-      if (!isoT.go) { isoT.go = true; buzz("start"); }
-      if (isoT.goal > 0 && !isoT.hit && ms / 1000 >= isoT.goal) { isoT.hit = true; buzz("confirm"); } // as long as last time
-    }
-    const el = document.querySelector("#iso-btn span"); if (el) el.textContent = isoLabel();
-    const box = ms >= 0 && document.getElementById("dv-r-" + isoT.id); if (box) box.textContent = Math.floor(ms / 1000); // the time box counts along
-  }
-  function isoStart(e) {
-    isoStop(false);
-    const k = curIdx(e), plan = lastPlan(e);
-    isoT = { id: e.id, t0: Date.now() + 3000, goal: (plan[k] || plan[plan.length - 1] || {}).r || 0, n: 0 };
-    isoT.int = setInterval(isoTick, 200);
-    isoTick();
-  }
-  // Stop the timer; keep = put the seconds held into the set you're on.
-  function isoStop(keep) {
-    if (!isoT) return false;
-    clearInterval(isoT.int);
-    const t = isoT, sec = Math.floor((Date.now() - t.t0) / 1000); isoT = null;
-    if (!keep || sec <= 0) return false;
-    const e = findEx(t.id), cs = e && ensureSets(e)[curIdx(e)];
-    if (!cs) return false;
-    if (np && np.t === "set") np.buf = null;
-    cs.r = sec; syncEx(e); save(viewDate); buzz("end");
-    return true;
-  }
+  const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
+  const isoBtn = (e) => '<button class="iso-btn" id="iso-btn" data-action="iso-timer" data-id="' + e.id + '" aria-label="Time this hold">' + PLAY + "<span>Time it</span></button>"; // opens the counter (repOpen)
   // The remote for the open exercise: Set N, its weight and reps (tap one to type, − and + to step, hold to repeat),
   // the pad while you're typing, then + Set and Done.
   function dockHTML(e) {
@@ -8661,7 +8628,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     syncEx(e); save(viewDate); render(); drawWorkout(); wlReveal();
   }
-  // ---------- push-up counter (experimental, v1.9) ----------
+  // ---------- the counter: push-ups (experimental) and timed holds (v1.9) ----------
+  // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
   // The phone lies flat under your chest and the whole screen counts. It's started from a push-up exercise in the workout
   // log only, and the count goes into that exercise's set. The installed app reads the sensors (RepSensor.java) and calls
   // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission. Off: settings.repCounter === false.
@@ -8689,21 +8657,26 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       else if (x > ext + STEP) { up = true; ext = x; if (!nearIn) hit(t, "light"); }
     };
   }
-  let rep = null; // { id, k (the set, -1 = a new one), name, last, best, n, ph: "how"|"ready"|"count"|"done", at: [times of reps], … }
-  function repOpen(id) {
-    const e = findEx(id); if (!e || !canCount) return;
+  let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "how"|"ready"|"count"|"done", at: [times of reps], … }
+  function repOpen(id, btn) {
+    const e = findEx(id), hold = !!e && isIso(e.name); if (!e || rep || (!hold && !canCount)) return;
     const typing = np && np.t === "set" && np.id === id;
     if (!typing) fillPlanned(e);
     const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     let best = 0;
     Object.keys(state.days).forEach((d) => { const w = d !== viewDate && state.days[d].workout; if (w && w.saved) w.exercises.forEach((x) => { if (exKey(x.name) === exKey(e.name)) doneSets(x).forEach((y) => { best = Math.max(best, +y.r || 0); }); }); });
-    rep = { id, k, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "how", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    rep = { id, k, hold, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "how", near: false, touch: false, lux: -1, flat: -1, seen: false };
     let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); } catch (x) { /* ignore */ }
-    if (known) repReady(); else repDraw();
+    if (known || hold) repReady(); else repDraw();
+    repGrow(btn, true);
   }
   function repReady() {
     if (!rep) return;
+    if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
+      rep.ph = "ready"; rep.n = 0; rep.left = 3; rep.from = Date.now(); rep.hit = false;
+      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
+    }
     try { localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
     rep.ph = "ready"; rep.left = 5; rep.flat = -1; rep.t0 = Date.now(); rep.seen = false;
     bridge.repStart(); clearInterval(rep.tick);
@@ -8715,10 +8688,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const now = Date.now();
     if (rep.ph === "ready") {
       if (rep.flat === 0 || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
-      if (!rep.from) { rep.from = now; repDraw(); }
+      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); repBuzz(); repDraw(); }
-      else if (left !== rep.left) { rep.left = left; const b = document.querySelector("#rep .rep-n"); if (b) b.textContent = left; }
+      else if (left !== rep.left) { rep.left = left; repDraw(); }
     } else if (rep.ph === "count") {
       if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now - rep.up > 350) repLifted(rep.up); }
       else rep.up = 0;
@@ -8726,22 +8699,52 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (rep && rep.ph === "count" && now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); } // forgotten on the floor
     }
   }
+  // A hold: a band a second (every 5 s past a minute, every 10 past five)
+  function repTime() {
+    if (!rep) return;
+    const now = Date.now();
+    if (rep.ph === "ready") {
+      const left = 3 - Math.floor((now - rep.from) / 1000);
+      if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
+      rep.ph = "count"; rep.t0 = rep.from + 3000; rep.from = 0; buzz("start"); repBuzz(); repDraw();
+    }
+    const n = Math.floor((now - rep.t0) / 1000);
+    if (rep.ph !== "count" || n === rep.n) return;
+    rep.n = n; if (rep.last && !rep.hit && n >= rep.last) { rep.hit = true; repBuzz(); buzz("confirm"); } // as long as last time
+    repPaint();
+  }
+  // The screen stays on while a hold is timed
+  let wakeLock = null;
+  function repAwake(on) {
+    try {
+      if (bridge && bridge.keepAwake) bridge.keepAwake(on);
+      else if (on && navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { if (rep) wakeLock = l; else l.release(); }).catch(() => {});
+      else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
+    } catch (e) { /* it dims as usual */ }
+  }
   function repLifted(t) {
     // The hand reaching for the phone can look like one more rep: one that landed just before it left the floor is dropped
     while (rep.at.length && t - rep.at[rep.at.length - 1] < 900) { rep.at.pop(); rep.n--; }
     if (rep.n > 0) repDone(); else repReady();
   }
-  const repBuzz = () => { try { if (bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
+  const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
   function repHit(t) {
     if (!rep || rep.ph !== "count" || rep.up) return;
-    rep.n++; rep.at.push(t); repBuzz();
-    const b = document.querySelector("#rep .rep-n");
-    if (rep.n === 1 && rep.hint || !b) { rep.hint = false; repDraw(); return; }
-    b.textContent = rep.n; b.className = "rep-n num w" + String(rep.n).length;
-    if (!reduceMotion && b.animate) b.animate([{ transform: "scale(0.95)" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-    const s = document.querySelector("#rep .rep-sq"); if (s) s.innerHTML = repSquares();
-    const w = document.querySelector("#rep .rep-was"); if (w) w.innerHTML = repWas();
-    if (rep.n === 1) { const d = document.querySelector("#rep .rep-foot"); if (d) d.innerHTML = REP_DONE; }
+    rep.n++; rep.at.push(t); repBuzz(); repPaint();
+  }
+  const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : String(n));
+  // One more: the number changes and its band slides in
+  function repPaint() {
+    const hint = rep.hint, b = document.querySelector("#rep .rep-n"); rep.hint = false;
+    if (hint || rep.n === 1 || !b) { repDraw(); return; }
+    const was = document.querySelectorAll("#rep .rep-st i").length;
+    b.textContent = repShow(rep.n); b.className = "rep-n num w" + repShow(rep.n).length;
+    document.querySelector("#rep .rep-st").outerHTML = repStack(); document.querySelector("#rep .rep-mark").innerHTML = repMark();
+    const top = document.querySelector("#rep .rep-st i:last-child");
+    if (!reduceMotion && b.animate) {
+      if (!rep.hold) b.animate([{ transform: "scale(0.96)" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (top && document.querySelectorAll("#rep .rep-st i").length !== was) top.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    }
   }
   function repFeed() {
     if (!rep || rep.ph !== "count" || !rep.sense) return;
@@ -8750,10 +8753,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (left) setTimeout(repFeed, 210); // so a rep shows as soon as it has settled, not at the next reading
   }
   window.__rep = (near, lux, flat) => { if (!rep) return; rep.near = near === 1; rep.lux = lux; rep.flat = flat; rep.blind = near < 0 && lux < 0; repFeed(); };
-  // One square per rep of last time, filling red, and more if you pass it
-  const repSquares = () => { const n = Math.min(120, Math.max(rep.last, rep.n)); let h = ""; for (let i = 0; i < n; i++) h += "<i" + (i < rep.n ? ' class="on"' : "") + "></i>"; return h; };
-  const repWas = () => (rep.best && rep.n > rep.best ? '<b class="rep-hl">New best</b>' : rep.last ? "Last time " + rep.last : "");
-  const REP_DONE = '<button class="wl-key ink" data-action="rep-done">Done</button>';
+  // One red band per rep, stacked from the floor. The top of the screen is last time's count; past it the bands get thinner
+  // and the screen stays full. A new best puts a yellow band on top. The countdown is the same stack in grey, running down.
+  const repTo = () => Math.max(rep.last || (rep.hold ? 30 : 10), rep.n);
+  const isBest = () => rep.best > 0 && rep.n > rep.best;
+  function repStack() {
+    const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(rep.n / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
+    let h = ""; for (let i = 0; i < n; i++) h += i === n - 1 && !wait && isBest() ? '<i class="best"></i>' : "<i></i>";
+    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + "</div>";
+  }
+  const repMark = () => (isBest() ? "<b>New best</b>" : rep.last ? (rep.hold ? fmtSec(rep.last) : rep.last) + " last time" : "");
+  const REP_DONE = '<button class="rep-k" data-action="rep-done">Done</button>';
   // From the side: you over the phone, its top edge toward your head
   const REP_PIC = '<svg class="rep-pic" viewBox="0 0 320 130" role="img" aria-label="The phone lies on the floor under your chest"><path class="fl" d="M8 118H312"/><path class="bo" d="M40 104 L214 52"/><path class="bo ar" d="M214 54 V112"/><circle cx="246" cy="42" r="17"/><path class="ph" d="M144 113H200"/></svg>';
   function repDraw() {
@@ -8769,37 +8779,63 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
-    o.className = "paper ph-" + rep.ph;
-    const P = rep.ph, big = (v, c) => '<div class="rep-n num w' + String(v).length + (c || "") + '" aria-live="polite">' + v + "</div>";
-    let body, foot = "";
+    o.className = "repx ph-" + rep.ph;
+    const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
+    let main, foot = "", stack = "", mark = "";
     if (P === "how") {
-      body = '<div class="rep-how"><h2>Push-up counter</h2>' + REP_PIC + "<p>Lay the phone flat under your chest, screen up, top edge toward your head. Keep your face past it and it stays dry.</p><p>Bring your chest close to it, then push back up. It buzzes on each rep. Pick it up when you\'re finished.</p>" +
+      main = '<div class="rep-how"><h2>Push-up counter</h2>' + REP_PIC + "<p>Lay the phone flat under your chest, screen up, top edge toward your head. Keep your face past it and it stays dry.</p><p>Bring your chest close to it, then push back up. It buzzes on each rep, and the screen fills until you reach last time's count. Pick it up when you're finished.</p>" +
         '<p class="rep-ex">This is an experiment and can miss one, so you can fix the number before saving. It never uses the camera.</p></div>';
-      foot = '<button class="wl-key ink" data-action="rep-go">Start</button><button class="rep-no" data-action="rep-off">I don\'t want this</button>';
+      foot = '<button class="rep-k" data-action="rep-go">Start</button><button class="rep-no" data-action="rep-off">I don\'t want this</button>';
+    } else if (P === "ready" && !rep.from) {
+      main = '<div class="rep-how"><h2>' + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2>" + REP_PIC + "<p>Flat under your chest, top edge toward your head. It starts by itself.</p></div>";
     } else if (P === "ready") {
-      body = rep.from ? big(rep.left, " dim") + '<p class="rep-was">Get into position</p>' : '<div class="rep-how"><h2>' + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2>" + REP_PIC + "<p>Flat under your chest, top edge toward your head. It starts by itself.</p></div>";
+      stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
     } else if (P === "count") {
-      body = big(rep.n) + '<p class="rep-was">' + (rep.blind || rep.hint ? "Tap the screen on each rep" : repWas()) + "</p>" + '<div class="rep-sq" aria-hidden="true">' + repSquares() + "</div>";
-      foot = rep.n ? REP_DONE : "";
+      stack = repStack(); mark = repMark(); main = big(rep.n) + (rep.blind || rep.hint ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
+      foot = H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.n ? REP_DONE : "";
     } else {
-      body = big(rep.n) + '<p class="rep-was">' + repWas() + '</p><div class="rep-fix"><button class="wl-key tone" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="wl-key tone" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + "</button></div>";
-      foot = '<button class="wl-key red" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">" + WL_IC.check + "Save " + rep.n + (rep.n === 1 ? " rep" : " reps") + '</button><button class="rep-no" data-action="rep-go">Keep counting</button>';
+      stack = repStack(); mark = repMark(); main = big(rep.n);
+      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + '</button><button class="rep-no" data-action="rep-go">' + (H ? "Start over" : "Keep counting") + "</button>";
     }
-    o.innerHTML = '<div class="bind"></div><div class="rep-in"><div class="rep-top"><span><b>' + esc(rep.name) + "</b>Set " + rep.set + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' + '<div class="rep-main">' + body + '</div><div class="rep-foot">' + foot + '</div></div><div class="stack" style="--h:12px"></div>';
+    // While a hold runs, a tap anywhere stops it
+    o.innerHTML = '<div class="rep-top"><span>' + esc(rep.name) + "<small>Set " + rep.set + '</small></span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '</div><div class="rep-foot">' + foot + "</div></div>";
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
+  // It grows out of the button that opened it, and shrinks back into it
+  function repGrow(btn, open) {
+    const o = document.getElementById("rep"); if (!o) return;
+    if (!open) { o.id = ""; o.style.pointerEvents = "none"; }
+    const r = btn && btn.getBoundingClientRect(), fits = r && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+    if (reduceMotion || !o.animate) { if (!open) o.remove(); return; }
+    if (!fits) { const x = o.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 160, fill: "forwards" }); if (!open) x.onfinish = () => o.remove(); return; }
+    const small = "inset(" + [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left].map((v) => Math.max(0, v) + "px").join(" ") + ")", full = "inset(0px 0px 0px 0px)";
+    const skin = document.createElement("div"), lab = document.createElement("span"); skin.className = "rep-skin";
+    lab.textContent = btn.textContent.trim(); lab.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; skin.appendChild(lab); o.appendChild(skin);
+    const how = { duration: open ? 380 : 280, easing: open ? "cubic-bezier(0.3, 0.7, 0.1, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: open ? "none" : "forwards" };
+    const x = o.animate(open ? [{ clipPath: small }, { clipPath: full }] : [{ clipPath: full }, { clipPath: small }], how);
+    skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
+    x.onfinish = () => (open ? skin : o).remove();
+  }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.hold) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() { if (!rep) return; repQuiet(); rep.ph = "done"; buzz("end"); repDraw(); }
-  function repClose() { repQuiet(); rep = null; const o = document.getElementById("rep"); if (o) o.remove(); }
-  function repSave() {
-    if (!rep || !rep.n) return;
-    const { id, n } = rep, e = findEx(id); let k = rep.k; repClose();
-    if (!e) return;
+  // Closed without saving: it says so, and Undo saves it after all
+  function repClose(quiet) {
+    const x = rep; if (!x) return;
+    repQuiet(); rep = null;
+    repGrow(sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
+    if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
+  }
+  function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
+  // Into the set it was started for (or a new one), ticked
+  function repKeep(x) {
+    const e = findEx(x.id); let k = x.k; if (!e) return;
     const l = ensureSets(e);
     if (k < 0 || !l[k]) { l.push({ ...nextSet(e), done: false }); k = l.length - 1; }
-    l[k].r = n; if (np && np.t === "set") np = null; delete curSet[e.id];
+    l[k].r = x.n; if (np && np.t === "set") np = null; delete curSet[e.id];
     tickSet(e, k, true);
   }
-  document.addEventListener("visibilitychange", () => { if (document.hidden && rep) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
 
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
@@ -9276,7 +9312,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (!el) return;
     const a = el.dataset.action;
     if (TAP_BUZZ.has(a)) buzz("tick");
-    if (isoT && a !== "iso-timer") isoStop(true); // tapping anything else stops a running hold timer and keeps its time
     if (np && a !== "np-key" && a !== "np-set" && a !== "np-food" && a !== "ex-step") { if (np.t === "set") npCommit(); else npClose(); } // what you typed counts before anything else happens
     if (el.classList.contains("switch")) { swJust = a; buzz("tick"); setTimeout(() => { swJust = ""; }, 400); } // its knob slides on the redraw
     const day = () => getDay(viewDate);
@@ -9547,17 +9582,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         break;
       }
       case "np-key": buzz("tick"); npKey(el.dataset.k); break;
-      case "iso-timer": {
-        const e = findEx(el.dataset.id);
-        if (!e) break;
-        if (isoT && isoT.id === e.id) { isoStop(true); render(); }
-        else {
-          // From the exercise (pad not open): time the first set still to do; from the pad, the set it's on
-          if (!(np && np.t === "set" && np.id === e.id)) { fillPlanned(e); const i = ensureSets(e).findIndex((x) => x.done === false); if (i >= 0) curSet[e.id] = i; }
-          buzz("tick"); isoStart(e);
-        }
-        drawWorkout(); break;
-      }
+      case "iso-timer": buzz("tick"); repOpen(el.dataset.id, el); break;
       case "np-set": {
         // Tap a number in the remote to type into it (tapping it again starts it fresh).
         npOpen({ t: "set", id: el.dataset.id, f: el.dataset.f, hide: true });
@@ -9730,11 +9755,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         save("settings"); toast(on ? "Rowing has its own tab now" : "Rowing off"); render(true); if (on) healthSync(); break;
       }
       case "rep-mode": S().repCounter = el.dataset.v === "on"; save("settings"); render(true); break;
-      case "rep-open": repOpen(el.dataset.id); break;
-      case "rep-off": S().repCounter = false; save("settings"); repClose(); drawWorkout(); toast("Push-up counter off. It's under Tracking in Settings."); break;
+      case "rep-open": repOpen(el.dataset.id, el); break;
+      case "rep-off": S().repCounter = false; save("settings"); repClose(true); drawWorkout(); toast("Push-up counter off. It's under Tracking in Settings."); break;
       case "rep-go": repReady(); break;
       case "rep-done": repDone(); break;
-      case "rep-close": repClose(); break;
+      case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": if (rep) { rep.n = Math.max(0, rep.n + +el.dataset.d); repDraw(); } break;
       case "rep-save": repSave(); break;
       case "row-open": fabMenu(false); rowOpen(); break;
@@ -10000,7 +10025,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Android back button (used by the installed app): close a sheet, then return to Today, then exit.
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
-    if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; }
+    if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
     if (np && np.t !== "set") { npClose(); return true; } // Back puts Today's number pad away first (keeping what you typed)
     if (fabWrap.classList.contains("open")) { fabMenu(false); return true; }
     const cm = document.querySelector(".coach-card.menu-open");
