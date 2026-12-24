@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.8.4 · Moves on when you say
+- Ticking your last set no longer jumps to the next exercise. You stay where you are, and a Next button at the bottom names what's next. Tap it and the page slides over.
+- An exercise's ⋯ menu always opens fully on screen: above the exercise when there's no room below it.
+- Moving an exercise to another group sticks right away, even if you don't do it that day. There's an Undo.
+- The red key on the number pad no longer unticks a set you've already logged. It says Save set there, and keeps the tick with your new numbers.
+
 ## v1.8.3 · Hold to remove a set
 - Hold a set for about half a second to remove it. The row shakes a little and a red line fills under it, the phone buzzes, and it slides away. Undo brings it back.
 - If every set left is ticked after you remove one, the exercise counts as done.

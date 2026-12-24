@@ -1699,6 +1699,11 @@ div.st-main { cursor: default; }
 .wl-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 2px; }
 .wl-key { height: 62px; min-width: 0; border: 0; padding: 0 12px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 17px; font-weight: 700; color: var(--ink); transition: transform 90ms ease; }
 .wl-key:active { transform: scale(0.97); }
+.wl-kt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The page you leave, sliding out as the next one slides in */
+.wl5-ghost { position: fixed; left: 0; right: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.wl5-ghost > div { position: absolute; left: 0; right: 0; top: 0; }
+.sheet.world { overflow-x: hidden; }
 .wl-key svg { width: 21px; height: 21px; flex: none; stroke-width: 2.4; }
 .wl-key.tone { background: #F2F1EE; box-shadow: inset 0 -3px 0 #DAD9D4; }
 .wl-key.red { background: var(--red); box-shadow: inset 0 -3px 0 #A3141E; color: #FFFFFF; }
@@ -1796,7 +1801,8 @@ div.st-main { cursor: default; }
 .wl5-xs { font-size: 14px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .wl5-x .wl5-dots { background: none; color: var(--dim); }
 .wl5-menu { position: absolute; right: 0; top: calc(100% - 2px); z-index: 7; min-width: 230px; padding: 6px 0; background: #FFFFFF; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16), 0 0 0 1px #E3E1DC; display: flex; flex-direction: column; animation: wl-in 160ms var(--ease); }
-.wl5-menu button { border: 0; background: none; text-align: left; padding: 13px 18px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.wl5-menu.up { top: auto; bottom: calc(100% - 2px); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.14), 0 0 0 1px #E3E1DC; }
+.wl5-menu button { flex: none; border: 0; background: none; text-align: left; padding: 13px 18px; font-size: 16px; font-weight: 600; color: var(--ink); }
 .wl5-mh { padding: 8px 18px 4px; font-size: 13px; color: var(--dim); }
 .wl5-addb { min-height: 50px; border: 0; background: none; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 16px; font-weight: 650; color: var(--ink); }
 .wl5-addb svg { width: 20px; height: 20px; stroke-width: 2.4; }
@@ -7057,7 +7063,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // around it) used to move the page underneath.
   new MutationObserver(() => document.documentElement.classList.toggle("sheet-open", !sheet.hidden)).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   // (A strip that scrolls sideways, like the workout's group boxes, still scrolls: v1.8.3, it couldn't reach Other.)
-  sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input, .wl5-groups, .wl-strip, .pl-tabs")) ev.preventDefault(); }, { passive: false });
+  sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input, .wl5-groups, .wl-strip, .pl-tabs, .wl5-menu")) ev.preventDefault(); }, { passive: false });
   backdrop.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
   // What's new, once, for people who used the app before the redesign: settings.seenRedesign is unset for them (it's
   // optional; unset = not seen yet) and set at the end of setup, so fresh installs never see it. It's marked seen as
@@ -8568,7 +8574,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Tapping a number opens the pad: the number big with − and + either side, reps left and W / F / P, the keys and Log
   // set. Nothing moves on by itself: a finished group offers Next, and the last one Finish workout. Each exercise has
   // its own ⋯ (rename, move to another group, up or down, skip today), so there's no separate reorder screen.
-  let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false, wJustDone = null;
+  let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false;
   let wShownKey = null, wSlide = 0; // the group and exercise last drawn, and which way the next one slides in
   let wAddQ = ""; // what's typed in the add box, kept across redraws
   // Adds an exercise by name (picked from the search, or typed). One you've done before goes where you've had it, and
@@ -8600,11 +8606,13 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     for (let i = l.length; i < plan; i++) { const x = last[i] || l[l.length - 1] || { w: 0, r: 10 }; l.push({ w: x.w, r: x.r, done: false, ...(x.kind ? { kind: x.kind } : {}) }); }
   }
   // A set is ticked (or unticked). Ticking one with 0 reps removes it instead: a set of nothing isn't a set.
-  function tickSet(e, k) {
+  // `log` (the pad's red key) never unticks: a set already logged keeps its tick and takes what you typed.
+  function tickSet(e, k, log) {
     const l = ensureSets(e), x = l[k], w = peekDay(viewDate).workout;
     if (!x || !w) return;
     const typing = np && np.t === "set" && np.id === e.id;
-    if (isDone(x)) { x.done = false; buzz("tick"); }
+    const was = isDone(x);
+    if (was && !log) { x.done = false; buzz("tick"); }
     else if (!(+x.r > 0)) {
       l.splice(k, 1);
       if (!l.length) l.push({ ...(lastPlan(e)[0] || { w: 0, r: 10 }), done: false });
@@ -8612,9 +8620,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
-      delete x.done; wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
+      delete x.done; if (!was) wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
       if (first && noCoach() && !practice) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
-      if (!l.some((y) => !isDone(y))) { wJustDone = e.id; if (!wFocus) wFocus = e.id; wlMoveOn(e); } // its last set: the group's summary if that finishes the group, else on to the next exercise
+      if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
       buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
         const nx = l.findIndex((y, i) => i > k && !isDone(y));
@@ -8622,10 +8630,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
     }
     syncEx(e); save(viewDate); render(); drawWorkout(); wlReveal();
-  }
-  // An exercise just finished: after a moment to see it ticked, the next one still to do in its group slides in
-  function wlMoveOn(e) {
-    setTimeout(() => { if (sheetMode || sheet.hidden || wFocus !== e.id || !exFinished(e)) return; wFocus = null; drawWorkout(); }, 500);
   }
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
@@ -8656,9 +8660,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (!l.length) { const b = (e.last || [])[0] || gone; l.push({ w: b.w, r: b.r, done: false }); }
     if (np && np.t === "set" && np.id === e.id) np = null;
     const done = l.some(isDone) && l.every(isDone);
-    if (done) { wJustDone = e.id; wFocus = e.id; }
+    if (done) wFocus = e.id;
     syncEx(e); save(viewDate); render(); drawWorkout();
-    if (done) wlMoveOn(e);
     toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
   // Keep the row being typed into above the pad
@@ -8668,6 +8671,19 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const r = row.getBoundingClientRect(), f = foot.getBoundingClientRect(), head = sheet.querySelector(".ws-head"), top = head ? head.getBoundingClientRect().bottom : 0;
     if (r.bottom > f.top - 8) sheet.scrollTop += r.bottom - f.top + 12;
     else if (r.top < top + 8) sheet.scrollTop -= top + 8 - r.top;
+  }
+  // An exercise's menu opens under its ⋯, or above it when there isn't room below (the last ones in a group sat under the
+  // edge of the screen, v1.8.4); if neither side fits it all, the roomier side, scrolling inside
+  function placeMenu() {
+    const m = sheet.querySelector(".wl5-menu"); if (!m) return;
+    const keep = sheet.scrollTop, foot = sheet.querySelector(".wl-foot"), head = sheet.querySelector(".ws-head");
+    m.classList.add("up"); sheet.scrollTop = keep; // measured without the room a menu below would add to the page
+    const at = m.parentElement.getBoundingClientRect(), h = m.offsetHeight, s = sheet.getBoundingClientRect();
+    const end = Math.min(s.bottom - parseFloat(getComputedStyle(sheet).paddingBottom) + 8, foot && foot.firstElementChild ? foot.getBoundingClientRect().top - 8 : Infinity);
+    const below = end - at.bottom, above = at.top - (head ? head.getBoundingClientRect().bottom : s.top) - 8;
+    if (h <= below || (h > above && below >= above)) m.classList.remove("up");
+    const room = m.classList.contains("up") ? above : below;
+    if (h > room) { m.style.maxHeight = Math.max(120, Math.floor(room)) + "px"; m.style.overflowY = "auto"; }
   }
   const WL_TOK = [["warm", "W", "Warm-up"], ["fail", "F", "Failure"], ["part", "P", "Partial"]];
   function groupHTML(w, shown, gs, own) {
@@ -8688,7 +8704,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (wMoveMenu === x.id) return '<div class="wl5-menu" role="menu"><span class="wl5-mh">Move to</span>' + groupsFor(w.type).filter((y) => y !== x.group).map((y) => '<button data-action="wl-move" data-id="' + x.id + '" data-g="' + esc(y) + '" role="menuitem">' + esc(groupLabel(y, w.type) || typeName(w.type)) + "</button>").join("") + "</div>";
       const inW = !!findEx(x.id);
       return '<div class="wl5-menu" role="menu"><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
-        (inW ? '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Move to another group</button><button data-action="wl-up" data-id="' + x.id + '" role="menuitem">Move up</button><button data-action="wl-down" data-id="' + x.id + '" role="menuitem">Move down</button>' : "") +
+        '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Move to another group</button>' +
+        (inW ? '<button data-action="wl-up" data-id="' + x.id + '" role="menuitem">Move up</button><button data-action="wl-down" data-id="' + x.id + '" role="menuitem">Move down</button>' : "") +
         '<button data-action="wl-skip" data-id="' + x.id + '" role="menuitem">' + (exState(x) === "done" ? "Remove from today" : "Skip today") + "</button></div>";
     };
     const dots = (x) => '<button class="wl5-dots" data-action="wl-exmenu" data-id="' + x.id + '" aria-label="Options for ' + esc(x.name) + '" aria-expanded="' + (wExMenu === x.id) + '">' + WL_IC.dots + "</button>";
@@ -8704,8 +8721,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         '<small>Find one you\'ve done by part of its name, or type a new one for ' + esc(gName) + '.</small><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>"
       : '<button class="wl5-addb" data-action="wl-add-open">' + WL_IC.plus + "Add an exercise</button>";
     let body;
-    if (fin(g) && wJustDone && wFocus === wJustDone) wFocus = null;
-    wJustDone = null;
     const open = list.find((x) => x.id === wFocus) || (fin(g) ? null : list.find((x) => !exFinished(x)));
     // Moving to another exercise or group slides the new one in from the side it sits on (v1.8.3)
     const showKey = g + "|" + (open ? open.id : "~");
@@ -8740,7 +8755,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }).join("");
       const seg = isCable(e.name) ? '<span class="seg sm wl5-seg" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
       const head = renaming === e.id || (renameAsk && renameAsk.id === e.id) ? editRow(e) :
-        '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? "All " + doneN + (doneN === 1 ? " set" : " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
+        '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? (doneN === 1 ? "1 set" : "All " + doneN + " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
         (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + "</div>";
       const chips = typing ? "" : '<div class="wl5-chips">' + (w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
         (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + (isIso(e.name) ? isoBtn(e) : "") + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + "</div>";
@@ -8763,11 +8778,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           '<div class="wl5-kt"><small>Set type</small><span>' + WL_TOK.map(([kk, t2, label]) => tok(cs.kind === kk ? "" : kk, t2, cs.kind === kk, "set-kind-v", label)).join("") + "</span></div></div>" +
           '<div class="wl5-keys">' + [1, 2, 3].map((x) => npK(x)).join("") + npK("del", NP_DEL, "fn", ' aria-label="Delete"') + [4, 5, 6].map((x) => npK(x)).join("") +
           npK("next", (f === "w" ? (iso ? "Time" : "Reps") + WL_IC.arrow : WL_IC.back + "Weight"), "fn sw") + [7, 8, 9].map((x) => npK(x)).join("") +
-          '<button class="wl5-key log" data-action="wl-log" data-id="' + e.id + '">' + WL_IC.check + "Log set</button>" +
+          '<button class="wl5-key log" data-action="wl-log" data-id="' + e.id + '">' + WL_IC.check + (isDone(cs) ? "Save set" : "Log set") + "</button>" +
           npK("hide", WL_IC.kb, "fn hide", ' aria-label="Put the pad away"') + npK("0") + (npDec() ? npK(".") : '<span></span>') + "</div></div>";
       }
     } else if (allDone) foot = '<div class="wl-btns one"><button class="wl-key red" data-action="wl-finish">' + WL_IC.flag + (w.saved ? "Save changes" : "Finish workout") + "</button></div>";
-    else if (fin(g)) { const ng = groups.slice(groups.indexOf(g) + 1).concat(groups).find((x) => !fin(x)); if (ng) foot = '<div class="wl-btns one"><button class="wl-key ink" data-action="wl-group" data-g="' + esc(ng) + '">Next: ' + esc(sheetLabel(ng, w.type) || typeName(w.type)) + WL_IC.arrow + "</button></div>"; }
+    else if (!open || exFinished(open)) { // done here: the next exercise in the group, else the next group, once you tap it
+      const at = open ? list.indexOf(open) : -1, nx = open && list.slice(at + 1).concat(list).find((x) => !exFinished(x)), ng = groups.slice(groups.indexOf(g) + 1).concat(groups).find((x) => !fin(x));
+      const to = nx ? ["focus-ex", 'data-id="' + nx.id + '"', nx.name] : ng ? ["wl-group", 'data-g="' + esc(ng) + '"', sheetLabel(ng, w.type) || typeName(w.type)] : null;
+      if (to) foot = '<div class="wl-btns one"><button class="wl-key ink" data-action="' + to[0] + '" ' + to[1] + '><span class="wl-kt">Next: ' + esc(to[2]) + "</span>" + WL_IC.arrow + "</button></div>";
+    }
     // Finishing with exercises not started asks once
     const notStarted = w.exercises.filter((x) => exState(x) !== "done");
     const ask = wFinishAsk ? '<div class="wl5-ask-bg" data-action="wl-finish-no"></div><div class="wl5-ask" role="dialog" aria-label="Finish now?"><h3 class="wl5-t">Finish now?</h3><p>' +
@@ -8807,13 +8826,23 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button>' +
         (nLogged ? '<button data-action="wl-finish" role="menuitem">' + (w.saved ? "Save changes" : "Finish workout") + "</button>" : !w.saved ? '<button data-action="w-discard" role="menuitem">' + (wConfirmDiscard ? "Tap again to discard" : "Discard this workout") + "</button>" : "") + "</div>";
       const right = wRest && !w.saved && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
+      const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
       sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + G.boxes + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
       sheet.scrollTop = scroll;
-      if (wSlide) {
-        const dir = wSlide; wSlide = 0;
-        if (!reduceMotion) sheet.querySelectorAll(".wl5-sec").forEach((el) => el.animate && el.animate([{ opacity: 0.2, transform: "translateX(" + dir * 28 + "px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+      if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
+        const dir = wSlide, secs = [...sheet.querySelectorAll(".wl5-sec")]; wSlide = 0;
+        sheet.scrollTop = 0;
+        if (leaving.length && secs.length && secs[0].animate) {
+          const how = { duration: 320, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" }, W = innerWidth, top = secs[0].getBoundingClientRect().top, ghost = document.createElement("div"), page = document.createElement("div");
+          ghost.className = "wl5-ghost"; ghost.setAttribute("aria-hidden", "true"); ghost.appendChild(page);
+          ghost.style.top = top + "px"; ghost.style.height = Math.max(0, sheet.querySelector(".wl-foot").getBoundingClientRect().top - top) + "px";
+          leaving.forEach(({ el, r }) => { el.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); el.style.cssText = "position:absolute;left:" + r.left + "px;width:" + r.width + "px;top:" + (r.top - top) + "px"; page.appendChild(el); });
+          sheet.querySelector(".wl5").appendChild(ghost);
+          page.animate([{ transform: "none" }, { transform: "translateX(" + -dir * W + "px)" }], { ...how, fill: "forwards" }).onfinish = () => ghost.remove();
+          secs.forEach((el) => el.animate([{ transform: "translateX(" + dir * W + "px)" }, { transform: "none" }], how));
+        }
       }
       // The group boxes keep their place, and the open one is always in view (measured on screen: offsetLeft was off, so a
       // fifth box, Other, could stay hidden past the edge)
@@ -8823,6 +8852,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         const on = g2.querySelector(".on");
         if (on) { const r = on.getBoundingClientRect(), b = g2.getBoundingClientRect(); if (r.left < b.left + 8) g2.scrollLeft -= b.left + 16 - r.left; else if (r.right > b.right - 8) g2.scrollLeft += r.right - b.right + 16; }
       }
+      placeMenu();
       return;
     }
     const body = wEdit
@@ -9251,7 +9281,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         drawWorkout(); wlReveal(); break;
       }
       case "set-tick": { const w = day().workout, e = w && (findEx(el.dataset.id) || takeExtra(w, el.dataset.id)); if (e) tickSet(e, +el.dataset.k); break; }
-      case "wl-log": { const e = findEx(el.dataset.id); if (e) tickSet(e, curIdx(e)); break; }
+      case "wl-log": { const e = findEx(el.dataset.id); if (e) tickSet(e, curIdx(e), true); break; }
       case "wl-warm": {
         const e = findEx(el.dataset.id); if (!e) break;
         const l = ensureSets(e), f = l.find((y) => y.kind !== "warm") || l[0] || { w: 0, r: 10 };
@@ -9262,9 +9292,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "wl-exmenu": wExMenu = wExMenu === el.dataset.id ? null : el.dataset.id; wMoveMenu = null; drawWorkout(); break;
       case "wl-movemenu": wMoveMenu = el.dataset.id; drawWorkout(); break;
       case "wl-move": {
-        const e = findEx(el.dataset.id); if (!e) break;
-        e.group = el.dataset.g; wExMenu = wMoveMenu = null;
-        save(viewDate); drawWorkout(); toast(e.name + " moved to " + (groupLabel(e.group, day().workout.type) || typeName(day().workout.type)));
+        const e = findShown(el.dataset.id), w = day().workout, d0 = viewDate; if (!e || !w) break;
+        const from = e.group, to = el.dataset.g;
+        // The plan learns the new group right away, so it holds next time even if you don't do the exercise today
+        const put = (g) => {
+          e.group = g;
+          if (!practice && GROUPS[w.type] && isLatest(w.type, d0)) setPlan(w.type, planFor(w.type).map((x) => (exKey(x.name) === exKey(e.name) ? { ...x, group: g } : x)));
+          save(d0); if (!sheet.hidden) drawWorkout();
+        };
+        wExMenu = wMoveMenu = null; put(to);
+        toast(e.name + " moved to " + (groupLabel(to, w.type) || typeName(w.type)), () => put(from));
         break;
       }
       case "wl-up": case "wl-down": {
