@@ -1,0 +1,24 @@
+// node server/test.mjs: the server against a local SQLite stand-in for D1.
+import { DatabaseSync } from "node:sqlite"; import { readFileSync } from "node:fs"; import worker, { cleanName } from "./board.js";
+const db = new DatabaseSync(":memory:"); db.exec(readFileSync(new URL("schema.sql", import.meta.url), "utf8"));
+const st = (sql, a = []) => { const nums = /\?\d/.test(sql), run = (m) => { const s = db.prepare(sql); return nums ? s[m](Object.fromEntries(a.map((v, i) => ["?" + (i + 1), v]).filter(([k]) => sql.includes(k)))) : s[m](...a); }; return { bind: (...v) => st(sql, v), first: async () => run("get") || null, run: async () => ({ meta: { changes: Number(run("run").changes) } }), all: async () => ({ results: run("all") }), _go: () => (/^\s*select/i.test(sql) ? { results: run("all") } : { results: [], meta: run("run") }) }; };
+const env = { DB: { prepare: (s) => st(s), batch: async (l) => l.map((x) => x._go()) } };
+let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log((c ? "ok  " : "BAD ") + n, c ? "" : JSON.stringify(x)); };
+const call = async (m, p, b, ip = "1.1.1.1") => { const r = await worker.fetch(new Request("https://x" + p, { method: m, headers: { "cf-connecting-ip": ip }, ...(b ? { body: JSON.stringify(b) } : {}) }), env); return { s: r.status, ...(r.status === 204 ? {} : await r.json()) }; };
+const today = new Date().toISOString().slice(0, 10), P = (i, o) => ({ id: "player" + String(i).padStart(12, "0"), key: "k".repeat(30) + i, name: "Player " + i, climb: i, strong: 40 + i, watch: i % 2 === 0, last: today, ...o });
+let r;
+for (let i = 1; i <= 5; i++) r = await call("PUT", "/me", P(i)); ok("join", r.ok, r);
+r = await call("GET", "/board?by=climb&id=" + P(2).id); ok("order and you", r.rows.map((x) => x.name).join() === "Player 5,Player 4,Player 3,Player 2,Player 1" && r.you.rank === 4 && r.rows[3].you && r.total === 5, r); ok("no ids or keys leak", !/player0|kkk|hash/.test(JSON.stringify(r)), r);
+r = await call("PUT", "/me", P(1, { key: "z".repeat(30) })); ok("someone else's key is refused", r.s === 403, r);
+r = await call("PUT", "/me", P(1, { climb: 90, strong: 99 })); r = await call("PUT", "/me", P(1, { climb: 90, strong: 99 })); r = await call("GET", "/board?id=" + P(1).id); ok("a day's rise is capped, twice too", r.you.v === 16, r.you);
+r = await call("GET", "/board?by=strong&id=" + P(1).id); ok("strong capped", r.you.v === 56, r.you);
+r = await call("PUT", "/me", P(6, { name: "p l a y e r 5" })); ok("a name that reads the same is taken", r.s === 409 && r.error === "taken", r);
+for (const [n, e] of [["a", "name"], ["x".repeat(21), "name"], ["<b>hi</b>", "name"], ["Sh1t head", "rude"], ["f.u.c.k", "rude"], ["fuuuck", "rude"]]) ok("refuses " + n.slice(0, 3) + "…", cleanName(n).error === e, cleanName(n));
+for (const n of ["Hancock", "Therapist", "José", "Мария", "李雷", "O'Brien", "Class of 26", "Niger", "Spicy Dan", "Dickson", "Assassin", "Cassie", "Matthew"]) ok("allows " + n, !cleanName(n).error, cleanName(n));
+r = await call("PUT", "/me", P(7, { last: "2020-01-01", climb: 99 })); r = await call("GET", "/board"); ok("someone who stopped isn't shown", !r.rows.some((x) => x.name === "Player 7"), r);
+r = await call("PUT", "/me", P(8, { climb: 0, strong: null })); r = await call("GET", "/board?by=strong&id=" + P(8).id); ok("no score yet: no rank", r.you && r.you.rank === null && !r.rows.some((x) => x.you), r.you);
+db.exec("UPDATE players SET hidden = 1 WHERE name = 'Player 5'"); r = await call("GET", "/board?id=" + P(5).id); ok("a removed name is gone", r.you.removed && r.total === 4, r); r = await call("PUT", "/me", P(5)); ok("same name again is refused", r.error === "removed", r); r = await call("PUT", "/me", P(5, { name: "Fresh name" })); r = await call("GET", "/board"); ok("a new name is back", r.rows.some((x) => x.name === "Fresh name"), r);
+r = await call("DELETE", "/me", { ...P(3), key: "q".repeat(30) }); ok("can't delete someone else", r.deleted === 0, r); r = await call("DELETE", "/me", P(3)); ok("leaving deletes", r.deleted === 1 && !db.prepare("SELECT 1 FROM players WHERE id = ?").get(P(3).id), r);
+for (let i = 100; i < 141; i++) r = await call("PUT", "/me", P(i), "9.9.9.9"); ok("too many joins from one place", r.s === 429, r);
+r = await call("PUT", "/me", { id: "x" }); ok("nonsense", r.s === 400, r); r = await call("PUT", "/me", P(9, { climb: "1e9", strong: NaN })); ok("scores that aren't numbers", r.ok, r); r = await call("OPTIONS", "/me"); ok("preflight", r.s === 204, r);
+console.log(bad ? bad + " BAD" : "all good"); process.exit(bad ? 1 : 0);

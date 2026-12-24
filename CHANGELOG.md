@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9-beta.4 · A leaderboard for everyone
+- Progress opens with a leaderboard for everyone who has the app. Joining is up to you: pick a nickname and you're on it.
+- Climb ranks how much you've beaten your own best in the last 4 weeks, so anyone can take the top. Push, pull, legs and core each count for a quarter.
+- Strongest ranks your best lifts against people your size, age and sex.
+- Only the nickname, two scores, the date of your last workout and a watch mark are shared. Leaving, in Settings, deletes your entry.
+
 ## v1.9-beta.3 · Onyx, a true black theme
 - Settings has an Appearance section: Auto (follows your phone), Light, Dark and Onyx.
 - Onyx is true black for OLED screens, everywhere: the day sheet, the workout log and the launch screen too.

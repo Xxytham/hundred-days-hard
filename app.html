@@ -1887,6 +1887,25 @@ div.st-main { cursor: default; }
 /* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
 .rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
 .rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
+/* Leaderboard (v1.9): a printed list on the wall. Your own line is printed in reverse. */
+.lb { list-style: none; margin: 4px 0 0; padding: 0; }
+.lb-r { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 52px; border-bottom: 1px solid var(--hair); font-size: 17px; }
+.lb-r > b { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1; }
+.lb-r.top { min-height: 72px; } .lb-r.top > b { font-size: 46px; } .lb-r.top .lb-n { font-size: 20px; font-weight: 700; } .lb-r.top .lb-v { font-size: 24px; }
+.lb-n { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.lb-v { font-size: 19px; font-weight: 750; }
+.lb-r.you { margin: 0 -16px; padding: 0 16px; background: var(--ink); color: var(--wall); border-bottom: 0; }
+.bd-w { width: 15px; height: 15px; margin-left: 7px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: miter; opacity: 0.75; }
+.lbj h3 .bd-w { width: 18px; height: 18px; margin: 0 8px 0 0; opacity: 1; }
+.lb-gap { height: 14px; background: radial-gradient(circle, var(--dim) 1.5px, transparent 2px) 0 50% / 10px 4px repeat-x; width: 34px; }
+.secs.types .bd-how { margin-left: auto; font-weight: 500; font-size: 14px; }
+.lb-me { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 18px; border-top: 2px solid var(--ink); }
+.lb-me span { padding: 10px 8px 2px 0; display: grid; gap: 4px; } .lb-me small { font-size: 14px; font-weight: 600; color: var(--dim); } .lb-me b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1; } .lb-me .nil b { color: var(--dim); }
+.lb-note { margin: 10px 0 0; font-size: 15px; line-height: 1.4; } .lbp .btn-row { margin-top: 12px; }
+.lbj { display: grid; gap: 4px; padding-bottom: 8px; } .lbj form { display: grid; gap: 6px; margin-top: 8px; } .lbj .me-row { margin: 8px 0 4px; } .lbj .btn.wide { margin-top: 14px; } .lbj h3 { margin: 16px 0 0; font-family: var(--font-display); font-size: 24px; font-weight: 800; } .lbj p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; } .lbj .hint { font-size: 14px; }
+.lbj .st-field .field { max-width: none; }
+.lbj-err { min-height: 0; color: var(--ink); font-weight: 600; } .lbj-err:empty { display: none; } .lbj .btn.wide { width: 100%; min-height: 54px; font-size: 17px; }
+
 /* Rowing (v1.6) */
 .row-how { margin: 0; font-size: 15px; }
 .row-dists { gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
@@ -2844,6 +2863,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     healthSync();
     checkForUpdate();
     render();
+    setTimeout(() => boardSend(), 4000); // after the health sync
   };
 
   // Tick steps, sleep and workouts when the number reaches the target. A tick the app made itself comes off again
@@ -4543,7 +4563,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       daySheetHTML(day, isToday, tasks) +
       (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : "") +
       (isToday ? finishHTML() : "") +
-      (isToday ? offerHTML() || workoutOfferHTML() || rowOfferHTML() : "") +
+      (isToday ? offerHTML() || workoutOfferHTML() || rowOfferHTML() || boardOfferHTML() : "") +
       // Zones, each its own kind of space: the coach on the wall, food on a tinted band, the tasks on a sheet of
       // paper, the workout printed in reverse, then weight.
       (isToday ? coachHTML() : "") +
@@ -4986,7 +5006,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const si = streakInfo();
     if (si) streak = si.cur;
     return (
-      renderStrength() +
+      boardHTML() + renderStrength() +
       '<section class="panel" aria-labelledby="h-g"><div class="panel-head"><h2 id="h-g">The ' + N + '</h2><span class="meta num">' + (tn >= N ? "Finished" : (N - tn) + " days to go") + "</span></div>" +
         '<div class="mini-stats"><span><b class="num">' + complete + "</b>perfect days</span><span><b class=\"num\">" + streak + "</b>day streak</span>" + (foodOn() ? "<span><b class=\"num\">" + (kcalDays ? fmt(kcalSum / kcalDays) : "–") + "</b>avg kcal</span>" : "") + "</div>" +
         '<div class="grid100">' + cells.join("") + "</div>" +
@@ -4994,6 +5014,166 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         '<p class="empty">Tap a day to view or edit it.</p>' +
       "</section>" + roundsHTML()
     );
+  }
+
+  // ---------- leaderboard (v1.9) ----------
+  // One board for everyone who joins. The server (server/board.js, on Cloudflare) keeps a nickname, two scores, a watch
+  // mark and the date of the last workout; everything else is worked out here and stays here. Not in the web artifact,
+  // whose page can't reach other sites. settings.board = { id, key, name } once you've joined.
+  const BOARD_URL = "https://board.hundred-days-hard.workers.dev";
+  const boardCan = () => mode !== "claude";
+  const joined = () => !!(S().board && S().board.id);
+  const BD_AREAS = [["push", "Push"], ["pull", "Pull"], ["legs", "Legs"], ["core", "Core"]];
+  const BD_AREA = { chest: "push", triceps: "push", shoulders: "push", back: "pull", biceps: "pull", forearms: "pull", abs: "core", "": "legs" };
+  // Harder to improve the stronger you are, so the same gain counts for more
+  const BD_WORTH = [[0, 1], [20, 1.5], [50, 2.5], [80, 4], [95, 6], [100, 6]];
+  function gainWorth(p) { for (let i = 1; i < BD_WORTH.length; i++) if (p <= BD_WORTH[i][0]) { const [a, x] = BD_WORTH[i - 1], [b, y] = BD_WORTH[i]; return x + ((y - x) * (p - a)) / (b - a); } return 6; }
+  // How far one lift beat its own best in the last 4 weeks, as a share (0.05 = 5%). l = [{ ago: days ago, v }], oldest
+  // first. The first two sessions only set the mark. A jump of over 10% counts once a later session backs it up, and a
+  // week counts for 5% at most, so a typo, a made-up number or a weak first day gains next to nothing.
+  function climbOf(l) {
+    const week = [0, 0, 0, 0]; let best = 0, wait = null;
+    l.forEach(({ ago, v }, i) => {
+      if (!(v > 0)) return;
+      if (i < 2) { best = Math.max(best, v); return; }
+      if (v <= best) return;
+      let to = null;
+      if (v <= best * 1.1) to = v; else if (wait && v >= wait * 0.97) to = Math.min(v, wait); else wait = v;
+      if (to == null || to <= best) return;
+      if (ago < 28) week[Math.floor(ago / 7)] += to / best - 1;
+      best = to; if (wait && wait <= best) wait = null;
+    });
+    return week.reduce((a, x) => a + Math.min(0.05, x), 0);
+  }
+  // Your two scores. Climb: in each of push, pull, legs and core, 70% your best climbing lift and 30% the next one, then
+  // the average of the four, so an area left out counts as nothing and an extra lift never costs you. Strongest: the
+  // percentile of your best lift in push, pull and legs, averaged. Null without age, sex and a weigh-in.
+  function boardScores() {
+    const t = todayISO(), sex = S().sex, age = meAgeNow();
+    if (!sex || age == null || !Object.keys(state.days).some((d) => state.days[d].weight > 0)) return null;
+    const std = myStandards(sex, age).filter((c) => diffDays(c.best.d, t) <= 90 && c.best.v <= c.lvx[4] * 1.6), pOf = {};
+    std.forEach((c) => { pOf[c.k] = c.p; });
+    const mean = std.length ? std.reduce((a, c) => a + c.p, 0) / std.length : 20;
+    const lifts = strengthData().map((m) => {
+      const g = homeOf(m).g, area = g == null ? null : BD_AREA[g], k = stdKey(m.name);
+      const pts = m.pts.filter((x) => x.date <= t).map((x) => ({ ago: diffDays(x.date, t), v: x.iso ? (x.load * x.r) / (x.kind === "weight" ? 1 : x.bw) : x.kind === "weight" ? x.load * (1 + Math.min(x.r, 20) / 30) : (x.load * (1 + Math.min(x.r, 40) / 30)) / x.bw }));
+      return { name: m.name, area, gain: climbOf(pts), worth: gainWorth(k && pOf[k] != null ? pOf[k] : mean) };
+    }).filter((x) => x.area);
+    const areas = BD_AREAS.map(([k, name]) => {
+      const l = lifts.filter((x) => x.area === k).map((x) => ({ ...x, pts: x.gain * 100 * x.worth })).sort((a, b) => b.pts - a.pts);
+      return { k, name, pts: (l[0] ? l[0].pts * 0.7 : 0) + (l[1] ? l[1].pts * 0.3 : 0), top: l[0] && l[0].pts > 0 ? l[0] : null, any: l.length > 0, p: Math.max(0, ...std.filter((c) => c.std.c === k).map((c) => c.p)) };
+    });
+    const ds = savedSessions().filter((d) => d <= t), recent = ds.filter((d) => diffDays(d, t) < 28);
+    const seen = recent.filter((d) => ((state.days[d].health || {}).sessions || []).some((x) => x.strength && x.min >= 10)).length;
+    const three = areas.slice(0, 3).reduce((a, x) => a + x.p, 0) / 3;
+    return { climb: Math.round((areas.reduce((a, x) => a + x.pts, 0) / 4) * 10) / 10, strong: std.some((c) => c.std.c !== "core") ? Math.round(three) : null, areas, watch: recent.length > 0 && seen >= recent.length / 2, last: ds.length ? ds.slice().sort().pop() : null };
+  }
+  let bd = { by: "climb", all: false, data: {}, at: {}, busy: {}, fail: false, err: "", open: false };
+  try { bd.data = JSON.parse(localStorage.getItem("hundred-days-hard.board") || "{}") || {}; } catch (e) { bd.data = {}; }
+  async function boardAsk(path, method, body) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
+    try {
+      const res = await fetch(BOARD_URL + path, { method: method || "GET", cache: "no-store", signal: stop.signal, ...(body ? { body: JSON.stringify(body) } : {}) });
+      return await res.json();
+    } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
+  }
+  async function boardLoad(force) {
+    const by = bd.by;
+    if (!boardCan() || bd.busy[by] || (!force && Date.now() - (bd.at[by] || 0) < 60000)) return;
+    bd.busy[by] = true; bd.at[by] = Date.now();
+    const d = await boardAsk("/board?by=" + by + (joined() ? "&id=" + S().board.id : ""));
+    bd.busy[by] = false; bd.fail = !!d.error || !Array.isArray(d.rows);
+    if (!bd.fail) { bd.data[by] = d; if (d.you && d.you.removed) bd.err = "removed"; try { localStorage.setItem("hundred-days-hard.board", JSON.stringify(bd.data)); } catch (e) { /* ignore */ } }
+    if (view === "progress") render();
+  }
+  // Sends your scores when they changed, or once a day so you stay on the board. Quiet when there's no connection: the next open tries again.
+  let boardSending = false;
+  async function boardSend(force) {
+    if (!boardCan() || !joined() || boardSending || practice) return { ok: true };
+    const sc = boardScores() || { climb: 0, strong: null, watch: false, last: null }, b = S().board, out = { id: b.id, key: b.key, name: b.name, climb: sc.climb, strong: sc.strong, watch: sc.watch, last: sc.last }, sig = JSON.stringify(out);
+    let was = {}; try { was = JSON.parse(localStorage.getItem("hundred-days-hard.boardSent") || "{}"); } catch (e) { /* ignore */ }
+    if (!force && was.sig === sig && Date.now() - was.at < 20 * 3600000) return { ok: true };
+    boardSending = true; const res = await boardAsk("/me", "PUT", out); boardSending = false;
+    if (res.ok) { bd.err = ""; try { localStorage.setItem("hundred-days-hard.boardSent", JSON.stringify({ sig, at: Date.now() })); } catch (e) { /* ignore */ } bd.at = {}; if (view === "progress") boardLoad(true); }
+    else if (res.error === "removed") { bd.err = "removed"; if (view === "progress") render(); }
+    return res;
+  }
+  const BD_ERR = { name: "Use 2 to 20 letters or numbers.", rude: "Pick another one. That can't go on the board.", taken: "Someone already has that one.", removed: "That name was taken off the board. Pick another.", busy: "Too many people joined from this network today. Try again tomorrow.", offline: "No connection. Try again in a moment." };
+  const BD_WATCH = '<svg class="bd-w" viewBox="0 0 24 24" role="img" aria-label="A watch saw these workouts too"><path d="M8 7V2h8v5M8 17v5h8v-5M5 7h14v10H5z"/></svg>';
+  const bdVal = (v, by) => (by === "strong" ? nth(Math.round(v)) : (+v).toFixed(1));
+  function boardHTML() {
+    if (!boardCan() || !S().setupDone) return "";
+    setTimeout(() => boardLoad(), 0);
+    const by = bd.by, d = bd.data[by], sc = joined() ? boardScores() : null;
+    const tabs = '<div class="secs types" role="group" aria-label="Rank by">' + [["climb", "Climb"], ["strong", "Strongest"]].map(([k, n]) => '<button data-action="bd-by" data-k="' + k + '" aria-pressed="' + (by === k) + '">' + n + "</button>").join("") + '<button class="bd-how" data-action="bd-how">How it works</button></div>';
+    const row = (x) => '<li class="lb-r' + (x.you ? " you" : "") + (x.rank === 1 ? " top" : "") + '"><b class="num">' + (x.rank || "–") + '</b><span class="lb-n">' + esc(x.name) + (x.watch ? BD_WATCH : "") + '</span><span class="lb-v num">' + bdVal(x.v || 0, by) + "</span></li>";
+    let list;
+    if (!d) list = '<p class="empty">' + (bd.fail ? "Can't reach the board right now." : "Loading") + "</p>";
+    else {
+      const top = d.rows.slice(0, bd.all ? 100 : 5), me = joined() && d.you && !top.some((x) => x.you) ? { ...d.you, you: true } : null;
+      list = (top.length || me ? '<ol class="lb">' + top.map(row).join("") + (me ? (me.rank && me.rank > top.length + 1 ? '<li class="lb-gap" aria-hidden="true"></li>' : "") + row(me) : "") + "</ol>" : '<p class="empty">' + (by === "climb" ? "Nobody has climbed yet. The first one to beat their own best takes the top." : "Nobody's here yet.") + "</p>") +
+        (d.rows.length > 5 ? '<button class="linkbtn" data-action="bd-all">' + (bd.all ? "Show the top 5" : "Show " + (d.total > 100 ? "the top 100" : "all " + d.total)) + "</button>" : "");
+    }
+    let mine = "";
+    if (bd.err === "removed" && joined()) mine = '<p class="lb-note">Your nickname was taken off the board. Pick another one to come back.</p><div class="btn-row"><button class="btn" data-action="bd-join">Change nickname</button></div>';
+    else if (!joined()) mine = '<div class="btn-row"><button class="btn" data-action="bd-join">Join the board</button></div>';
+    else if (!sc) mine = '<p class="lb-note">Add your age, sex and a weigh-in and your scores show up here.</p><div class="btn-row"><button class="btn" data-action="bd-join">Add them</button></div>';
+    else mine = '<div class="lb-me">' + sc.areas.filter((a) => by === "climb" || a.k !== "core").map((a) => { const v = by === "climb" ? a.pts : a.p; return '<span class="' + (v > 0 ? "" : "nil") + '"><small>' + a.name + '</small><b class="num">' + (by === "climb" ? v.toFixed(1) : v > 0 ? nth(v) : "–") + "</b></span>"; }).join("") + "</div>" + '<p class="lb-note">' + boardTip(sc, by) + "</p>";
+    return '<section class="panel lbp" aria-labelledby="h-lb"><div class="panel-head"><h2 id="h-lb">Leaderboard</h2><span class="meta num">' + (d && d.total ? d.total + (d.total === 1 ? " person" : " people") : "") + "</span></div>" + tabs + list + mine + "</section>";
+  }
+  // One line on where your next points are
+  function boardTip(sc, by) {
+    if (by === "strong") { const l = sc.areas.slice(0, 3), low = l.slice().sort((a, b) => a.p - b.p)[0]; return low.p > 0 ? "Your best lift in each. " + low.name + " has the most room." : low.name + " has no lift with a standard yet, so it counts as nothing."; }
+    const none = sc.areas.filter((a) => !(a.pts > 0)), best = sc.areas.slice().sort((a, b) => b.pts - a.pts)[0];
+    if (none.length === 4) return "Beat your own best on any lift, by weight or by reps, and you're climbing.";
+    return (best.top ? esc(best.top.name) + " is climbing fastest. " : "") + (none.length ? "A new best in " + andJoin(none.map((a) => a.name.toLowerCase())) + " adds the most." : "All four areas are climbing.");
+  }
+  function boardJoin(err, val) {
+    const b = S().board, sex = S().sex, weighed = Object.keys(state.days).some((d) => state.days[d].weight > 0);
+    if (S().birthYear) meAge = meAgeNow();
+    sheetMode = "board";
+    openSheet('<div class="lbj" id="lbj"><div class="panel-head"><h2>' + (b ? "Your nickname" : "Join the board") + "</h2>" + WS_X + "</div>" +
+      '<form id="bd-form"><label class="st-field">Nickname<input class="field" id="bd-name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="' + esc(val != null ? val : b ? b.name : "") + '"></label>' +
+      '<p class="lbj-err" role="alert">' + esc(err || "") + "</p></form>" + // the age buttons sit outside the form: inside, tapping one would send it
+      (sex && S().birthYear ? "" : '<p class="hint">Your age and sex, to compare your lifts fairly. They stay on this phone.</p>' + meCtl()) +
+      (weighed ? "" : '<p class="hint">Log a weigh-in on Today too. Your scores start once there\'s one.</p>') +
+      '<p class="hint">Everyone with the app can see your nickname, so leave out your full name. The app also sends your two scores, the date of your last workout, and whether your watch saw your workouts. Your weight, age, food and sleep never leave this phone.</p>' +
+      '<button class="btn wide" type="submit" form="bd-form">' + (b ? "Save" : "Join") + "</button></div>");
+  }
+  async function boardSubmit(name) {
+    const btn = document.querySelector("#lbj [type=submit]"), old = S().board, note = document.querySelector(".lbj-err");
+    if (name.length < 2) { note.textContent = BD_ERR.name; return; }
+    if (btn) { btn.disabled = true; btn.textContent = old ? "Saving" : "Joining"; }
+    const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
+    S().board = old ? { ...old, name } : { id: rnd(12), key: rnd(24), name }; // the key proves the entry is yours; it's in your backup, so it moves phones with you
+    const res = await boardSend(true);
+    if (!res.ok) { if (old) S().board = old; else delete S().board; const n = document.querySelector(".lbj-err"); if (n) n.textContent = BD_ERR[res.error] || "That didn't work. Try again."; if (btn) { btn.disabled = false; btn.textContent = old ? "Save" : "Join"; } return; }
+    S().board.name = name; S().boardOffer = false; save("settings"); buzz("confirm");
+    if (sheetMode === "board") closeSheet();
+    toast(old ? "You're " + name + " now" : "You're on the board"); render(true);
+  }
+  function boardHow() {
+    sheetMode = "board";
+    openSheet('<div class="lbj"><div class="panel-head"><h2>How it works</h2>' + WS_X + "</div>" +
+      "<h3>Climb</h3><p>How much you've beaten your own best in the last 4 weeks. More reps count like more weight, so you never need a risky heavy single.</p>" +
+      "<p>Push, pull, legs and core each make a quarter. The stronger you already are, the more a gain is worth.</p>" +
+      "<p>A jump of more than 10% counts once you do it again in another workout, and a week counts for up to 5% a lift.</p>" +
+      "<h3>Strongest</h3><p>Your best lift in push, pull and legs, against people your size, age and sex.</p>" +
+      "<h3>" + BD_WATCH + "The watch</h3><p>A watch recorded most of this person's workouts too. The iPhone version can't read a watch, so no mark means nothing bad.</p>" +
+      '<p class="hint">You drop off after 30 days without a workout, and you\'re back with the next one. To leave for good, go to Settings, You and the challenge.</p></div>');
+  }
+  async function boardLeave() {
+    const b = S().board; if (!b) return;
+    const res = await boardAsk("/me", "DELETE", { id: b.id, key: b.key });
+    if (!res.ok) { toast("No connection, so you're still on the board. Try again in a moment."); return; }
+    delete S().board; bd.data = {}; bd.at = {}; bd.err = ""; try { localStorage.removeItem("hundred-days-hard.board"); localStorage.removeItem("hundred-days-hard.boardSent"); } catch (e) { /* ignore */ }
+    save("settings"); toast("You're off the board, and your entry is deleted"); render(true);
+  }
+  // Once, on Today
+  function boardOfferHTML() {
+    if (!boardCan() || S().boardOffer !== undefined || joined() || !S().setupDone || savedSessions().length < 3) return "";
+    return '<div class="notice" data-l="New"><b>A leaderboard for everyone</b><span class="hint">See who is beating their own best the most. Joining is up to you, and only a nickname and two scores are shared.</span>' +
+      '<div class="btn-row"><button class="btn" data-action="bd-look">Have a look</button><button class="btn secondary" data-action="bd-no">No thanks</button></div></div>';
   }
 
   // ---------- Stats: charts of how you're changing ----------
@@ -7093,6 +7273,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         stDesc("This isn't shown or sent anywhere. Think of it as a code more than a name.") +
         '<label class="st-field"><input class="field" id="set-code" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(s.code || "") + '" aria-label="Name or code"></label>', { muted: !s.code }),
       stRow("about", "Age and sex", s.sex && ag != null ? ag + ", " + (s.sex === "m" ? "male" : "female") : "Not set", stDesc("Only used to compare your lifts in Stats.") + meCtl(), { muted: !(s.sex && ag != null) }),
+      boardCan() && stRow("board", "Leaderboard", joined() ? esc(s.board.name) : "Not joined", joined()
+        ? stDesc("Your nickname and two scores are on the board in Progress.") + '<div class="btn-row"><button class="btn" data-action="bd-join">Change nickname</button><button class="btn secondary" data-action="bd-leave">Leave and delete my entry</button></div>'
+        : stDesc("One board for everyone with the app, in Progress.") + '<div class="btn-row"><button class="btn" data-action="bd-join">Join the board</button></div>', { muted: !joined() }),
       stRow("length", "Challenge length", TOTAL() + U("days"), stNum("set-len", "Days", TOTAL(), 'inputmode="numeric" min="1" max="1000"')),
       stRow("day", "Today is day", String(dayNow),
         stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "short", month: "short", day: "numeric" }) + "; day " + TOTAL() + " is " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "short", month: "short", day: "numeric" }) + ".") +
@@ -9084,7 +9267,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     s.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
   }
   function drawWorkout() {
-    if (sheetMode === "breakdown" || sheetMode === "row") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
+    if (sheetMode === "breakdown" || sheetMode === "row" || sheetMode === "board") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
     if (sheetMode === "plan") { if (planD) drawPlan(); return; }
     sheetDeferred = false;
     const w = peekDay(viewDate).workout;
@@ -9361,7 +9544,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["rep-open", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["bd-by", "bd-all", "bd-join", "bd-how", "bd-look", "rep-open", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "fab", "fab-close", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start", "skip-beta", "try-beta"]);
@@ -9751,6 +9934,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
           practiceHold = true; closeSheet(); practiceHold = false; // a practice run ends when its breakdown closes
           showBreakdown(viewDate, ghost || true); render(true); // the breakdown first, so a day this crosses off waits for it to close
+          setTimeout(() => boardSend(), 1500);
           if (viewDate === todayISO() && !practice) coachAfter = "workout"; // the coach's note about it, once the breakdown closes
         }
         else { closeSheet(); render(true); toast(typeName(r.type) + " day updated"); }
@@ -9826,6 +10010,13 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": if (rep) { rep.n = Math.max(0, rep.n + +el.dataset.d); repDraw(); } break;
       case "rep-save": repSave(); break;
+      case "bd-by": bd.by = el.dataset.k; render(true); break;
+      case "bd-all": bd.all = !bd.all; render(true); break;
+      case "bd-join": boardJoin(); break;
+      case "bd-how": boardHow(); break;
+      case "bd-leave": boardLeave(); break;
+      case "bd-no": S().boardOffer = false; save("settings"); toast("It's in Progress if you change your mind"); render(true); break;
+      case "bd-look": S().boardOffer = false; save("settings"); view = "progress"; render(true); window.scrollTo(0, 0); break;
       case "row-open": fabMenu(false); rowOpen(); break;
       case "row-view": rowView = el.dataset.k; render(true); break;
       case "row-all": rowAll = !rowAll; render(true); break;
@@ -9864,12 +10055,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "me-sex": {
         S().sex = el.dataset.v;
         if (!S().birthYear) S().birthYear = new Date().getFullYear() - meAge;
-        save("settings"); render(true); break;
+        save("settings"); render(true); if (sheetMode === "board") boardJoin("", (document.getElementById("bd-name") || {}).value); break;
       }
       case "me-age": {
         meAge = Math.max(13, Math.min(90, meAge + +el.dataset.d));
         if (S().sex || S().birthYear) { S().birthYear = new Date().getFullYear() - meAge; save("settings"); } // before a sex is picked, the age waits for it
-        render(true); break;
+        render(true); if (sheetMode === "board") { const b = document.querySelector("#lbj .me-age b"); if (b) b.textContent = meAge; } break;
       }
       case "scoach-refresh": {
         const c = el.closest(".coach-card"); if (c) c.classList.remove("menu-open");
@@ -9937,6 +10128,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     ev.preventDefault();
     const f = ev.target;
     const val = (id) => document.getElementById(id).value.trim();
+    if (f.id === "bd-form") { boardSubmit(val("bd-name").replace(/\s+/g, " ")); return; }
     if (f.id === "pl-add") { plAddName(val("pl-new")); return; }
 
     if (f.id === "wl5-add") { wlAddName(val("wl5-add-in")); return; }
@@ -10185,6 +10377,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   healthSync();
   scheduleFileBackup();
   regroupOnce(); othersOnce(); closeOldDrafts(false);
+  setTimeout(() => boardSend(), 6000); // the leaderboard, once the first health sync is in
   setTimeout(whatsNew, 700);
   cheered = { date: todayISO(), seen: new Set(metNow(todayISO())) };
   connect().catch(() => { setupReady = true; render(); });
