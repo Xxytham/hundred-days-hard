@@ -1,8 +1,14 @@
 # The weekly leaderboard: plan
 
-Status: **proposed on 2026-12-25, waiting for the owner's picks** (bottom of this file). Nothing here is built. It replaces the Climb / Strongest board of v1.9-beta.4, which must not go into a final release: the owner said its points "make less sense than you think".
+Status: **picked by the owner on 2026-12-25; nothing here is built yet.** Start at "For the next chat". It replaces the Climb / Strongest board of v1.9-beta.4, which must not go into a final release: the owner said its points "make less sense than you think".
 
 Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's private canvas, made-up names).
+
+## For the next chat
+
+1. Read this file, `CLAUDE.md` (Leaderboard bullets), `DESIGN.md`, and look at the artboards.
+2. Build everything under "The week", "How the board talks", "Screens" and "Notifications" (steps 1 to 3 of "Order of work"), test it, and push it as betas. Each step can be its own beta. Don't build "Ideas" unless the owner has picked them.
+3. End every reply to the owner with **what's next**, from "Order of work" and "Still open".
 
 ## What the owner asked for
 
@@ -33,7 +39,8 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 
 1. **Score strip at the top of every tab**, like the score on a sports broadcast: the person ahead, you, the person behind, the clock. Tap for the board. It replaces the board on Progress. Before joining it is one line inviting you.
 2. **First open**: Points, one full bar and three rows. After that it's behind the ?.
-3. **Join**: nickname and switches for what others see. Weight change starts off and shows only the change, never the weight. It only appears when it goes the way of that person's own goal, and never for losing faster than the coach's healthy pace. Anyone who joined the old board is asked again, because they were told weight never leaves the phone.
+3. **Join**: nickname and switches for what others see. **Every switch starts on** (the owner's pick: few people use the app, and few of them log their weight). Weight shows only the change, never the weight; it only appears when it goes the way of that person's own goal, and never for losing faster than the coach's healthy pace. **Nothing extra is sent until the person has seen this screen**: anyone who joined the old board sees it once first, because they were told weight never leaves the phone. Update that promise in the app, `PrivacyActivity` and `web/get/` in the same release.
+   The switches live in Settings, You and the challenge, Leaderboard, and turning one off removes it from the server. Quick way there: tap your own row, then **Change what people see**, which opens that Settings row.
 4. **Board (D, Race)**: the clock, a row per person with one bar out of 100 (red days, faded for part-done ones, white workouts, yellow new bests), an arrow for a place gained or lost since yesterday, then the latest wins. Over about 9 people: the top 5, then the rows around you.
 5. **Person**: their bar, their seven days with each day's points, workouts, new bests, past weeks, Cheer.
 6. **Wins**: a row each: name, what, the figure, and the cheer button (tally marks). No comments, so nothing to moderate.
@@ -59,14 +66,26 @@ Android: the hourly `SyncJob` asks the server. iPhone: Web Push from the Worker 
 
 ## Order of work
 
-1. Server (weeks, days, wins, cheers) and the new board, strip, first open and join. Beta.
-2. Wins, cheers, person page, Monday event, Sunday night. Beta.
-3. Notifications on Android, then iPhone. Beta.
-4. Fewer buttons: go through every screen, one main action each. Own artboards first.
-5. Final release for everyone, with the push-up counter, Appearance and Onyx from the 1.9 betas.
+1. Server (weeks, days, wins, cheers) and the new board, score strip, clock, first open, join and sharing switches. Beta.
+2. Wins, cheers, person page, Monday replay, Sunday night, the After days away screen, and the streak and round 2 patches above. Beta.
+3. Notifications and widget on Android, then notifications on iPhone. Beta.
+4. Make the app calmer: go through every screen, one main action each, fewer buttons. Artboards first, for the owner to pick from.
+5. Final release for everyone (iPhone web app, `/get/` and the artifact too), with the push-up counter, the counter screen, Appearance and Onyx from the 1.9 betas.
 
-## The owner's picks
+## Still open
 
-- [ ] Board direction: D race (recommended), A week chart, B towers, C height marks
-- [ ] Points: 70 days, 20 workouts, 10 new bests
-- [ ] Weight change off until each person turns it on (recommended), or on for everyone who joins
+- The push-up counter: the owner hasn't yet said how many they did against what it counted. Needed before the final release.
+- The board has never run on real phones with several people.
+
+## Ideas, not picked yet
+
+- **Training now**: a mark on someone's row while they're in a workout.
+- **Side contest**: one extra thing each week, the same for all, such as most push-ups in one go or longest plank, counted with the app's own counter. Its own small ranking, no points on the main board.
+- **Records**: weeks won, highest week, longest run of days, kept for good.
+- **Head to head**: pick one person for the week.
+
+## The owner's picks (2026-12-25)
+
+- Board: **D, Race**, "for now".
+- Points: **70 days, 20 workouts, 10 new bests**.
+- Sharing: **everything on**, easy to change in Settings and from the board.
