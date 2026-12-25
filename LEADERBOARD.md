@@ -7,8 +7,9 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 ## For the next chat
 
 1. Read this file, `CLAUDE.md` (Leaderboard bullets), `DESIGN.md`, and look at the artboards.
-2. Build everything under "The week", "How the board talks", "Screens" and "Notifications" (steps 1 to 3 of "Order of work"), test it, and push it as betas. Each step can be its own beta. Don't build "Ideas" unless the owner has picked them.
-3. End every reply to the owner with **what's next**, from "Order of work" and "Still open".
+2. Build steps 1 to 3 of "Order of work", in order. Test each one and push it as its own beta (`channel=beta`, pre-release only: don't republish the artifact, Pages stays on the final version). Then stop: step 4 needs artboards the owner picks from.
+3. The four extras have rules below but no artboards. Draw them in the same style, and show the owner screenshots of them when reporting.
+4. The owner's reply, every time: first **what was done** (plain words, and what couldn't be tested), then **what's next**, from "Order of work" and "Still open". They want a clear direction for this batch.
 
 ## What the owner asked for
 
@@ -67,8 +68,8 @@ Android: the hourly `SyncJob` asks the server. iPhone: Web Push from the Worker 
 ## Order of work
 
 1. Server (weeks, days, wins, cheers) and the new board, score strip, clock, first open, join and sharing switches. Beta.
-2. Wins, cheers, person page, Monday replay, Sunday night, the After days away screen, and the streak and round 2 patches above. Beta.
-3. Notifications and widget on Android, then notifications on iPhone. Beta.
+2. Wins, cheers, person page, Training now, Records, Monday replay, Sunday night, the After days away screen, and the streak and round 2 patches above. Beta.
+3. Notifications and widget on Android, then notifications on iPhone, then the side contest and head to head. Beta.
 4. Make the app calmer: go through every screen, one main action each, fewer buttons. Artboards first, for the owner to pick from.
 5. Final release for everyone (iPhone web app, `/get/` and the artifact too), with the push-up counter, the counter screen, Appearance and Onyx from the 1.9 betas.
 
@@ -77,15 +78,16 @@ Android: the hourly `SyncJob` asks the server. iPhone: Web Push from the Worker 
 - The push-up counter: the owner hasn't yet said how many they did against what it counted. Needed before the final release.
 - The board has never run on real phones with several people.
 
-## Ideas, not picked yet
+## The four extras (the owner picked all of them)
 
-- **Training now**: a mark on someone's row while they're in a workout.
-- **Side contest**: one extra thing each week, the same for all, such as most push-ups in one go or longest plank, counted with the app's own counter. Its own small ranking, no points on the main board.
-- **Records**: weeks won, highest week, longest run of days, kept for good.
-- **Head to head**: pick one person for the week.
+- **Training now** (step 2): a small mark on someone's row while they're in a workout. Starts when a workout starts, ends when it's finished or after 30 minutes without a set. Practice runs never count. It gets its own sharing switch, on like the rest.
+- **Records** (step 2): weeks won, highest week, longest run of days crossed off. On each person's page, and one screen with the best of everyone. Kept for good, removed when someone leaves the board.
+- **Side contest** (step 3): one a week, the same for all, changing every Monday: most push-ups in one set, longest plank, most pull-ups in one set, longest dead hang. Taken from sets logged that week, so there's nothing extra to enter; sets from the app's own counter or timer get a mark. Its own small ranking under the board and its own winner on Monday. No points on the main board.
+- **Head to head** (step 3): ask one person, they accept or not, one at a time, ends with the week. Shows both bars together at the top of the board, and the result in the Monday event. No nagging if they don't answer.
 
 ## The owner's picks (2026-12-25)
 
 - Board: **D, Race**, "for now".
 - Points: **70 days, 20 workouts, 10 new bests**.
 - Sharing: **everything on**, easy to change in Settings and from the board.
+- Extras: **all four**.
