@@ -24,7 +24,7 @@ public class PrivacyActivity extends Activity {
                 + "The leaderboard is optional. If you join it, everyone on it can see a nickname you pick, how many of your daily tasks "
                 + "you did each day, your workouts and new bests as points, and whether your watch recorded your workouts. "
                 + "Unless you switch them off, it also shows how much your weight has changed (never your weight), your new bests, "
-                + "your days in a row and your rowing times. Your food, sleep, age and sex are never sent. The switches are in "
+                + "your days in a row, your rowing times, and a mark while you are in a workout. Your food, sleep, age and sex are never sent. The switches are in "
                 + "Settings, under You and the challenge, Leaderboard. Turning one off removes it from the server, and leaving "
                 + "deletes everything.\n\n"
                 + "You can turn access off at any time in Health Connect.");

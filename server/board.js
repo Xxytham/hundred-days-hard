@@ -109,7 +109,7 @@ function cleanWin(w, share, from, to) {
   const v = typeof w.v === "number" && isFinite(w.v) ? Math.round(w.v * 100) / 100 : null, d = /^\d{4}-\d{2}-\d{2}$/.test(w.d || "") && w.d >= from && w.d <= to ? w.d : null;
   if (v == null || !d || Math.abs(v) > 100000) return null;
   // An exercise's name is typed by hand, so it's cleaned like a nickname; one that doesn't pass is just "A lift"
-  let n = w.k === "best" ? String(w.n || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 40) : w.k === "row" ? String(int(w.n, 100000)) : "";
+  let n = w.k === "best" ? String(w.n || "").normalize("NFKC").replace(/\s+/g, " ").trim().slice(0, 40) : w.k === "row" ? String(int(+w.n, 100000)) : "";
   const key = n.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "").replace(/snatch|assist/g, "");
   if (w.k === "best" && (!/^[\p{L}\p{M}\p{N} ._'’()/,&+-]+$/u.test(n) || rude(key))) n = "A lift";
   return { k: w.k, n, v, r: int(w.r, 10000), u: ["lb", "kg", "s", "reps", "days", "assist lb", "assist kg"].includes(w.u) ? w.u : "", d };

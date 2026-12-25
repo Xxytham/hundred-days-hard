@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.9-beta.6 · Wins, cheers and Monday's replay
+- The board shows everyone's latest wins, and you can cheer each one with a tap. Cheers are drawn as tally marks.
+- Tap anyone for their page: their seven days, their new bests, past weeks and records. You can cheer their whole week too.
+- On Monday, last week plays back day by day, then shows who won and one line about everybody's week. It plays once.
+- A small barbell by someone's name means they're in a workout right now. It has its own switch, so you'll see the sharing screen once more.
+- Records keeps the most weeks won, the highest week and the longest run, for good.
+- On Sunday evening the clock on the board grows to the width of the screen.
+- Back after two days or more away, the app opens on your hundred and nothing else.
+- Under the hundred, the days you've crossed off come first, since that number never goes down. A finished round leads straight into the next.
+
 ## v1.9-beta.5 · A new board that starts over every Monday
 - The leaderboard is new. Everyone starts from 0 on Monday, out of 100: a day with all your tasks done is 10, a workout is 5 (up to 4 a week) and a new best is 5 (up to 2).
 - The score sits on top of every tab: who's ahead of you, you, who's behind, and the time left. Tap it for the board.
