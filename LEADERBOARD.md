@@ -1,15 +1,14 @@
 # The weekly leaderboard: plan
 
-Status: **picked by the owner on 2026-12-25; nothing here is built yet.** Start at "For the next chat". It replaces the Climb / Strongest board of v1.9-beta.4, which must not go into a final release: the owner said its points "make less sense than you think".
+Status: **steps 1 to 3 are built (2026-12-25) and go out together as v1.9-beta.5. Next is step 4.** How it's built is in `CLAUDE.md`, Leaderboard. It replaces the Climb / Strongest board of v1.9-beta.4, which must not go into a final release: the owner said its points "make less sense than you think".
 
 Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's private canvas, made-up names).
 
 ## For the next chat
 
-1. Read this file, `CLAUDE.md` (Leaderboard bullets), `DESIGN.md`, and look at the artboards.
-2. Build steps 1 to 3 of "Order of work", in order. Test each one and push it as its own beta (`channel=beta`, pre-release only: don't republish the artifact, Pages stays on the final version). Then stop: step 4 needs artboards the owner picks from.
-3. The four extras have rules below but no artboards. Draw them in the same style, and show the owner screenshots of them when reporting.
-4. The owner's reply, every time: first **what was done** (plain words, and what couldn't be tested), then **what's next**, from "Order of work" and "Still open". They want a clear direction for this batch.
+1. Step 4: make the app calmer. Artboards first, for the owner to pick from. Nothing gets built before they've picked.
+2. Then step 5, the final release, once the board has run through at least one Monday on real phones.
+3. The owner's reply, every time: first what was done and what couldn't be tested, then what's next.
 
 ## What the owner asked for
 
@@ -76,7 +75,7 @@ Android: the hourly `SyncJob` asks the server. iPhone: Web Push from the Worker 
 ## Still open
 
 - The push-up counter: settled on 2026-12-25. The owner says it hasn't missed a rep, so nothing changes before the final release.
-- The board has never run on real phones with several people.
+- The board has never run on real phones with several people. Not tried on a phone yet: the Android notifications and widget rows, Monday's replay, and iPhone notifications (which can only be tried once a final release updates the iPhone app).
 
 ## The four extras (the owner picked all of them)
 

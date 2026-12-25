@@ -30,14 +30,15 @@ public class SyncJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         String today = Today.today();
+        IO.execute(() -> Board.check(this)); // the leaderboard's own news; its own short timeouts
         try {
             HealthReader.read(this, today, today, HealthReader.WIDGET, IO, json -> { // just calories, protein, steps and sleep
                 Today.fromHealth(this, json);
-                jobFinished(params, false);
+                IO.execute(() -> jobFinished(params, false)); // after the leaderboard's check, which runs on the same thread
             });
         } catch (Throwable t) { // not allowed to read in the background, or Health Connect missing
             Widget.refresh(this);
-            return false;
+            IO.execute(() -> jobFinished(params, false));
         }
         return true;
     }

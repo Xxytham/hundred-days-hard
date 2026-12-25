@@ -63,8 +63,18 @@ public class Widget extends AppWidgetProvider {
         } else v.setViewVisibility(R.id.w_tasks, View.GONE);
 
         int streak = isToday ? s.optInt("streak", 0) : s.optInt("streakYesterday", s.optInt("streak", 0));
-        v.setTextViewText(R.id.w_streak, streak == 1 ? "1 day crossed off" : streak + " days crossed off in a row");
-        v.setViewVisibility(R.id.w_streak, streak > 0 ? View.VISIBLE : View.GONE);
+        // Days crossed off come first, since that number never goes down; the run after it
+        int all = Math.max(streak, s.optInt("crossed", 0));
+        String line = all + (all == 1 ? " day crossed off" : " days crossed off") + (streak > 1 ? ", " + streak + " in a row" : "");
+        // On the leaderboard: the three rows around you in place of the last two lines, and a week that's over until it's opened
+        JSONObject b = Board.read(c);
+        org.json.JSONArray rows = b.optJSONArray("rows");
+        String news = b.optString("news", "");
+        boolean race = rows != null && rows.length() > 1 && System.currentTimeMillis() < b.optLong("ends", 0) && news.isEmpty();
+        if (race) v.setImageViewBitmap(R.id.w_board, Board.bars(c, rows, Math.round(300 * dp), 18 * dp));
+        v.setViewVisibility(R.id.w_board, race ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_streak, news.isEmpty() ? line : news);
+        v.setViewVisibility(R.id.w_streak, !news.isEmpty() || (all > 0 && !race) ? View.VISIBLE : View.GONE);
 
         double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 2500), protein = Today.num(s, "protein"), pg = s.optDouble("proteinGoal", 150);
         boolean lose = !"build".equals(s.optString("aim"));
@@ -101,7 +111,7 @@ public class Widget extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_cd, counting ? View.VISIBLE : View.GONE);
         String next = s.optString("nextGoal", "");
         v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
-        v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.w_next, next.isEmpty() || race ? View.GONE : View.VISIBLE);
 
         PendingIntent open = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

@@ -17,6 +17,7 @@ DBID=$(cf "$API/accounts/$ACC/d1/database?name=$DB" | get 'next((x["uuid"] for x
 python3 -c 'import json;print(json.dumps({"sql":open("schema.sql").read()}))' | cf -X POST $API/accounts/$ACC/d1/database/$DBID/query -H 'content-type: application/json' -d @- | get '"tables ready"'
 META="{\"main_module\":\"board.js\",\"compatibility_date\":\"2026-11-01\",\"observability\":{\"enabled\":false},\"bindings\":[{\"type\":\"d1\",\"name\":\"DB\",\"id\":\"$DBID\"}]}"
 cf -X PUT $API/accounts/$ACC/workers/scripts/$NAME -F "metadata=$META;type=application/json" -F "board.js=@board.js;type=application/javascript+module" | get '"server uploaded"'
+cf -X PUT $API/accounts/$ACC/workers/scripts/$NAME/schedules -H 'content-type: application/json' -d '[{"cron":"7 * * * *"}]' | get '"hourly notifications on"'
 HOST=$(cf $API/accounts/$ACC/workers/subdomain | python3 -c 'import sys,json;print(((json.load(sys.stdin).get("result")) or {}).get("subdomain") or "")')
 [ -n "$HOST" ] || HOST=$(cf -X PUT $API/accounts/$ACC/workers/subdomain -H 'content-type: application/json' -d "{\"subdomain\":\"$SUB\"}" | get 'r["subdomain"]')
 cf -X POST $API/accounts/$ACC/workers/scripts/$NAME/subdomain -H 'content-type: application/json' -d '{"enabled":true,"previews_enabled":false}' | get '"address on"'

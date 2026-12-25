@@ -194,3 +194,7 @@ Counting push-ups and timing holds happens on a screen of its own, and deliberat
 ## Onyx (v1.9)
 
 A theme picked in Settings, Appearance, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
+
+## The leaderboard (v1.9)
+
+Its screens are printed straight on the wall, full screen, in every theme. One bar a person, out of 100, and everything else follows from it: red for days (faded when part done), ink for workouts, yellow for new bests, each as wide as its points. Your own row is printed in reverse. Pictures replace sentences: an arrow for a place gained or lost, a small barbell for someone in a workout, tally marks for cheers (yours in red), the counter's bands for a set the app counted. The clock is plain Schibsted Grotesk and has no words with it; on Sunday evening it grows to the width of the screen. The winner's screen is the one place the whole ground is red: the week is done. No place numbers for 1st to 5th, no big number with a caption, no line that explains what the bars already show.

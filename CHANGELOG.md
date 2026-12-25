@@ -1,20 +1,15 @@
 # Changelog
 
-## v1.9-beta.6 · Wins, cheers and Monday's replay
-- The board shows everyone's latest wins, and you can cheer each one with a tap. Cheers are drawn as tally marks.
-- Tap anyone for their page: their seven days, their new bests, past weeks and records. You can cheer their whole week too.
-- On Monday, last week plays back day by day, then shows who won and one line about everybody's week. It plays once.
-- A small barbell by someone's name means they're in a workout right now. It has its own switch, so you'll see the sharing screen once more.
-- Records keeps the most weeks won, the highest week and the longest run, for good.
-- On Sunday evening the clock on the board grows to the width of the screen.
-- Back after two days or more away, the app opens on your hundred and nothing else.
-- Under the hundred, the days you've crossed off come first, since that number never goes down. A finished round leads straight into the next.
-
 ## v1.9-beta.5 · A new board that starts over every Monday
 - The leaderboard is new. Everyone starts from 0 on Monday, out of 100: a day with all your tasks done is 10, a workout is 5 (up to 4 a week) and a new best is 5 (up to 2).
 - The score sits on top of every tab: who's ahead of you, you, who's behind, and the time left. Tap it for the board.
-- Joining asks what else people can see: weight change (never your weight), new bests, days in a row and rowing times. Each has a switch, also in Settings, and turning one off takes it off the board.
-- If you were on the first board, nothing new is shared until you've seen that screen.
+- Joining asks what else people can see: weight change (never your weight), new bests, days in a row, rowing times, a mark while you're in a workout, and your set in the week's contest. Each has a switch, also in Settings, and turning one off takes it off the board. If you were on the first board, nothing new is shared until you've seen that screen.
+- The board shows everyone's latest wins, and you can cheer each one with a tap. Tap a person for their seven days, their new bests, past weeks and records.
+- On Monday, last week plays back day by day, then shows who won and one line about everybody's week. It plays once.
+- A side contest every week: most push-ups in one set, longest plank, most pull-ups in one set, longest dead hang. It uses the sets you log. A small mark means the app counted or timed it.
+- Head to head: ask one person for a week, just the two of you.
+- Leaderboard notifications on Android, one a day at most and never at night: Monday's results, the last hours on Sunday, someone passing you, and your cheers. The widget shows the people around you.
+- Back after two days or more away, the app opens on your hundred. Under the hundred, the days you've crossed off come first, since that number never goes down. A finished round leads straight into the next.
 - Climb and Strongest are gone. Your lifts against people your size are still in Stats, under Strength.
 
 ## v1.9-beta.4 · A leaderboard for everyone

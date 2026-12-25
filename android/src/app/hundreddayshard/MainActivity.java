@@ -159,6 +159,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
+        if ("board".equals(d.getHost())) { shortcut = "board"; return; } // a leaderboard notification
         if ("today".equals(d.getHost())) { shortcut = "today"; return; } // a goal notification: back to Today
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
@@ -409,6 +410,12 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void widgetUpdate(String json) {
             io.execute(() -> Today.fromPage(MainActivity.this, json));
+        }
+
+        /** The leaderboard entry and the rows around it, for its notifications and the widget (see Board). */
+        @JavascriptInterface
+        public void boardFacts(String json) {
+            io.execute(() -> Board.fromPage(MainActivity.this, json));
         }
 
         @JavascriptInterface

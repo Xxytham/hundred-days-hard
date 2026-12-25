@@ -45,3 +45,15 @@ CREATE TABLE IF NOT EXISTS wins (
 CREATE INDEX IF NOT EXISTS wins_week ON wins (week);
 CREATE TABLE IF NOT EXISTS cheers (target TEXT NOT NULL, who TEXT NOT NULL, owner TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (target, who)); -- target: w<win> or p<person>|<week>
 CREATE INDEX IF NOT EXISTS cheers_owner ON cheers (owner);
+-- The side contest, head to heads, and what someone was last told about
+CREATE TABLE IF NOT EXISTS contest (id TEXT NOT NULL, week TEXT NOT NULL, v INTEGER NOT NULL, a INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (id, week)); -- best set (reps or seconds); a = counted by the app
+CREATE INDEX IF NOT EXISTS contest_week ON contest (week, v DESC);
+CREATE TABLE IF NOT EXISTS duels (id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT NOT NULL, b TEXT NOT NULL, week TEXT NOT NULL, state TEXT NOT NULL, at INTEGER NOT NULL); -- a asked b: asked | on | no
+CREATE INDEX IF NOT EXISTS duels_week ON duels (week);
+CREATE TABLE IF NOT EXISTS news (
+  id TEXT PRIMARY KEY, seen INTEGER NOT NULL,  -- when they last opened the app
+  claps INTEGER NOT NULL, below TEXT NOT NULL DEFAULT '[]',  -- cheers told about up to then, and who was level or behind
+  day TEXT, kind TEXT, twice INTEGER NOT NULL DEFAULT 0,  -- the last notification: their date, and what it was
+  off INTEGER, push TEXT  -- minutes from UTC, and where to push (home-screen web app only)
+);
+CREATE TABLE IF NOT EXISTS conf (k TEXT PRIMARY KEY, v TEXT NOT NULL); -- the web push keys
