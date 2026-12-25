@@ -19,3 +19,29 @@ CREATE INDEX IF NOT EXISTS by_climb ON players (climb DESC);
 CREATE INDEX IF NOT EXISTS by_strong ON players (strong DESC);
 -- How many people joined from one connection today (a hash that changes daily, cleared the next day)
 CREATE TABLE IF NOT EXISTS joins (who TEXT PRIMARY KEY, day INTEGER NOT NULL, n INTEGER NOT NULL);
+
+-- The weekly board (v1.9-beta.5). players still holds who someone is; everything here goes with them when they leave.
+CREATE TABLE IF NOT EXISTS people (
+  id TEXT PRIMARY KEY,          -- players.id
+  pub TEXT NOT NULL UNIQUE,     -- what others know them by; the id itself is never sent out
+  share TEXT NOT NULL,          -- the switches: {weight, bests, run, rows, live}
+  run INTEGER NOT NULL DEFAULT 0,  -- longest run of days crossed off, 0 when not shared
+  live INTEGER NOT NULL DEFAULT 0  -- last sign of a workout going on, 0 = none
+);
+CREATE TABLE IF NOT EXISTS weeks (
+  id TEXT NOT NULL, week TEXT NOT NULL,  -- whose, and its Monday
+  days TEXT NOT NULL,           -- seven of [tasks done, tasks, workouts, new bests]
+  score INTEGER NOT NULL,       -- 0 to 100, worked out here
+  place INTEGER, won INTEGER,   -- written once the week is over
+  PRIMARY KEY (id, week)
+);
+CREATE INDEX IF NOT EXISTS weeks_week ON weeks (week, score DESC);
+CREATE TABLE IF NOT EXISTS wins (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, week TEXT NOT NULL,
+  k TEXT NOT NULL, n TEXT NOT NULL,  -- best | row | weight | run, and the exercise or distance
+  v REAL NOT NULL, r INTEGER NOT NULL DEFAULT 0, u TEXT NOT NULL DEFAULT '', d TEXT NOT NULL, at INTEGER NOT NULL,
+  UNIQUE (who, week, k, n)
+);
+CREATE INDEX IF NOT EXISTS wins_week ON wins (week);
+CREATE TABLE IF NOT EXISTS cheers (target TEXT NOT NULL, who TEXT NOT NULL, owner TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (target, who)); -- target: w<win> or p<person>|<week>
+CREATE INDEX IF NOT EXISTS cheers_owner ON cheers (owner);

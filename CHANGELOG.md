@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.9-beta.5 · A new board that starts over every Monday
+- The leaderboard is new. Everyone starts from 0 on Monday, out of 100: a day with all your tasks done is 10, a workout is 5 (up to 4 a week) and a new best is 5 (up to 2).
+- The score sits on top of every tab: who's ahead of you, you, who's behind, and the time left. Tap it for the board.
+- Joining asks what else people can see: weight change (never your weight), new bests, days in a row and rowing times. Each has a switch, also in Settings, and turning one off takes it off the board.
+- If you were on the first board, nothing new is shared until you've seen that screen.
+- Climb and Strongest are gone. Your lifts against people your size are still in Stats, under Strength.
+
 ## v1.9-beta.4 · A leaderboard for everyone
 - Progress opens with a leaderboard for everyone who has the app. Joining is up to you: pick a nickname and you're on it.
 - Climb ranks how much you've beaten your own best in the last 4 weeks, so anyone can take the top. Push, pull, legs and core each count for a quarter.

@@ -20,9 +20,13 @@ public class PrivacyActivity extends Activity {
                 + "from Health Connect, so you don't have to type in what Samsung Health already knows, "
                 + "and so your daily tasks can tick themselves.\n\n"
                 + "It only reads. It never writes to Health Connect. The numbers stay on this phone, in the app and in "
-                + "its backup file in Download/100 Days Hard. They are not sent to any server.\n\n"
-                + "The leaderboard is optional. If you join it, the app sends a nickname you pick, two scores worked out from your "
-                + "lifts, the date of your last workout, and whether your watch recorded your workouts. Leaving deletes that.\n\n"
+                + "its backup file in Download/100 Days Hard. The one exception is the leaderboard, and only if you join it.\n\n"
+                + "The leaderboard is optional. If you join it, everyone on it can see a nickname you pick, how many of your daily tasks "
+                + "you did each day, your workouts and new bests as points, and whether your watch recorded your workouts. "
+                + "Unless you switch them off, it also shows how much your weight has changed (never your weight), your new bests, "
+                + "your days in a row and your rowing times. Your food, sleep, age and sex are never sent. The switches are in "
+                + "Settings, under You and the challenge, Leaderboard. Turning one off removes it from the server, and leaving "
+                + "deletes everything.\n\n"
                 + "You can turn access off at any time in Health Connect.");
         ScrollView s = new ScrollView(this);
         s.addView(t);

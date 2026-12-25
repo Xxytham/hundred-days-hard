@@ -75,7 +75,7 @@ Android: the hourly `SyncJob` asks the server. iPhone: Web Push from the Worker 
 
 ## Still open
 
-- The push-up counter: the owner hasn't yet said how many they did against what it counted. Needed before the final release.
+- The push-up counter: settled on 2026-12-25. The owner says it hasn't missed a rep, so nothing changes before the final release.
 - The board has never run on real phones with several people.
 
 ## The four extras (the owner picked all of them)

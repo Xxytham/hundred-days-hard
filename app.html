@@ -1887,24 +1887,56 @@ div.st-main { cursor: default; }
 /* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
 .rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
 .rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
-/* Leaderboard (v1.9): a printed list on the wall. Your own line is printed in reverse. */
-.lb { list-style: none; margin: 4px 0 0; padding: 0; }
-.lb-r { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; min-height: 52px; border-bottom: 1px solid var(--hair); font-size: 17px; }
-.lb-r > b { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1; }
-.lb-r.top { min-height: 72px; } .lb-r.top > b { font-size: 46px; } .lb-r.top .lb-n { font-size: 20px; font-weight: 700; } .lb-r.top .lb-v { font-size: 24px; }
-.lb-n { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.lb-v { font-size: 19px; font-weight: 750; }
-.lb-r.you { margin: 0 -16px; padding: 0 16px; background: var(--ink); color: var(--wall); border-bottom: 0; }
-.bd-w { width: 15px; height: 15px; margin-left: 7px; vertical-align: -2px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linejoin: miter; opacity: 0.75; }
-.lbj h3 .bd-w { width: 18px; height: 18px; margin: 0 8px 0 0; opacity: 1; }
-.lb-gap { height: 14px; background: radial-gradient(circle, var(--dim) 1.5px, transparent 2px) 0 50% / 10px 4px repeat-x; width: 34px; }
-.secs.types .bd-how { margin-left: auto; font-weight: 500; font-size: 14px; }
-.lb-me { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 18px; border-top: 2px solid var(--ink); }
-.lb-me span { padding: 10px 8px 2px 0; display: grid; gap: 4px; } .lb-me small { font-size: 14px; font-weight: 600; color: var(--dim); } .lb-me b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1; } .lb-me .nil b { color: var(--dim); }
-.lb-note { margin: 10px 0 0; font-size: 15px; line-height: 1.4; } .lbp .btn-row { margin-top: 12px; }
-.lbj { display: grid; gap: 4px; padding-bottom: 8px; } .lbj form { display: grid; gap: 6px; margin-top: 8px; } .lbj .me-row { margin: 8px 0 4px; } .lbj .btn.wide { margin-top: 14px; } .lbj h3 { margin: 16px 0 0; font-family: var(--font-display); font-size: 24px; font-weight: 800; } .lbj p { margin: 6px 0 0; font-size: 16px; line-height: 1.45; } .lbj .hint { font-size: 14px; }
-.lbj .st-field .field { max-width: none; }
-.lbj-err { min-height: 0; color: var(--ink); font-weight: 600; } .lbj-err:empty { display: none; } .lbj .btn.wide { width: 100%; min-height: 54px; font-size: 17px; }
+/* The weekly leaderboard (v1.9-beta.5). The strip on top of every tab reads like the score on a sports broadcast; its
+   screens take the whole screen on the wall's own ground. One bar out of 100 a person: red days, workouts, new bests. */
+.score { margin: calc(-12px - var(--sat)) calc(-1 * max(16px, var(--sar))) 0 calc(-1 * max(16px, var(--sal))); padding-top: var(--sat); background: var(--sq); display: flex; min-width: 0; }
+.score[hidden] { display: none; }
+.score button { border: 0; background: none; padding: 0; color: var(--ink); text-align: left; }
+.sc-row { flex: 1; min-width: 0; display: flex; align-items: stretch; min-height: 48px; }
+.sc-row > span:not(.lb-clk) { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; }
+.sc-row > span + span:not(.you) { border-left: 1px solid var(--hair); }
+.sc-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 600; }
+.sc-row em { font: 800 23px/1 var(--font-display); }
+.sc-row .you { background: var(--ink); color: var(--wall); } .sc-row .you b { font-weight: 800; }
+.sc-row em.bump { animation: sc-bump 260ms var(--ease); }
+@keyframes sc-bump { 0% { transform: translateY(8px); opacity: 0.2; } 100% { transform: none; opacity: 1; } }
+.score .lb-clk { flex: none; display: flex; align-items: center; padding: 0 14px; font-size: 17px; font-weight: 750; white-space: nowrap; }
+.lb-clk i { font-style: normal; font-size: 0.55em; font-weight: 600; color: var(--dim); margin: 0.45em 0.35em 0 1px; } .lb-clk i:last-child { margin-right: 0; }
+.sc-in { flex: 1; min-width: 0; min-height: 48px; display: flex; align-items: center; justify-content: space-between; } .sc-in b { padding-left: 16px; font-size: 16px; font-weight: 700; }
+.sc-no { flex: none; width: 46px; display: grid; place-items: center; border-left: 1px solid var(--hair) !important; } .sc-no svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.sheet.lbx { top: 0; height: 100%; max-height: none; background: var(--wall); color: var(--ink); -webkit-mask: none; mask: none; padding-top: calc(var(--sat) + 14px); animation: none; }
+.sheet.lbx.lb-in { animation: world-in 220ms var(--ease); }
+.sheet.lbx > .sheet-inner { min-height: 100%; display: flex; flex-direction: column; gap: 0; } .lbp { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.lb-h { display: flex; align-items: center; min-height: 48px; margin-bottom: 14px; } .lb-h h2 { flex: 1; min-width: 0; font-size: 38px; line-height: 1.05; overflow-wrap: anywhere; }
+.lb-h h2.lb-clk { font: 800 32px/1 var(--font-body); font-variant-numeric: tabular-nums; letter-spacing: -0.5px; display: flex; align-items: baseline; flex-wrap: nowrap; white-space: nowrap; } .lb-h h2.lb-clk i { margin-top: 0; font-size: 16px; letter-spacing: 0; margin-right: 8px; }
+.lb-h h2.lb-clk.hour { font-size: 64px; letter-spacing: -2px; }
+.lb-ib { flex: none; width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--ink); font-size: 22px; font-weight: 600; } .lb-ib:last-child { margin-right: -10px; } .lb-ib svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.lb-list { list-style: none; margin: 0 -16px; padding: 0; }
+.lb-r { --track: var(--sq); --wk: var(--ink); --bst: var(--yellow); }
+.lb-r button { width: 100%; min-height: 76px; padding: 8px 16px; border: 0; background: none; color: inherit; display: grid; align-content: center; gap: 7px; text-align: left; opacity: 1; }
+.lb-r.you { background: var(--ink); color: var(--wall); --track: color-mix(in srgb, var(--wall) 18%, var(--ink)); --wk: var(--wall); }
+.lb-l { display: flex; align-items: center; gap: 8px; min-height: 28px; } .lb-l b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; font-weight: 650; } .you .lb-l b { font-weight: 800; }
+.lb-l small { flex: none; width: 22px; font-size: 14px; font-weight: 700; opacity: 0.7; } .lb-l em { margin-left: auto; font: 800 27px/1 var(--font-display); }
+.lb-mv { flex: none; width: 11px; height: 10px; fill: currentColor; } .lb-mv.up { fill: var(--green); }
+.lb-bar { display: block; height: 10px; background: var(--track, var(--sq)); overflow: hidden; } .lb-bar > span { display: flex; height: 100%; transform-origin: 0 50%; }
+.lb-bar i { flex: none; border-right: 2px solid var(--track, var(--sq)); } .lb-bar i.d { background: var(--red); } .lb-bar i.p { background: color-mix(in srgb, var(--red) 48%, var(--track, var(--sq))); } .lb-bar i.w { background: var(--wk, var(--ink)); } .lb-bar i.b { background: var(--bst, var(--yellow)); }
+.lb-bar.big { height: 44px; }
+.lb-in .lb-bar > span { animation: lb-grow 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(80ms + var(--i, 0) * 40ms); }
+@keyframes lb-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.lb-gap { height: 0; margin: 6px 16px; border-top: 1px solid var(--ink); }
+.lb-all { align-self: flex-start; min-height: 48px; border: 0; background: none; padding: 0; color: var(--ink); font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.lb-note { margin: 14px 0 0; font-size: 16px; line-height: 1.45; } .lb-note.dim { color: var(--dim); font-size: 15px; }
+.lb-ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--dim); }
+.lb-how, .lb-sw { list-style: none; margin: 28px 0 0; padding: 0; border-top: 1px solid var(--hair); }
+.lb-how li { min-height: 86px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; gap: 16px; } .lb-how li > i { flex: none; width: 26px; height: 26px; } .lb-how .d { background: var(--red); } .lb-how .w { background: var(--ink); } .lb-how .b { background: var(--yellow); }
+.lb-how span, .lb-sw span { flex: 1; min-width: 0; display: grid; gap: 2px; } .lb-how b { font-size: 19px; font-weight: 650; } .lb-how small, .lb-sw small { font-size: 15px; color: var(--dim); } .lb-how em { font: 800 40px/1 var(--font-display); }
+.lbp h3 { margin: 26px 0 0; font: 700 19px/1.2 var(--font-body); }
+.lb-sw { margin-top: 12px; } .lb-sw li { min-height: 74px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; gap: 14px; } .lb-sw b { font-size: 17px; font-weight: 650; }
+.st-body .lb-sw { margin-top: 0; }
+.lb-f { display: grid; gap: 8px; font-size: 15px; color: var(--dim); } .lb-f .field { width: 100%; max-width: none; min-height: 56px; font-size: 19px; font-weight: 600; color: var(--ink); background: none; border: 1px solid var(--ink); box-shadow: none; padding: 10px 14px; }
+.lbj-err { margin: 8px 0 0; font-size: 15px; font-weight: 600; } .lbj-err:empty { display: none; }
+.lb-foot { margin-top: auto; padding-top: 24px; } .lb-foot .btn.wide { width: 100%; min-height: 56px; font-size: 17px; }
+@media (prefers-reduced-motion: reduce) { .sheet.lbx.lb-in, .lb-in .lb-bar > span, .sc-row em.bump { animation: none; } }
 
 /* Rowing (v1.6) */
 .row-how { margin: 0; font-size: 15px; }
@@ -2227,6 +2259,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 </style>
 
 <div class="app">
+  <div class="score" id="score" hidden></div>
   <header class="top">
     <div class="top-text">
       <div class="eyebrow"><span id="hdr-date"></span><button class="bk-dot" id="bk-dot" data-action="open-settings" data-to="st-backup" hidden></button></div>
@@ -2633,6 +2666,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (practice && id === PRACTICE_DATE) return; // a practice run is never stored
     const body = docBody(id);
     if (body && !(opts && opts.keepStamp)) body.updatedAt = Date.now();
+    lbMine = null; lbSoon(); // your row on the board
     persistLocal();
     scheduleFileBackup();
     if (!col) return;
@@ -2863,7 +2897,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     healthSync();
     checkForUpdate();
     render();
-    setTimeout(() => boardSend(), 4000); // after the health sync
+    setTimeout(() => lbSend(), 4000); // after the health sync
   };
 
   // Tick steps, sleep and workouts when the number reaches the target. A tick the app made itself comes off again
@@ -2921,6 +2955,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     applyTheme();
     const inSetup = (!S().setupDone && setupReady) || roundSetup;
     document.body.classList.toggle("setup", inSetup);
+    drawStrip();
     pushShortcuts(); // home-screen shortcuts follow the split (sent once per split)
     document.body.classList.toggle("fab-on", !inSetup && view === "today");
     document.body.classList.toggle("on-today", !inSetup && view === "today");
@@ -4563,7 +4598,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       daySheetHTML(day, isToday, tasks) +
       (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : "") +
       (isToday ? finishHTML() : "") +
-      (isToday ? offerHTML() || workoutOfferHTML() || rowOfferHTML() || boardOfferHTML() : "") +
+      (isToday ? offerHTML() || workoutOfferHTML() || rowOfferHTML() : "") +
       // Zones, each its own kind of space: the coach on the wall, food on a tinted band, the tasks on a sheet of
       // paper, the workout printed in reverse, then weight.
       (isToday ? coachHTML() : "") +
@@ -5006,7 +5041,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const si = streakInfo();
     if (si) streak = si.cur;
     return (
-      boardHTML() + renderStrength() +
+      renderStrength() +
       '<section class="panel" aria-labelledby="h-g"><div class="panel-head"><h2 id="h-g">The ' + N + '</h2><span class="meta num">' + (tn >= N ? "Finished" : (N - tn) + " days to go") + "</span></div>" +
         '<div class="mini-stats"><span><b class="num">' + complete + "</b>perfect days</span><span><b class=\"num\">" + streak + "</b>day streak</span>" + (foodOn() ? "<span><b class=\"num\">" + (kcalDays ? fmt(kcalSum / kcalDays) : "–") + "</b>avg kcal</span>" : "") + "</div>" +
         '<div class="grid100">' + cells.join("") + "</div>" +
@@ -5016,60 +5051,121 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     );
   }
 
-  // ---------- leaderboard (v1.9) ----------
-  // One board for everyone who joins. The server (server/board.js, on Cloudflare) keeps a nickname, two scores, a watch
-  // mark and the date of the last workout; everything else is worked out here and stays here. Not in the web artifact,
-  // whose page can't reach other sites. settings.board = { id, key, name } once you've joined.
+  // ---------- the weekly leaderboard (v1.9-beta.5; plan and the owner's rules in LEADERBOARD.md) ----------
+  // Monday to Sunday in New York time, for everyone, out of 100: a day is worth 10 by the share of its tasks done, the first
+  // 4 workouts and the first 2 new bests are 5 each. server/board.js works the points out; this page sends each day as
+  // [tasks done, tasks, workouts, new bests] plus the wins the person shares, and draws its own row from what's on the
+  // phone, so a tick moves the bar at once. Not in the web artifact, whose page can't reach other sites.
+  // settings.board = { id, key, name, v, share }. v = the last sharing screen they said yes to: below SHARE_V nothing is
+  // sent, because someone from the first board (v1.9-beta.4) was told less would be.
   const BOARD_URL = "https://board.hundred-days-hard.workers.dev";
+  const SHARE_V = 2;
   const boardCan = () => mode !== "claude";
   const joined = () => !!(S().board && S().board.id);
-  const BD_AREAS = [["push", "Push"], ["pull", "Pull"], ["legs", "Legs"], ["core", "Core"]];
-  const BD_AREA = { chest: "push", triceps: "push", shoulders: "push", back: "pull", biceps: "pull", forearms: "pull", abs: "core", "": "legs" };
-  // Harder to improve the stronger you are, so the same gain counts for more
-  const BD_WORTH = [[0, 1], [20, 1.5], [50, 2.5], [80, 4], [95, 6], [100, 6]];
-  function gainWorth(p) { for (let i = 1; i < BD_WORTH.length; i++) if (p <= BD_WORTH[i][0]) { const [a, x] = BD_WORTH[i - 1], [b, y] = BD_WORTH[i]; return x + ((y - x) * (p - a)) / (b - a); } return 6; }
-  // How far one lift beat its own best in the last 4 weeks, as a share (0.05 = 5%). l = [{ ago: days ago, v }], oldest
-  // first. The first two sessions only set the mark. A jump of over 10% counts once a later session backs it up, and a
-  // week counts for 5% at most, so a typo, a made-up number or a weak first day gains next to nothing.
-  function climbOf(l) {
-    const week = [0, 0, 0, 0]; let best = 0, wait = null;
-    l.forEach(({ ago, v }, i) => {
-      if (!(v > 0)) return;
-      if (i < 2) { best = Math.max(best, v); return; }
-      if (v <= best) return;
-      let to = null;
-      if (v <= best * 1.1) to = v; else if (wait && v >= wait * 0.97) to = Math.min(v, wait); else wait = v;
-      if (to == null || to <= best) return;
-      if (ago < 28) week[Math.floor(ago / 7)] += to / best - 1;
-      best = to; if (wait && wait <= best) wait = null;
-    });
-    return week.reduce((a, x) => a + Math.min(0.05, x), 0);
+  const lbOn = () => boardCan() && joined() && S().board.v >= SHARE_V;
+  const LB_SHARES = [["weight", "Weight change"], ["bests", "New bests"], ["run", "Days in a row"], ["rows", "Rowing times"]];
+  const lbShares = () => LB_SHARES.filter(([k]) => k !== "rows" || rowOn());
+  const lbShare = (k) => ((S().board || {}).share || {})[k] !== false; // each starts on
+
+  // The week's clock, set by the server's time when we have it
+  const LB_WEEK1 = "2026-12-21", nyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" });
+  const nyAt = (ms) => { const p = {}; nyFmt.formatToParts(ms).forEach((x) => (p[x.type] = x.value)); return { d: p.year + "-" + p.month + "-" + p.day, h: +p.hour }; };
+  let lb = { data: null, at: 0, skew: 0, busy: false, again: false, fail: false, err: "", page: "", stack: [], all: false, draft: null };
+  try { lb.data = JSON.parse(localStorage.getItem("hundred-days-hard.week") || "null"); } catch (e) { /* ignore */ }
+  const lbNow = () => Date.now() + lb.skew;
+  let lbWk = null;
+  function lbWeek() {
+    const now = lbNow(), hour = Math.floor(now / 900000);
+    if (lbWk && lbWk.hour === hour && now < lbWk.ends) return lbWk;
+    const d = nyAt(now).d, today = (parseISO(d).getDay() + 6) % 7, week = addDays(d, -today), next = addDays(week, 7);
+    const ends = [4, 5].map((h) => Date.parse(next + "T00:00:00Z") + h * 3600000).find((t) => { const x = nyAt(t); return x.d === next && x.h === 0; });
+    return (lbWk = { hour, week, today, ends, no: Math.round(diffDays(LB_WEEK1, week) / 7) + 1 });
   }
-  // Your two scores. Climb: in each of push, pull, legs and core, 70% your best climbing lift and 30% the next one, then
-  // the average of the four, so an area left out counts as nothing and an extra lift never costs you. Strongest: the
-  // percentile of your best lift in push, pull and legs, averaged. Null without age, sex and a weigh-in.
-  function boardScores() {
-    const t = todayISO(), sex = S().sex, age = meAgeNow();
-    if (!sex || age == null || !Object.keys(state.days).some((d) => state.days[d].weight > 0)) return null;
-    const std = myStandards(sex, age).filter((c) => diffDays(c.best.d, t) <= 90 && c.best.v <= c.lvx[4] * 1.6), pOf = {};
-    std.forEach((c) => { pOf[c.k] = c.p; });
-    const mean = std.length ? std.reduce((a, c) => a + c.p, 0) / std.length : 20;
-    const lifts = strengthData().map((m) => {
-      const g = homeOf(m).g, area = g == null ? null : BD_AREA[g], k = stdKey(m.name);
-      const pts = m.pts.filter((x) => x.date <= t).map((x) => ({ ago: diffDays(x.date, t), v: x.iso ? (x.load * x.r) / (x.kind === "weight" ? 1 : x.bw) : x.kind === "weight" ? x.load * (1 + Math.min(x.r, 20) / 30) : (x.load * (1 + Math.min(x.r, 40) / 30)) / x.bw }));
-      return { name: m.name, area, gain: climbOf(pts), worth: gainWorth(k && pOf[k] != null ? pOf[k] : mean) };
-    }).filter((x) => x.area);
-    const areas = BD_AREAS.map(([k, name]) => {
-      const l = lifts.filter((x) => x.area === k).map((x) => ({ ...x, pts: x.gain * 100 * x.worth })).sort((a, b) => b.pts - a.pts);
-      return { k, name, pts: (l[0] ? l[0].pts * 0.7 : 0) + (l[1] ? l[1].pts * 0.3 : 0), top: l[0] && l[0].pts > 0 ? l[0] : null, any: l.length > 0, p: Math.max(0, ...std.filter((c) => c.std.c === k).map((c) => c.p)) };
-    });
-    const ds = savedSessions().filter((d) => d <= t), recent = ds.filter((d) => diffDays(d, t) < 28);
-    const seen = recent.filter((d) => ((state.days[d].health || {}).sessions || []).some((x) => x.strength && x.min >= 10)).length;
-    const three = areas.slice(0, 3).reduce((a, x) => a + x.p, 0) / 3;
-    return { climb: Math.round((areas.reduce((a, x) => a + x.pts, 0) / 4) * 10) / 10, strong: std.some((c) => c.std.c !== "core") ? Math.round(three) : null, areas, watch: recent.length > 0 && seen >= recent.length / 2, last: ds.length ? ds.slice().sort().pop() : null };
+  const pad2 = (n) => String(n).padStart(2, "0");
+  // 3d 04h 12m, then 41:20:36 in the last 48 hours, then 42:10 in the last hour. The strip leaves the minutes out at first.
+  function lbClock(small) {
+    const s = Math.max(0, Math.ceil((lbWeek().ends - lbNow()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+    if (s >= 172800) return [[Math.floor(h / 24), "d"], [pad2(h % 24), "h"]].concat(small ? [] : [[pad2(m), "m"]]).map(([n, u]) => n + "<i>" + u + "</i>").join("");
+    return s >= 3600 ? pad2(h) + ":" + pad2(m) + ":" + pad2(s % 60) : pad2(m) + ":" + pad2(s % 60);
   }
-  let bd = { by: "climb", all: false, data: {}, at: {}, busy: {}, fail: false, err: "", open: false };
-  try { bd.data = JSON.parse(localStorage.getItem("hundred-days-hard.board") || "{}") || {}; } catch (e) { bd.data = {}; }
+  const lbLeft = () => lbWeek().ends - lbNow();
+  let lbShownWeek = "";
+  function lbTick() {
+    if (document.hidden || !boardCan()) return;
+    document.querySelectorAll(".lb-clk").forEach((e) => { const t = lbClock(e.dataset.s === "1"); if (e.innerHTML !== t) e.innerHTML = t; e.classList.toggle("hour", lbLeft() < 3600000); e.classList.toggle("fast", lbLeft() < 172800000); });
+    const w = lbWeek().week;
+    if (lbShownWeek && lbShownWeek !== w) { lbMine = null; drawStrip(); lbDraw(); setTimeout(() => lbSend(true), 1500 + Math.random() * 4000); } // the week just closed: everyone from 0
+    lbShownWeek = w;
+  }
+  setInterval(lbTick, 1000);
+
+  // A new best, by the board's rule: the first two sessions of a lift only set the mark, a best is more than 0.5% over it,
+  // and a jump of over 10% counts once a later session backs it up. One a lift a week, on the day it counted.
+  function newBests(from, to) {
+    const out = [];
+    const scan = (l, make) => { // l = [{ d, v, x }], oldest first
+      let best = 0, wait = null, hit = null;
+      l.forEach(({ d, v, x }, i) => {
+        if (!(v > 0)) return;
+        if (i < 2) { best = Math.max(best, v); return; }
+        if (v <= best * 1.005) return;
+        if (v <= best * 1.1 || (wait && v >= wait * 0.97)) { best = v; wait = null; if (d >= from && d <= to) hit = { d, x }; } else wait = v;
+      });
+      if (hit) out.push(make(hit.x, hit.d));
+    };
+    strengthData().forEach((m) => scan(m.pts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((x) => x.date <= to)
+      .map((x) => ({ d: x.date, x, v: x.iso ? (x.load * x.r) / (x.kind === "weight" ? 1 : x.bw) : x.kind === "weight" ? x.load * (1 + Math.min(x.r, 20) / 30) : (x.load * (1 + Math.min(x.r, 40) / 30)) / x.bw })),
+      (x, d) => { const u = S().unit, w = Math.round(x.w * 10) / 10; return { k: "best", n: m.name, d, ...(x.iso ? { v: x.r, u: "s" } : x.kind === "assist" ? { v: w, r: x.r, u: "assist " + u } : x.kind === "body" && !(w > 0) ? { v: x.r, u: "reps" } : { v: w, r: x.r, u }) }; }));
+    if (rowOn()) {
+      const by = {}; rowEfforts().filter((e) => e.d <= to).forEach((e) => { const k = Math.round(e.m / 10) * 10; (by[k] = by[k] || []).push({ d: e.d, v: e.m / e.sec, x: e }); });
+      Object.keys(by).forEach((k) => scan(by[k], (e, d) => ({ k: "row", n: String(k), v: Math.round(e.sec * 10) / 10, u: "", d })));
+    }
+    return out;
+  }
+  // The change in body weight since day 1, only when it goes the way of their own goal, and never for losing faster than
+  // the coach's healthy pace (1.5% of body weight a week). News only when it's a new whole pound or kilo this week.
+  function weightWin(from, to) {
+    const aim = S().calorieAim || (foodOn() ? "lose" : null), ws = Object.keys(state.days).sort().filter((d) => d >= S().startDate && d <= to && state.days[d].weight > 0);
+    if (!aim || ws.length < 2) return null;
+    const w = (d) => state.days[d].weight, first = ws[0], last = ws[ws.length - 1], dir = aim === "lose" ? -1 : 1, gone = (d) => (w(d) - w(first)) * dir;
+    if (last < from) return null;
+    if (dir < 0) {
+      const fast = (a, b) => { const wk = diffDays(a, b) / 7; return (w(a) - w(b)) / w(a) / Math.max(1, wk) > 0.015; }, back = ws.filter((d) => d <= addDays(last, -14)).pop() || first;
+      if (fast(first, last) || fast(back, last)) return null;
+    }
+    const now = Math.floor(gone(last) + 0.05), before = Math.max(0, ...ws.filter((d) => d < from).map((d) => Math.floor(gone(d) + 0.05)));
+    return now >= 2 && now > before ? { k: "weight", n: "", v: now * dir, u: S().unit, d: last } : null;
+  }
+  const RUN_MARKS = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 365];
+  // Your week as the board sees it. The tasks are the ones you had on Monday (or on the first day you had 3), so adding
+  // or removing one counts from the next Monday.
+  let lbMine = null;
+  function myWeek() {
+    const W = lbWeek(), t = todayISO();
+    if (lbMine && lbMine.week === W.week && lbMine.t === t) return lbMine;
+    const dates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(W.week, i)), from = dates.find((d) => d <= t && tasksFor(d).length >= 3), set = from ? tasksFor(from) : [];
+    const end = dates[6] < t ? dates[6] : t, bests = newBests(W.week, end);
+    const days = dates.map((d) => { const x = state.days[d]; if (d > t || !x) return [0, 0, 0, 0]; return [from && d >= from ? set.filter((h) => x.habits && x.habits[h.id]).length : 0, from && d >= from ? set.length : 0, x.workout && x.workout.saved && x.workout.exercises.length ? 1 : 0, bests.filter((b) => b.d === d).length]; });
+    const wins = bests.slice(), ww = weightWin(W.week, end); if (ww) wins.push(ww);
+    let run = 0, longest = 0, mark = null; const first = Object.keys(state.days).filter((d) => d !== PRACTICE_DATE).sort()[0];
+    if (first) for (let d = first; d <= t; d = addDays(d, 1)) { run = fullOn(d) ? run + 1 : 0; longest = Math.max(longest, run); if (d >= W.week && d <= end && RUN_MARKS.includes(run)) mark = { k: "run", n: "", v: run, u: "days", d }; }
+    if (mark) wins.push(mark);
+    const ds = savedSessions().filter((d) => d !== PRACTICE_DATE && d <= t && diffDays(d, t) < 28), seen = ds.filter((d) => ((state.days[d].health || {}).sessions || []).some((x) => x.strength && x.min >= 10)).length;
+    return (lbMine = { week: W.week, t, days, wins, run: longest, watch: ds.length > 0 && seen >= ds.length / 2 });
+  }
+  const WIN_SHARE = { best: "bests", row: "rows", weight: "weight", run: "run" };
+  const lbPoints = (days, upTo) => { const l = days.slice(0, upTo == null ? 7 : upTo), sum = (k) => l.reduce((a, x) => a + x[k], 0); return l.reduce((a, [n, t]) => a + (t >= 3 ? Math.floor((10 * n) / t) : 0), 0) + 5 * Math.min(4, sum(2)) + 5 * Math.min(2, sum(3)); };
+  // Everyone on the board this week, first to last, with their place and whether it moved since yesterday
+  function lbRows() {
+    const W = lbWeek(), d = lb.data, my = myWeek(), fresh = d && d.week === W.week, none = () => [0, 0, 0, 0, 0, 0, 0].map(() => [0, 0, 0, 0]);
+    let rows = d ? d.rows.map((x) => ({ ...x, you: x.p === d.me, d: fresh ? x.d : none(), live: fresh && x.live })) : [];
+    if (!rows.some((x) => x.you)) rows.push({ p: "me", name: S().board.name, you: true });
+    rows = rows.map((x) => (x.you ? { ...x, d: my.days } : x)).map((x) => ({ ...x, s: lbPoints(x.d), y: lbPoints(x.d, W.today) })).sort((a, b) => b.s - a.s || (a.name < b.name ? -1 : 1));
+    rows.forEach((x) => { x.place = rows.filter((y) => y.s > x.s).length + 1; const was = rows.filter((y) => y.y > x.y).length + 1; x.move = W.today > 0 && x.s > 0 ? Math.sign(was - x.place) : 0; });
+    return rows;
+  }
+
+  // ---------- sending and getting ----------
   async function boardAsk(path, method, body) {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
     try {
@@ -5077,103 +5173,180 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       return await res.json();
     } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
   }
-  async function boardLoad(force) {
-    const by = bd.by;
-    if (!boardCan() || bd.busy[by] || (!force && Date.now() - (bd.at[by] || 0) < 60000)) return;
-    bd.busy[by] = true; bd.at[by] = Date.now();
-    const d = await boardAsk("/board?by=" + by + (joined() ? "&id=" + S().board.id : ""));
-    bd.busy[by] = false; bd.fail = !!d.error || !Array.isArray(d.rows);
-    if (!bd.fail) { bd.data[by] = d; if (d.you && d.you.removed) bd.err = "removed"; try { localStorage.setItem("hundred-days-hard.board", JSON.stringify(bd.data)); } catch (e) { /* ignore */ } }
-    if (view === "progress") render();
+  const lbAuth = () => ({ id: S().board.id, key: S().board.key });
+  let lbSent = "", lbT = null;
+  const lbSoon = () => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), 4000); };
+  // Sends your week and brings the board back. Quiet without a connection: the next open tries again.
+  async function lbSend(force, board) {
+    const b = board || S().board;
+    if (!board && !lbOn()) return { ok: true };
+    if (lb.busy) { lb.again = true; return { error: "busy2" }; }
+    const m = myWeek(), share = {}; LB_SHARES.forEach(([k]) => (share[k] = (b.share || {})[k] !== false && (k !== "rows" || rowOn())));
+    const out = { id: b.id, key: b.key, name: b.name, share, week: m.week, days: m.days, watch: m.watch, run: share.run ? m.run : 0, wins: m.wins.filter((x) => share[WIN_SHARE[x.k]]) }, sig = JSON.stringify(out);
+    if (!force && sig === lbSent && Date.now() - lb.at < 55000) return { ok: true };
+    lb.busy = true; const d = await boardAsk("/w/sync", "POST", out); lb.busy = false;
+    lb.fail = !d.ok;
+    if (d.ok) {
+      lb.err = ""; lb.at = Date.now(); lbSent = sig; lb.skew = Math.abs(d.now - Date.now()) > 20000 ? d.now - Date.now() : 0; lbWk = null;
+      lb.data = d; try { localStorage.setItem("hundred-days-hard.week", JSON.stringify(d)); } catch (e) { /* ignore */ }
+    } else if (d.error === "removed" || d.error === "taken") lb.err = d.error;
+    drawStrip(); lbDraw(true);
+    if (lb.again) { lb.again = false; lbSoon(); }
+    return d;
   }
-  // Sends your scores when they changed, or once a day so you stay on the board. Quiet when there's no connection: the next open tries again.
-  let boardSending = false;
-  async function boardSend(force) {
-    if (!boardCan() || !joined() || boardSending || practice) return { ok: true };
-    const sc = boardScores() || { climb: 0, strong: null, watch: false, last: null }, b = S().board, out = { id: b.id, key: b.key, name: b.name, climb: sc.climb, strong: sc.strong, watch: sc.watch, last: sc.last }, sig = JSON.stringify(out);
-    let was = {}; try { was = JSON.parse(localStorage.getItem("hundred-days-hard.boardSent") || "{}"); } catch (e) { /* ignore */ }
-    if (!force && was.sig === sig && Date.now() - was.at < 20 * 3600000) return { ok: true };
-    boardSending = true; const res = await boardAsk("/me", "PUT", out); boardSending = false;
-    if (res.ok) { bd.err = ""; try { localStorage.setItem("hundred-days-hard.boardSent", JSON.stringify({ sig, at: Date.now() })); } catch (e) { /* ignore */ } bd.at = {}; if (view === "progress") boardLoad(true); }
-    else if (res.error === "removed") { bd.err = "removed"; if (view === "progress") render(); }
-    return res;
-  }
+  setInterval(() => { if (lb.page === "board" && !document.hidden) lbSend(); }, 60000); // while you're looking at it
   const BD_ERR = { name: "Use 2 to 20 letters or numbers.", rude: "Pick another one. That can't go on the board.", taken: "Someone already has that one.", removed: "That name was taken off the board. Pick another.", busy: "Too many people joined from this network today. Try again tomorrow.", offline: "No connection. Try again in a moment." };
-  const BD_WATCH = '<svg class="bd-w" viewBox="0 0 24 24" role="img" aria-label="A watch saw these workouts too"><path d="M8 7V2h8v5M8 17v5h8v-5M5 7h14v10H5z"/></svg>';
-  const bdVal = (v, by) => (by === "strong" ? nth(Math.round(v)) : (+v).toFixed(1));
-  function boardHTML() {
-    if (!boardCan() || !S().setupDone) return "";
-    setTimeout(() => boardLoad(), 0);
-    const by = bd.by, d = bd.data[by], sc = joined() ? boardScores() : null;
-    const tabs = '<div class="secs types" role="group" aria-label="Rank by">' + [["climb", "Climb"], ["strong", "Strongest"]].map(([k, n]) => '<button data-action="bd-by" data-k="' + k + '" aria-pressed="' + (by === k) + '">' + n + "</button>").join("") + '<button class="bd-how" data-action="bd-how">How it works</button></div>';
-    const row = (x) => '<li class="lb-r' + (x.you ? " you" : "") + (x.rank === 1 ? " top" : "") + '"><b class="num">' + (x.rank || "–") + '</b><span class="lb-n">' + esc(x.name) + (x.watch ? BD_WATCH : "") + '</span><span class="lb-v num">' + bdVal(x.v || 0, by) + "</span></li>";
-    let list;
-    if (!d) list = '<p class="empty">' + (bd.fail ? "Can't reach the board right now." : "Loading") + "</p>";
-    else {
-      const top = d.rows.slice(0, bd.all ? 100 : 5), me = joined() && d.you && !top.some((x) => x.you) ? { ...d.you, you: true } : null;
-      list = (top.length || me ? '<ol class="lb">' + top.map(row).join("") + (me ? (me.rank && me.rank > top.length + 1 ? '<li class="lb-gap" aria-hidden="true"></li>' : "") + row(me) : "") + "</ol>" : '<p class="empty">' + (by === "climb" ? "Nobody has climbed yet. The first one to beat their own best takes the top." : "Nobody's here yet.") + "</p>") +
-        (d.rows.length > 5 ? '<button class="linkbtn" data-action="bd-all">' + (bd.all ? "Show the top 5" : "Show " + (d.total > 100 ? "the top 100" : "all " + d.total)) + "</button>" : "");
+
+  // ---------- the score strip, on top of every tab ----------
+  function drawStrip() {
+    const el = document.getElementById("score"); if (!el) return;
+    const on = boardCan() && S().setupDone && !roundSetup && (joined() || !S().boardNo);
+    el.hidden = !on; document.body.classList.toggle("has-score", on);
+    if (!on) { el.innerHTML = ""; return; }
+    const clk = '<span class="lb-clk num" data-s="1">' + lbClock(true) + "</span>";
+    if (!lbOn() || lb.err) {
+      el.innerHTML = '<button class="sc-in" data-action="lb-open"><b>' + (lb.err ? "Pick another nickname" : joined() ? "The board is new" : "Join this week's board") + "</b>" + clk + "</button>" +
+        (joined() ? "" : '<button class="sc-no" data-action="lb-no" aria-label="Put this away">' + LB_X + "</button>");
+      return;
     }
-    let mine = "";
-    if (bd.err === "removed" && joined()) mine = '<p class="lb-note">Your nickname was taken off the board. Pick another one to come back.</p><div class="btn-row"><button class="btn" data-action="bd-join">Change nickname</button></div>';
-    else if (!joined()) mine = '<div class="btn-row"><button class="btn" data-action="bd-join">Join the board</button></div>';
-    else if (!sc) mine = '<p class="lb-note">Add your age, sex and a weigh-in and your scores show up here.</p><div class="btn-row"><button class="btn" data-action="bd-join">Add them</button></div>';
-    else mine = '<div class="lb-me">' + sc.areas.filter((a) => by === "climb" || a.k !== "core").map((a) => { const v = by === "climb" ? a.pts : a.p; return '<span class="' + (v > 0 ? "" : "nil") + '"><small>' + a.name + '</small><b class="num">' + (by === "climb" ? v.toFixed(1) : v > 0 ? nth(v) : "–") + "</b></span>"; }).join("") + "</div>" + '<p class="lb-note">' + boardTip(sc, by) + "</p>";
-    return '<section class="panel lbp" aria-labelledby="h-lb"><div class="panel-head"><h2 id="h-lb">Leaderboard</h2><span class="meta num">' + (d && d.total ? d.total + (d.total === 1 ? " person" : " people") : "") + "</span></div>" + tabs + list + mine + "</section>";
+    const rows = lbRows(), i = rows.findIndex((x) => x.you), from = Math.max(0, Math.min(i - 1, rows.length - 3)), was = +(el.dataset.s || -1);
+    el.innerHTML = '<button class="sc-row" data-action="lb-open" aria-label="This week\'s board">' + rows.slice(from, from + 3).map((x) => '<span class="' + (x.you ? "you" : "") + '"><b>' + (x.you ? "You" : esc(x.name)) + '</b><em class="num' + (x.you && was >= 0 && was !== x.s ? " bump" : "") + '">' + x.s + "</em></span>").join("") + clk + "</button>";
+    el.dataset.s = rows[i].s;
   }
-  // One line on where your next points are
-  function boardTip(sc, by) {
-    if (by === "strong") { const l = sc.areas.slice(0, 3), low = l.slice().sort((a, b) => a.p - b.p)[0]; return low.p > 0 ? "Your best lift in each. " + low.name + " has the most room." : low.name + " has no lift with a standard yet, so it counts as nothing."; }
-    const none = sc.areas.filter((a) => !(a.pts > 0)), best = sc.areas.slice().sort((a, b) => b.pts - a.pts)[0];
-    if (none.length === 4) return "Beat your own best on any lift, by weight or by reps, and you're climbing.";
-    return (best.top ? esc(best.top.name) + " is climbing fastest. " : "") + (none.length ? "A new best in " + andJoin(none.map((a) => a.name.toLowerCase())) + " adds the most." : "All four areas are climbing.");
+
+  // ---------- its screens: the whole screen, one at a time (lb.page), with Back to the one before ----------
+  const LB_X = '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3 3l16 16M19 3L3 19"/></svg>';
+  const lbClose = (l) => '<button class="lb-ib" data-action="lb-back" aria-label="Close">' + LB_X + "</button>";
+  const lbHead = (title, extra) => '<header class="lb-h"><h2>' + title + "</h2>" + (extra || "") + lbClose() + "</header>";
+  function lbGo(page, arg, keep) {
+    if (keep !== false && lb.page) lb.stack.push([lb.page, lb.arg, sheet.scrollTop]); else if (!lb.page) lb.stack = [];
+    lb.page = page; lb.arg = arg; lb.fresh = true; lbDraw(); sheet.scrollTop = 0;
   }
-  function boardJoin(err, val) {
-    const b = S().board, sex = S().sex, weighed = Object.keys(state.days).some((d) => state.days[d].weight > 0);
-    if (S().birthYear) meAge = meAgeNow();
-    sheetMode = "board";
-    openSheet('<div class="lbj" id="lbj"><div class="panel-head"><h2>' + (b ? "Your nickname" : "Join the board") + "</h2>" + WS_X + "</div>" +
-      '<form id="bd-form"><label class="st-field">Nickname<input class="field" id="bd-name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="' + esc(val != null ? val : b ? b.name : "") + '"></label>' +
-      '<p class="lbj-err" role="alert">' + esc(err || "") + "</p></form>" + // the age buttons sit outside the form: inside, tapping one would send it
-      (sex && S().birthYear ? "" : '<p class="hint">Your age and sex, to compare your lifts fairly. They stay on this phone.</p>' + meCtl()) +
-      (weighed ? "" : '<p class="hint">Log a weigh-in on Today too. Your scores start once there\'s one.</p>') +
-      '<p class="hint">Everyone with the app can see your nickname, so leave out your full name. The app also sends your two scores, the date of your last workout, and whether your watch saw your workouts. Your weight, age, food and sleep never leave this phone.</p>' +
-      '<button class="btn wide" type="submit" form="bd-form">' + (b ? "Save" : "Join") + "</button></div>");
+  function lbBack() {
+    const p = lb.stack.pop();
+    if (!p) { closeSheet(); return; }
+    [lb.page, lb.arg] = p; lbDraw(); sheet.scrollTop = p[2] || 0;
+  }
+  const LB_PAGES = {
+    board: lbBoard, points: lbHow, join: lbJoin,
+  };
+  // quiet = new numbers arrived: redraw in place, and leave a form being filled in alone
+  function lbDraw(quiet) {
+    if (!lb.page || (quiet && lb.page === "join")) return;
+    const seen = {}, top = sheet.scrollTop;
+    if (quiet) sheet.querySelectorAll(".lb-r[data-p]").forEach((e) => (seen[e.dataset.p] = e.getBoundingClientRect().top));
+    sheetMode = "board"; sheet.classList.remove("paper"); sheet.classList.add("lbx"); sheet.classList.toggle("lb-in", !!lb.fresh && !reduceMotion);
+    openSheet(LB_PAGES[lb.page](lb.arg));
+    lb.fresh = false; sheet.scrollTop = top;
+    if (quiet && !reduceMotion) sheet.querySelectorAll(".lb-r[data-p]").forEach((e) => { const dy = seen[e.dataset.p] == null ? 0 : seen[e.dataset.p] - e.getBoundingClientRect().top; if (Math.abs(dy) > 1) e.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
+    lbTick();
+  }
+  function lbOpen() {
+    fabMenu(false);
+    if (lb.err && joined()) lbGo("join", { name: true }); else if (lbOn()) { lbGo("board"); lbSend(); } else lbGo("points", { first: true });
+  }
+
+  // One bar out of 100: red days (faded when part done), workouts in ink, new bests in yellow. Each as wide as its points.
+  function lbBar(d, big) {
+    const seg = (w, c) => (w > 0 ? '<i class="' + c + '" style="width:' + w + '%"></i>' : ""), sum = (k) => d.reduce((a, x) => a + x[k], 0);
+    const words = d.filter(([n, t]) => t >= 3 && n === t).length + " days crossed off, " + sum(2) + " workouts, " + sum(3) + " new bests";
+    return '<span class="lb-bar' + (big ? " big" : "") + '" role="img" aria-label="' + words + '"><span>' + d.map(([n, t]) => { const p = t >= 3 ? Math.floor((10 * n) / t) : 0; return seg(p, p === 10 ? "d" : "p"); }).join("") +
+      seg(5, "w").repeat(Math.min(4, sum(2))) + seg(5, "b").repeat(Math.min(2, sum(3))) + "</span></span>";
+  }
+  const LB_UP = '<svg class="lb-mv up" viewBox="0 0 11 10" role="img" aria-label="Up since yesterday"><path d="M5.5 0L11 10H0z"/></svg>', LB_DOWN = '<svg class="lb-mv" viewBox="0 0 11 10" role="img" aria-label="Down since yesterday"><path d="M5.5 10L0 0H11z"/></svg>';
+  function lbRow(x, i) {
+    return '<li class="lb-r' + (x.you ? " you" : "") + '" data-p="' + x.p + '" style="--i:' + i + '"><button data-action="lb-row" data-p="' + x.p + '"' + (x.you ? "" : " disabled") + '><span class="lb-l">' + (x.place > 5 ? '<small class="num">' + x.place + "</small>" : "") + "<b>" + (x.you ? "You" : esc(x.name)) + "</b>" + (x.move > 0 ? LB_UP : x.move < 0 ? LB_DOWN : "") + '<em class="num">' + x.s + "</em></span>" + lbBar(x.d) + "</button></li>";
+  }
+  function lbBoard() {
+    const rows = lbRows(), i = rows.findIndex((x) => x.you), cut = rows.length > 9 && !lb.all;
+    const from = Math.max(5, Math.min(i - 2, rows.length - 4)), list = !cut ? rows : i < 6 ? rows.slice(0, 9) : rows.slice(0, 5).concat("gap", rows.slice(from, from + 4));
+    const few = activeTasks().length < 3;
+    return '<div class="lbp"><header class="lb-h"><h2 class="lb-clk num"></h2><button class="lb-ib q" data-action="lb-how" aria-label="How points work">?</button>' + lbClose() + "</header>" +
+      '<ol class="lb-list">' + list.map((x, k) => (x === "gap" ? '<li class="lb-gap"></li>' : lbRow(x, k))).join("") + "</ol>" +
+      (cut ? '<button class="lb-all" data-action="lb-all">All ' + rows.length + "</button>" : "") +
+      (few ? '<p class="lb-note">The board counts days with at least 3 daily tasks. <button class="linkbtn" data-action="lb-tasks">Add a task</button></p>' : "") +
+      (lb.fail && lb.err === "" ? '<p class="lb-note">No connection. These are the scores from ' + (lb.at || (lb.data && lb.data.now) ? fmtWhen(lb.at || lb.data.now) : "this phone") + ".</p>" : "") + "</div>";
+  }
+  function lbHow(o) {
+    const full = [[1, 1], [1, 1], [1, 1], [1, 1], [1, 0], [1, 0], [1, 0]].map(([, w], i) => [3, 3, w, i < 2 ? 1 : 0]), row = (c, t, s, n) => '<li><i class="' + c + '"></i><span><b>' + t + "</b><small>" + s + '</small></span><em class="num">' + n + "</em></li>";
+    const first = o && o.first;
+    return '<div class="lbp">' + lbHead("Points") + lbBar(full, true) + '<div class="lb-ends num"><span>0</span><span>100</span></div>' +
+      '<ul class="lb-how">' + row("d", "All your tasks done", "A day. Half of them is 5.", 10) + row("w", "Workout", "Up to 4", 5) + row("b", "New best", "Up to 2", 5) + "</ul>" +
+      '<p class="lb-note">Back to 0 every Monday.</p><div class="lb-foot"><button class="btn wide" data-action="' + (first ? "lb-join" : "lb-back") + '">' + (first ? "Next" : "See the board") + "</button></div></div>";
+  }
+  // What each switch would show, in your own numbers where there are any
+  function lbExample(k) {
+    const m = myWeek(), w = m.wins.find((x) => WIN_SHARE[x.k] === k);
+    if (k === "weight") return (w ? winFig(w, true) + ", never" : "Never") + " your weight";
+    if (k === "bests") { const l = w ? [w] : newBests("0000-00-00", todayISO()); return l.length ? esc(l[l.length - 1].n) + ", " + winFig(l[l.length - 1], true) : "Bench press, 185 × 8"; }
+    if (k === "run") return (m.run || 10) + (m.run === 1 ? " day" : " days");
+    if (k === "rows") return w ? fmt(+w.n) + " m, " + winFig(w, true) : "2,000 m, 7:48";
+    return "";
+  }
+  // A win's figure in the reader's own unit: 205 × 6, 26 reps, 1:10, −12 lb, 10 days, 7:48
+  function winFig(w, plain) {
+    const u = S().unit, big = (n, t) => (plain ? n + (t ? (t[0] === "×" ? " " : " ") + t : "") : "<b>" + n + "</b>" + (t ? "<small>" + t + "</small>" : ""));
+    if (w.k === "run") return big(w.v, w.v === 1 ? "day" : "days");
+    if (w.k === "row") return big(fmtRow(w.v, 1));
+    const from = /kg$/.test(w.u) ? "kg" : /lb$/.test(w.u) ? "lb" : u, v = toUnit(w.v, from, u);
+    if (w.k === "weight") return big((w.v < 0 ? "−" : "+") + Math.round(Math.abs(v)), u);
+    if (w.u === "s") { const t = fmtSec(w.v), m = t.match(/^(\d+) s$/); return m ? big(m[1], "s") : big(t); }
+    if (w.u === "reps") return big(w.v, "reps");
+    return big(fmtW(v), (/^assist/.test(w.u) ? u + " assist " : "") + "× " + w.r);
+  }
+  const lbSwitch = (k, on) => '<button class="switch' + (swJust === "lb-" + k ? (on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + on + '" aria-label="' + LB_SHARES.find((x) => x[0] === k)[1] + '" data-action="lb-share" data-k="' + k + '"><i></i></button>';
+  function lbSwitches(share) {
+    return '<ul class="lb-sw">' + lbShares().map(([k, name]) => "<li><span><b>" + name + '</b><small class="num">' + lbExample(k) + "</small></span>" + lbSwitch(k, share[k] !== false) + "</li>").join("") + "</ul>";
+  }
+  function lbJoin(o) {
+    const only = o && o.name, n = activeTasks().length, b = S().board, d = lb.draft || (lb.draft = { name: b ? b.name : "", share: { ...((b || {}).share || {}) } });
+    const form = '<form id="bd-form"><label class="lb-f">Nickname<input class="field" id="bd-name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="' + esc(d.name) + '"></label><p class="lbj-err" role="alert">' + esc(lb.err ? BD_ERR[lb.err] || "" : "") + "</p></form>";
+    if (only) return '<div class="lbp">' + lbHead("Nickname") + form + '<div class="lb-foot"><button class="btn wide" type="submit" form="bd-form">Save</button></div></div>';
+    if (n < 3) return '<div class="lbp">' + lbHead("Join") + '<p class="lb-note">The board needs at least 3 daily tasks, so everyone\'s day is a fair one. You have ' + (n || "none") + '.</p><div class="lb-foot"><button class="btn wide" data-action="lb-tasks">Add tasks</button></div></div>';
+    return '<div class="lbp">' + lbHead("Join") + form + '<p class="lb-note">People on the board see your nickname, your points for each day, and whether a watch saw your workouts. Leave out your full name.</p>' +
+      "<h3>Also share</h3>" + lbSwitches(d.share) + '<p class="lb-note dim">Food, sleep, age and sex never leave this phone.</p>' +
+      '<div class="lb-foot"><button class="btn wide" type="submit" form="bd-form">Join</button></div></div>';
   }
   async function boardSubmit(name) {
-    const btn = document.querySelector("#lbj [type=submit]"), old = S().board, note = document.querySelector(".lbj-err");
+    const btn = document.querySelector("#sheet [type=submit]"), old = S().board, note = document.querySelector(".lbj-err"), only = lb.arg && lb.arg.name, say = btn ? btn.textContent : "";
     if (name.length < 2) { note.textContent = BD_ERR.name; return; }
-    if (btn) { btn.disabled = true; btn.textContent = old ? "Saving" : "Joining"; }
+    if (btn) { btn.disabled = true; btn.textContent = only ? "Saving" : "Joining"; }
     const rnd = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => x.toString(16).padStart(2, "0")).join("");
-    S().board = old ? { ...old, name } : { id: rnd(12), key: rnd(24), name }; // the key proves the entry is yours; it's in your backup, so it moves phones with you
-    const res = await boardSend(true);
-    if (!res.ok) { if (old) S().board = old; else delete S().board; const n = document.querySelector(".lbj-err"); if (n) n.textContent = BD_ERR[res.error] || "That didn't work. Try again."; if (btn) { btn.disabled = false; btn.textContent = old ? "Save" : "Join"; } return; }
-    S().board.name = name; S().boardOffer = false; save("settings"); buzz("confirm");
-    if (sheetMode === "board") closeSheet();
-    toast(old ? "You're " + name + " now" : "You're on the board"); render(true);
-  }
-  function boardHow() {
-    sheetMode = "board";
-    openSheet('<div class="lbj"><div class="panel-head"><h2>How it works</h2>' + WS_X + "</div>" +
-      "<h3>Climb</h3><p>How much you've beaten your own best in the last 4 weeks. More reps count like more weight, so you never need a risky heavy single.</p>" +
-      "<p>Push, pull, legs and core each make a quarter. The stronger you already are, the more a gain is worth.</p>" +
-      "<p>A jump of more than 10% counts once you do it again in another workout, and a week counts for up to 5% a lift.</p>" +
-      "<h3>Strongest</h3><p>Your best lift in push, pull and legs, against people your size, age and sex.</p>" +
-      "<h3>" + BD_WATCH + "The watch</h3><p>A watch recorded most of this person's workouts too. The iPhone version can't read a watch, so no mark means nothing bad.</p>" +
-      '<p class="hint">You drop off after 30 days without a workout, and you\'re back with the next one. To leave for good, go to Settings, You and the challenge.</p></div>');
+    // The key proves the entry is yours; it's in your backup, so it moves phones with you
+    const share = {}; LB_SHARES.forEach(([k]) => (share[k] = only ? (old.share || {})[k] !== false : ((lb.draft || {}).share || {})[k] !== false));
+    const next = { id: old ? old.id : rnd(12), key: old ? old.key : rnd(24), name, v: SHARE_V, share };
+    let res = await lbSend(true, next);
+    if (res.error === "busy2") { await new Promise((r) => setTimeout(r, 1500)); res = await lbSend(true, next); }
+    if (!res.ok) { const n = document.querySelector(".lbj-err"); if (n) n.textContent = BD_ERR[res.error] || "That didn't work. Try again."; lb.err = ""; if (btn) { btn.disabled = false; btn.textContent = say; } return; }
+    S().board = next; delete S().boardNo; save("settings"); buzz("confirm"); lb.draft = null; lb.err = "";
+    if (document.activeElement) document.activeElement.blur();
+    render(true);
+    if (sheetMode === "board") { if (only) lbBack(); else { lb.stack = []; lb.page = ""; lbGo("board"); } }
+    if (only) toast("You're " + name + " now");
   }
   async function boardLeave() {
     const b = S().board; if (!b) return;
     const res = await boardAsk("/me", "DELETE", { id: b.id, key: b.key });
     if (!res.ok) { toast("No connection, so you're still on the board. Try again in a moment."); return; }
-    delete S().board; bd.data = {}; bd.at = {}; bd.err = ""; try { localStorage.removeItem("hundred-days-hard.board"); localStorage.removeItem("hundred-days-hard.boardSent"); } catch (e) { /* ignore */ }
-    save("settings"); toast("You're off the board, and your entry is deleted"); render(true);
+    delete S().board; S().boardNo = true; lb.data = null; lb.err = ""; lb.draft = null; lbSent = ""; try { ["week", "board", "boardSent"].forEach((k) => localStorage.removeItem("hundred-days-hard." + k)); } catch (e) { /* ignore */ }
+    save("settings"); toast("You're off the board, and everything about you there is deleted"); render(true);
   }
-  // Once, on Today
-  function boardOfferHTML() {
-    if (!boardCan() || S().boardOffer !== undefined || joined() || !S().setupDone || savedSessions().length < 3) return "";
-    return '<div class="notice" data-l="New"><b>A leaderboard for everyone</b><span class="hint">See who is beating their own best the most. Joining is up to you, and only a nickname and two scores are shared.</span>' +
-      '<div class="btn-row"><button class="btn" data-action="bd-look">Have a look</button><button class="btn secondary" data-action="bd-no">No thanks</button></div></div>';
+  // From one of its screens to a part of Settings
+  function lbToSettings(to) {
+    closeSheet(); view = "settings"; setOpen = to === "board" ? "board" : null; render(true);
+    const e = to === "board" ? document.getElementById("st-board") : document.querySelector(".st-tasks");
+    if (e) e.scrollIntoView({ block: "start" });
+    window.scrollBy(0, -12);
+  }
+  // Adding or taking off a task mid-week: said once, when it happens
+  const lbTaskNote = () => { if (lbOn() && lbWeek().today > 0) toast("On the board, this counts from Monday"); };
+  // Settings, You and the challenge, Leaderboard
+  function lbSettings() {
+    const s = S(), on = lbOn();
+    return stRow("board", "Leaderboard", joined() ? esc(s.board.name) : "Not joined", on
+      ? stDesc("What people see besides your points. Switched off, it's taken off the board everywhere.") + lbSwitches(s.board.share || {}) +
+        '<div class="btn-row"><button class="btn secondary" data-action="lb-name">Change nickname</button><button class="btn secondary" data-action="lb-leave">Leave and delete my entry</button></div>'
+      : stDesc("One board for everyone with the app. It starts over every Monday.") + '<div class="btn-row"><button class="btn" data-action="lb-open">' + (joined() ? "See what's new" : "Join the board") + "</button>" + (joined() ? '<button class="btn secondary" data-action="lb-leave">Leave and delete my entry</button>' : "") + "</div>", { muted: !joined() });
   }
 
   // ---------- Stats: charts of how you're changing ----------
@@ -7273,9 +7446,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         stDesc("This isn't shown or sent anywhere. Think of it as a code more than a name.") +
         '<label class="st-field"><input class="field" id="set-code" type="text" maxlength="40" autocomplete="off" spellcheck="false" value="' + esc(s.code || "") + '" aria-label="Name or code"></label>', { muted: !s.code }),
       stRow("about", "Age and sex", s.sex && ag != null ? ag + ", " + (s.sex === "m" ? "male" : "female") : "Not set", stDesc("Only used to compare your lifts in Stats.") + meCtl(), { muted: !(s.sex && ag != null) }),
-      boardCan() && stRow("board", "Leaderboard", joined() ? esc(s.board.name) : "Not joined", joined()
-        ? stDesc("Your nickname and two scores are on the board in Progress.") + '<div class="btn-row"><button class="btn" data-action="bd-join">Change nickname</button><button class="btn secondary" data-action="bd-leave">Leave and delete my entry</button></div>'
-        : stDesc("One board for everyone with the app, in Progress.") + '<div class="btn-row"><button class="btn" data-action="bd-join">Join the board</button></div>', { muted: !joined() }),
+      boardCan() && lbSettings(),
       stRow("length", "Challenge length", TOTAL() + U("days"), stNum("set-len", "Days", TOTAL(), 'inputmode="numeric" min="1" max="1000"')),
       stRow("day", "Today is day", String(dayNow),
         stDesc("Day 1 was " + fmtDate(s.startDate, { weekday: "short", month: "short", day: "numeric" }) + "; day " + TOTAL() + " is " + fmtDate(addDays(s.startDate, TOTAL() - 1), { weekday: "short", month: "short", day: "numeric" }) + ".") +
@@ -7362,7 +7533,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro"); planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in"); sheet.classList.add("paper"); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -9544,7 +9715,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["bd-by", "bd-all", "bd-join", "bd-how", "bd-look", "rep-open", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-join", "lb-row", "lb-all", "lb-share", "lb-name", "lb-tasks", "rep-open", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "goal-notifs", "stat-tab", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "fab", "fab-close", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start", "skip-beta", "try-beta"]);
@@ -9934,7 +10105,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
           practiceHold = true; closeSheet(); practiceHold = false; // a practice run ends when its breakdown closes
           showBreakdown(viewDate, ghost || true); render(true); // the breakdown first, so a day this crosses off waits for it to close
-          setTimeout(() => boardSend(), 1500);
           if (viewDate === todayISO() && !practice) coachAfter = "workout"; // the coach's note about it, once the breakdown closes
         }
         else { closeSheet(); render(true); toast(typeName(r.type) + " day updated"); }
@@ -9945,7 +10115,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "str-sel": strSel = strSel === el.dataset.k ? null : el.dataset.k; render(true); break;
       case "close-sheet": closeSheet(); break;
       case "unit": S().unit = el.dataset.unit; save("settings"); render(true); break;
-      case "del-habit": removeTask(el.dataset.id); save("settings"); render(true); break; // past days keep counting it
+      case "del-habit": removeTask(el.dataset.id); save("settings"); render(true); lbTaskNote(); break; // past days keep counting it
       case "toggle-step": {
         const g = findGoal(el.dataset.g), st = g && g.steps.find((x) => x.id === el.dataset.s);
         if (!st) break;
@@ -10010,13 +10180,24 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": if (rep) { rep.n = Math.max(0, rep.n + +el.dataset.d); repDraw(); } break;
       case "rep-save": repSave(); break;
-      case "bd-by": bd.by = el.dataset.k; render(true); break;
-      case "bd-all": bd.all = !bd.all; render(true); break;
-      case "bd-join": boardJoin(); break;
-      case "bd-how": boardHow(); break;
-      case "bd-leave": boardLeave(); break;
-      case "bd-no": S().boardOffer = false; save("settings"); toast("It's in Progress if you change your mind"); render(true); break;
-      case "bd-look": S().boardOffer = false; save("settings"); view = "progress"; render(true); window.scrollTo(0, 0); break;
+      case "lb-open": lbOpen(); break;
+      case "lb-back": lbBack(); break;
+      case "lb-how": lbGo("points"); break;
+      case "lb-join": lb.draft = null; lbGo("join"); break;
+      case "lb-all": lb.all = true; lbDraw(); break;
+      case "lb-row": lbToSettings("board"); break;
+      case "lb-tasks": lbToSettings("tasks"); break;
+      case "lb-name": lb.draft = null; lbGo("join", { name: true }); break;
+      case "lb-leave": boardLeave(); break;
+      case "lb-no": S().boardNo = true; save("settings"); toast("It's in Settings if you change your mind"); render(true); break;
+      case "lb-share": {
+        const k = el.dataset.k, on = el.getAttribute("aria-checked") !== "true", f = document.getElementById("bd-name");
+        swJust = "lb-" + k;
+        if (lb.page === "join" && lb.draft) { if (f) lb.draft.name = f.value; lb.draft.share[k] = on; lbDraw(); }
+        else { S().board.share = { ...(S().board.share || {}), [k]: on }; save("settings"); render(true); lbSend(true); }
+        swJust = "";
+        break;
+      }
       case "row-open": fabMenu(false); rowOpen(); break;
       case "row-view": rowView = el.dataset.k; render(true); break;
       case "row-all": rowAll = !rowAll; render(true); break;
@@ -10055,12 +10236,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "me-sex": {
         S().sex = el.dataset.v;
         if (!S().birthYear) S().birthYear = new Date().getFullYear() - meAge;
-        save("settings"); render(true); if (sheetMode === "board") boardJoin("", (document.getElementById("bd-name") || {}).value); break;
+        save("settings"); render(true); break;
       }
       case "me-age": {
         meAge = Math.max(13, Math.min(90, meAge + +el.dataset.d));
         if (S().sex || S().birthYear) { S().birthYear = new Date().getFullYear() - meAge; save("settings"); } // before a sex is picked, the age waits for it
-        render(true); if (sheetMode === "board") { const b = document.querySelector("#lbj .me-age b"); if (b) b.textContent = meAge; } break;
+        render(true); break;
       }
       case "scoach-refresh": {
         const c = el.closest(".coach-card"); if (c) c.classList.remove("menu-open");
@@ -10180,7 +10361,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const name = val("new-habit");
       if (!name) return;
       addTask(uid(), name); // counts from today
-      save("settings"); render(true);
+      save("settings"); render(true); lbTaskNote();
       document.getElementById("new-habit").focus();
     }
   });
@@ -10274,7 +10455,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (k) { ev.preventDefault(); npKey(k); return; }
     }
     if (ev.key === "Escape" && fabWrap.classList.contains("open")) fabMenu(false);
-    if (ev.key === "Escape" && !sheet.hidden) closeSheet();
+    if (ev.key === "Escape" && !sheet.hidden) { if (sheetMode === "board") lbBack(); else closeSheet(); }
     if (ev.key === "Enter" && ev.target.id === "ex-rename-in") { ev.preventDefault(); ev.target.blur(); }
   });
 
@@ -10286,6 +10467,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (fabWrap.classList.contains("open")) { fabMenu(false); return true; }
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
+    if (sheetMode === "board") { lbBack(); return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }
     if (!S().setupDone && setupReady) {
@@ -10377,7 +10559,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   healthSync();
   scheduleFileBackup();
   regroupOnce(); othersOnce(); closeOldDrafts(false);
-  setTimeout(() => boardSend(), 6000); // the leaderboard, once the first health sync is in
+  setTimeout(() => lbSend(), 6000); // the leaderboard, once the first health sync is in
   setTimeout(whatsNew, 700);
   cheered = { date: todayISO(), seen: new Set(metNow(todayISO())) };
   connect().catch(() => { setupReady = true; render(); });
