@@ -59,7 +59,7 @@ The grain is an inline SVG `feTurbulence` at 5% opacity on sheets only, never be
 
 ## Type
 
-- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis, always at its sturdy text cut: `font-optical-sizing: none` on `html`, because at big sizes the display cut's hairlines vanished on the owner's phone, the 1 and 5 first): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
+- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis, always at its sturdy text cut: `font-optical-sizing: none` on every element, because the `font` shorthand resets it, because at big sizes the display cut's hairlines vanished on the owner's phone, the 1 and 5 first): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
 - **Schibsted Grotesk** (400 to 900): everything else, including working numbers inside sentences, lists, set rows ("190 × 8") and the number pad keys, because they must be read fast.
 - Bundle both in `android/assets/fonts*` and `tools/wrap_page.py` like the current fonts, so the APK works offline. Saira Condensed and Figtree go once nothing uses them.
 
@@ -80,9 +80,14 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 - **The printed grid.** Below the sheet and the hundred, content is a two-column grid: an 82 px **label column** (Coach, Still to go, Calories, Protein, Weight) and the content column. Rows are separated by `--hair` rules. Tasks use the label column for their box. Inside the workout sheet the label column is 70 px (Chest, Set 1, Set 2).
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, History and the head to head's score. The one you're in is heavier with a short red bar on the rule above it. No icons.
-- **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, one line per subject that opens where it is. The one button that matters runs along the bottom, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
+- The score of the head to head is pinned to the top of the screen, like a scoreboard: you left, them right, the leader's side in ink. Fixed sides, so it reads without names.
+- The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, Leaderboard, History. The one you're in is heavier with a short red bar on the rule above it. No icons.
+- **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. The one button that matters runs along the bottom, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
 - Section switchers (Stats sections, Push / Pull / Legs) are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
+
+## The leaderboard's objects
+
+The owner asked for the flat red, black and yellow boxes to look "less primitive" (v1.9-beta.11). Points are **bumper plates seen from the side** on a steel bar, and the scores are **pads of paper** on a wire binding. They may be lit (one light from above, a soft highlight and a darker edge) and have a small radius, which nothing else in the app does. They stay objects: no glow, no gradient that isn't light on a material, no plate used as mere decoration. Red = a task done, black = a workout, yellow = a new best, an outline = still on offer.
 
 ## Corners and edges
 

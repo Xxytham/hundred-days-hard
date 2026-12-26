@@ -38,14 +38,16 @@ async function walk(browser, url, opt) {
   const each = async (sel, ms, last) => { const n = await p.page.evaluate((s) => document.querySelectorAll(s).length, sel); for (let i = 0; i < n; i++) { await p.page.evaluate(([s, i]) => { const el = document.querySelectorAll(s)[i]; if (el) el.click(); }, [sel, i]); await wait(last && i === n - 1 ? last : ms || 40); await look(sel + " #" + i); } };
   const tab = (t) => tap(`.tab[data-tab="${t}"]`, 120), health = async (b) => { await p.page.evaluate(async (b) => { window.__healthResult({ ok: true, days: await window.__health("0000", "9999", b) }); }, b); await wait(1200); await look("health " + b); };
   await look("open");
-  const line = (k) => tap(`.hl-row[data-k="${k}"]`, 120), day = async (n) => { await tab("history"); await p.page.evaluate((n) => { const l = [...document.querySelectorAll('.grid100 [data-action="open-day"]')]; l[Math.max(0, l.length - 1 - n)].click(); }, n); await wait(60); await look("day -" + n); };
+  const line = async (k) => { await p.page.evaluate(() => { const b = document.querySelector(".hp-back"); if (b) b.click(); }); await tap(`[data-action="hist"][data-k="${k}"]`, 120); }, day = async (n) => { await tab("history"); await line("days"); await p.page.evaluate((n) => { const l = [...document.querySelectorAll('.grid100 [data-action="open-day"]')]; l[Math.max(0, l.length - 1 - n)].click(); }, n); await wait(60); await look("day -" + n); };
   await each('.wk7 [data-action="open-day"]:not(:disabled)', 20); for (let i = 1; i < 9; i++) await day(i);
   await tab("today"); await tap('[data-action="now-done"]'); await tap('[data-action="now-done"]');
   await tab("history"); for (const k of ["body", "heart", "sleep", "food", "energy"]) { await line(k); await tap('[data-action="stat-more"]'); await each('.body-tile', 30); }
-  await line("strength"); await each('[data-action="str-type"]'); await each('[data-action="str-sel"]', 20); await tap('[data-action="hist-cmp"]'); await each('[data-action="cmp-sel"]', 20);
+  await line("strength"); await tap('[data-p="pull"]'); await each('[data-action="str-sel"]', 20); await tap('[data-p="cmp"]'); await each('[data-action="cmp-sel"]', 20);
+  await line("energy"); await tap('[data-p="fuel"]');
   await line("rounds"); await each('[data-action="round-view"]'); await tap('[data-action="close-sheet"]', 500);
   await line("goals"); await each('[data-action="open-goal"]'); await wait(350); await tap('[data-action="goal-tick"]', 500);
-  await line("rowing"); await each('[data-action="row-view"]');
+  await line("rowing"); await each('[data-action="row-view"]'); await tap('[data-p="rows"]'); await tap('[data-p="cmp"]');
+  await tab("race"); await each('[data-action="rc-day"]:not(:disabled)');
   await p.page.evaluate(() => { const b = document.getElementById("plate"); if (b) b.click(); }); await wait(60); await look("settings"); await each('[data-action="st-open"]', 25);
   await tab("today"); await health(0); await health(1); await health("all");
   await each('.nr-list [data-action="toggle-habit"]', 120, 3500); // the day may cross itself off

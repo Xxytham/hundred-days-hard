@@ -12,6 +12,14 @@
 
 Gone with it: Records, people's pages, Training now, the sharing switches (one is left, for weight change), places, notifications and the widget's rows.
 
+**v1.9-beta.11, the owner's next words:** the score belongs on top, the bottom bar squished it; focus the app on the competition, "as that's what we're using it for"; make the board make more sense, with better visuals; the coloured boxes looked primitive. So: a place of its own in the bottom bar, the score pinned on top, two pads and seven barbells, and days won beside the week's score.
+
+What the research said (Apple's 7-day competitions, Duolingo's leagues, a study of teams a little behind at half-time):
+- Two sides that never swap places read at a glance.
+- A little behind makes people try harder; far behind makes them quit. So every day is its own fight, whatever the week's score is.
+- People call a contest rigged when they can't see where points come from. Every point is a plate you can see.
+- The best moment to show the score is the moment you change it.
+
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
 
 ---

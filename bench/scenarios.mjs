@@ -16,7 +16,7 @@ export async function step(p, fn, arg, wait = 0) {
 }
 export const click = (sel) => { const el = document.querySelector(sel); if (!el) throw new Error("nothing at " + sel); el.click(); };
 // The places, in this layout and the one before v1.9-beta.10 (Stats, Progress, Goals and Rowing had tabs of their own)
-const tab = (t) => ({ history: '.tab[data-tab="history"], .tab[data-tab="stats"]', strength: '.hl-row[data-k="strength"], .tab[data-tab="progress"]', goals: '.hl-row[data-k="goals"], .tab[data-tab="goals"]', rowing: '.hl-row[data-k="rowing"], .tab[data-tab="rowing"]' }[t] || `.tab[data-tab="${t}"]`);
+const tab = (t) => ({ history: '.tab[data-tab="history"], .tab[data-tab="stats"]', strength: '.hg[data-k="strength"], .hl-row[data-k="strength"], .tab[data-tab="progress"]', goals: '.hg[data-k="goals"], .hl-row[data-k="goals"], .tab[data-tab="goals"]', rowing: '.hg[data-k="rowing"], .hl-row[data-k="rowing"], .tab[data-tab="rowing"]' }[t] || `.tab[data-tab="${t}"]`);
 const otherDay = (i) => { const old = document.querySelector('[data-action="' + (i % 2 ? "next" : "prev") + '-day"]'); if (old) { old.click(); return; } const l = [...document.querySelectorAll(".wk7 button:not(:disabled):not(.on)")]; if (l.length) l[l.length - 1].click(); else { const e = document.querySelector(".wk7"), go = (t, x) => e.dispatchEvent(new TouchEvent(t, { bubbles: true, touches: t === "touchend" ? [] : [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })], changedTouches: [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })] })); go("touchstart", 50); go("touchend", 200); } };
 const median = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
 const mid = (l) => Object.fromEntries(Object.keys(l[0]).map((k) => [k, median(l.map((x) => x[k]))]));

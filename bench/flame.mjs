@@ -29,7 +29,7 @@ function draw(name, prof) {
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([f, v]) => f + " " + v.toFixed(1)).join(", ");
   console.log("\n" + name + ": " + root.v.toFixed(1) + " ms\n  itself: " + top(selfBy, 9) + "\n  with what it calls: " + top(totBy, 16));
 }
-const tab = (t) => (/today|history/.test(t) ? `.tab[data-tab="${t}"]` : `.hl-row[data-k="${t}"]`);
+const tab = (t) => (/today|history/.test(t) ? `.tab[data-tab="${t}"]` : `.hg[data-k="${t}"]`);
 async function shot(p, name, f) { await p.cdp.send("Profiler.enable"); await p.cdp.send("Profiler.setSamplingInterval", { interval: 100 }); await p.cdp.send("Profiler.start"); await f(); draw(name, (await p.cdp.send("Profiler.stop")).profile); }
 if (only.includes("open")) { const p = await open(browser, s.url, { days }); await shot(p, "Open the app", async () => { await load(p, s.url); await sleep(300); }); await p.close(); }
 const p = await open(browser, s.url, { days }); await load(p, s.url); await sleep(1800);

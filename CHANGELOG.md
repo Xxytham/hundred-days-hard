@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.9-beta.11 · The leaderboard, front and center
+- The score is back on top, and stays there. Tick a task and it goes up.
+- The leaderboard has its own place at the bottom. Every point is a plate on the bar: red for tasks, black for a workout, yellow for a new best. The bar tips to whoever won the day.
+- Tap a day to see how it was won.
+- History fits one screen. Each subject opens as its own page.
+- The coach follows the race.
+
 ## v1.9-beta.10 · Now and History
 - Now shows only what's left today, each thing once with how much is to go. Done things leave the list and wait under Done.
 - History holds the rest: the hundred on top, then one line each for Strength, Body, Heart, Sleep, Food, Energy, Goals and Rowing. Tap a line and it opens there.

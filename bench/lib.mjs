@@ -57,13 +57,13 @@ function phone({ local, frozen, ai, runs }) {
   };
 }
 
-export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false, fresh = false, edit = null, size = null, web = false, more = null } = {}) {
+export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false, fresh = false, edit = null, size = null, web = false, more = null, scale = 1 } = {}) {
   const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days }), D = other(today);
   if (edit) edit(data, today); // change the made-up data before the app sees it
   const local = { "hundred-days-hard.v1": JSON.stringify(data), "hundred-days-hard.coachIntro": JSON.stringify({ started: true }), "hundred-days-hard.lastOpen": String((frozen || Date.now()) - 1000), "hundred-days-hard.rowHr": "1", ...(duo ? { "hundred-days-hard.duo": JSON.stringify(D.mine), "hundred-days-hard.weekSeen": D.last } : {}), ...(theme ? { "hundred-days-hard.theme": theme } : {}) };
   if (fresh) Object.keys(local).forEach((k) => delete local[k]); // just installed
   if (theme) { data.settings.theme = theme; local["hundred-days-hard.v1"] = JSON.stringify(data); }
-  const ctx = await browser.newContext({ viewport: size || { width: 412, height: 915 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/New_York", reducedMotion: reduced ? "reduce" : "no-preference" });
+  const ctx = await browser.newContext({ viewport: size || { width: 412, height: 915 }, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/New_York", reducedMotion: reduced ? "reduce" : "no-preference" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e.stack || e)));
   // Nothing leaves this machine: the leaderboard, GitHub and fonts are answered here
