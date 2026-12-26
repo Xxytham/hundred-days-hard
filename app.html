@@ -2351,10 +2351,9 @@ body.on-today #main { gap: 16px; }
 .coach-text.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* The workout button: across the bottom, by the thumb */
-.fab-bar { position: fixed; z-index: 25; left: max(16px, var(--sal), calc((100vw - 560px) / 2)); right: max(16px, var(--sar), calc((100vw - 560px) / 2)); bottom: calc(var(--nav-h) + var(--sab) + 16px); display: flex; gap: 4px; background: var(--wall); box-shadow: 0 13px 0 2px var(--wall); } /* nothing shows between it and the bar */
-.fab-bar .fab { position: relative; inset: auto; flex: 1 1 auto; min-width: 0; justify-content: center; outline: 0; white-space: nowrap; }
-.fab-bar .fab[hidden] { display: none; } .fab-two #fab-push { flex: 0 0 auto; padding: 0 14px; } #fab-push em, .fab-two #fab em { position: static; font-size: inherit; } .fab-two .fab { font-size: min(16px, 4.1vw / var(--tz)); padding: 0 12px; } .huge .fab-two #fab svg, .huge .fab-two #fab.go em { display: none; } .fab-wrap.open #fab-push { opacity: 0.25; }
-.fab-wrap.open .fab-bar { background: none; box-shadow: none; }
+.fab { left: max(16px, var(--sal), calc((100vw - 560px) / 2)); justify-content: center; box-shadow: 0 13px 0 2px var(--wall); } /* nothing shows between it and the bar */
+.fab-wrap.open .fab { box-shadow: none; }
+.fab-menu button[hidden] { display: none; } .fab-pu b { display: flex; align-items: center; gap: 12px; }
 /* The counter's own mark, wherever it can be opened: a small stack with a best on top */
 .rb-s { flex: none; width: 20px; display: grid; gap: 1.5px; } .rb-s i { height: 3px; border-radius: 1px; background: #E02733; } .rb-s i:first-child { background: #F5C518; }
 .fab.go svg { display: none; }
@@ -2450,10 +2449,7 @@ body.on-today #main { gap: 16px; }
 <div class="fab-wrap" id="fab-wrap">
   <div class="fab-scrim" data-action="fab-close"></div>
   <div class="fab-menu" id="fab-menu" aria-label="Pick a workout"></div>
-  <div class="fab-bar">
   <button class="fab" id="fab" data-action="fab" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Workout</span><em class="num"></em></button>
-  <button class="fab" id="fab-push" data-action="push-open" hidden><i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><span>Push-ups</span><em class="num"></em></button>
-  </div>
 </div>
 
 <div class="backdrop" id="backdrop" data-action="close-sheet" hidden></div>
@@ -4256,7 +4252,7 @@ body.on-today #main { gap: 16px; }
   const REPO = "Xxytham/hundred-days-hard";
   const APK_URL = "https://github.com/" + REPO + "/releases/latest/download/100-days-hard.apk";
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
-  let update = null, updateAbout = "", updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
+  let update = null, updateAbout = "", updateName = "", mineName = "", updateWant = false, updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
   // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
     const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
@@ -4265,6 +4261,8 @@ body.on-today #main { gap: 16px; }
     return false;
   };
   const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").trim();
+  // Every update has a name since v1.9.1, a metal: "v1.9.1 · Gold: push-ups in the Workout menu"
+  const relParts = (rel) => { const t = relAbout(rel), m = t.match(/^([A-Z][A-Za-z]+): ?(.*)$/), a = m ? m[2] : t; return { name: m ? m[1] : "", about: a.charAt(0).toUpperCase() + a.slice(1) }; };
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
     const apk = assets.find((a) => a.name === "100-days-hard-v" + v + ".apk") || assets.find((a) => a.name === "100-days-hard.apk");
@@ -4284,16 +4282,19 @@ body.on-today #main { gap: 16px; }
       const pick = apk && newer(rel.tag_name, bridge.appVersion());
       update = pick ? String(rel.tag_name).replace(/^v/, "") : null;
       updateUrl = pick ? apk : "";
-      updateAbout = pick ? relAbout(rel) : "";
+      const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : "";
+      mineName = !pick && String(rel.tag_name).replace(/^v/, "") === bridge.appVersion() ? w.name : "";
+      if (bridge.updateSeen) bridge.updateSeen(update || bridge.appVersion()); // so the phone doesn't announce it as well
     } catch (e) { updateFailed = true; }
     render();
+    if (updateWant) { updateWant = false; if (update) startUpdate(); else if (!updateFailed) toast("You already have the newest version"); } // tapped the notification
   }
 
   // The update itself happens inside the app: download with progress, then Android's "Update this app?" prompt.
   let upd = { state: "idle", pct: 0 };
   const updBusy = () => ["starting", "downloading", "installing", "confirm"].includes(upd.state);
   function updateBannerInner() {
-    const head = "<b>Version " + esc(update) + " is ready</b>";
+    const head = "<b>" + (updateName ? "The " + esc(updateName) + " update" : "Version " + esc(update)) + " is ready</b>";
     const st = upd.state;
     if (st === "starting" || st === "downloading") {
       const pct = Math.max(0, upd.pct || 0);
@@ -5351,7 +5352,7 @@ body.on-today #main { gap: 16px; }
   }
   // ---------- push-ups on the fly (v1.9) ----------
   // A set done any time, without a workout: day.pushups = [{ id, n, at, auto? (the app counted it) }]. It's logged with the
-  // counter (repQuick(), from Now or the home-screen shortcut) and kept out of workouts, plans and the Strength charts.
+  // counter (repQuick(), from the Workout menu or the home-screen shortcut) and kept out of workouts, plans and the Strength charts.
   // It counts for your best set, the week's contest and new bests.
   function plainPush(n) { return /^\s*(push|press)[- ]?ups?\s*$/i.test(String(n)); }
   // Every day with push-ups: quick = the sets on the fly, best = the best plain set, sum = all of them, workouts included
@@ -8088,10 +8089,10 @@ body.on-today #main { gap: 16px; }
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
     const ver = bridge.appVersion();
-    return stRow("updates", "Updates", update ? "Version " + esc(update) + " is ready" : updateFailed ? "Couldn't check" : "Version " + esc(ver),
+    return stRow("updates", "Updates", update ? (updateName ? esc(updateName) : "Version " + esc(update)) + " is ready" : updateFailed ? "Couldn't check" : (mineName ? esc(mineName) + ", version " : "Version ") + esc(ver),
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
       (updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
-        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to version " + esc(update) : "Reinstall the latest version") + "</button></div>"),
+        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to " + (updateName ? esc(updateName) : "version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
   function shareRow() {
@@ -8661,18 +8662,14 @@ body.on-today #main { gap: 16px; }
   }
 
   // The button along the bottom of Now. With no workout on the day it opens Push / Pull / Legs; one that's begun, it
-  // carries on with. Once the day's workout is saved it's gone (on Now it's under Done), or logs a row if you row.
+  // carries on with. Once the day's workout is saved (on Now it's under Done), it's for push-ups on the fly, and rowing if you row.
   function drawFab() {
-    const w = peekDay(viewDate).workout, txt = !w ? "Workout" : !w.saved ? "Continue " + (w.type === "other" ? "workout" : typeName(w.type).toLowerCase() + " day") : rowOn() ? "Rowing" : "";
+    const w = peekDay(viewDate).workout, now = viewDate === todayISO(), txt = !w ? "Workout" : !w.saved ? "Continue " + (w.type === "other" ? "workout" : typeName(w.type).toLowerCase() + " day") : now ? (rowOn() ? "Push-ups or rowing" : "Push-ups") : rowOn() ? "Rowing" : "";
     if (txt) {
       const D = lbOn() && viewDate === todayISO() ? myWeek().days : null, i = D ? lbWeek().today : 0, worth = D && !D[i][2] && D.reduce((a, x) => a + x[2], 0) < 4 ? "+5" : "";
       fabBtn.querySelector("span").textContent = txt; fabBtn.querySelector("em").textContent = worth; fabBtn.classList.toggle("go", !!w && !w.saved);
     }
-    // Push-ups on the fly, beside it, with today's count
-    const pu = document.getElementById("fab-push"), n = (peekDay(viewDate).pushups || []).reduce((a, x) => a + x.n, 0);
-    fabBtn.hidden = !txt; pu.hidden = viewDate !== todayISO(); pu.querySelector("em").textContent = n || "";
-    fabWrap.classList.toggle("fab-two", !fabBtn.hidden && !pu.hidden);
-    return !!txt || !pu.hidden;
+    return !!txt;
   }
   const fabWrap = document.getElementById("fab-wrap"), fabBtn = document.getElementById("fab");
   // Hold the + to try the workout log without logging anything (practice)
@@ -8703,11 +8700,16 @@ body.on-today #main { gap: 16px; }
       let rb = menu.querySelector(".fab-row");
       if (!rb) { rb = document.createElement("button"); rb.className = "fab-row"; rb.dataset.action = "row-open"; rb.innerHTML = "<b>Rowing</b><small>Add a row</small>"; menu.appendChild(rb); }
       rb.hidden = !rowOn() || !!prac;
+      // Push-ups on the fly, on top: today only
+      let pu = menu.querySelector(".fab-pu"); const w = peekDay(viewDate).workout, only = !!w && w.saved && !prac;
+      if (!pu) { pu = document.createElement("button"); pu.className = "fab-pu"; pu.dataset.action = "push-open"; pu.innerHTML = "<b>" + REP_STACK + "Push-ups</b><small></small>"; menu.insertBefore(pu, menu.querySelector("[data-type]")); }
+      pu.hidden = !!prac || viewDate !== todayISO();
+      if (!pu.hidden) { const n = (peekDay(viewDate).pushups || []).reduce((a, x) => a + x.n, 0), top = pushBest(); pu.querySelector("small").textContent = n ? n + " today" : top ? "Best " + top : ""; }
       pn.hidden = !prac;
-      if (prac && note) note.hidden = true;
+      if ((prac || only) && note) note.hidden = true;
       dayTypes().forEach((t) => {
         const b = menu.querySelector('[data-type="' + t.id + '"]'), last = lastSession(t.id, viewDate), mine = plan === t.id && !prac;
-        b.classList.toggle("today", mine);
+        b.classList.toggle("today", mine); b.hidden = only; // the day's workout is done
         b.dataset.action = prac ? "practice-start" : "start-workout";
         b.querySelector("small").textContent = prac ? "Practice" : mine ? (viewDate === todayISO() ? "Today" : "That day's plan") : last ? "Last: " + dayRef(last.date) : "First time";
       });
@@ -9759,7 +9761,7 @@ body.on-today #main { gap: 16px; }
     rep = { id, k, hold, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     repReady(); repGrow(btn, true);
   }
-  // A set of push-ups on the fly (from Now, or the home-screen shortcut): the same counter, without a workout. A phone that
+  // A set of push-ups on the fly (from the Workout menu, or the home-screen shortcut): the same counter, without a workout. A phone that
   // can't count (iPhone, a browser) goes straight to the number.
   function repQuick(btn) {
     if (rep || !S().setupDone) return;
@@ -9956,7 +9958,7 @@ body.on-today #main { gap: 16px; }
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
     if (P === "ready" && !rep.from) {
-      main = '<div class="rep-how">' + REP_PIC + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best, <b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
+      main = '<div class="rep-how">' + REP_PIC + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
       if (rep.quick && !rep.n) foot = '<button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
@@ -9983,7 +9985,7 @@ body.on-today #main { gap: 16px; }
     if (!fits) { const x = o.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 160, fill: "forwards" }); if (!open) x.onfinish = () => o.remove(); return; }
     const small = "inset(" + [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left].map((v) => Math.max(0, v) + "px").join(" ") + ")", full = "inset(0px 0px 0px 0px)";
     const skin = document.createElement("div"), lab = document.createElement("span"); skin.className = "rep-skin";
-    lab.textContent = btn.textContent.trim(); lab.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; skin.appendChild(lab); o.appendChild(skin);
+    lab.textContent = (btn.querySelector("b, span") || btn).textContent.trim(); lab.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; skin.appendChild(lab); o.appendChild(skin);
     const how = { duration: open ? 380 : 280, easing: open ? "cubic-bezier(0.3, 0.7, 0.1, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: open ? "none" : "forwards" };
     const x = o.animate(open ? [{ clipPath: small }, { clipPath: full }] : [{ clipPath: full }, { clipPath: small }], how);
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
@@ -9995,7 +9997,7 @@ body.on-today #main { gap: 16px; }
   function repClose(quiet) {
     const x = rep; if (!x) return;
     repQuiet(); repShowOff(); rep = null;
-    repGrow(x.quick ? document.getElementById("fab-push") : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
+    repGrow(x.quick ? fabBtn : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
   }
   function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
@@ -10637,7 +10639,7 @@ body.on-today #main { gap: 16px; }
       case "fab":
         if (fabHeld) { fabHeld = false; break; } // the hold opened the practice menu
         if (fabWrap.classList.contains("open")) fabMenu(false);
-        else if (peekDay(viewDate).workout) { if (peekDay(viewDate).workout.saved) rowOpen(); else openWorkout(); }
+        else if (peekDay(viewDate).workout) { if (!peekDay(viewDate).workout.saved) openWorkout(); else if (viewDate !== todayISO()) rowOpen(); else if (rowOn()) fabMenu(true); else repQuick(el); }
         else fabMenu(true);
         break;
       case "fab-close": fabMenu(false); break;
@@ -10971,7 +10973,7 @@ body.on-today #main { gap: 16px; }
       }
       case "theme": S().theme = el.dataset.v || undefined; save("settings"); applyTheme(); buzz("tick"); render(true); break;
       case "rep-open": repOpen(el.dataset.id, el); break;
-      case "push-open": fabMenu(false); repQuick(el); break;
+      case "push-open": repQuick(el); fabMenu(false); break; // it grows out of the button
       case "push-del": { const d = el.dataset.d, x = pushDel(d, el.dataset.id); if (x) toast(x.n + (x.n === 1 ? " push-up" : " push-ups") + " removed", () => { const day = getDay(d); day.pushups = (day.pushups || []).concat([x]); save(d); render(true); }); break; }
       case "rep-type": repType(); break;
       case "rep-go": repReady(); break;
@@ -11370,6 +11372,11 @@ body.on-today #main { gap: 16px; }
       if (view !== "today" || viewDate !== todayISO()) { view = "today"; viewDate = todayISO(); render(true); }
       window.scrollTo(0, 0);
       return;
+    }
+    if (type === "update") { // tapped "The … update is ready": Now, where the banner is, and it starts
+      fabMenu(false); if (sheet.hidden && (view !== "today" || viewDate !== todayISO())) { view = "today"; viewDate = todayISO(); render(true); }
+      if (sheet.hidden) window.scrollTo(0, 0);
+      updateWant = true; lastUpdateCheck = 0; checkForUpdate(); return;
     }
     if (type === "pushups") { fabMenu(false); repQuick(null); return; } // over whatever is open
     if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;

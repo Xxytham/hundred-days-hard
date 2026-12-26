@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
                 pushInsets();
-                io.execute(() -> SyncJob.schedule(MainActivity.this));
+                io.execute(() -> { SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if ("today".equals(d.getHost())) { shortcut = "today"; return; } // a goal notification: back to Today
+        if ("today".equals(d.getHost()) || "update".equals(d.getHost())) { shortcut = d.getHost(); return; } // a notification: back to Today, or the update
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
@@ -738,6 +738,12 @@ public class MainActivity extends Activity {
                 pick.setType("*/*");
                 startActivityForResult(pick, REQ_TEXT);
             });
+        }
+
+        /** The page shows this version's banner (or is on it), so it needs no notification. */
+        @JavascriptInterface
+        public void updateSeen(String version) {
+            io.execute(() -> UpdateJob.seen(MainActivity.this, version));
         }
 
         @JavascriptInterface

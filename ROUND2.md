@@ -85,6 +85,7 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - beta.11: the score counting up on top, the plates and the pads on a real screen, and the coach talking about the race.
 - iPhone: the new way the app opens, and text that follows the phone's size (out since v1.9; the jump from v1.8.4 was tested in a desktop browser, with 60 days of data).
 - v1.9: the gold moment while doing push-ups (can the light sensor be fooled by the brighter screen?), its rumble, the bright light on pick-up, and the Push-ups shortcut.
+- v1.9.1: the update notification on a real phone. It first shows for the update after this one.
 - The drawings and the flipbook: how smooth they are, and the buzzes.
 - Known, not fixed: if Android ends the page's process to free memory, the whole app closes with it (`onRenderProcessGone`).
 

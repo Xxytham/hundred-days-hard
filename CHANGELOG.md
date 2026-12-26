@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9.1 · Gold: push-ups on top of the Workout menu
+- Push-ups moved into the Workout menu, on top of Push.
+- Android: your phone tells you when there's an update. Tap it to install.
+- Updates have names now. This one is Gold.
+
 ## v1.9 · Push-ups any time, and a race for two
 - One version for everyone from now on. No more betas.
 - Push-ups any time: tap Push-ups, lay the phone down, pick it up when you're done. No workout needed. On iPhone, type the number in.
