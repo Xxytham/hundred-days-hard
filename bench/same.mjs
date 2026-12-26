@@ -28,7 +28,7 @@ async function walk(browser, url, opt) {
     })]);
   };
   const tap = async (sel, ms = 60) => { const ok = await p.page.evaluate((s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }, sel); await wait(ms); await look((ok ? "" : "(not there) ") + sel); return ok; };
-  const each = async (sel, ms) => { const n = await p.page.evaluate((s) => document.querySelectorAll(s).length, sel); for (let i = 0; i < n; i++) { await p.page.evaluate(([s, i]) => { const el = document.querySelectorAll(s)[i]; if (el) el.click(); }, [sel, i]); await wait(ms || 40); await look(sel + " #" + i); } };
+  const each = async (sel, ms, last) => { const n = await p.page.evaluate((s) => document.querySelectorAll(s).length, sel); for (let i = 0; i < n; i++) { await p.page.evaluate(([s, i]) => { const el = document.querySelectorAll(s)[i]; if (el) el.click(); }, [sel, i]); await wait(last && i === n - 1 ? last : ms || 40); await look(sel + " #" + i); } };
   const tab = (t) => tap(`.tab[data-tab="${t}"]`, 120), health = async (b) => { await p.page.evaluate(async (b) => { window.__healthResult({ ok: true, days: await window.__health("0000", "9999", b) }); }, b); await wait(1200); await look("health " + b); };
   await look("open");
   for (let i = 0; i < 9; i++) await tap('[data-action="prev-day"]', 20);
@@ -39,7 +39,7 @@ async function walk(browser, url, opt) {
   await tab("rowing"); await each('[data-action="row-view"]');
   await p.page.evaluate(() => { const b = document.getElementById("plate"); if (b) b.click(); }); await wait(60); await look("settings"); await each('[data-action="st-open"]', 25);
   await tab("today"); await health(0); await health(1); await health("all");
-  await each('[data-action="toggle-habit"]', 120); await wait(3500); // the day may cross itself off
+  await each('[data-action="toggle-habit"]', 120, 3500); // the day may cross itself off
   // A workout, start to breakdown, then changed afterwards, plus an older one reopened
   await tap("#fab", 300); await tap('#fab-menu [data-type="legs"]', 100);
   for (let i = 0; i < 6 && !(await p.page.$('[data-action="plan-start"]')); i++) await tap('[data-action="plan-next"]');

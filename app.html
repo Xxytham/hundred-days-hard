@@ -2679,8 +2679,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     try { localStorage.removeItem(NEW_KEY); } catch (e) { /* the same data twice does no harm */ }
   }
   function persistLocal() { foldIn(); pushWidget(); }
-  const leaving = () => { if (changed.size) foldIn(); if (backupDue) backupNow(); };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) setTimeout(leaving, 0); }); // after a number still being typed has been kept
+  // Leaving the app: a number still being typed is kept, then everything is written at once, because the phone may close
+  // the app any moment from here.
+  const leaving = () => {
+    if (np) npCommit();
+    const due = backupDue || changed.size > 0;
+    if (changed.size) foldIn();
+    if (due && bridge && hasAnyData()) backupNow();
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
   window.addEventListener("pagehide", leaving);
   // Today's numbers for the home-screen widget and goal notifications (installed app), a moment after any change.
   let widgetT = null;
