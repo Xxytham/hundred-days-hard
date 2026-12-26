@@ -986,7 +986,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--sat) +
 .sh-top > span { display: flex; align-items: center; min-width: 0; }
 .gear { flex: none; border: 0; background: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; display: grid; place-items: center; color: var(--ink); }
 .gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: miter; }
-.daynum { display: flex; align-items: flex-end; gap: 12px; margin-top: 4px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.daynum { display: flex; align-items: flex-end; gap: 12px; margin-top: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .daybig { position: relative; font-family: var(--font-display); font-weight: 900; font-size: 168px; line-height: 0.78; letter-spacing: -0.03em; color: var(--ink); }
 .daybig.w3 { font-size: 124px; }
 /* The cross: two strokes of red marker over the number. Drawn in place on the tap that finishes the day (.x-draw),
@@ -2262,8 +2262,7 @@ body.no-top .top { display: none; }
 /* Today's race beside the day number */
 .daynum > button { padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .daynum .of { flex: 1; min-width: 0; }
-.pl.x { filter: grayscale(1) brightness(1.5); opacity: 0.4; } .tk2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; width: 100%; min-width: 0; margin-top: 10px; padding: 0; border: 0; background: none; color: inherit; text-align: left; font-size: 14px; } .tk2 > span { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; } .tk2 b { display: inline; font-size: 14px; font-weight: 700; } .daynum .of .tk2 b { font-size: 14px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tk2 .tk { position: relative; align-items: center; gap: min(2px, 2%); height: 18px; margin: 0; max-width: none; flex-wrap: nowrap; } .tk2 .tk::before { content: ""; position: absolute; left: -2px; right: 0; top: 50%; height: 3px; margin-top: -1.5px; background: var(--steel); } .tk2 .pl { --h: 18px; flex: 0 1 8px; width: 8px; min-width: 0; } .tk2 .tk .pl { background: var(--lit); } .tk2 .tk .pl.g { background: none; } .tk2 .pl.w { flex-basis: 12px; } .tk2 .pl.b { flex-basis: 12px; --h: 14px; }
+.pl.x { filter: grayscale(1) brightness(1.5); opacity: 0.4; }
 .fab em { position: absolute; right: 18px; font-style: normal; font-size: 16px; font-weight: 800; } .fab em:empty { display: none; }
 
 /* The week under the day sheet: the same sheet in small, one a day */
@@ -2305,7 +2304,6 @@ body.no-top .top { display: none; }
 .z-coach { gap: 6px; }
 body.on-today #main { gap: 16px; }
 .big .nr .tot-box .figs { flex-wrap: wrap; }
-.coach-text.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* The counter's own mark, wherever it can be opened: a small stack with a best on top */
 .rb-s { flex: none; width: 20px; display: grid; gap: 1.5px; } .rb-s i { height: 3px; border-radius: 1px; background: #E02733; } .rb-s i:first-child { background: #F5C518; }
@@ -3388,15 +3386,17 @@ body.on-today #main { gap: 16px; }
   // "One line" (settings.coach = "min") means the coach writes a single sentence, and that's the whole note
   const oneLine = () => coachMode() === "min";
   // Gemini Nano runs long and sometimes lists the amounts still to go, which the app already adds itself. So a Today
-  // note keeps only its first sentences (4, 5 at night, 1 in One line) and drops any sentence that quotes two or more of
+  // note keeps only its first sentences (noteMax) and drops any sentence that quotes two or more of
   // those amounts. The same cut applies while it streams, so the extra never shows.
   let coachLeftNums = [];
+  // Two sentences: what it means, and what to do. A third at the end of the day and on a day that's crossed off. (v1.10.1,
+  // the owner: "better if there was no need for it to collapse")
+  const noteMax = (kind) => (oneLine() ? 1 : kind === "night" || kind === "crossed" ? 3 : 2);
+  const sentences = (text) => String(text).split(/(?<=[.!?]["”’)]*)\s+(?=["“‘(]?[A-Z0-9])/).filter((x) => x.trim()); // "1.65 mi" stays whole
   function trimNote(text) {
     if (coachTask !== "note" && coachTask !== "crossed") return text;
-    const max = oneLine() ? 1 : coachKind === "night" ? 5 : 4;
     const quotes = (x) => coachLeftNums.filter((n) => new RegExp("(^|[^\\d,.])" + n.replace(/[.,]/g, "\\$&") + "(?![\\d,])").test(x)).length;
-    const parts = text.split(/(?<=[.!?]["”’)]*)\s+(?=["“‘(]?[A-Z0-9])/).filter((x) => x.trim() && quotes(x) < 2); // "1.65 mi" stays whole
-    return parts.slice(0, max).join(" ").trim();
+    return sentences(text).filter((x) => quotes(x) < 2).slice(0, noteMax(coachKind)).join(" ").trim();
   }
   function coachStream(text) { const t = trimNote(coachClean(text, coachFacts)); if (t) typer.to(t); }
   function coachDone(res) {
@@ -3452,7 +3452,7 @@ body.on-today #main { gap: 16px; }
     aiAsk(prompt, (res) => {
       const text = res && res.ok ? coachClean(res.text) : INTRO_FALLBACK;
       setIntro({ text, at: Date.now(), started: false });
-      typer.to(text, () => { coachBusy = false; coachTask = ""; stopCaptions(); typer.reset(); coachFull = (coachSaved() || {}).at || 0; if (view === "today") render(); });
+      typer.to(text, () => { coachBusy = false; coachTask = ""; stopCaptions(); typer.reset(); if (view === "today") render(); });
     }, coachStream);
     if (view === "today") render();
   }
@@ -4052,15 +4052,14 @@ body.on-today #main { gap: 16px; }
   // What each kind of note is for
   const PART_ASK = {
     early: "It's very early, before their day has properly begun. Say a quiet word about the day ahead.",
-    morning: "This is their morning note. Say what last night means for today (the recovery read, not just the hours), then the plan for the day: the lift that's due and what to try on it, and how to spread the food.",
-    afternoon: "This is their afternoon note. One line on how the day is shaping up, then the app's food analysis in your own words (how much room is left and what kind of meal fits it), then the next thing to do.",
-    evening: "This is their evening note. Say what the rest of the evening should look like: dinner, its size and kind from the food analysis, and whatever finishes the day.",
-    night: "This is their night note, the end of their day. Give a short breakdown of how it went and what it means for the week, best thing first. If the facts give a correction for the week, bring it up kindly with its fix. End with tomorrow: the lift that's due, what to try on it, and a bedtime that gets them their sleep goal.",
-    workout: "They've just finished today's workout. Say what stood out in it and what it means (not a list of lifts), then what to do with the rest of today, like the meal after training from the food analysis.",
+    morning: "This is their morning note. First what last night means for today (the recovery read, not just the hours), then the one thing that matters most today: the lift that's due and what to try on it, or how to spread the food.",
+    afternoon: "This is their afternoon note. First how the day is shaping up, then the next thing to do: the kind of meal that fits the room left, from the app's food analysis, or the walk or lift still ahead.",
+    evening: "This is their evening note. First how the day stands, then what finishes it well: dinner, its size and kind from the food analysis, or the walk or lift that's left.",
+    night: "This is their night note, the end of their day. First the best of today and what it means for the week. If the facts give a correction for the week, bring it up kindly with its fix. End with tomorrow: the lift that's due, or a bedtime that gets them their sleep goal.",
+    workout: "They've just finished today's workout. First what stood out in it and what it means (not a list of lifts), then what to do with the rest of today, like the meal after training from the food analysis.",
     crossed: "Every task on their list is done: today is crossed off. Celebrate it, in your own voice, with the specifics that made the day and the streak. This is the best moment of their day, so let it feel like one.",
   };
   function coachPrompt(kind, facts, pk, earlier) {
-    const long = kind === "night";
     return "You're the coach inside the user's 100-day gym challenge app, genuinely in their corner.\n" + COACH_VOICE +
       "How you coach:\n" +
       "- This note is for this moment of their day. Talk about today as today and last night as last night.\n" +
@@ -4081,10 +4080,10 @@ body.on-today #main { gap: 16px; }
       (pk.lead ? "Start from this, in a few words (the app picks a different one each time, so your notes stay fresh): " + pk.lead + ". " : "") +
       (pk.nudge && kind !== "crossed" ? "The main thing to advise: " + pk.nudge + ". " : "") +
       (earlier.length ? "Earlier today you wrote: " + earlier.map((x) => "\"" + x + "\"").join(" ") + " Say something new and don't repeat it. " : "") +
-      (coachFirst ? "This is your first look at their data, right after they told you they're ready. Open with one short, natural lead-in in your own words, something like \"Well then, let's have a look at your day.\", then go straight into the note. " : "") +
+      (coachFirst ? "This is your first look at their data, right after they told you they're ready. Let the first sentence sound like a first look, in your own words, and still say something. " : "") +
       (isRestDay(todayISO()) && kind !== "night" ? "Today is a rest day on their split: suggest a walk, easy cardio or steps, never a lift. " : "") +
       (oneLine() ? "Write them one sentence only, under 25 words, talking to them as \"you\": the one thing to do next and how much. That sentence is the whole note. "
-        : "Write them " + (long ? "4 or 5 sentences, under 110 words" : kind === "crossed" ? "3 sentences, under 70 words" : "3 or 4 sentences, under " + (coachFirst ? 95 : 85) + " words") + ", talking to them as \"you\". ") +
+        : "Write them " + (noteMax(kind) === 3 ? "3 short sentences, under 40 words" : "2 short sentences, under 25 words") + " in all, talking to them as \"you\"" + (kind === "crossed" || kind === "night" ? "" : ": the first says what it means, the second exactly what to do and how much") + ". It's read at a glance, so every word has to earn its place. ") +
       "Use only these facts, and copy any number exactly as written. No greeting, no sign-off, no lists, no markdown, no emoji, no medical advice, and never use em dashes.";
   }
   // A big moment writes a note straight away: a workout finished, or every task ticked (the crossed-off note, once a
@@ -4113,7 +4112,6 @@ body.on-today #main { gap: 16px; }
           coachAwait = coachSyncTried = Date.now();
           healthSync("stats"); startCaptions();
           setTimeout(() => { if (coachAwait) { coachAwait = 0; coachWrite(false); } }, 20000);
-          coachFull = (coachSaved() || {}).at || 0;
           if (view === "today") render();
           return;
         }
@@ -4136,14 +4134,11 @@ body.on-today #main { gap: 16px; }
   }
   const DOTS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
   const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z"/><path d="M19 15.5c.25 1.9 1.1 2.75 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.25 2.75-1.1 3-3z"/></svg>';
-  let coachFull = 0; // the note shown in full (when it was written), instead of its first two lines
   let coachShown = ""; // what the card showed last time, so it only fades in when that changes
   // Whether Today has a coach zone at all (installed app, a phone that can run Gemini Nano, coach not off)
   const coachZoneOn = () => !!(bridge && bridge.aiStatus) && !["none", "checking", "unavailable"].includes(aiState) && coachMode() !== "off";
   // The crossed-off day's prompt line, typed above the note like a command
   const codePrompt = (cursor) => '<p class="cc-p">&gt; day ' + dayNum(todayISO()) + " of " + TOTAL() + ", every task done" + (cursor ? '<i class="cc-cur"></i>' : "") + "</p>";
-  // Folded: its first sentence, or two when the first is short, and dots for the rest
-  const noteShort = (t, all) => { const l = all ? [] : String(t).split(/(?<=[.!?])\s+(?=[A-Z0-9])/); return l.length < 2 ? t : l[0].length < 40 && l.length > 2 ? l[0] + " " + l[1] + " …" : l[0].length < 40 ? t : l[0] + " …"; };
   function coachHTML() {
     if (!coachZoneOn()) return "";
     const t = todayISO(), s0 = coachSaved(), saved = s0 && s0.date === t ? s0 : null, intro = coachIntro(), hello = aiState === "available" && !introStarted();
@@ -4162,7 +4157,7 @@ body.on-today #main { gap: 16px; }
     }
     else if (hello && intro && intro.text) { shown = "hello"; body = '<p class="coach-text">' + esc(intro.text) + '</p><div class="coach-actions"><button class="btn go" data-action="coach-start">I\'m ready</button></div>'; }
     else if (hello) { shown = "loading"; body = coachLoader("intro"); }
-    else if (saved) { shown = "note"; body = (code ? codePrompt() : "") + (code ? '<p class="coach-text code">' : '<p class="coach-text more' + (coachFull === saved.at ? "" : " clamp") + '" data-action="coach-more" role="button" tabindex="0" aria-expanded="' + (coachFull === saved.at) + '">') + coachRich(noteShort((saved.facts && coachVet(saved.text, saved.facts)) || saved.text, code || coachFull === saved.at)) + "</p>" + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
+    else if (saved) { shown = "note"; body = (code ? codePrompt() : "") + '<p class="coach-text' + (code ? " code" : "") + '">' + coachRich(sentences((saved.facts && coachVet(saved.text, saved.facts)) || saved.text).slice(0, noteMax(saved.kind)).join(" ")) + "</p>" + (coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""); }
     else if (part === "early") { shown = "early"; body = '<p class="coach-status">Your morning note comes when you wake up.</p>'; }
     else { shown = "none"; body = coachErr ? '<p class="coach-status">Couldn\'t write a note just now.</p>' : ""; }
     const enter = shown !== coachShown && coachShown !== "" && shown !== "typing" && coachShown !== "typing";
@@ -4171,8 +4166,8 @@ body.on-today #main { gap: 16px; }
       (aiState === "available" && !coachBusy && !hello ? '<button role="menuitem" data-action="coach-refresh">Write a new note</button>' : "") +
       '<button role="menuitem" data-action="coach-mode" data-v="' + (one ? "on" : "min") + '">' + (one ? "Write in full" : "Write one line") + "</button>" +
       '<button role="menuitem" class="danger" data-action="coach-mode" data-v="off">Turn off coach</button></div>';
-    // Its own zone on the wall: "Coach" in Bodoni with what the note is for, then its first two lines (tap for the rest;
-    // one just written stays open until you leave).
+    // Its own zone on the wall: "Coach" in Bodoni with what the note is for, then the note, all of it: it's
+    // written short enough that nothing has to fold (v1.10.1).
     // A crossed-off day gets the four plate colours along the top, running while the note is written.
     return '<section class="z z-coach coach-card coach-row' + (coachBusy ? " busy" : "") + (code ? " special" : "") + (live ? " writing" : "") + '" aria-label="Coach">' +
       (code ? '<i class="cc-strip" aria-hidden="true"><i></i></i>' : "") +
@@ -4866,15 +4861,9 @@ body.on-today #main { gap: 16px; }
     const rd = n < 1 ? roundDay(viewDate) : null; // a day of an earlier round: its own number, "Day / of round 1"
     const big = inRange ? String(n) : rd ? String(rd.n) : String(parseISO(viewDate).getDate());
     const of = inRange ? "<b>Day</b>of " + N : rd ? "<b>Day</b>of round " + rd.r : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
-    // One square per task beside the number, filling red as they're done (the line through the number says the rest)
-    const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h) => "<i" + (day.habits && day.habits[h.id] ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
-    // With someone to race: today for the two of you, in the leaderboard's plates. Red ones are tasks, black a workout,
-    // yellow a new best. Tap it for the leaderboard.
-    const worth = (days) => { const i = lbWeek().today, q = weekBits(days)[i], d = days[i]; return [d[0], d[1], q[1] ? 1 : 0, q[2] / 5, d[2] && !q[1] ? 1 : 0]; }; // what earns points this week, and a workout that doesn't
-    const W = isToday && lbOn() && duo.them ? lbWeek() : null, theirs = W && duo.them.week === W.week ? worth(duo.them.days) : [0, 0, 0, 0];
-    const line = (name, sq, [n, t, k, b, over]) => "<span><b>" + name + '</b><span class="tk" role="img" aria-label="' + n + " of " + t + " tasks" + (k ? ", a workout" : over ? ", a workout past the four that count" : "") + (b ? ", a new best" : "") + '">' + sq + (k ? '<i class="pl w"></i>' : over ? '<i class="pl w x"></i>' : "") + '<i class="pl b"></i>'.repeat(b) + "</span></span>";
-    const row = (t, n) => Array.from({ length: t }, (_, i) => '<i class="pl d' + (i < n ? "" : " g") + '"></i>').join(""); // the done ones first
-    const mine = W ? worth(myWeek().days) : null, race = W ? '<button class="tk2" data-action="lb-open" aria-label="Today. Open the leaderboard.">' + line("You", row(tasks.length, done), mine) + line(themName(), row(theirs[1] || tasks.length, theirs[0]), theirs) + "</button>" : "";
+    // One square per task beside the number, filling red as they're done (the line through the number says the rest). Only
+    // your own: the score is on the binding, and what the points are made of is on the Leaderboard (v1.10.1).
+    const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h, i) => "<i" + (i < done ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
     // Backup: nothing while it's fine; a word to tap once a copy is due
     const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + (bk.level === "bad" ? "Back up now" : "Backup due") + "</button>" : "";
     const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / (rd ? rd.N : N)) * 20)); // the block: about 20 px at the start, one page edge at the end
@@ -4884,7 +4873,7 @@ body.on-today #main { gap: 16px; }
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<div class="daynum"><button data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : rd ? "Day " + rd.n + " of round " + rd.r : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span></button>" +
-          '<div class="of">' + of + (race || marks) + "</div></div>" +
+          '<div class="of">' + of + marks + "</div></div>" +
         (isToday ? countdownHTML() : "") +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
@@ -5339,7 +5328,7 @@ body.on-today #main { gap: 16px; }
   function histGo(k, sel) {
     histOpen = k || null; histPart = ""; strSel = openGoal = editingGoal = confirmDelete = null; newGoalOpen = statMore = rowAll = false;
     if (STAT_TABS.some(([x]) => x === k)) { statTab = k; statSel[k] = sel || ""; }
-    tntPlay = true; coachFull = 0;
+    tntPlay = true;
     if (view !== "history") { view = "history"; viewDate = todayISO(); }
     render(true); window.scrollTo(0, 0);
     if (Date.now() - statsSyncedAt > 15 * 60000) healthSync("stats"); // the numbers only History shows sync once you look at them
@@ -10473,7 +10462,7 @@ body.on-today #main { gap: 16px; }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "coach-more", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -10497,7 +10486,7 @@ body.on-today #main { gap: 16px; }
         if (to === "today" && canTrain()) { trayGo(!trayOpen()); break; } // the place you're in: what you can train
         if (from === to && window.scrollY > 0 && to !== "today" && !(to === "history" && histOpen)) { window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); break; } // the place you're in: back to its top
         if (to === "race") { lbOpen(); break; }
-        histFrom = 0; dayFrom = ""; doneOpen = false; coachFull = 0; viewDate = todayISO();
+        histFrom = 0; dayFrom = ""; doneOpen = false; viewDate = todayISO();
         if (to === "history") { movedSeen(); histGo(null); } else { view = "today"; render(true); }
         window.scrollTo(0, 0);
         slideIn(from === to || from === "settings" ? 0 : to === "history" ? 1 : -1);
@@ -10525,7 +10514,6 @@ body.on-today #main { gap: 16px; }
       case "now-done": { const y0 = el.getBoundingClientRect().top; doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"); if (e) window.scrollBy(0, e.getBoundingClientRect().top - y0); break; }
       case "now-lift": { const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
       case "moved-ok": movedSeen(); render(true); break;
-      case "coach-more": { const n = coachSaved(); coachFull = n && coachFull !== n.at ? n.at : 0; render(true); break; }
       case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
       case "open-settings": {
         const k = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; setGo(setPageOf(k), k);

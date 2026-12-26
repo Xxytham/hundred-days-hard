@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.10.1 · Chrome: a clearer Now
+- The two bars beside the day number are gone from Now. It shows your own tasks, the score stays on top, and the Leaderboard has the bars.
+- The coach writes two short sentences, and you see all of it. Nothing to open.
+
 ## v1.10 · Titanium: tap Now to train
 - Tap Now again and everything you can train slides up: push-ups, your lifts, rowing.
 - Now is calmer. The score is part of the day sheet and scrolls with it. Fewer boxes.

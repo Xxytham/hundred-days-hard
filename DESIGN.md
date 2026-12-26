@@ -215,6 +215,8 @@ Choosing among a few things (what to train, which page of Settings) is a short l
 
 The training sheet rises from behind the bottom bar, by the thumb, and the mark over Now is a small arrow that says so: up when there's something to open, down when it's open. Nothing else hints at it, apart from one line until it's been used once.
 
+One picture means one thing on a screen: the score for the week is on the binding, and only there. Bars and plates, whose length reads as points, live on the Leaderboard (v1.10.1). The coach's note is short enough to show whole; it never folds.
+
 ## Outside the app (v1.10)
 
 The widget, the notifications and the download page belong to the same world:
