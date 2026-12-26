@@ -69,7 +69,7 @@ final class Today {
         } catch (Exception ignored) { }
     }
 
-    /** From the background sync: merge today's Samsung Health numbers, refresh the widget, say what's new. */
+    /** From the background sync, which redraws the widget after: merge today's Samsung Health numbers, say what's new. */
     static void fromHealth(Context c, String json) {
         try {
             JSONObject res = new JSONObject(json);
@@ -90,7 +90,6 @@ final class Today {
             if (d.has("sleepMin")) s.put("sleepMin", d.getDouble("sleepMin"));
             if (d.has("sleepEnd")) s.put("sleepEnd", d.getLong("sleepEnd"));
             write(c, s);
-            Widget.refresh(c);
             if (!s.optBoolean("notify") || MainActivity.visible) return;
             java.util.List<String> fresh = new java.util.ArrayList<>();
             for (String g : met(s)) if (!wasSent(c, g)) fresh.add(g);
