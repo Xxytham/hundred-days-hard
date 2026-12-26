@@ -13,15 +13,15 @@ import java.util.concurrent.Executors;
 /**
  * About once an hour, reads today's numbers from Samsung Health (Health Connect) while the app is closed, so the
  * widget stays current and goal notifications can go out. It reads only what those use. Needs Health Connect's "background" permission on Android 15+.
- * It also asks the leaderboard for news, and draws the widget once at the end.
+ * It draws the widget once at the end.
  */
 public class SyncJob extends JobService {
     private static final int ID = 100;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
-    /** Is there anything to do while the app is closed? Not without shared health data, the leaderboard or a widget. */
+    /** Is there anything to do while the app is closed? Not without shared health data or a widget. */
     private static boolean needed(Context c) {
-        return HealthReader.inBackground(c) || !Board.read(c).optString("id").isEmpty() || Widget.on(c);
+        return HealthReader.inBackground(c) || Widget.on(c);
     }
 
     /** Starts the hourly job, or stops it when there's nothing for it to do. Called whenever that may have changed. */
@@ -55,7 +55,6 @@ public class SyncJob extends JobService {
 
     private void finish(JobParameters params) {
         try {
-            Board.check(this); // the leaderboard's own news; its own short timeouts
             Widget.refresh(this);
         } catch (Throwable ignored) {
         } finally {

@@ -54,17 +54,3 @@ self.addEventListener("fetch", (e) => {
   }
   e.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
 });
-
-// Leaderboard notifications (server/board.js sends them; one at a time, a new one replaces the last)
-self.addEventListener("push", (e) => {
-  let n = {};
-  try { n = e.data.json(); } catch (err) { /* shown without its words */ }
-  e.waitUntil(self.registration.showNotification(n.title || "100 Days Hard", { body: n.text || "There's news on the board", icon: "icons/icon-192.png", tag: "board" }));
-});
-self.addEventListener("notificationclick", (e) => {
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => {
-    if (l.length) { l[0].postMessage("board"); return l[0].focus(); }
-    return self.clients.openWindow("./#board");
-  }));
-});

@@ -62,22 +62,17 @@ public class Widget extends AppWidgetProvider {
 
     private static long nextDay = 0;
 
-    /** Draws it again if anything it's drawn from has changed: the page's numbers, the board, the day, the phone's theme. */
+    /** Draws it again if anything it's drawn from has changed: the page's numbers, the day, the phone's theme. */
     static void refresh(Context c) { refresh(c, false); }
 
     private static synchronized void refresh(Context c, boolean always) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = ids(c);
         if (ids.length == 0) return;
-        JSONObject b = Board.read(c);
-        org.json.JSONArray rows = b.optJSONArray("rows");
-        String news = b.optString("news", "");
-        // On the leaderboard: the three rows around you in place of the last two lines, and a week that's over until it's opened
-        boolean race = rows != null && rows.length() > 1 && System.currentTimeMillis() < b.optLong("ends", 0) && news.isEmpty();
-        turnAt(c, race ? b.optLong("ends", 0) : Long.MAX_VALUE);
+        turnAtMidnight(c);
         JSONObject s = Today.read(c);
         android.content.res.Configuration look = c.getResources().getConfiguration();
-        String from = Today.today() + race + java.util.Arrays.toString(ids) + look.uiMode + look.fontScale + look.densityDpi + look.getLocales() + s + b;
+        String from = Today.today() + java.util.Arrays.toString(ids) + look.uiMode + look.fontScale + look.densityDpi + look.getLocales() + s;
         from = java.util.UUID.nameUUIDFromBytes(from.getBytes()).toString();
         android.content.SharedPreferences prefs = c.getSharedPreferences("app", Context.MODE_PRIVATE);
         if (!always && from.equals(prefs.getString("widgetDrawn", ""))) return;
@@ -105,10 +100,8 @@ public class Widget extends AppWidgetProvider {
         // Days crossed off come first, since that number never goes down; the run after it
         int all = Math.max(streak, s.optInt("crossed", 0));
         String line = all + (all == 1 ? " day crossed off" : " days crossed off") + (streak > 1 ? ", " + streak + " in a row" : "");
-        if (race) v.setImageViewBitmap(R.id.w_board, Board.bars(c, rows, Math.round(300 * dp), 18 * dp));
-        v.setViewVisibility(R.id.w_board, race ? View.VISIBLE : View.GONE);
-        v.setTextViewText(R.id.w_streak, news.isEmpty() ? line : news);
-        v.setViewVisibility(R.id.w_streak, !news.isEmpty() || (all > 0 && !race) ? View.VISIBLE : View.GONE);
+        v.setTextViewText(R.id.w_streak, line);
+        v.setViewVisibility(R.id.w_streak, all > 0 ? View.VISIBLE : View.GONE);
 
         double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 2500), protein = Today.num(s, "protein"), pg = s.optDouble("proteinGoal", 150);
         boolean lose = !"build".equals(s.optString("aim"));
@@ -145,7 +138,7 @@ public class Widget extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_cd, counting ? View.VISIBLE : View.GONE);
         String next = s.optString("nextGoal", "");
         v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
-        v.setViewVisibility(R.id.w_next, next.isEmpty() || race ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
 
         PendingIntent open = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -154,13 +147,12 @@ public class Widget extends AppWidgetProvider {
         prefs.edit().putString("widgetDrawn", from).apply();
     }
 
-    /** The day number and the countdown turn at midnight, and the board's rows go when its week ends. An alarm that waits
-     *  for the phone to be awake does it, so nothing has to wake it (the widget used to ask for a redraw every 30 minutes,
-     *  day and night). Everything else that changes comes with the page's numbers or the hourly SyncJob. */
-    private static void turnAt(Context c, long ends) {
-        long now = System.currentTimeMillis(), at = LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000;
-        if (ends > now) at = Math.min(at, ends + 1000);
-        if (at == nextDay && now < at) return;
+    /** The day number and the countdown turn at midnight. An alarm that waits for the phone to be awake does it, so nothing
+     *  has to wake it (the widget used to ask for a redraw every 30 minutes, day and night). Everything else that changes
+     *  comes with the page's numbers or the hourly SyncJob. */
+    private static void turnAtMidnight(Context c) {
+        long at = LocalDate.now().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() + 1000;
+        if (at == nextDay) return;
         android.app.AlarmManager am = c.getSystemService(android.app.AlarmManager.class);
         if (am == null) return;
         am.setWindow(android.app.AlarmManager.RTC, at, 10 * 60 * 1000L, PendingIntent.getBroadcast(c, 2, new Intent(NEW_DAY, null, c, Widget.class),

@@ -112,6 +112,7 @@ public class MainActivity extends Activity {
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         applyTheme();
+        io.execute(this::dropBoard);
         // Keep the launch screen (a small day sheet) up until the page has loaded, at most 2 seconds.
         final long shownAt = SystemClock.uptimeMillis();
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
@@ -163,7 +164,6 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if ("board".equals(d.getHost())) { shortcut = "board"; return; } // a leaderboard notification
         if ("today".equals(d.getHost())) { shortcut = "today"; return; } // a goal notification: back to Today
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
@@ -429,17 +429,20 @@ public class MainActivity extends Activity {
         js("window.__aiStatus && window.__aiStatus(" + JSONObject.quote(status) + ")");
     }
 
+    /** The public leaderboard (v1.9-beta.4 and 5) is gone: its notification channel, and the rows the widget kept. */
+    private void dropBoard() {
+        if (!prefs.contains("board")) return;
+        prefs.edit().remove("board").apply();
+        android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+        if (nm != null) nm.deleteNotificationChannel("board");
+        Widget.refresh(this);
+    }
+
     class Bridge {
         /** The page's latest numbers for the widget and goal notifications (see Today). */
         @JavascriptInterface
         public void widgetUpdate(String json) {
             io.execute(() -> Today.fromPage(MainActivity.this, json));
-        }
-
-        /** The leaderboard entry and the rows around it, for its notifications and the widget (see Board). */
-        @JavascriptInterface
-        public void boardFacts(String json) {
-            io.execute(() -> Board.fromPage(MainActivity.this, json));
         }
 
         @JavascriptInterface

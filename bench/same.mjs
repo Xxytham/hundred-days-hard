@@ -9,6 +9,7 @@ const at = (s) => Date.parse(s + "-05:00");
 const RUNS = {
   long: { days: 400, frozen: at("2026-11-18T20:10:00"), ai: true },
   short: { days: 100, frozen: at("2026-12-05T08:30:00"), ai: true },
+  install: { days: 1, fresh: true, duo: false, frozen: at("2026-12-05T09:10:00"), reduced: true },
   first: { days: 3, frozen: at("2026-12-05T12:30:00") },
   onyx: { days: 140, frozen: at("2026-03-08T22:40:00"), ai: true, theme: "onyx", reduced: true }, // the night the clocks change
 };
@@ -17,7 +18,13 @@ const only = arg("only", Object.keys(RUNS).join(",")).split(","), refs = [arg("b
 // One walk through the app. Returns [what was done, what the app looked like after] for each step.
 async function walk(browser, url, opt) {
   const p = await open(browser, url, opt), out = [], wait = (ms) => p.page.waitForTimeout(ms);
-  await p.page.goto(url, { waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await p.page.waitForFunction(() => document.querySelectorAll("#score .sc-row > span").length > 3, null, { timeout: 12000 }); await wait(300); // the board is in
+  await p.page.goto(url, { waitUntil: "load" });
+  if (opt.fresh) { // through setup with everything as it comes, then the four tabs, empty
+    await wait(400); const see = async (n) => { out.push([n, { main: await p.page.evaluate(() => document.getElementById("main").innerHTML) }]); }; await see("welcome");
+    for (let i = 0; i < 8 && (await p.page.$('[data-action="setup-next"]')); i++) { await p.page.evaluate(() => { const k = [...document.querySelectorAll("#main button")], c = (re) => { const x = k.find((y) => re.test(y.innerText.trim())); if (x) x.click(); }; c(/^I know my numbers/); }); await p.page.evaluate(() => { const x = [...document.querySelectorAll("#main button")].find((y) => /^Lose fat/.test(y.innerText.trim())); if (x) x.click(); }); await wait(40); await see("setup " + i); await p.page.evaluate(() => document.querySelector('[data-action="setup-next"]').click()); await wait(120); }
+    for (const t of ["stats", "progress", "goals", "today"]) { await p.page.evaluate((t) => document.querySelector('.tab[data-tab="' + t + '"]').click(), t); await wait(80); await see("empty " + t); }
+    const store = await p.page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) o[localStorage.key(i)] = localStorage.getItem(localStorage.key(i)); return o; }); if (!JSON.parse(store["hundred-days-hard.v1"] || "{}").settings) p.errors.push("setup never finished"); await p.close(); return { out, calls: [], store, errors: p.errors };
+  } await p.page.evaluate(() => { window.__b.log = true; }); await p.page.waitForFunction(() => document.querySelectorAll("#score .sc-row > span").length > 2, null, { timeout: 12000 }); await wait(300); // the board is in
   const look = async (name) => {
     if (await p.page.evaluate(() => !document.getElementById("sheet").hidden)) await wait(90); // the page under a sheet may be drawn a moment later
     await p.page.waitForFunction(() => !document.querySelector(".coach-card.busy"), null, { timeout: 4000, polling: 30 }).catch(() => {}); // the coach has finished writing
@@ -55,7 +62,7 @@ async function walk(browser, url, opt) {
   await tap('[data-action="open-workout"]', 200); await tap('[data-action="set-tick"]', 200); await tap('[data-action="close-sheet"]', 600);
   for (let i = 0; i < 4; i++) { await tap('[data-action="prev-day"]'); if (await p.page.$('[data-action="open-workout"]')) break; } await tap('[data-action="open-workout"]', 200); await tap('[data-action="close-sheet"]', 500); await tap('[data-action="open-breakdown"]', 400); await tap('[data-action="close-sheet"]', 500);
   await tab("today"); await tap('[data-action="np-food"][data-k="weight"]'); for (const k of ["1", "9", "9"]) await tap(`#numpad [data-k="${k}"]`, 20); await tap('#numpad [data-k="hide"], #numpad [data-k="next"]', 200);
-  await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-row"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
+  await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-how"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
   await p.page.evaluate(() => window.__onResume()); await wait(2500); await look("resume");
   // Kill it without warning and open it again: everything must still be there
   const calls = await p.page.evaluate(() => window.__b.calls);
