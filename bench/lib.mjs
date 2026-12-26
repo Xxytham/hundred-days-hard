@@ -69,6 +69,7 @@ export async function open(browser, url, { days = 100, frozen = 0, ai = false, t
     const u = r.request().url(), head = { "access-control-allow-origin": "*" };
     if (u.includes("/w/sync")) return r.fulfill({ json: { ...board(today), now: frozen || Date.now() }, headers: head });
     if (u.includes("api.github.com")) return r.fulfill({ json: [], headers: head });
+    if (r.request().resourceType() === "script") return r.fulfill({ status: 200, contentType: "text/javascript", body: "" });
     return r.fulfill({ status: 200, json: { ok: true, rows: [] }, headers: head });
   });
   await ctx.exposeFunction("__health", (from, to, bump) => healthDays(data, from, to, bump));
