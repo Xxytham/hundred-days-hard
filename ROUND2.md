@@ -34,6 +34,18 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - [ ] **A smooth move**: nobody opens the update and feels lost, and no saved data is lost. Old data and old backups must open in it.
 - [ ] Rewrite `DESIGN.md` for the picked direction, and the Design part of `CLAUDE.md`. "Cross it off" stops being the rule once a new direction is picked.
 
+## Five features nobody asked for (2026-12-26)
+
+1. **The flipbook.** Every day crossed off adds one page to a hundred-page flipbook. Flick it with your thumb and a small hand-drawn film plays, up to today, and stops. The ending only exists once you've drawn it. A missed day is a missing page, and the film jumps there. The weights in it are yours. (The demo.)
+2. **Sealed letters.** You and your head-to-head partner each write the other a note that opens only on the day they cross off day 50, or day 100. Locked the same way as the head to head.
+3. **A small day.** When a day is about to be lost, one tap swaps it for a ten-minute version. It counts, mended in gold, and the run goes on. For the days people quit on.
+4. **The forecast.** The days ahead show what's coming at your pace: "185 bench, day 71". Every good set pulls the date closer while you watch.
+5. **Stickers.** A cheap NFC sticker on your water bottle and one on your gym bag. Touch your phone to it: the water ticks, or the workout starts. Nothing to open. (Android.)
+
+## Notes from the night
+
+- Today runs off the side at very large text (about 140% on a small phone).
+
 ## Then
 
 - [ ] **Measure the speed again** against `bench/results/after-step-1.json` and fix anything that got slower. **Do this before the release, every time.**
