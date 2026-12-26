@@ -1366,7 +1366,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 /* Today in zones (owner feedback: not one long ruled list). Each zone is its own kind of space: the coach on the wall,
    food on a tinted band that runs edge to edge, the tasks on a sheet of paper, the workout printed in reverse, weight on
    the wall again. Every zone opens with its name in Bodoni. */
-#main { gap: 22px; }
+/* A column, not a grid: a grid measured everything in it several times over (the hundred on Progress took 18 ms) */
+#main { display: flex; flex-direction: column; gap: 22px; }
 .z { display: grid; gap: 12px; }
 .z-head { display: flex; align-items: baseline; gap: 10px; min-height: 32px; }
 .z-head h2 { font-size: 28px; }
@@ -2458,18 +2459,19 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // then lays the newer pieces over it, so nothing is lost if the phone kills the app at any point. rev ties the two
   // together: when an older version of the app has rewritten the whole copy since, only pieces newer than its own count.
   const NEW_KEY = LOCAL_KEY + ".new";
-  let rev = "", hadNew = false;
+  let rev = "";
+  const changed = new Set(); // what's newer than the whole copy: ids of days, "settings", "goals"
   const readNew = (saved) => {
     let n = null;
     try { n = JSON.parse(localStorage.getItem(NEW_KEY) || "null"); } catch (e) { /* half written: the whole copy stands */ }
     if (!n || typeof n !== "object") return saved;
-    hadNew = true;
     if (!saved || !saved.settings) saved = { settings: {}, days: {}, ...saved };
     const newer = (a, b) => a && typeof a === "object" && (n.rev === saved.rev || !b || (a.updatedAt || 0) > (b.updatedAt || 0));
-    if (newer(n.settings, saved.settings)) saved.settings = n.settings;
-    if (newer(n.goals, saved.goals)) saved.goals = n.goals;
+    // Each piece stays on the list until the whole copy has it, so the next tap's write carries it along
+    if (newer(n.settings, saved.settings)) { saved.settings = n.settings; changed.add("settings"); }
+    if (newer(n.goals, saved.goals)) { saved.goals = n.goals; changed.add("goals"); }
     saved.days = saved.days || {};
-    Object.keys(n.days || {}).forEach((k) => { if (newer(n.days[k], saved.days[k])) saved.days[k] = n.days[k]; });
+    Object.keys(n.days || {}).forEach((k) => { if (newer(n.days[k], saved.days[k])) { saved.days[k] = n.days[k]; changed.add(k); } });
     return saved;
   };
   try {
@@ -2653,9 +2655,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   if (isWebApp && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const timers = {}, pending = {}, inflight = {};
 
-  // What changed since the whole copy was written. save() adds to it; the write itself comes once, right after whatever
-  // is running has finished, however many days it saved (a first health sync saves every day of the challenge).
-  const changed = new Set();
+  // save() puts what changed on the list. The write itself comes once, right after whatever is running has finished,
+  // however many days it saved (a first health sync saves every day of the challenge).
   let writing = false;
   function noteChange(id) {
     changed.add(id);
@@ -3084,6 +3085,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (view === "today") { animateFood(); animateChecks(); animateLeft(); runRed(); }
     tickPop = "";
   }
+
+  // The workout covers the whole screen, so Today underneath is redrawn a moment after it, not before you see your tap.
+  let underT = 0;
+  function renderUnder() {
+    if (sheet.hidden || !sheet.classList.contains("world")) { render(); return; }
+    if (!underT) underT = setTimeout(renderUnderNow, 60);
+  }
+  function renderUnderNow() { if (!underT) return; clearTimeout(underT); underT = 0; render(); }
 
   // A new tab slides in from the side it sits on (a plain fade when coming from Settings).
   function slideIn(dir) {
@@ -5698,9 +5707,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         latest[k] = sc / first[k];
         (types[k] = types[k] || new Set()).add(w.type);
       });
-      Object.keys(series).forEach((g) => {
+      ["all", w.type].forEach((g) => { // the two lines this session adds a point to
+        if (!series[g]) return;
         const ks = Object.keys(latest).filter((k) => g === "all" || types[k].has(g));
-        if (ks.length && (g === "all" || w.type === g)) series[g].push({ n: dayNum(d), d, v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
+        if (ks.length) series[g].push({ n: dayNum(d), d, v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
       });
     });
     return series;
@@ -7881,7 +7891,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -8174,9 +8184,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return strengthData().filter((m) => m.pts.some((x) => x.date !== without)).map((m) => ({ m, h: homeOf(m) })).filter((x) => x.h.home === type).map((x) => ({ name: x.m.name, group: x.h.g }));
   }
   function mergeInto(list, seq, skip) {
-    const has = (n) => list.some((x) => exKey(x.name) === exKey(n));
+    const keys = new Set(list.map((x) => exKey(x.name))), has = (n) => keys.has(exKey(n));
     seq.forEach((x, i) => {
       if (has(x.name) || skip.has(exKey(x.name))) return;
+      keys.add(exKey(x.name));
       const prevEx = seq.slice(0, i).reverse().find((y) => has(y.name));
       list.splice(prevEx ? list.findIndex((z) => exKey(z.name) === exKey(prevEx.name)) + 1 : list.length, 0, { name: x.name, group: x.group });
     });
@@ -8850,7 +8861,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function npClose() {
     if (!np) return;
     const t = np.t; npCommit(); np = null;
-    if (t === "set") { if (!sheet.hidden) drawWorkout(); render(); } else { drawNumpad(); render(); }
+    if (t === "set") { if (!sheet.hidden) drawWorkout(); renderUnder(); } else { drawNumpad(); render(); }
   }
   // Repaint just the numbers being typed (no redraw, so a held − or + and quick taps aren't disturbed)
   function npPaint() {
@@ -9084,7 +9095,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // ---------- plan ----------
   let planD = null; // { type, date, groups: [g], gi, picks: {key: true}, adds: [{name, group}], targets: {key: "8–10"}, tgOpen: key }
   function planCands(type, g) {
-    const own = groupsFor(type), base = planFor(type).concat(planD ? planD.adds : []);
+    const own = groupsFor(type), base = (planD && planD.type === type ? planD.plan || (planD.plan = planFor(type)) : planFor(type)).concat(planD ? planD.adds : []); // worked out once per visit
     const seen = new Set();
     return base.filter((x) => (g === OTHER ? !own.includes(x.group) : x.group === g) && !seen.has(exKey(x.name)) && seen.add(exKey(x.name)));
   }
@@ -9349,14 +9360,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
     if (document.activeElement) document.activeElement.blur();
     wAdding = false; wAddQ = "";
-    if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); render(); drawWorkout(); return; }
+    if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
     if (dup) { wFocus = dup.id; show(dup.group); drawWorkout(); toast(dup.name + " is already in this workout"); return; }
     const kg = knownGroup(name, w.type), gg = guessAny(name), here = wGroup && wGroup !== OTHER ? wGroup : null;
     const g = kg != null ? kg : here != null ? here : gg != null && !own.includes(gg) ? gg : own[0];
     const ne = newEx(name, w.type, g);
     w.exercises.push(ne); wFocus = ne.id;
     const moved = here != null && g !== here;
-    show(g); buzz("confirm"); save(viewDate); render(); drawWorkout();
+    show(g); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
     if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
   }
   const exFinished = (x) => exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y));
@@ -9392,7 +9403,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         if (nx >= 0) { curSet[e.id] = nx; np = { t: "set", id: e.id, f: "w", buf: null, hide: true }; } else { np = null; delete curSet[e.id]; }
       }
     }
-    syncEx(e); save(viewDate); render(); drawWorkout(); wlReveal();
+    syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
   }
   // ---------- the counter: push-ups (experimental) and timed holds (v1.9) ----------
   // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
@@ -9633,7 +9644,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (np && np.t === "set" && np.id === e.id) np = null;
     const done = l.some(isDone) && l.every(isDone);
     if (done) wFocus = e.id;
-    syncEx(e); save(viewDate); render(); drawWorkout();
+    syncEx(e); save(viewDate); renderUnder(); drawWorkout();
     toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
   // Keep the row being typed into above the pad
@@ -10288,7 +10299,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         if (i >= 0) {
           const [gone] = w.exercises.splice(i, 1); if (wFocus === id) wFocus = null;
           if (np && np.id === id) np = null;
-          save(viewDate); render(); drawWorkout();
+          save(viewDate); renderUnder(); drawWorkout();
           toast(gone.name + (exState(gone) === "done" ? " removed from today" : " skipped today"), () => { const ww = getDay(d0).workout; if (ww && !ww.exercises.some((x) => x.id === id)) { ww.exercises.splice(Math.min(i, ww.exercises.length), 0, gone); save(d0); render(); if (!sheet.hidden) drawWorkout(); } });
         } else { const j = wExtra.findIndex((x) => x.id === id); if (j >= 0) wExtra.splice(j, 1); drawWorkout(); }
         break;
@@ -10313,7 +10324,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         l.splice(k, 1); delete curSet[e.id];
         if (!l.length) { const b = (e.last || [])[0] || gone; l.push({ w: b.w, r: b.r, done: false }); }
         if (np && np.t === "set") np = null;
-        syncEx(e); save(viewDate); render(); drawWorkout();
+        syncEx(e); save(viewDate); renderUnder(); drawWorkout();
         if (isDone(gone)) toast("Set removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
         break;
       }
@@ -10371,7 +10382,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         startEx(e);
         ensureSets(e).push({ ...nextSet(e), done: true });
         delete curSet[e.id]; if (np) np.buf = null;
-        buzz("confirm"); syncEx(e); save(viewDate); render(); drawWorkout();
+        buzz("confirm"); syncEx(e); save(viewDate); renderUnder(); drawWorkout();
         showEl(sheet.querySelector(".set-cur"));
         break;
       }
@@ -10386,7 +10397,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           e.setList = [{ w: base.w, r: base.r, done: false }]; wOpen = null;
           toast(e.name + ": not done today", () => { const x = findEx(id); if (!x) return; x.setList = before; syncEx(x); save(viewDate); wOpen = id; render(); if (!sheet.hidden) drawWorkout(); });
         }
-        syncEx(e); save(viewDate); render(); drawWorkout(); break;
+        syncEx(e); save(viewDate); renderUnder(); drawWorkout(); break;
       }
       case "try-heavier": {
         // Bumps today's sets at that weight (or reps), and every set after them starts from the new number.
@@ -10682,7 +10693,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const w = getDay(viewDate).workout;
       if (!name || !w) return;
       const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)); // already on the plan, not started yet: start that one
-      if (ex0) { takeExtra(w, ex0.id); wAddGroup = null; wEdit = false; wFocus = wOpen = ex0.id; buzz("confirm"); save(viewDate); render(); drawWorkout(); return; }
+      if (ex0) { takeExtra(w, ex0.id); wAddGroup = null; wEdit = false; wFocus = wOpen = ex0.id; buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
       const dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
       if (dup) { wAddGroup = null; wEdit = false; wFocus = wOpen = dup.id; drawWorkout(); toast(dup.name + " is already in this workout"); return; }
       // It sorts itself: where you've had it before, else where its name says (push-ups on a pull day go to Chest,
@@ -10692,7 +10703,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       w.exercises.push(ne);
       wAddGroup = null; wEdit = false; wFocus = wOpen = ne.id;
       buzz("confirm");
-      save(viewDate); render(); drawWorkout();
+      save(viewDate); renderUnder(); drawWorkout();
       // Brand new to you: the coach sorts it into a group, and you go straight into its weight, keyboard still up.
       if (sheetLabel(g, w.type)) toast(ne.name + " went under " + sheetLabel(g, w.type));
       if (!known) {
@@ -10920,7 +10931,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
   // app is still opening: what's stored is complete as it is.
-  if (hadNew || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
+  if (changed.size || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
   render(true);
   healthSync();
   scheduleFileBackup();
