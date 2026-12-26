@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.9-beta.7 · Head to head, just the two of you
+- The leaderboard is private now: you and one other person. The public board is off, and if you were on it, your entry is deleted.
+- Pair in person. Same Wi-Fi, tap Pair on both phones, check that both show the same number.
+- Your race, your wins, cheers, the week's contest and the Monday replay. Back to 0 every Monday, until one of you leaves.
+- Only your two phones can read what you share. The server can't.
+
 ## v1.9-beta.6 · Faster
 - Logging a set, ticking a task and opening Stats or a workout respond 2 to 5 times faster. The longer your history, the more you gain.
 - Reading months of Samsung Health no longer freezes the app.

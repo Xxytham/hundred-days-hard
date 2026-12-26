@@ -1,4 +1,22 @@
-# The weekly leaderboard: plan
+# The head to head
+
+**2026-12-26: the public board is off. The leaderboard is private now, between two people.** Built in v1.9-beta.7; how it works is in `CLAUDE.md`, Head to head. The owner's words:
+
+- Turn off the public board. Head to head is the only leaderboard now.
+- Pair in person: both phones on the same Wi-Fi, both tap Pair, check that the same number shows on both. No other way to join.
+- It lasts until one of us leaves. Scores start over every Monday.
+- Encrypt what we share, so only our two phones can read it, not even the server.
+- When someone from the public board updates, remove their entry from it.
+- Keep what works for two: the race, cheers, wins, the side contest, the Monday replay. Remove the rest.
+- It should be obvious to someone who has never seen it.
+
+Gone with it: Records, people's pages, Training now, the sharing switches (one is left, for weight change), places, notifications and the widget's rows.
+
+"How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
+
+---
+
+# The public weekly leaderboard: the old plan
 
 Status: **steps 1 to 3 are built (2026-12-25) and go out together as v1.9-beta.5. Next is step 4.** How it's built is in `CLAUDE.md`, Leaderboard. It replaces the Climb / Strongest board of v1.9-beta.4, which must not go into a final release: the owner said its points "make less sense than you think".
 
