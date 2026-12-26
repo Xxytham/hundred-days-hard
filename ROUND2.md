@@ -40,13 +40,14 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - [x] ~~Everything is a card~~ (dropped by the owner the same day: "cards aren't where I want to go with the app").
 - [ ] **What the owner wants instead:** the clean feel, a more ergonomic UI, then awesome animations like the ones in The Hand. Keep what's happening now apart from data and history. Anything that organizes it and does more with less, while the user still feels sophisticated.
 - [x] ~~One square~~ (https://claude.ai/artifact/Sdn2EyvaDXSEuU3Xc9GT2e): not picked. "A little basic and fancy websitey", not the expensive feel. Big flat colour and huge type read as a website.
-- [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan, waiting for approval before a prototype:
+- [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan approved the same day, with the week in place of the hundred on Now ("I think we're really getting somewhere here"). **The demo: https://claude.ai/artifact/HzCo92a4Am6vHRTFJTX3NG** (source on `backup/night`, `night-drafts/designs/clean/`), waiting for the owner. Not tried on a real phone:
   - Keeps the paper day sheet, the red stroke, the hundred, the coach, the tasks and the workout log.
   - **Now** (was Today): one screen, no scrolling. The day sheet, the coach in two lines, one list of what's left with everything said once, the workout button across the bottom. Done things move onto the sheet.
   - **History** (was Stats, Progress, Goals and Rowing): opens on the hundred, then one line per subject. Strength is there once, not twice.
   - The bottom bar: Now, History and the score, in place of five tabs and the strip on top.
   - The workout log keeps its table and pad; what's rarely used is put away. Settings becomes a short list that opens.
   - Expensive: the sheet is the one real object, with light and depth, and everything around it is quiet. Four text sizes. Red is done; no blue or green bars. Motion with weight, from The Hand.
+  - In the demo: the week is seven small copies of the day sheet, and today's place is empty because it's the big one. Tap a day and the two trade places. The line under a row is its progress. A finished task flies to its square on the sheet, which swings. Crossing off: the sheet comes forward, a real marker with bristles, then the page goes to its square on the wall chart in History. The light on the wall and the paper follows the time of day.
   - The saved data doesn't change.
 - [ ] **Keep the features people recognize**: crossing off a day, the hundred, the streak, tasks that tick themselves, the workout log, the coach, the weekly board. How they look and where they sit can change.
 - [ ] **Clear out what's left of the original design underneath**, including the old colour names and panel layouts in `app.html`.
