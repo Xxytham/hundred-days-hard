@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { seed, healthDays, board, iso } from "./seed.mjs";
+import { seed, healthDays, duo as other, iso } from "./seed.mjs";
 process.env.TZ = "America/New_York"; // the same clock as the page
 export const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const { chromium } = createRequire(import.meta.url)("playwright");
@@ -58,8 +58,8 @@ function phone({ local, frozen, ai, runs }) {
 }
 
 export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false } = {}) {
-  const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days, board: duo });
-  const local = { "hundred-days-hard.v1": JSON.stringify(data), "hundred-days-hard.coachIntro": JSON.stringify({ started: true }), "hundred-days-hard.lastOpen": String((frozen || Date.now()) - 1000), "hundred-days-hard.rowHr": "1", ...(theme ? { "hundred-days-hard.theme": theme } : {}) };
+  const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days }), D = other(today);
+  const local = { "hundred-days-hard.v1": JSON.stringify(data), "hundred-days-hard.coachIntro": JSON.stringify({ started: true }), "hundred-days-hard.lastOpen": String((frozen || Date.now()) - 1000), "hundred-days-hard.rowHr": "1", ...(duo ? { "hundred-days-hard.duo": JSON.stringify(D.mine), "hundred-days-hard.weekSeen": D.last } : {}), ...(theme ? { "hundred-days-hard.theme": theme } : {}) };
   if (theme) { data.settings.theme = theme; local["hundred-days-hard.v1"] = JSON.stringify(data); }
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/New_York", reducedMotion: reduced ? "reduce" : "no-preference" });
   const page = await ctx.newPage(), errors = [];
@@ -67,7 +67,7 @@ export async function open(browser, url, { days = 100, frozen = 0, ai = false, t
   // Nothing leaves this machine: the leaderboard, GitHub and fonts are answered here
   await ctx.route((u) => !u.href.startsWith(url), (r) => {
     const u = r.request().url(), head = { "access-control-allow-origin": "*" };
-    if (u.includes("/w/sync")) return r.fulfill({ json: { ...board(today), now: frozen || Date.now() }, headers: head });
+    if (u.includes("/two")) return r.fulfill({ json: { ok: true, now: frozen || Date.now(), box: null }, headers: head }); // the other phone's box is already in, from last time
     if (u.includes("api.github.com")) return r.fulfill({ json: [], headers: head });
     if (r.request().resourceType() === "script") return r.fulfill({ status: 200, contentType: "text/javascript", body: "" });
     return r.fulfill({ status: 200, json: { ok: true, rows: [] }, headers: head });

@@ -17,7 +17,7 @@ const only = arg("only", Object.keys(RUNS).join(",")).split(","), refs = [arg("b
 // One walk through the app. Returns [what was done, what the app looked like after] for each step.
 async function walk(browser, url, opt) {
   const p = await open(browser, url, opt), out = [], wait = (ms) => p.page.waitForTimeout(ms);
-  await p.page.goto(url, { waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await p.page.waitForFunction(() => document.querySelectorAll("#score .sc-row > span").length > 3, null, { timeout: 12000 }); await wait(300); // the board is in
+  await p.page.goto(url, { waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await p.page.waitForFunction(() => document.querySelectorAll("#score .sc-row > span").length > 2, null, { timeout: 12000 }); await wait(300); // the board is in
   const look = async (name) => {
     if (await p.page.evaluate(() => !document.getElementById("sheet").hidden)) await wait(90); // the page under a sheet may be drawn a moment later
     await p.page.waitForFunction(() => !document.querySelector(".coach-card.busy"), null, { timeout: 4000, polling: 30 }).catch(() => {}); // the coach has finished writing

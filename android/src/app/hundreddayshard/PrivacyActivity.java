@@ -20,13 +20,11 @@ public class PrivacyActivity extends Activity {
                 + "from Health Connect, so you don't have to type in what Samsung Health already knows, "
                 + "and so your daily tasks can tick themselves.\n\n"
                 + "It only reads. It never writes to Health Connect. The numbers stay on this phone, in the app and in "
-                + "its backup file in Download/100 Days Hard. The one exception is the leaderboard, and only if you join it.\n\n"
-                + "The leaderboard is optional. If you join it, everyone on it can see a nickname you pick, how many of your daily tasks "
-                + "you did each day, your workouts and new bests as points, and whether your watch recorded your workouts. "
-                + "Unless you switch them off, it also shows how much your weight has changed (never your weight), your new bests, "
-                + "your days in a row, your rowing times, a mark while you are in a workout, and your best set in the week's contest. With leaderboard notifications on, the server also gets your time zone, so it knows what day it is for you. Your food, sleep, age and sex are never sent. The switches are in "
-                + "Settings, under You and the challenge, Leaderboard. Turning one off removes it from the server, and leaving "
-                + "deletes everything.\n\n"
+                + "its backup file in Download/100 Days Hard. The one exception is the head to head, and only if you pair with someone.\n\n"
+                + "A head to head is between two phones that paired in the same room. The other person sees your first name, how many of your daily tasks "
+                + "you did each day, your workouts, new bests, days in a row, rowing times and your best set in the week's contest, and, unless you switch it off, "
+                + "how much your weight has changed (never your weight). It is locked on your phone and can only be opened on the other one: "
+                + "the server that passes it on can't read it. Your food, sleep, heart rate, age and sex are never sent. Leaving, in Settings under Head to head, deletes what you shared.\n\n"
                 + "You can turn access off at any time in Health Connect.");
         ScrollView s = new ScrollView(this);
         s.addView(t);

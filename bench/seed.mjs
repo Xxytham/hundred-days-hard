@@ -13,7 +13,7 @@ const PLAN = {
 const NUTR = { carbs: 240, fat: 75, satFat: 20, transFat: 0.4, sugar: 60, fiber: 26, cholesterol: 280, sodium: 2400, potassium: 2900, calcium: 950, iron: 12, magnesium: 330, zinc: 11, vitA: 800, vitC: 85, vitD: 12, vitE: 11, vitK: 100, vitB6: 1.8, vitB12: 3, folate: 380, caffeine: 160 };
 
 // today: "YYYY-MM-DD"; days: how much history, today included. Rounds are 100 days long.
-export function seed({ today, days, board = true }) {
+export function seed({ today, days }) {
   const R = rng(days * 7919), near = (v, p) => v * (1 - p + R() * 2 * p), first = add(today, -(days - 1));
   const habits = [["workout", "Workout"], ["protein", "Hit protein goal"], ["water", "Drink 3 L of water"], ["steps", "10,000 steps"], ["sleep", "Get 8 hours of sleep"], ["read", "Read 10 pages"]].map(([id, name]) => ({ id, name }));
   const nRound = Math.floor((days - 1) / 100), start = add(first, nRound * 100);
@@ -23,8 +23,7 @@ export function seed({ today, days, board = true }) {
     rounds: Array.from({ length: nRound }, (_, i) => ({ startDate: add(first, i * 100), totalDays: 100, endDate: add(first, i * 100 + 99), goals: [], split: "ppl" })),
     plans: Object.fromEntries(Object.entries(PLAN).map(([t, l]) => [t, l.map(([name, group]) => ({ name, group }))])),
     setupDone: true, groupsSorted: true, othersSorted: true, autoOffered: true, workoutOffered: true, notifAsked: true, seenRedesign: true, sex: "m", birthYear: 2000, rowing: true, healthSource: "samsung", lastExport: Date.parse(today + "T08:00:00"), updatedAt: 1,
-    ...(board ? { board: { id: "benchbenchbe", key: "k".repeat(24), name: "Bench", v: 4, share: {} } } : {}),
-  };
+      };
   const out = {}, types = ["push", "pull", "legs"];
   let wk = 0, uid = 0;
   for (let i = 0; i < days; i++) {
@@ -68,10 +67,11 @@ export function healthDays(data, from, to, bump) {
   return out;
 }
 
-const names = ["Alex", "Sam", "Robin", "Kai", "Noor", "Jules", "Max", "Remy"];
-export function board(today) { // the server's answer to /w/sync
-  const [y, m, dd] = today.split("-").map(Number), dow = (new Date(y, m - 1, dd).getDay() + 6) % 7, week = add(today, -dow), R = rng(5);
-  const days = (n) => Array.from({ length: 7 }, (_, i) => (i <= n ? [3 + Math.floor(R() * 4), 6, R() > 0.4 ? 1 : 0, R() > 0.8 ? 1 : 0] : [0, 0, 0, 0]));
-  const rows = [{ p: "me", name: "Bench", d: days(dow), s: 0 }].concat(names.map((name, i) => ({ p: "p" + i, name, d: days(dow), s: 0, ...(i % 2 ? { watch: true } : {}) })));
-  return { ok: true, now: 0, me: "me", week, no: 1, ends: 0, rows, wins: names.map((n, i) => ({ id: i + 1, p: "p" + i, k: "best", n: "Squat", v: 200 + i * 5, r: 5, u: "lb", d: week, c: i })), claps: [], given: [], last: null, contest: { k: "pushups", rows: [] } };
+// The other phone's week, for the head to head (what's in its box, before it's locked)
+export const DUO_KEY = "a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2V5a2U=";
+export function duo(today) {
+  const [y, m, dd] = today.split("-").map(Number), dow = (new Date(y, m - 1, dd).getDay() + 6) % 7, week = add(today, -dow), last = add(week, -7), R = rng(5);
+  const days = (n) => Array.from({ length: 7 }, (_, i) => (i <= n ? [3 + Math.floor(R() * 4), 6, R() > 0.4 ? 1 : 0, R() > 0.8 ? 1 : 0] : [0, 0, 0, 0])), wins = (d) => [{ k: "best", n: "Squat", v: 205, r: 5, u: "lb", d }, { k: "run", n: "", v: 7, u: "days", d }];
+  const them = { v: 1, s: 1, n: 3, at: 9e12, name: "Dad", week, days: days(dow), wins: wins(week), contest: null, past: { [last]: { d: days(6), w: wins(last), c: null } }, sc: { [last]: 61 }, cheers: {} };
+  return { mine: { key: DUO_KEY, s: 0, n: 1, me: "Sam", name: "Dad", weight: true, since: add(week, -14), mine: { past: {}, sc: {}, cheers: {} }, them }, them, last };
 }
