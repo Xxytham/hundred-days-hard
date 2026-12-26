@@ -10947,7 +10947,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Opened from a home-screen shortcut ("Log Push day"): go to Today and start that workout, or open today's.
   // Opened from a goal notification ("today"): go to Today.
   window.__shortcut = function (type) {
-    if (type === "board" && S().setupDone) { fabMenu(false); if (!sheet.hidden && sheetMode !== "board") return; if (!sheet.hidden) closeSheet(); lbOpen(); return; } // tapped a leaderboard notification
     if (type === "today" && S().setupDone) { // tapped a notification: Today, at the top, where the day is crossed off
       fabMenu(false);
       if (!sheet.hidden) return; // a workout open stays open; the day waits for it to close
@@ -10983,9 +10982,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   coachCheck();
   askNotifyOnce();
   pushWidget();
-  // The home-screen web app, opened from a notification
-  if (location.hash === "#board") { history.replaceState(null, "", location.pathname); setTimeout(() => window.__shortcut("board"), 300); }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (ev) => { if (ev.data === "board") window.__shortcut("board"); });
   try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }
 })();
 </script>

@@ -10,6 +10,7 @@
 - Logging a set, ticking a task and opening Stats or a workout respond 2 to 5 times faster. The longer your history, the more you gain.
 - Reading months of Samsung Health no longer freezes the app.
 - A tap saves a few KB instead of rewriting your whole history, which is easier on the battery.
+- iPhone: the app opens at once, even with a bad connection or none.
 
 ## v1.9-beta.5 · A new board that starts over every Monday
 - The leaderboard is new. Everyone starts from 0 on Monday, out of 100: a day with all your tasks done is 10, a workout is 5 (up to 4 a week) and a new best is 5 (up to 2).

@@ -3,15 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VN=$(sed -n 's/^name=//p' android/VERSION)
+BUILD=$(date +%s) # later builds have higher numbers, however the version is named
 OUT=dist/web
 rm -rf "$OUT"; mkdir -p "$OUT/icons" "$OUT/fonts" "$OUT/get"
-python3 tools/wrap_page.py "$OUT/index.html" --pwa "$VN"
-cp android/assets/fonts.css "$OUT/fonts.css"
+python3 tools/wrap_page.py "$OUT/index.html" --pwa "$BUILD"
+cp android/assets/fonts.css "$OUT/fonts.css" # for the download page; the app has it inside
 cp android/assets/fonts/* "$OUT/fonts/"
 cp web/icons/* "$OUT/icons/"
 cp web/manifest.webmanifest "$OUT/"
 cp web/get/index.html "$OUT/get/index.html"
 FONTS=$(cd "$OUT" && ls fonts | sed 's#^#"fonts/#; s#$#"#' | paste -sd, -)
-sed "s#__VERSION__#$VN#; s#__FONTS__#$FONTS#" web/sw.js > "$OUT/sw.js"
+sed "s#__BUILD__#$BUILD#; s#__FONTS__#$FONTS#" web/sw.js > "$OUT/sw.js"
 touch "$OUT/.nojekyll"
 echo "Built $OUT (v$VN)"
