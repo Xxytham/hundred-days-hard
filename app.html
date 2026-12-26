@@ -2496,7 +2496,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const S = () => state.settings;
   // Where watch data comes from (v1.5): Samsung Health, or Garmin Connect (Ryan's code starts on Garmin). Both reach
   // the app through Health Connect; the chosen app's numbers win when several share the same thing.
-  const healthSrc = () => S().healthSource || ((!S().setupDone && draft.code ? draft.code : S().code) === "Ryans" ? "garmin" : "samsung");
+  let setupCode = ""; // the code typed in setup, before it's saved
+  const healthSrc = () => S().healthSource || ((setupCode || S().code) === "Ryans" ? "garmin" : "samsung");
   const SRC = () => (healthSrc() === "garmin" ? "Garmin Connect" : "Samsung Health");
   const srcHowTo = () => (healthSrc() === "garmin"
     ? "In Garmin Connect, open its settings and find <b>Health Connect</b> (under Connected apps), then turn on sharing for <b>Steps</b>, <b>Sleep</b>, <b>Heart rate</b>, <b>Exercise</b> and <b>Weight</b>."
@@ -4509,7 +4510,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
-    s.setupDone = true; s.seenRedesign = true; // a fresh install never saw the old look
+    setupCode = ""; s.setupDone = true; s.seenRedesign = true; // a fresh install never saw the old look
     save("settings");
     view = "today"; viewDate = todayISO();
     render(true); window.scrollTo(0, 0);
@@ -10756,7 +10757,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       return;
     }
     if (t.classList.contains("inline-num") && t.value) t.style.width = numWide(t.value);
-    if (t.id === "su-code") { draft.code = t.value.trim(); return; }
+    if (t.id === "su-code") { draft.code = t.value.trim(); if (!S().setupDone) setupCode = draft.code; return; }
     if (t.id === "su-day" && v >= 1 && v <= draft.len) { draft.day = v; setupDayHint(); }
     else if (t.id === "su-len" && v >= 1 && v <= 1000) { draft.len = v; draft.day = Math.min(draft.day, v); }
     else if (t.id === "su-kcal" && v > 0) draft.kcal = v;
