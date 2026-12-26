@@ -64,6 +64,14 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - Two people are still on the closed public board. Each is deleted when their app updates; the rest could be wiped by hand.
 - Chart labels are small (10 to 11 px) and don't grow with large text.
 
+## Not tried on a real phone yet (2026-12-26)
+
+- Pairing two phones on one Wi-Fi. A VPN, iCloud Private Relay or mobile data can keep them from finding each other.
+- beta.9 on Android: the coach writing, a Samsung Health sync, the widget, Send a copy, an update from inside the app. The smaller build was checked in an Android 15 emulator, but its browser part doesn't run there.
+- iPhone: the new way the app opens, and text that follows the phone's size. Both wait for the final release.
+- The drawings and the flipbook: how smooth they are, and the buzzes.
+- Known, not fixed: if Android ends the page's process to free memory, the whole app closes with it (`onRenderProcessGone`).
+
 ## Then
 
 - [ ] **Measure the speed again** against `bench/results/after-step-1.json` and fix anything that got slower. **Do this before the release, every time.**
