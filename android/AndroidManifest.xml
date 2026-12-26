@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
->
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Checks GitHub for a newer version and loads the QR code for sharing. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -47,6 +47,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The coach's libraries would start themselves every time the app does, for the widget and the hourly job too. ML Kit
+             is started when the coach first asks for it instead (model() in MainActivity); the other one loads an emoji font
+             that nothing here uses. -->
+        <provider android:name="com.google.mlkit.common.internal.MlKitInitProvider" android:authorities="${applicationId}.mlkitinitprovider" tools:node="remove" />
+        <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" tools:node="remove" />
 
         <!-- Home-screen widget -->
         <receiver android:name=".Widget" android:exported="false" android:label="100 Days Hard">

@@ -35,6 +35,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
 import com.google.common.util.concurrent.ListenableFuture;
+import com.google.mlkit.common.MlKit;
 import com.google.mlkit.genai.common.DownloadCallback;
 import com.google.mlkit.genai.common.FeatureStatus;
 import com.google.mlkit.genai.common.GenAiException;
@@ -144,12 +145,15 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebViewClient(new WebViewClient() {
             @Override
-            public void onPageFinished(WebView view, String url) { loaded = true; pushInsets(); }
+            public void onPageFinished(WebView view, String url) {
+                loaded = true;
+                pushInsets();
+                io.execute(() -> SyncJob.schedule(MainActivity.this));
+            }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         readShortcut(getIntent());
-        SyncJob.schedule(this);
         if (state != null) web.restoreState(state);
         else web.loadUrl("file:///android_asset/index.html");
     }
@@ -221,7 +225,7 @@ public class MainActivity extends Activity {
 
     // ---------- backup file in Download/100 Days Hard ----------
 
-    private synchronized Uri writeBackup(String json) {
+    private Uri writeBackup(String json) { // on io only
         ContentResolver cr = getContentResolver();
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         String saved = prefs.getString("backupUri", null);
@@ -258,6 +262,22 @@ public class MainActivity extends Activity {
 
     private void markBackup() {
         prefs.edit().putLong("backupAt", System.currentTimeMillis()).apply();
+    }
+
+    // The next copy of the backup to write. A newer one that comes before its turn takes its place, so a queue of them
+    // (while a big read holds things up) is one write, of the newest.
+    private String[] backupNext;
+    private final Object backupLock = new Object();
+
+    private void queueBackup(String json) {
+        synchronized (backupLock) {
+            if (backupNext != null) { backupNext[0] = json; return; }
+            final String[] next = backupNext = new String[] {json};
+            io.execute(() -> {
+                synchronized (backupLock) { if (backupNext == next) backupNext = null; }
+                writeBackup(next[0]);
+            });
+        }
     }
 
     private void shareFile(Uri uri) {
@@ -301,6 +321,7 @@ public class MainActivity extends Activity {
         }
         if (requestCode != REQ_HEALTH) return;
         String status = HealthReader.status(this);
+        io.execute(() -> SyncJob.schedule(this)); // the background permission may be new
         js("window.__healthPermission && window.__healthPermission(" + JSONObject.quote(status) + ")");
     }
 
@@ -321,7 +342,7 @@ public class MainActivity extends Activity {
     private void downloadAndInstall(String url) {
         if (updating) return;
         updating = true;
-        io.execute(() -> {
+        new Thread(() -> { // not on io, where health reads, backups and the coach would wait for it to finish
             File dir = new File(getCacheDir(), "updates");
             File apk = new File(dir, "update.apk");
             try {
@@ -367,7 +388,7 @@ public class MainActivity extends Activity {
                 updating = false;
                 updateState("failed", 0, String.valueOf(e.getMessage()));
             }
-        });
+        }, "update").start();
     }
 
     private void installStatus(Intent intent) {
@@ -388,8 +409,11 @@ public class MainActivity extends Activity {
     // ---------- coach: Gemini Nano on the phone (AICore), through ML Kit's Prompt API ----------
     private GenerativeModelFutures model;
 
-    private GenerativeModelFutures model() {
-        if (model == null) model = GenerativeModelFutures.from(Generation.INSTANCE.getClient());
+    private synchronized GenerativeModelFutures model() {
+        if (model == null) {
+            MlKit.initialize(getApplicationContext()); // here, not in every start of the app (its provider is taken out in the manifest)
+            model = GenerativeModelFutures.from(Generation.INSTANCE.getClient());
+        }
         return model;
     }
 
@@ -458,6 +482,10 @@ public class MainActivity extends Activity {
         /** Answers through window.__aiStatus: "available", "downloadable", "downloading" or "unavailable". */
         @JavascriptInterface
         public void aiStatus() {
+            io.execute(this::askStatus); // loading the library takes a moment; the page is still starting
+        }
+
+        private void askStatus() {
             try {
                 ListenableFuture<Integer> f = model().checkStatus();
                 f.addListener(() -> {
@@ -663,11 +691,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void saveBackup(String json) {
-            io.execute(() -> writeBackup(json));
+            queueBackup(json);
         }
 
         @JavascriptInterface
         public void shareBackup(String json) {
+            synchronized (backupLock) { backupNext = null; } // one that comes after this is written after it
             io.execute(() -> {
                 Uri uri = writeBackup(json);
                 if (uri != null) runOnUiThread(() -> shareFile(uri));
