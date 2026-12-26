@@ -39,12 +39,15 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - [ ] **The owner picks one.** 2026-12-26: impressed by The Hand's animations; wants the best of all the drawings in one even better design. Likes what's physical, features that are specific, and the head to head with one person you know, near you. Asked how The Hand would cover everything the calendar does. Nothing gets built yet.
 - [x] ~~Everything is a card~~ (dropped by the owner the same day: "cards aren't where I want to go with the app").
 - [ ] **What the owner wants instead:** the clean feel, a more ergonomic UI, then awesome animations like the ones in The Hand. Keep what's happening now apart from data and history. Anything that organizes it and does more with less, while the user still feels sophisticated.
-- [ ] **One square** (drawn 2026-12-26, https://claude.ai/artifact/Sdn2EyvaDXSEuU3Xc9GT2e, waiting for the owner; not tried on a real phone).
-  - A day is one square. Now is today's square filling the whole screen: it turns red from the top as things get done, and what's left sits at the bottom. The last one fills the screen, the camera steps back, and it's one of the hundred.
-  - Two places, Now and History, plus the score. In History the same hundred squares stand up as bars, line up as a chart or stack up for the week. Tap a day and it fills the screen.
-  - The black band is the one thing to press, always in the same spot: Pull day, Set 2 done, Cheer.
-  - Weight and reps are two rulers: tap the next number or swipe. A line marks last time's.
-  - One colour: red is done. Yellow is a new best. Bodoni numbers and Schibsted Grotesk stay; paper, binding and torn edges go.
+- [x] ~~One square~~ (https://claude.ai/artifact/Sdn2EyvaDXSEuU3Xc9GT2e): not picked. "A little basic and fancy websitey", not the expensive feel. Big flat colour and huge type read as a website.
+- [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan, waiting for approval before a prototype:
+  - Keeps the paper day sheet, the red stroke, the hundred, the coach, the tasks and the workout log.
+  - **Now** (was Today): one screen, no scrolling. The day sheet, the coach in two lines, one list of what's left with everything said once, the workout button across the bottom. Done things move onto the sheet.
+  - **History** (was Stats, Progress, Goals and Rowing): opens on the hundred, then one line per subject. Strength is there once, not twice.
+  - The bottom bar: Now, History and the score, in place of five tabs and the strip on top.
+  - The workout log keeps its table and pad; what's rarely used is put away. Settings becomes a short list that opens.
+  - Expensive: the sheet is the one real object, with light and depth, and everything around it is quiet. Four text sizes. Red is done; no blue or green bars. Motion with weight, from The Hand.
+  - The saved data doesn't change.
 - [ ] **Keep the features people recognize**: crossing off a day, the hundred, the streak, tasks that tick themselves, the workout log, the coach, the weekly board. How they look and where they sit can change.
 - [ ] **Clear out what's left of the original design underneath**, including the old colour names and panel layouts in `app.html`.
 - [ ] **A smooth move**: nobody opens the update and feels lost, and no saved data is lost. Old data and old backups must open in it.
