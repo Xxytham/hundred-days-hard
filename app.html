@@ -5321,7 +5321,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function duoData() {
     const W = lbWeek(), T = duo.them || {}, M = duo.mine, last = addDays(W.week, -7), before = addDays(W.week, -14), my = myWeek(), none = [0, 0, 0, 0, 0, 0, 0].map(() => [0, 0, 0, 0]);
     const tc = T.cheers || {}, theirs = (week) => (T.week === week ? { d: T.days, w: T.wins || [], c: T.contest } : (T.past || {})[week]);
-    const list = (week, mine, them) => mine.map((w) => ({ ...w, id: winId(week, w), p: "me", c: tc[winId(week, w)] ? 1 : 0 })).concat(them.map((w) => ({ ...w, id: winId(week, w), p: "them", c: M.cheers[winId(week, w)] ? 1 : 0, mine: !!M.cheers[winId(week, w)] }))).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+    const list = (week, mine, them) => mine.map((w) => ({ ...w, id: winId(week, w), p: "me", c: tc[winId(week, w)] ? 1 : 0 })).concat(them.map((w) => ({ ...w, id: winId(week, w), p: "them", c: M.cheers[winId(week, w)] ? 1 : 0, mine: !!M.cheers[winId(week, w)] }))).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : a.p === b.p ? 0 : a.p === "them" ? -1 : 1)); // the newest first, theirs before yours: those can be cheered
     const now = theirs(W.week), ml = M.past[last], tl = theirs(last), race = (m, t, k) => ({ k, rows: [m && m.k === k ? { p: "me", v: m.v, a: m.a } : 0, t && t.k === k ? { p: "them", v: t.v, a: t.a } : 0].filter(Boolean).sort((a, b) => b.v - a.v) });
     const pts = (x) => (x ? lbPoints(x.d) : 0), rows = [{ p: "me", d: ml && ml.d, s: pts(ml) }, { p: "them", d: tl && tl.d, s: pts(tl) }].filter((x) => x.d).sort((a, b) => b.s - a.s);
     const sc = (x, w) => ((x || {})[w] != null ? x[w] : null), was = {}; if (sc(M.sc, before) != null) was.me = M.sc[before]; if (sc(T.sc, before) != null) was.them = T.sc[before];

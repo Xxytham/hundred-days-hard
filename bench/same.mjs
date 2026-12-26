@@ -55,7 +55,7 @@ async function walk(browser, url, opt) {
   await tap('[data-action="open-workout"]', 200); await tap('[data-action="set-tick"]', 200); await tap('[data-action="close-sheet"]', 600);
   for (let i = 0; i < 4; i++) { await tap('[data-action="prev-day"]'); if (await p.page.$('[data-action="open-workout"]')) break; } await tap('[data-action="open-workout"]', 200); await tap('[data-action="close-sheet"]', 500); await tap('[data-action="open-breakdown"]', 400); await tap('[data-action="close-sheet"]', 500);
   await tab("today"); await tap('[data-action="np-food"][data-k="weight"]'); for (const k of ["1", "9", "9"]) await tap(`#numpad [data-k="${k}"]`, 20); await tap('#numpad [data-k="hide"], #numpad [data-k="next"]', 200);
-  await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-row"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
+  await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-how"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
   await p.page.evaluate(() => window.__onResume()); await wait(2500); await look("resume");
   // Kill it without warning and open it again: everything must still be there
   const calls = await p.page.evaluate(() => window.__b.calls);
