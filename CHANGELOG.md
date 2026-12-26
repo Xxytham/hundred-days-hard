@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.9.2 · Steel: planning a workout works again
+- The screen where you pick your exercises was squeezed into a thin strip since v1.9. It's back to normal.
+
 ## v1.9.1 · Gold: push-ups on top of the Workout menu
 - Push-ups moved into the Workout menu, on top of Push.
 - Android: your phone tells you when there's an update. Tap it to install.
