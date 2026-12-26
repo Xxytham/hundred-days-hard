@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.9-beta.8 · Three testers, over 50 fixes
+- Large text fits: Today, the tabs, Stats, the workout and the number pad no longer run off the screen.
+- Workouts: an exercise you only opened isn't logged, a set at 0 lb is no longer a best, a warm-up isn't compared, an added set survives a restart, and the search results stay above the keyboard.
+- New exercises join your plan as soon as you start. Reorder or remove is back in the ⋯ menu.
+- Protein unticks when you correct a typo. Removing a task has Undo. Averages leave out today, which isn't over yet.
+- Day 100 stays day 100: the next round can start the day after.
+- Setup asks instead of guessing, keeps your age and sex, and restoring a backup right after it brings your settings back too.
+- iPhone: the app follows your phone's text size, and no longer mentions Samsung Health.
+
 ## v1.9-beta.7 · Head to head, just the two of you
 - The leaderboard is private now: you and one other person. The public board is off, and if you were on it, your entry is deleted.
 - Pair in person. Same Wi-Fi, tap Pair on both phones, check that both show the same number.
