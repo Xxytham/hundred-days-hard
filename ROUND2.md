@@ -37,15 +37,14 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
   2. **The Hand** (https://claude.ai/artifact/HYVx7rqhoCPGc4Q2eZNrGs): each task is a printed card in your hand. Flick it up when it's done; the played cards turn over into the day. The runner-up, and the safer one: light, and it already has cards for people's own tasks.
   3. **Flip** (https://claude.ai/artifact/HxGMXedmVK7mFiUwAU8Xk5): a flip-dot departure board that clatters over.
 - [ ] **The owner picks one.** 2026-12-26: impressed by The Hand's animations; wants the best of all the drawings in one even better design. Likes what's physical, features that are specific, and the head to head with one person you know, near you. Asked how The Hand would cover everything the calendar does. Nothing gets built yet.
-- [ ] **The merged design (proposed, waiting for the owner).** Everything is a card: the front is now, the back is its history.
-  - Today = your hand. A done card is flicked up. The coach deals the hand in the morning.
-  - Stats sit on the backs: sleep and heart on Sleep, food and body on Protein, steps and energy on Steps, strength on Workout. Without the task, the card still lies in the full deck.
-  - Progress = one card per exercise, sorted by day type; a new best reprints it. Goals = a small pile each, the next step on top.
-  - The hundred = your deck. It gets thicker, a missed day leaves a gap (from Monument), riffling it plays the walking legs as a film (from the flipbook). A finished round is a boxed deck.
-  - Logging: the bar to pass from Monument's screen. Scores that flip over, from Flip.
-  - Head to head: the contest card lies with whoever holds the best, the week's card goes to the winner for good.
-  - Setup = keep or put back the cards you're dealt. Settings, long lists and the food label stay plain lists.
-  - Unsolved, so drawn first: a day with 9 exercises, more than 7 tasks, 130% text, dark and Onyx, Stats on a card's back, no tab bar.
+- [x] ~~Everything is a card~~ (dropped by the owner the same day: "cards aren't where I want to go with the app").
+- [ ] **What the owner wants instead:** the clean feel, a more ergonomic UI, then awesome animations like the ones in The Hand. Keep what's happening now apart from data and history. Anything that organizes it and does more with less, while the user still feels sophisticated.
+- [ ] **Proposed (waiting for the owner):** no pictures of objects, the physical feel comes from how things move.
+  - Two places instead of four tabs: Now and History.
+  - Now shows only what's left today, by the thumb. What's done leaves, so the screen gets emptier as the day goes, and an empty screen is a finished day.
+  - Any number opens into its own history and closes back into place, the same way everywhere.
+  - A workout shows the set you're on and last time's, nothing else until asked.
+  - Motion from The Hand: things keep the speed of your finger and land where they belong.
 - [ ] **Keep the features people recognize**: crossing off a day, the hundred, the streak, tasks that tick themselves, the workout log, the coach, the weekly board. How they look and where they sit can change.
 - [ ] **Clear out what's left of the original design underneath**, including the old colour names and panel layouts in `app.html`.
 - [ ] **A smooth move**: nobody opens the update and feels lost, and no saved data is lost. Old data and old backups must open in it.
