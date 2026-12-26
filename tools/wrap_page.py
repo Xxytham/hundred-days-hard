@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Turns app.html (written as a Claude artifact page) into a standalone document.
 
-Usage: wrap_page.py <out.html> [--pwa <version> <build>]
-Swaps Google Fonts for the bundled copies (fonts.css next to the output) and leaves out comments and indentation.
+Usage: wrap_page.py <out.html> [--pwa <build>]
+Swaps Google Fonts for the bundled copies (the files in fonts/ next to the output) and leaves out comments and
+indentation.
 Without --pwa (the Android app) the script goes into its own file, app.js next to the output: read from there, it's
 compiled on another thread while the page is still being laid out, which opens the app about a fifth sooner.
 With --pwa it stays in the page, so an update is always one whole file, and it gets the home-screen app tags, the
@@ -40,13 +41,14 @@ def slim_js(js):
 
 out = sys.argv[1]
 pwa = "--pwa" in sys.argv
-version, build = sys.argv[sys.argv.index("--pwa") + 1:][:2] if pwa else ("", "")
+build = sys.argv[sys.argv.index("--pwa") + 1] if pwa else ""
 root = __file__.rsplit("/tools/", 1)[0]
 src = open(root + "/app.html").read()
 src = re.sub(r'<link rel="preconnect"[^>]*>\n', "", src)
-src = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^"]*">', '<link rel="stylesheet" href="fonts.css">', src)
+fonts = "<style>" + open(root + "/android/assets/fonts.css").read().strip() + "</style>"
+src = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^"]*">', lambda m: fonts, src)
 # app.html is: a small theme script, the styles, the markup, then the app's one big script
-start, css, body, js, rest = re.fullmatch(r"(.*?<style>)(.*?)(</style>.*\n<script>\n)(.*?)(</script>\s*)", src, re.S).groups()
+start, css, body, js, rest = re.fullmatch(r"(.*\n<style>)(.*?)(</style>.*\n<script>\n)(.*?)(</script>\s*)", src, re.S).groups()
 css, js = slim_css(css), slim_js(js)
 if not pwa:
     open(os.path.join(os.path.dirname(out), "app.js"), "w").write(js)
@@ -68,6 +70,10 @@ head += ('<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0p
          '</head><body>')
 tail = ""
 if pwa:
+    # The build is in sw.js's address too: Safari doesn't always notice on its own that the file has changed. An app left
+    # open for days also asks for a newer page when it comes back on screen, once an hour at most.
     tail = ('<script>if("serviceWorker" in navigator){addEventListener("load",function(){'
-            'navigator.serviceWorker.register("sw.js?v=' + version + '").catch(function(){});});}</script>')
+            'navigator.serviceWorker.register("sw.js?v=' + build + '").catch(function(){});});'
+            '(function(){var at=Date.now();document.addEventListener("visibilitychange",function(){'
+            'var c=navigator.serviceWorker.controller;if(document.hidden||!c||Date.now()-at<36e5)return;at=Date.now();c.postMessage("refresh");});})();}</script>')
 open(out, "w").write(head + src + tail + "</body></html>")
