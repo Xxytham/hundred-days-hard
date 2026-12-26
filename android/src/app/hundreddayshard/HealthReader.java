@@ -16,6 +16,7 @@ import android.health.connect.datatypes.ExerciseSessionRecord;
 import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.HeartRateRecord;
 import android.health.connect.datatypes.HeartRateVariabilityRmssdRecord;
+import android.health.connect.datatypes.IntervalRecord;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.NutritionRecord;
 import android.health.connect.datatypes.OxygenSaturationRecord;
@@ -37,10 +38,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -171,6 +174,12 @@ final class HealthReader {
         return "not_granted";
     }
 
+    /** Can the hourly job read anything while the app is closed? Without that permission Health Connect only gives an app
+     *  in the background its own records, and this app writes none. */
+    static boolean inBackground(Context c) {
+        return HAS_HISTORY && has(c, BACKGROUND) && "granted".equals(status(c));
+    }
+
     /** Names of the types not shared yet, as a JSON array. */
     static String missing(Context c) {
         JSONArray out = new JSONArray();
@@ -187,85 +196,204 @@ final class HealthReader {
     /** The permission, or null (skip this type) when it isn't needed at this scope. */
     private static String at(int scope, int need, String permission) { return scope >= need ? permission : null; }
 
-    /** Reads every page of one record type, or nothing if its permission is missing or it isn't needed (null). */
-    private static <T extends Record> void readAll(Context c, HealthConnectManager hcm, String permission, Class<T> type,
-                                                   TimeInstantRangeFilter range, Executor ex, Consumer<List<T>> done) {
-        List<T> acc = new ArrayList<>();
-        if (permission == null || !has(c, permission)) {
-            done.accept(acc);
-            return;
-        }
-        readPage(hcm, type, range, ex, acc, -1, done);
-    }
-
-    private static <T extends Record> void readPage(HealthConnectManager hcm, Class<T> type, TimeInstantRangeFilter range,
-                                                    Executor ex, List<T> acc, long token, Consumer<List<T>> done) {
-        ReadRecordsRequestUsingFilters.Builder<T> b =
-                new ReadRecordsRequestUsingFilters.Builder<>(type).setTimeRangeFilter(range).setPageSize(5000);
-        if (token != -1) b.setPageToken(token);
-        hcm.readRecords(b.build(), ex, new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
-            @Override
-            public void onResult(ReadRecordsResponse<T> res) {
-                acc.addAll(res.getRecords());
-                long next = res.getNextPageToken();
-                if (next != -1 && acc.size() < 200000) readPage(hcm, type, range, ex, acc, next, done);
-                else done.accept(acc);
-            }
-
-            @Override
-            public void onError(HealthConnectException e) {
-                done.accept(acc);
-            }
-        });
-    }
-
     static void read(Context c, String fromIso, String toIso, int scope, Executor ex, Consumer<String> done) {
         prefer = "garmin".equals(c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("healthSource", "")) ? GARMIN_CONNECT : SAMSUNG_HEALTH;
         if (!"granted".equals(status(c))) {
             done.accept("{\"ok\":false,\"error\":\"permission\"}");
             return;
         }
-        HealthConnectManager hcm = c.getSystemService(HealthConnectManager.class);
-        ZoneId zone = ZoneId.systemDefault();
-        Instant start = LocalDate.parse(fromIso).atStartOfDay(zone).toInstant();
-        Instant end = LocalDate.parse(toIso).plusDays(1).atStartOfDay(zone).toInstant();
-        TimeInstantRangeFilter range = new TimeInstantRangeFilter.Builder().setStartTime(start).setEndTime(end).build();
-        // Sleep that ends on the first day started the evening before.
-        TimeInstantRangeFilter sleepRange = new TimeInstantRangeFilter.Builder()
-                .setStartTime(start.minus(Duration.ofDays(1))).setEndTime(end).build();
+        Sync sync = new Sync(c, fromIso, toIso, scope, ex, done);
+        ex.execute(sync::start);
+    }
 
-        // day -> app that wrote it -> totals
-        Map<String, Map<String, double[]>> food = new TreeMap<>();
-        // day -> app -> {each nutrient's total..., then whether any entry had it...}
-        Map<String, Map<String, double[]>> nutr = new TreeMap<>();
-        Map<String, Map<String, double[]>> steps = new TreeMap<>();
-        Map<String, Map<String, double[]>> sleep = new TreeMap<>();
-        Map<String, Double> weightKg = new HashMap<>();
-        // day -> app that wrote it -> sessions
-        Map<String, Map<String, JSONArray>> workouts = new TreeMap<>();
-        // Body stats: name -> day -> app that wrote it -> {sum, count, latest time, latest value}
-        Map<String, Map<String, Map<String, double[]>>> stats = new HashMap<>();
-        // day -> app -> {deep, REM, light} sleep minutes, and day -> app -> calories burned (total, active)
-        Map<String, Map<String, double[]>> stages = new TreeMap<>();
-        Map<String, Map<String, double[]>> burned = new TreeMap<>();
-        // day -> app -> {minutes, start, end} of the day's longest sleep (the night, counted on the morning it ends)
-        Map<String, Map<String, double[]>> nights = new TreeMap<>();
-        // Today's and yesterday's food entries, one by one (only when the app is open): day -> app -> entries. Both days
-        // are always sent while food is shared, even with no entries, so a deleted entry doesn't linger.
-        Map<String, Map<String, JSONArray>> meals = new TreeMap<>();
-        if (scope >= TODAY && has(c, NUTRITION)) {
-            LocalDate last = LocalDate.parse(toIso);
-            for (LocalDate d = last.minusDays(1); !d.isAfter(last); d = d.plusDays(1)) {
-                if (d.toString().compareTo(fromIso) >= 0) meals.put(d.toString(), new HashMap<>());
+    /**
+     * One read of everything its scope needs, one request after another: Health Connect answers an app one at a time, and
+     * asking for several at once came out slower (measured on Android 15). Once everything is in, it's all worked out in one
+     * go. Runs on `ex` only, which has to do one thing at a time.
+     */
+    private static final class Sync {
+        private static final int MOST = 200000; // records of one type
+        private final Context c;
+        private final HealthConnectManager hcm;
+        private final Executor ex;
+        private final Consumer<String> done;
+        private final String fromIso, toIso;
+        private final int scope;
+        private final ZoneId zone = ZoneId.systemDefault();
+        private final Days days = new Days(zone);
+        private final Instant start, end;
+        private final TimeInstantRangeFilter range, sleepRange;
+        private final ArrayDeque<Runnable> waiting = new ArrayDeque<>();
+
+        private final List<NutritionRecord> nutrition = new ArrayList<>();
+        private final List<WeightRecord> weights = new ArrayList<>();
+        private final List<StepsRecord> stepRecords = new ArrayList<>();
+        private final List<SleepSessionRecord> sleeps = new ArrayList<>();
+        private final List<ExerciseSessionRecord> sessions = new ArrayList<>();
+        private final List<ActiveCaloriesBurnedRecord> active = new ArrayList<>();
+        private final List<TotalCaloriesBurnedRecord> total = new ArrayList<>();
+        private final List<DistanceRecord> distances = new ArrayList<>();
+        private final List<BodyFatRecord> fat = new ArrayList<>();
+        private final List<RestingHeartRateRecord> resting = new ArrayList<>();
+        private final List<HeartRateVariabilityRmssdRecord> hrv = new ArrayList<>();
+        private final List<Vo2MaxRecord> vo2 = new ArrayList<>();
+        private final List<OxygenSaturationRecord> spo2 = new ArrayList<>();
+        private final List<BasalMetabolicRateRecord> bmr = new ArrayList<>();
+        private final List<HeartRateRecord> hearts = new ArrayList<>();
+        private boolean allHearts = false; // every heart-rate record of the range came in (not cut short by an error or MOST)
+        private final Map<ExerciseSessionRecord, List<HeartRateRecord>> rowHearts = new IdentityHashMap<>();
+
+        Sync(Context c, String fromIso, String toIso, int scope, Executor ex, Consumer<String> done) {
+            this.c = c; this.fromIso = fromIso; this.toIso = toIso; this.scope = scope; this.ex = ex; this.done = done;
+            hcm = c.getSystemService(HealthConnectManager.class);
+            start = LocalDate.parse(fromIso).atStartOfDay(zone).toInstant();
+            end = LocalDate.parse(toIso).plusDays(1).atStartOfDay(zone).toInstant();
+            range = between(start, end);
+            // Sleep that ends on the first day started the evening before.
+            sleepRange = between(start.minus(Duration.ofDays(1)), end);
+        }
+
+        private static TimeInstantRangeFilter between(Instant a, Instant b) {
+            return new TimeInstantRangeFilter.Builder().setStartTime(a).setEndTime(b).build();
+        }
+
+        // ---------- asking ----------
+
+        void start() {
+            want(at(scope, TODAY, EXERCISE), ExerciseSessionRecord.class, range, sessions, all -> wantDistances());
+            want(NUTRITION, NutritionRecord.class, range, nutrition, null);
+            want(at(scope, TODAY, WEIGHT), WeightRecord.class, range, weights, null);
+            want(STEPS, StepsRecord.class, range, stepRecords, null);
+            want(SLEEP, SleepSessionRecord.class, sleepRange, sleeps, null);
+            want(at(scope, TODAY, ACTIVE_CAL), ActiveCaloriesBurnedRecord.class, range, active, null);
+            want(at(scope, TODAY, TOTAL_CAL), TotalCaloriesBurnedRecord.class, range, total, null);
+            want(at(scope, STATS, BODY_FAT), BodyFatRecord.class, range, fat, null);
+            want(at(scope, STATS, RESTING_HR), RestingHeartRateRecord.class, range, resting, null);
+            want(at(scope, STATS, HRV), HeartRateVariabilityRmssdRecord.class, range, hrv, null);
+            want(at(scope, STATS, VO2), Vo2MaxRecord.class, range, vo2, null);
+            want(at(scope, STATS, SPO2), OxygenSaturationRecord.class, range, spo2, null);
+            want(at(scope, STATS, BMR), BasalMetabolicRateRecord.class, range, bmr, null);
+            want(at(scope, STATS, HEART_RATE), HeartRateRecord.class, sleepRange, hearts, all -> allHearts = all);
+            next();
+        }
+
+        /** Distance is only used for walks and rows, so only the time around them is read (during() allows a minute either
+         *  side). Ones less than a day apart go together: a day of distance takes about as long as one more request. */
+        private void wantDistances() {
+            List<ExerciseSessionRecord> used = new ArrayList<>();
+            for (ExerciseSessionRecord w : sessions) if (isRow(w) || w.getExerciseType() == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) used.add(w);
+            used.sort((x, y) -> x.getStartTime().compareTo(y.getStartTime()));
+            Instant a = null, b = null;
+            for (ExerciseSessionRecord w : used) {
+                Instant s = w.getStartTime().minusSeconds(61), e = w.getEndTime().plusSeconds(61);
+                if (a != null && s.isAfter(b.plusSeconds(86400))) { wantDistance(a, b); a = null; }
+                if (a == null) { a = s; b = e; } else if (e.isAfter(b)) b = e;
+            }
+            if (a != null) wantDistance(a, b);
+        }
+
+        private void wantDistance(Instant a, Instant b) {
+            want(at(scope, TODAY, DISTANCE), DistanceRecord.class, between(a.isBefore(start) ? start : a, b.isAfter(end) ? end : b), distances, null);
+        }
+
+        /** Lines up one record type, every page of it. Nothing if its permission is missing or it isn't needed (null).
+         *  `then` hears whether all of it came in. */
+        private <T extends Record> void want(String permission, Class<T> type, TimeInstantRangeFilter range, List<T> into, Consumer<Boolean> then) {
+            if (permission == null || !has(c, permission)) return;
+            waiting.add(() -> page(type, range, into, -1, then));
+        }
+
+        private <T extends Record> void page(Class<T> type, TimeInstantRangeFilter range, List<T> into, long token, Consumer<Boolean> then) {
+            ReadRecordsRequestUsingFilters.Builder<T> b =
+                    new ReadRecordsRequestUsingFilters.Builder<>(type).setTimeRangeFilter(range).setPageSize(5000);
+            if (token != -1) b.setPageToken(token);
+            try {
+                hcm.readRecords(b.build(), ex, new OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>() {
+                    @Override
+                    public void onResult(ReadRecordsResponse<T> res) {
+                        into.addAll(res.getRecords());
+                        long next = res.getNextPageToken();
+                        if (next != -1 && into.size() < MOST) waiting.addFirst(() -> page(type, range, into, next, then));
+                        else if (then != null) then.accept(next == -1);
+                        next();
+                    }
+
+                    @Override
+                    public void onError(HealthConnectException e) {
+                        if (then != null) then.accept(false);
+                        next();
+                    }
+                });
+            } catch (Exception e) { // Health Connect is gone, or reading isn't allowed at all
+                done.accept("{\"ok\":false,\"error\":\"read\"}");
             }
         }
 
-        readAll(c, hcm, NUTRITION, NutritionRecord.class, range, ex, nutrition -> {
+        private boolean rowsRead = false;
+
+        /** Asks for the next one, or works it all out once nothing is left to ask for. */
+        private void next() {
+            if (waiting.isEmpty() && !rowsRead) { rowsRead = true; wantRowHearts(); }
+            if (waiting.isEmpty()) done.accept(work());
+            else waiting.poll().run();
+        }
+
+        /** Heart rate during each rowing session, the newest 80 at most. The Stats read already has every reading; otherwise
+         *  it's asked for one session at a time, so a whole season of heart-rate samples is never read at once. */
+        private void wantRowHearts() {
+            if (!has(c, HEART_RATE)) return;
+            List<ExerciseSessionRecord> rows = new ArrayList<>();
+            for (ExerciseSessionRecord w : sessions) if (isRow(w)) rows.add(w);
+            if (rows.isEmpty()) return;
+            rows.sort((x, y) -> y.getStartTime().compareTo(x.getStartTime()));
+            Timeline<HeartRateRecord> line = scope >= STATS && allHearts ? new Timeline<>(hearts) : null;
+            for (ExerciseSessionRecord w : rows.subList(0, Math.min(80, rows.size()))) {
+                List<HeartRateRecord> got = new ArrayList<>();
+                rowHearts.put(w, got);
+                // Health Connect gives the records that start during the session (and, by version, on its last moment or not)
+                if (line != null && line.sorted && !w.getEndTime().isAfter(end)) {
+                    int i = line.first(w.getStartTime()), j = line.after(w.getEndTime());
+                    if (j == i || line.at[j - 1] != w.getEndTime().toEpochMilli()) { got.addAll(hearts.subList(i, j)); continue; }
+                }
+                want(HEART_RATE, HeartRateRecord.class, between(w.getStartTime(), w.getEndTime()), got, null);
+            }
+        }
+
+        // ---------- working it out ----------
+
+        private String work() {
+            // day -> app that wrote it -> totals
+            Map<String, Map<String, double[]>> food = new TreeMap<>();
+            // day -> app -> {each nutrient's total..., then whether any entry had it...}
+            Map<String, Map<String, double[]>> nutr = new TreeMap<>();
+            Map<String, Map<String, double[]>> steps = new TreeMap<>();
+            Map<String, Map<String, double[]>> sleep = new TreeMap<>();
+            Map<String, Double> weightKg = new HashMap<>();
+            // day -> app that wrote it -> sessions
+            Map<String, Map<String, JSONArray>> workouts = new TreeMap<>();
+            // Body stats: name -> day -> app that wrote it -> {sum, count, latest time, latest value}
+            Map<String, Map<String, Map<String, double[]>>> stats = new HashMap<>();
+            // day -> app -> {deep, REM, light} sleep minutes, and day -> app -> calories burned (total, active)
+            Map<String, Map<String, double[]>> stages = new TreeMap<>();
+            Map<String, Map<String, double[]>> burned = new TreeMap<>();
+            // day -> app -> {minutes, start, end} of the day's longest sleep (the night, counted on the morning it ends)
+            Map<String, Map<String, double[]>> nights = new TreeMap<>();
+            // Today's and yesterday's food entries, one by one (only when the app is open): day -> app -> entries. Both days
+            // are always sent while food is shared, even with no entries, so a deleted entry doesn't linger.
+            Map<String, Map<String, JSONArray>> meals = new TreeMap<>();
+            if (scope >= TODAY && has(c, NUTRITION)) {
+                LocalDate last = LocalDate.parse(toIso);
+                for (LocalDate d = last.minusDays(1); !d.isAfter(last); d = d.plusDays(1)) {
+                    if (d.toString().compareTo(fromIso) >= 0) meals.put(d.toString(), new HashMap<>());
+                }
+            }
+
             for (NutritionRecord n : nutrition) {
-                double[] t = slot(food, n.getStartTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
+                String day = days.of(n.getStartTime()), origin = origin(n.getMetadata());
+                double[] t = slot(food, day, origin, 3);
                 if (n.getEnergy() != null) t[0] += n.getEnergy().getInCalories();
                 if (n.getProtein() != null) { t[1] += n.getProtein().getInGrams(); t[2] = 1; }
-                Map<String, JSONArray> mealDay = meals.get(n.getStartTime().atZone(zone).toLocalDate().toString());
+                Map<String, JSONArray> mealDay = meals.get(day);
                 if (mealDay != null) {
                     // One entry: when, which meal Samsung Health filed it under (1 breakfast, 2 lunch, 3 dinner, 4 snack;
                     // left out when unknown), its calories and protein, and its name if it has one.
@@ -278,167 +406,245 @@ final class HealthReader {
                         if (n.getProtein() != null) o.put("protein", Math.round(n.getProtein().getInGrams() * 10) / 10.0);
                         String name = n.getMealName();
                         if (name != null && !name.trim().isEmpty()) o.put("name", name.trim().length() > 40 ? name.trim().substring(0, 40) : name.trim());
-                        String origin = n.getMetadata().getDataOrigin().getPackageName();
-                        mealDay.computeIfAbsent(origin == null ? "" : origin, k -> new JSONArray()).put(o);
+                        mealDay.computeIfAbsent(origin, k -> new JSONArray()).put(o);
                     } catch (Exception ignored) { }
                 }
                 if (scope < STATS) continue; // the rest of the label is only for the Stats tab
                 Mass[] ms = nutrients(n);
-                double[] u = slot(nutr, n.getStartTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), NUTR.length * 2);
+                double[] u = slot(nutr, day, origin, NUTR.length * 2);
                 for (int i = 0; i < NUTR.length; i++) if (ms[i] != null) { u[i] += ms[i].getInGrams() * NUTR_X[i]; u[NUTR.length + i] = 1; }
             }
-            readAll(c, hcm, at(scope, TODAY, WEIGHT), WeightRecord.class, range, ex, weights -> {
-                Map<String, Instant> latest = new HashMap<>();
-                for (WeightRecord w : weights) {
-                    String day = w.getTime().atZone(zone).toLocalDate().toString();
-                    if (!latest.containsKey(day) || w.getTime().isAfter(latest.get(day))) {
-                        latest.put(day, w.getTime());
-                        weightKg.put(day, w.getWeight().getInGrams() / 1000.0);
-                    }
-                }
-                readAll(c, hcm, STEPS, StepsRecord.class, range, ex, stepRecords -> {
-                    for (StepsRecord s : stepRecords) {
-                        slot(steps, s.getStartTime(), zone, s.getMetadata().getDataOrigin().getPackageName(), 1)[0] += s.getCount();
-                    }
-                    readAll(c, hcm, SLEEP, SleepSessionRecord.class, sleepRange, ex, sleeps -> {
-                        for (SleepSessionRecord n : sleeps) {
-                            // Count sleep on the morning it ends, minus time awake.
-                            double min = Duration.between(n.getStartTime(), n.getEndTime()).toMinutes();
-                            // When the night began and ended (the day's longest sleep), for bedtime and wake-up time
-                            double[] nt = slot(nights, n.getEndTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
-                            if (min > nt[0]) { nt[0] = min; nt[1] = n.getStartTime().toEpochMilli(); nt[2] = n.getEndTime().toEpochMilli(); }
-                            double[] stg = slot(stages, n.getEndTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 3);
-                            for (SleepSessionRecord.Stage st : n.getStages()) {
-                                int type = st.getType();
-                                double sm = Duration.between(st.getStartTime(), st.getEndTime()).toMinutes();
-                                if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_DEEP) stg[0] += sm;
-                                else if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_REM) stg[1] += sm;
-                                else if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_LIGHT) stg[2] += sm;
-                                if (type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE
-                                        || type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_IN_BED
-                                        || type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_OUT_OF_BED) {
-                                    min -= Duration.between(st.getStartTime(), st.getEndTime()).toMinutes();
-                                }
-                            }
-                            slot(sleep, n.getEndTime(), zone, n.getMetadata().getDataOrigin().getPackageName(), 1)[0] += Math.max(0, min);
-                        }
-                        readAll(c, hcm, at(scope, TODAY, EXERCISE), ExerciseSessionRecord.class, range, ex, sessions ->
-                        readAll(c, hcm, at(scope, TODAY, ACTIVE_CAL), ActiveCaloriesBurnedRecord.class, range, ex, active ->
-                        readAll(c, hcm, at(scope, TODAY, TOTAL_CAL), TotalCaloriesBurnedRecord.class, range, ex, total ->
-                        readAll(c, hcm, at(scope, TODAY, DISTANCE), DistanceRecord.class, range, ex, distances -> {
-                            List<Object[]> rowWins = new ArrayList<>(); // rowing sessions, for their heart rate
-                            for (ExerciseSessionRecord w : sessions) {
-                                try {
-                                    JSONObject o = new JSONObject();
-                                    int type = w.getExerciseType();
-                                    o.put("name", TYPES.containsKey(type) ? TYPES.get(type) : "Workout");
-                                    o.put("strength", STRENGTH.contains(type));
-                                    o.put("start", w.getStartTime().toEpochMilli());
-                                    o.put("min", Duration.between(w.getStartTime(), w.getEndTime()).toMinutes());
-                                    double kcal = activeDuring(active, w);
-                                    if (kcal <= 0) kcal = totalDuring(total, w);
-                                    if (kcal > 0) o.put("kcal", Math.round(kcal));
-                                    o.put("auto", w.getMetadata().getRecordingMethod() == Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED);
-                                    // Steps taken during the workout: the page counts the day's other steps as walking.
-                                    long n = 0;
-                                    for (StepsRecord st : stepRecords) if (inside(st.getStartTime(), st.getEndTime(), w)) n += st.getCount();
-                                    if (n > 0) o.put("steps", n);
-                                    o.put("sec", Duration.between(w.getStartTime(), w.getEndTime()).getSeconds());
-                                    if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING_MACHINE) {
-                                        // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction. Each app's
-                                        // distance is added up on its own and the most is kept, so two apps can't double it.
-                                        o.put("row", true);
-                                        rowWins.add(new Object[] {w.getStartTime(), w.getEndTime(), o});
-                                        Map<String, Double> per = new HashMap<>();
-                                        for (DistanceRecord d : distances) if (inside(d.getStartTime(), d.getEndTime(), w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
-                                        double m = 0;
-                                        for (double v : per.values()) m = Math.max(m, v);
-                                        // On the water a watch often keeps only the GPS track: the distance is worked out from it
-                                        boolean track = false;
-                                        try {
-                                            if (w.hasRoute() && w.getRoute() != null) {
-                                                List<ExerciseRoute.Location> pts = w.getRoute().getRouteLocations();
-                                                double g = 0;
-                                                for (int i = 1; i < pts.size(); i++) g += metres(pts.get(i - 1), pts.get(i));
-                                                track = pts.size() > 1;
-                                                if (m <= 0 && g > 0) m = g;
-                                            }
-                                        } catch (Exception ignored) { }
-                                        if (m > 0) o.put("m", Math.round(m));
-                                        // A row on the water: "Rowing" (not the machine) with a GPS track, or one the app called outdoor
-                                        if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING && (track || w.hasRoute())) o.put("water", true);
-                                    }
-                                    if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) {
-                                        // Walks only count as cardio from a mile up, so send their distance (steps are the
-                                        // fallback when no distance was recorded).
-                                        o.put("walk", true);
-                                        double m = 0;
-                                        for (DistanceRecord d : distances) if (inside(d.getStartTime(), d.getEndTime(), w)) m += d.getDistance().getInMeters();
-                                        if (m > 0) o.put("miles", Math.round(m / 1609.344 * 100) / 100.0);
-                                    }
-                                    String day = w.getStartTime().atZone(zone).toLocalDate().toString();
-                                    String origin = w.getMetadata().getDataOrigin().getPackageName();
-                                    workouts.computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin == null ? "" : origin, k -> new JSONArray()).put(o);
-                                } catch (Exception ignored) { }
-                            }
-                            rowHeart(c, hcm, ex, rowWins, 0, () ->
-                            readAll(c, hcm, at(scope, STATS, BODY_FAT), BodyFatRecord.class, range, ex, fat ->
-                            readAll(c, hcm, at(scope, STATS, RESTING_HR), RestingHeartRateRecord.class, range, ex, resting ->
-                            readAll(c, hcm, at(scope, STATS, HRV), HeartRateVariabilityRmssdRecord.class, range, ex, hrv ->
-                            readAll(c, hcm, at(scope, STATS, VO2), Vo2MaxRecord.class, range, ex, vo2 ->
-                            readAll(c, hcm, at(scope, STATS, SPO2), OxygenSaturationRecord.class, range, ex, spo2 ->
-                            readAll(c, hcm, at(scope, STATS, BMR), BasalMetabolicRateRecord.class, range, ex, bmr ->
-                            readAll(c, hcm, at(scope, STATS, HEART_RATE), HeartRateRecord.class, sleepRange, ex, hearts -> {
-                                for (BodyFatRecord r : fat) stat(stats, "bodyFat", r.getTime(), zone, r.getMetadata(), r.getPercentage().getValue());
-                                for (RestingHeartRateRecord r : resting) stat(stats, "restHr", r.getTime(), zone, r.getMetadata(), r.getBeatsPerMinute());
-                                for (HeartRateVariabilityRmssdRecord r : hrv) stat(stats, "hrv", r.getTime(), zone, r.getMetadata(), r.getHeartRateVariabilityMillis());
-                                for (Vo2MaxRecord r : vo2) stat(stats, "vo2", r.getTime(), zone, r.getMetadata(), r.getVo2MillilitersPerMinuteKilogram());
-                                for (OxygenSaturationRecord r : spo2) stat(stats, "spo2", r.getTime(), zone, r.getMetadata(), r.getPercentage().getValue());
-                                // Health Connect stores BMR as power; 1 watt over a day is about 20.65 kcal.
-                                for (BasalMetabolicRateRecord r : bmr) stat(stats, "bmr", r.getTime(), zone, r.getMetadata(), r.getBasalMetabolicRate().getInWatts() * 86400 / 4184.0);
-                                // Resting heart rate the way watches measure it: the average while asleep, counted on the morning the night ends.
-                                for (SleepSessionRecord n : sleeps) {
-                                    for (HeartRateRecord h : hearts) {
-                                        if (h.getEndTime().isBefore(n.getStartTime()) || h.getStartTime().isAfter(n.getEndTime())) continue;
-                                        for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
-                                            if (hs.getTime().isBefore(n.getStartTime()) || hs.getTime().isAfter(n.getEndTime())) continue;
-                                            stat(stats, "sleepHr", n.getEndTime(), zone, h.getMetadata(), hs.getBeatsPerMinute());
-                                        }
-                                    }
-                                }
-                                for (TotalCaloriesBurnedRecord r : total) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[0] += r.getEnergy().getInCalories() / 1000.0;
-                                for (ActiveCaloriesBurnedRecord r : active) slot(burned, r.getStartTime(), zone, r.getMetadata().getDataOrigin().getPackageName(), 2)[1] += r.getEnergy().getInCalories() / 1000.0;
-                                done.accept(toJson(food, nutr, weightKg, steps, sleep, workouts, stats, stages, burned, nights, meals, fromIso));
-                            }))))))));
-                        }))));
-                    });
-                });
-            });
-        });
-    }
 
-    // Heart rate during each rowing session (average and highest), read one session at a time, newest 80 at most, so a
-    // whole season of heart-rate samples is never read at once.
-    private static void rowHeart(Context c, HealthConnectManager hcm, Executor ex, List<Object[]> wins, int i, Runnable done) {
-        if (i == 0) wins.sort((a, b) -> ((Instant) b[0]).compareTo((Instant) a[0]));
-        if (i >= Math.min(80, wins.size()) || !has(c, HEART_RATE)) { done.run(); return; }
-        Instant s = (Instant) wins.get(i)[0], e = (Instant) wins.get(i)[1];
-        JSONObject o = (JSONObject) wins.get(i)[2];
-        TimeInstantRangeFilter r = new TimeInstantRangeFilter.Builder().setStartTime(s).setEndTime(e).build();
-        readAll(c, hcm, HEART_RATE, HeartRateRecord.class, r, ex, hearts -> {
+            Map<String, Instant> latest = new HashMap<>();
+            for (WeightRecord w : weights) {
+                String day = days.of(w.getTime());
+                if (!latest.containsKey(day) || w.getTime().isAfter(latest.get(day))) {
+                    latest.put(day, w.getTime());
+                    weightKg.put(day, w.getWeight().getInGrams() / 1000.0);
+                }
+            }
+
+            for (StepsRecord s : stepRecords) slot(steps, days.of(s.getStartTime()), origin(s.getMetadata()), 1)[0] += s.getCount();
+
+            for (SleepSessionRecord n : sleeps) {
+                // Count sleep on the morning it ends, minus time awake.
+                String day = days.of(n.getEndTime()), origin = origin(n.getMetadata());
+                double min = Duration.between(n.getStartTime(), n.getEndTime()).toMinutes();
+                // When the night began and ended (the day's longest sleep), for bedtime and wake-up time
+                double[] nt = slot(nights, day, origin, 3);
+                if (min > nt[0]) { nt[0] = min; nt[1] = n.getStartTime().toEpochMilli(); nt[2] = n.getEndTime().toEpochMilli(); }
+                double[] stg = slot(stages, day, origin, 3);
+                for (SleepSessionRecord.Stage st : n.getStages()) {
+                    int type = st.getType();
+                    double sm = Duration.between(st.getStartTime(), st.getEndTime()).toMinutes();
+                    if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_DEEP) stg[0] += sm;
+                    else if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_REM) stg[1] += sm;
+                    else if (type == SleepSessionRecord.StageType.STAGE_TYPE_SLEEPING_LIGHT) stg[2] += sm;
+                    if (type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE
+                            || type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_IN_BED
+                            || type == SleepSessionRecord.StageType.STAGE_TYPE_AWAKE_OUT_OF_BED) min -= sm;
+                }
+                slot(sleep, day, origin, 1)[0] += Math.max(0, min);
+            }
+
+            sessions(workouts);
+
+            for (BodyFatRecord r : fat) stat(stats, "bodyFat", r.getTime(), r.getMetadata(), r.getPercentage().getValue());
+            for (RestingHeartRateRecord r : resting) stat(stats, "restHr", r.getTime(), r.getMetadata(), r.getBeatsPerMinute());
+            for (HeartRateVariabilityRmssdRecord r : hrv) stat(stats, "hrv", r.getTime(), r.getMetadata(), r.getHeartRateVariabilityMillis());
+            for (Vo2MaxRecord r : vo2) stat(stats, "vo2", r.getTime(), r.getMetadata(), r.getVo2MillilitersPerMinuteKilogram());
+            for (OxygenSaturationRecord r : spo2) stat(stats, "spo2", r.getTime(), r.getMetadata(), r.getPercentage().getValue());
+            // Health Connect stores BMR as power; 1 watt over a day is about 20.65 kcal.
+            for (BasalMetabolicRateRecord r : bmr) stat(stats, "bmr", r.getTime(), r.getMetadata(), r.getBasalMetabolicRate().getInWatts() * 86400 / 4184.0);
+            sleepHeart(stats);
+            for (TotalCaloriesBurnedRecord r : total) slot(burned, days.of(r.getStartTime()), origin(r.getMetadata()), 2)[0] += r.getEnergy().getInCalories() / 1000.0;
+            for (ActiveCaloriesBurnedRecord r : active) slot(burned, days.of(r.getStartTime()), origin(r.getMetadata()), 2)[1] += r.getEnergy().getInCalories() / 1000.0;
+            return toJson(food, nutr, weightKg, steps, sleep, workouts, stats, stages, burned, nights, meals, fromIso);
+        }
+
+        private void sessions(Map<String, Map<String, JSONArray>> workouts) {
+            Timeline<StepsRecord> stepLine = new Timeline<>(stepRecords);
+            Timeline<ActiveCaloriesBurnedRecord> activeLine = new Timeline<>(active);
+            Timeline<TotalCaloriesBurnedRecord> totalLine = new Timeline<>(total);
+            Timeline<DistanceRecord> distanceLine = new Timeline<>(distances);
+            for (ExerciseSessionRecord w : sessions) {
+                try {
+                    JSONObject o = new JSONObject();
+                    int type = w.getExerciseType();
+                    o.put("name", TYPES.containsKey(type) ? TYPES.get(type) : "Workout");
+                    o.put("strength", STRENGTH.contains(type));
+                    o.put("start", w.getStartTime().toEpochMilli());
+                    Duration length = Duration.between(w.getStartTime(), w.getEndTime());
+                    o.put("min", length.toMinutes());
+                    // Calories recorded inside the session's time window (a minute of slack either side)
+                    double kcal = 0;
+                    for (ActiveCaloriesBurnedRecord r : activeLine.during(w)) kcal += r.getEnergy().getInCalories() / 1000.0;
+                    if (kcal <= 0) { kcal = 0; for (TotalCaloriesBurnedRecord r : totalLine.during(w)) kcal += r.getEnergy().getInCalories() / 1000.0; }
+                    if (kcal > 0) o.put("kcal", Math.round(kcal));
+                    o.put("auto", w.getMetadata().getRecordingMethod() == Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED);
+                    // Steps taken during the workout: the page counts the day's other steps as walking.
+                    long n = 0;
+                    for (StepsRecord st : stepLine.during(w)) n += st.getCount();
+                    if (n > 0) o.put("steps", n);
+                    o.put("sec", length.getSeconds());
+                    if (isRow(w)) {
+                        // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction. Each app's
+                        // distance is added up on its own and the most is kept, so two apps can't double it.
+                        o.put("row", true);
+                        Map<String, Double> per = new HashMap<>();
+                        for (DistanceRecord d : distanceLine.during(w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
+                        double m = 0;
+                        for (double v : per.values()) m = Math.max(m, v);
+                        // On the water a watch often keeps only the GPS track: the distance is worked out from it
+                        boolean track = false;
+                        try {
+                            if (w.hasRoute() && w.getRoute() != null) {
+                                List<ExerciseRoute.Location> pts = w.getRoute().getRouteLocations();
+                                track = pts.size() > 1;
+                                if (m <= 0) for (int i = 1; i < pts.size(); i++) m += metres(pts.get(i - 1), pts.get(i));
+                            }
+                        } catch (Exception ignored) { }
+                        if (m > 0) o.put("m", Math.round(m));
+                        // A row on the water: "Rowing" (not the machine) with a GPS track, or one the app called outdoor
+                        if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING && (track || w.hasRoute())) o.put("water", true);
+                        rowHeart(w, o);
+                    }
+                    if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) {
+                        // Walks only count as cardio from a mile up, so send their distance (steps are the
+                        // fallback when no distance was recorded).
+                        o.put("walk", true);
+                        double m = 0;
+                        for (DistanceRecord d : distanceLine.during(w)) m += d.getDistance().getInMeters();
+                        if (m > 0) o.put("miles", Math.round(m / 1609.344 * 100) / 100.0);
+                    }
+                    workouts.computeIfAbsent(days.of(w.getStartTime()), k -> new HashMap<>()).computeIfAbsent(origin(w.getMetadata()), k -> new JSONArray()).put(o);
+                } catch (Exception ignored) { }
+            }
+        }
+
+        // Average and highest heart rate during a rowing session.
+        private void rowHeart(ExerciseSessionRecord w, JSONObject o) throws Exception {
+            List<HeartRateRecord> list = rowHearts.get(w);
+            if (list == null) return;
+            Instant s = w.getStartTime(), e = w.getEndTime();
             long sum = 0, max = 0;
             int n = 0;
-            for (HeartRateRecord h : hearts) for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
+            for (HeartRateRecord h : list) for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
                 if (hs.getTime().isBefore(s) || hs.getTime().isAfter(e)) continue;
                 long b = hs.getBeatsPerMinute();
                 sum += b; n++; if (b > max) max = b;
             }
-            try { if (n > 0) { o.put("hr", Math.round((double) sum / n)); o.put("hrMax", max); } } catch (Exception ignored) { }
-            rowHeart(c, hcm, ex, wins, i + 1, done);
-        });
+            if (n > 0) { o.put("hr", Math.round((double) sum / n)); o.put("hrMax", max); }
+        }
+
+        // Resting heart rate the way watches measure it: the average while asleep, counted on the morning the night ends.
+        private void sleepHeart(Map<String, Map<String, Map<String, double[]>>> stats) {
+            if (hearts.isEmpty()) return;
+            Timeline<HeartRateRecord> line = new Timeline<>(hearts);
+            for (SleepSessionRecord n : sleeps) {
+                Instant s = n.getStartTime(), e = n.getEndTime();
+                for (int i = line.first(s.minusMillis(line.longest)), j = line.after(e); i < j; i++) {
+                    HeartRateRecord h = hearts.get(i);
+                    if (h.getEndTime().isBefore(s) || h.getStartTime().isAfter(e)) continue;
+                    long sum = 0, last = 0;
+                    int k = 0;
+                    for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
+                        if (hs.getTime().isBefore(s) || hs.getTime().isAfter(e)) continue;
+                        last = hs.getBeatsPerMinute(); sum += last; k++;
+                    }
+                    if (k == 0) continue;
+                    double[] t = stat(stats, "sleepHr", days.of(e), origin(h.getMetadata()));
+                    t[0] += sum; t[1] += k;
+                    if (e.toEpochMilli() >= t[2]) { t[2] = e.toEpochMilli(); t[3] = last; }
+                }
+            }
+        }
+
+        private void stat(Map<String, Map<String, Map<String, double[]>>> stats, String name, Instant when, Metadata meta, double value) {
+            double[] t = stat(stats, name, days.of(when), origin(meta));
+            t[0] += value; t[1]++;
+            if (when.toEpochMilli() >= t[2]) { t[2] = when.toEpochMilli(); t[3] = value; }
+        }
+
+        private static double[] stat(Map<String, Map<String, Map<String, double[]>>> stats, String name, String day, String origin) {
+            return stats.computeIfAbsent(name, k -> new HashMap<>()).computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin, k -> new double[4]);
+        }
     }
 
-    // Calories recorded inside a session's time window (a minute of slack either side).
+    /** The day a moment falls on. Records come in time order, so nearly every one is on the same day as the one before. */
+    private static final class Days {
+        private final ZoneId zone;
+        private long from = 1, to = 0; // the last day looked up, in seconds
+        private String day;
+
+        Days(ZoneId zone) { this.zone = zone; }
+
+        String of(Instant t) {
+            long s = t.getEpochSecond();
+            if (s >= from && s < to) return day;
+            LocalDate d = t.atZone(zone).toLocalDate();
+            day = d.toString();
+            from = d.atStartOfDay(zone).toEpochSecond();
+            to = d.plusDays(1).atStartOfDay(zone).toEpochSecond();
+            if (to - from != 86400) to = from; // the clocks change that day: looked up every time
+            return day;
+        }
+    }
+
+    /** Records in time order, so the ones around a session are found without going through them all. Health Connect sends
+     *  them in order; if it ever doesn't, every record is looked at. */
+    private static final class Timeline<T extends IntervalRecord> {
+        final List<T> all;
+        final long[] at;
+        final boolean sorted;
+        long longest = 0; // the longest record, ms
+
+        Timeline(List<T> all) {
+            this.all = all;
+            at = new long[all.size()];
+            boolean ok = true;
+            for (int i = 0; i < at.length; i++) {
+                T r = all.get(i);
+                at[i] = r.getStartTime().toEpochMilli();
+                longest = Math.max(longest, r.getEndTime().toEpochMilli() - at[i] + 1);
+                if (i > 0 && at[i] < at[i - 1]) ok = false;
+            }
+            sorted = ok;
+        }
+
+        /** The first record starting at t or later (0 when they aren't in order). */
+        int first(Instant t) { return sorted ? find(t.toEpochMilli()) : 0; }
+        /** The first record starting after t (the end when they aren't in order). */
+        int after(Instant t) { return sorted ? find(t.toEpochMilli() + 1) : at.length; }
+
+        private int find(long ms) {
+            int lo = 0, hi = at.length;
+            while (lo < hi) { int m = (lo + hi) >>> 1; if (at[m] < ms) lo = m + 1; else hi = m; }
+            return lo;
+        }
+
+        /** The records inside a session, give or take a minute. */
+        List<T> during(ExerciseSessionRecord w) {
+            Instant s = w.getStartTime().minusSeconds(60), e = w.getEndTime().plusSeconds(60);
+            List<T> out = new ArrayList<>();
+            for (int i = first(s), j = after(e); i < j; i++) {
+                T r = all.get(i);
+                if (!r.getStartTime().isBefore(s) && !r.getEndTime().isAfter(e)) out.add(r);
+            }
+            return out;
+        }
+    }
+
+    private static boolean isRow(ExerciseSessionRecord w) {
+        int type = w.getExerciseType();
+        return type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING || type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING_MACHINE;
+    }
+
+    private static String origin(Metadata meta) {
+        String o = meta.getDataOrigin().getPackageName();
+        return o == null ? "" : o;
+    }
+
     // Metres between two GPS points (haversine)
     private static double metres(ExerciseRoute.Location a, ExerciseRoute.Location b) {
         double r = 6371000, la1 = Math.toRadians(a.getLatitude()), la2 = Math.toRadians(b.getLatitude());
@@ -447,33 +653,8 @@ final class HealthReader {
         return 2 * r * Math.asin(Math.min(1, Math.sqrt(h)));
     }
 
-    private static boolean inside(Instant s, Instant e, ExerciseSessionRecord w) {
-        return !s.isBefore(w.getStartTime().minusSeconds(60)) && !e.isAfter(w.getEndTime().plusSeconds(60));
-    }
-
-    private static double activeDuring(List<ActiveCaloriesBurnedRecord> list, ExerciseSessionRecord w) {
-        double sum = 0;
-        for (ActiveCaloriesBurnedRecord r : list) if (inside(r.getStartTime(), r.getEndTime(), w)) sum += r.getEnergy().getInCalories() / 1000.0;
-        return sum;
-    }
-
-    private static double totalDuring(List<TotalCaloriesBurnedRecord> list, ExerciseSessionRecord w) {
-        double sum = 0;
-        for (TotalCaloriesBurnedRecord r : list) if (inside(r.getStartTime(), r.getEndTime(), w)) sum += r.getEnergy().getInCalories() / 1000.0;
-        return sum;
-    }
-
-    private static void stat(Map<String, Map<String, Map<String, double[]>>> stats, String name, Instant when, ZoneId zone, Metadata meta, double value) {
-        String day = when.atZone(zone).toLocalDate().toString(), origin = meta.getDataOrigin().getPackageName();
-        double[] t = stats.computeIfAbsent(name, k -> new HashMap<>()).computeIfAbsent(day, k -> new HashMap<>())
-                .computeIfAbsent(origin == null ? "" : origin, k -> new double[4]);
-        t[0] += value; t[1]++;
-        if (when.toEpochMilli() >= t[2]) { t[2] = when.toEpochMilli(); t[3] = value; }
-    }
-
-    private static double[] slot(Map<String, Map<String, double[]>> map, Instant when, ZoneId zone, String origin, int size) {
-        String day = when.atZone(zone).toLocalDate().toString();
-        return map.computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin == null ? "" : origin, k -> new double[size]);
+    private static double[] slot(Map<String, Map<String, double[]>> map, String day, String origin, int size) {
+        return map.computeIfAbsent(day, k -> new HashMap<>()).computeIfAbsent(origin, k -> new double[size]);
     }
 
     /** The chosen app's numbers when it wrote any that day, so data copied into two apps isn't counted twice. */
