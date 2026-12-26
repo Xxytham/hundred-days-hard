@@ -3,9 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VN=$(sed -n 's/^name=//p' android/VERSION)
+BUILD=$(date +%s) # later builds have higher numbers, however the version is named
 OUT=dist/web
 rm -rf "$OUT"; mkdir -p "$OUT/icons" "$OUT/fonts" "$OUT/get"
-python3 tools/wrap_page.py "$OUT/index.html" --pwa "$VN"
+python3 tools/wrap_page.py "$OUT/index.html" --pwa "$VN" "$BUILD"
 cp android/assets/fonts.css "$OUT/fonts.css"
 cp android/assets/fonts/* "$OUT/fonts/"
 cp web/icons/* "$OUT/icons/"
