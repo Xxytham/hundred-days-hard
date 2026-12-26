@@ -3009,37 +3009,43 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // ---------- Samsung Health via Health Connect (installed app only) ----------
   let health = bridge && bridge.healthStatus ? bridge.healthStatus() : "unavailable"; // granted | not_granted | denied | unavailable
-  let healthSyncedAt = 0, healthBusy = false, healthFull = false, healthScope = "today", healthNext = "", statsSyncedAt = 0;
+  let healthSyncedAt = 0, healthBusy = false, healthFull = false, healthScope = "today", healthNext = "", healthRest = "", statsSyncedAt = 0; // healthRest: "next" = the older days still have to be read, "now" = being read
 
   // Two levels: "today" (food totals, weight, steps, sleep, workouts: what Today, its tasks and the goal alerts use)
   // whenever the app opens, and "stats" (the full food label, body and heart stats, overnight heart rate) only when the
   // Stats tab is open, at most every 15 minutes. The background sync reads even less (see SyncJob).
-  function healthSync(scope) {
+  // Once a day (and on first open) the whole challenge is read again. The last few days always come first, so what's on
+  // screen is right at once, and the rest follows (`rest`).
+  function healthSync(scope, rest) {
     scope = scope || (view === "stats" ? "stats" : "today");
     if (health !== "granted") return;
     if (healthBusy) { if (scope === "stats" || !healthNext) healthNext = scope; return; }
-    if (scope === "stats" && Date.now() - statsSyncedAt < 15 * 60000) scope = "today";
+    if (scope === "stats" && !rest && Date.now() - statsSyncedAt < 15 * 60000) scope = "today";
     healthBusy = true; healthScope = scope;
-    // The whole challenge every few hours (and on first open); just the last few days in between. Each level keeps its own clock.
+    // Each level keeps its own clock.
     const t = todayISO(), key = "hundred-days-hard.fullSync" + (scope === "stats" ? ".stats" : "");
-    let full = true;
-    try { full = Date.now() - (+localStorage.getItem(key) || 0) > 4 * 3600000 || localStorage.getItem(key + ".from") !== S().startDate; } catch (e) { /* ignore */ }
-    const from = full ? [S().startDate, addDays(t, -400)].sort()[1] : [S().startDate, addDays(t, -3)].sort()[1];
-    healthFull = full;
+    let due = true;
+    try { due = Date.now() - (+localStorage.getItem(key) || 0) > 20 * 3600000 || localStorage.getItem(key + ".from") !== S().startDate; } catch (e) { /* ignore */ }
+    const all = [S().startDate, addDays(t, -400)].sort()[1], near = [S().startDate, addDays(t, -3)].sort()[1];
+    healthFull = due && (!!rest || all === near);
+    healthRest = !due ? "" : healthFull ? (rest ? "now" : "") : "next";
     if (bridge.setHealthSource) bridge.setHealthSource(healthSrc());
-    bridge.healthSync(from, t, scope);
+    bridge.healthSync(healthFull ? all : near, t, scope);
   }
   window.__healthResult = function (res) {
     healthBusy = false;
     if (healthNext) { const n = healthNext; healthNext = ""; setTimeout(() => healthSync(n), 0); } // one asked for while this ran
+    else if (healthRest === "next" && res && res.ok) { const n = healthScope; setTimeout(() => healthSync(n, true), 0); }
     if (ptrBusy) ptrDone(res && res.ok ? "Updated from " + SRC() + "" : "Couldn't reach " + SRC() + "");
     if (coachAwait && (healthScope === "stats" || !res || !res.ok)) { coachAwait = 0; setTimeout(() => coachWrite(false), 0); } // the coach's sync is in: write now
     if (!res || !res.ok) { if (res && res.error === "permission") { health = "not_granted"; render(); } return; }
     setTimeout(() => coachWrite(false), 0);
-    const key = "hundred-days-hard.fullSync" + (healthScope === "stats" ? ".stats" : "");
-    if (healthFull) try { localStorage.setItem(key, String(Date.now())); localStorage.setItem(key + ".from", S().startDate); } catch (e) { /* ignore */ }
+    if (healthFull) (healthScope === "stats" ? ["", ".stats"] : [""]).forEach((x) => { // the Stats level reads everything the other one does
+      try { localStorage.setItem("hundred-days-hard.fullSync" + x, String(Date.now())); localStorage.setItem("hundred-days-hard.fullSync" + x + ".from", S().startDate); } catch (e) { /* ignore */ }
+    });
     healthSyncedAt = Date.now();
     if (healthScope === "stats") statsSyncedAt = Date.now();
+    let any = false;
     Object.keys(res.days || {}).forEach((d) => {
       const h = res.days[d];
       const day = peekDay(d);
@@ -3061,9 +3067,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (h.nutr && JSON.stringify(h.nutr) !== JSON.stringify(hv.nutr || {})) { hv.nutr = h.nutr; hc = true; } // fiber, sodium, vitamins…
       if (hc) { next.health = hv; changed = true; }
       if (autoMetricHabits(next, d)) changed = true;
-      if (changed) { autoProteinHabit(next, d); state.days[d] = next; save(d); }
+      if (changed) { autoProteinHabit(next, d); state.days[d] = next; save(d); any = true; }
     });
-    render();
+    if (any || healthRest !== "now") render(); // older days that turn out the same change nothing on screen
     if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t) toast(t); }
   };
   let cheerFood = "";

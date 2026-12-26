@@ -10,19 +10,21 @@ The plan is a starting point. Challenge anything you'd do better.
 
 Push each app change as its own tested beta, so a problem in one never holds up the rest. If something could lose data or can't be undone, leave it for the owner. If stuck, note it and move on.
 
-- [ ] **1. Finish the optimizations and push them.**
-- [ ] **2. Make the leaderboard private, just the owner and their dad.** Turn off the public board; head to head is the only leaderboard. Pair in person: both phones on the same Wi-Fi, both tap Pair, check that the same number shows on both, no other way to join. It lasts until one of them leaves; scores start over every Monday. Encrypt what's shared, so only the two phones can read it, not even the server. When someone from the public board updates, remove their entry from it. Keep what works for two (the race, cheers, wins, the side contest, the Monday replay), remove the rest. Obvious to someone who has never seen it.
-- [ ] **3. Hunt for problems.** Fresh agents use the whole app as a first-time user, a daily user mid-workout, and the owner's dad with large text. Every screen in every theme. Fix the bugs, list what's a matter of taste.
-- [ ] **4. Draw the redesign, don't build it into the app.** Three completely different directions, at least one in real 3D. Each shows Today, logging a set, the head to head and crossing off a day, to tap through on a phone. Keep the features people recognize; the calendar look, fonts and layout can all change. The most used things within thumb reach, fewer buttons. Judge them hard, redo the weak ones, say which one to pick.
-- [ ] **5. Surprise the owner.** Five features they haven't thought of that would keep people coming back, and a working demo of the best one, separate from the app, easy to open.
+- [x] **1. Finish the optimizations and push them.**
+- [x] **2. Make the leaderboard private, just the owner and their dad.** Turn off the public board; head to head is the only leaderboard. Pair in person: both phones on the same Wi-Fi, both tap Pair, check that the same number shows on both, no other way to join. It lasts until one of them leaves; scores start over every Monday. Encrypt what's shared, so only the two phones can read it, not even the server. When someone from the public board updates, remove their entry from it. Keep what works for two (the race, cheers, wins, the side contest, the Monday replay), remove the rest. Obvious to someone who has never seen it.
+- [x] **3. Hunt for problems.** Fresh agents use the whole app as a first-time user, a daily user mid-workout, and the owner's dad with large text. Every screen in every theme. Fix the bugs, list what's a matter of taste.
+- [x] **4. Draw the redesign, don't build it into the app.** Three completely different directions, at least one in real 3D. Each shows Today, logging a set, the head to head and crossing off a day, to tap through on a phone. Keep the features people recognize; the calendar look, fonts and layout can all change. The most used things within thumb reach, fewer buttons. Judge them hard, redo the weak ones, say which one to pick.
+- [x] **5. Surprise the owner.** Five features they haven't thought of that would keep people coming back, and a working demo of the best one, separate from the app, easy to open.
 
-Unfinished work is on the branch `backup/night`: its parents are `main`, the head to head and each helper's work, and its files hold `night-drafts/` (designs, the flipbook, the bug hunters' notes, and `backup.sh`, which updates it). It never goes into `main`; delete it once everything has shipped.
+How it went: v1.9-beta.6 (faster), beta.7 (the private head to head), beta.8 (over 50 fixes) and beta.9 (Android: size and battery). The betas didn't touch the iPhone app or the web version.
+
+The branch `backup/night` holds the drawings' and the flipbook's source (`night-drafts/designs/`) and the bug hunters' notes. It never goes into `main`. Keep it until a direction is picked and its source is somewhere else.
 
 In the morning, one short message: what got faster with real numbers, what's new, the links to tap through, what couldn't be tested, what the owner needs to decide, and a short text to send their dad to get set up.
 
 ## Part 1: fast, ultra-ergonomic, full of features (first)
 
-- [ ] **1. Optimize**, with the look unchanged. Method and numbers below.
+- [x] **1. Optimize**, with the look unchanged. Method and numbers below.
 - [ ] **2. Rethink the main screens**: everything easy to reach and quick to do, fewer buttons, more features. Drawings before anything is built.
 - [ ] **3. Fix what feels off after the first Monday on the leaderboard** (December 28, 2026). Ask the owner how it went.
 
@@ -30,7 +32,11 @@ In the morning, one short message: what got faster with real numbers, what's new
 
 The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The calendar look, the fonts and the layout can all change.
 
-- [ ] **Show a few really different directions as drawings first.** Nothing gets built before the owner picks. Part 1's step 2 and this can share the same drawings.
+- [x] **Show a few really different directions as drawings first.** Nothing gets built before the owner picks. Part 1's step 2 and this can share the same drawings.
+  1. **Monument** (real 3D, https://claude.ai/artifact/8hNP8MiAX1bx3r7LopAS5u): your days are a stone tower that widens with every day in a row and narrows where you missed one. Tasks are stones you slide home. **The one to pick, if it runs smoothly on the owner's phone.** Not tried on a real phone yet.
+  2. **The Hand** (https://claude.ai/artifact/HYVx7rqhoCPGc4Q2eZNrGs): each task is a printed card in your hand. Flick it up when it's done; the played cards turn over into the day. The runner-up, and the safer one: light, and it already has cards for people's own tasks.
+  3. **Flip** (https://claude.ai/artifact/HxGMXedmVK7mFiUwAU8Xk5): a flip-dot departure board that clatters over.
+- [ ] **The owner picks one.**
 - [ ] **Keep the features people recognize**: crossing off a day, the hundred, the streak, tasks that tick themselves, the workout log, the coach, the weekly board. How they look and where they sit can change.
 - [ ] **Clear out what's left of the original design underneath**, including the old colour names and panel layouts in `app.html`.
 - [ ] **A smooth move**: nobody opens the update and feels lost, and no saved data is lost. Old data and old backups must open in it.
@@ -38,7 +44,7 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 
 ## Five features nobody asked for (2026-12-26)
 
-1. **The flipbook.** Every day crossed off adds one page to a hundred-page flipbook. Flick it with your thumb and a small hand-drawn film plays, up to today, and stops. The ending only exists once you've drawn it. A missed day is a missing page, and the film jumps there. The weights in it are yours. (The demo.)
+1. **The flipbook.** Every day crossed off adds one page to a hundred-page flipbook. Flick it with your thumb and a small hand-drawn film plays, up to today, and stops. The ending only exists once you've drawn it. A missed day is a missing page, and the film jumps there. The weights in it are yours. (The demo: https://claude.ai/artifact/DNTDkHpXxGfbUSuMHSi7Va)
 2. **Sealed letters.** You and your head-to-head partner each write the other a note that opens only on the day they cross off day 50, or day 100. Locked the same way as the head to head.
 3. **A small day.** When a day is about to be lost, one tap swaps it for a ten-minute version. It counts, mended in gold, and the run goes on. For the days people quit on.
 4. **The forecast.** The days ahead show what's coming at your pace: "185 bench, day 71". Every good set pulls the date closer while you watch.
@@ -54,6 +60,8 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - Back on the first page of a workout's plan throws the picks away without asking.
 - Next and Start sit in the same place in the plan, so quick taps can start the workout early.
 - Two workout types on one day aren't possible.
+- The head to head has no notifications and isn't on the widget. A cheer or a win could be one.
+- Two people are still on the closed public board. Each is deleted when their app updates; the rest could be wiped by hand.
 - Chart labels are small (10 to 11 px) and don't grow with large text.
 
 ## Then
@@ -76,6 +84,27 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 | `node bench/bench.mjs --base=<git ref>` | The app now against an older version, on made-up data (100 and 400 days). `--only=`, `--days=` run a part, `--save=` keeps the numbers. |
 | `node bench/flame.mjs --out=<folder>` | Flame graphs (SVG) and the slowest functions. |
 | `node bench/saved.mjs` | Tries to lose data: kills the app at bad moments, cuts writes short, fills the storage, mixes in an older version. Run it after any change to saving. |
+| `node bench/pair.mjs` | Two phones and the real server code: pairing, a week, cheers, Monday, leaving, a dishonest server. Run it after any change to the head to head. |
 | `node bench/same.mjs --base=<git ref>` | Walks both versions through every screen and fails on any difference in what's drawn, saved or sent to Android. Run it after any speed change. |
+
+## What step 1 brought (v1.9-beta.5 → beta.9)
+
+Milliseconds until the screen is ready, with 100 and 400 days of history. All of it is in `bench/results/after-step-1.json`.
+
+| | 100 days | 400 days |
+|---|---|---|
+| Log a set | 35 → 12 | 54 → 15 |
+| Plan a workout | 95 → 24 | 285 → 30 |
+| Start the workout | 101 → 50 | 241 → 64 |
+| Tick a task | 26 → 23 | 44 → 28 |
+| Open Stats | 58 → 29 | 114 → 44 |
+| Open Progress | 98 → 46 | 123 → 50 |
+| Open the app | 356 → 278 | 423 → 332 |
+| Samsung Health, everything new | 425 → 49 | 6,625 → 303 |
+
+- Written for one tap: 425 KB → 4 KB (100 days), 1,689 KB → 1.4 KB (400 days).
+- iPhone, opening again without a connection: never → 0.3 s. On slow 3G: 7.2 → 0.3 s.
+- Android download: 10.8 → 3.0 MB. The widget's waking alarms: 48 a day → 0. App starts in the background: about 72 → 25 a day.
+- Scrolling, Goals, Settings and turning a day didn't change.
 
 The numbers come from a computer slowed down 4 times, not from a phone. Compare them with each other only.

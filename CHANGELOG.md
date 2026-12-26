@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.9-beta.9 · A third of the size, easier on the battery
+- Android: the download is 3 MB, down from 11.
+- The widget no longer wakes your phone every half hour, day and night.
+- Today's numbers show first when the app opens. Older days are read after that, once a day.
+
 ## v1.9-beta.8 · Three testers, over 50 fixes
 - Large text fits: Today, the tabs, Stats, the workout and the number pad no longer run off the screen.
 - Workouts: an exercise you only opened isn't logged, a set at 0 lb is no longer a best, a warm-up isn't compared, an added set survives a restart, and the search results stay above the keyboard.

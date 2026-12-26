@@ -334,8 +334,10 @@ final class HealthReader {
         /** Asks for the next one, or works it all out once nothing is left to ask for. */
         private void next() {
             if (waiting.isEmpty() && !rowsRead) { rowsRead = true; wantRowHearts(); }
-            if (waiting.isEmpty()) done.accept(work());
-            else waiting.poll().run();
+            if (!waiting.isEmpty()) { waiting.poll().run(); return; }
+            String out;
+            try { out = work(); } catch (Throwable t) { out = "{\"ok\":false,\"error\":\"read\"}"; } // something unreadable: say so, never take the app down
+            done.accept(out);
         }
 
         /** Heart rate during each rowing session, the newest 80 at most. The Stats read already has every reading; otherwise

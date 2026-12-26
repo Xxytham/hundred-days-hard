@@ -61,6 +61,7 @@ export const GROUPS = {
     await many("Tap plus on the weight", () => step(p, click, '.wl5-pad [data-action="ex-step"][data-d="1"]', 200));
   },
   async scroll(p, R) {
+    await sleep(12000); // what opening leaves for later (the whole copy at 3 s, the head to head at 5 s, the backup at 10 s) isn't scrolling
     for (const t of ["today", "stats", "progress"]) { // a fling down the page and back
       await p.page.evaluate(click, tab(t)); await sleep(700);
       const a = await metrics(p.cdp);
