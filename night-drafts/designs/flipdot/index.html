@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flip</title>
+<meta name="claude:search" content="A tap-through design study for a 100-day gym tracker, drawn as one mechanical flip-dot board. Thousands of painted discs turn over when something changes: today's tasks, a set at the gym, a weekly score against a family member, and crossing off the day. Sample data only, nothing is saved.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#20121a">
+<link rel="stylesheet" href="fonts/barlow.css">
+<link rel="stylesheet" href="flip.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="board" aria-hidden="true"></canvas>
+  <div id="probe" aria-hidden="true">x</div>
+
+  <section id="today" aria-label="Today">
+    <div class="rail" data-r="top"><h1 class="t">Friday, 6 in a row</h1><button class="t snd" data-do="sound" aria-pressed="false">Sound off</button></div>
+    <button class="hit" data-r="head" data-do="hundred" aria-label="Day 34. Show all 100 days"></button>
+    <div class="rail say" data-r="coach"><p class="t" id="coach"></p></div>
+    <button class="row" data-r="sleep" data-do="task" data-id="sleep"><span class="t nm">Sleep</span><span class="t nb v"></span></button>
+    <button class="row" data-r="work" data-do="task" data-id="work"><span class="t nm">Workouts</span><span class="t nb v"></span></button>
+    <button class="row" data-r="steps" data-do="task" data-id="steps"><span class="t nm">Steps</span><span class="t nb v"></span></button>
+    <button class="row pair" data-r="protein" data-do="task" data-id="protein"><span class="t nm">Protein <b class="v"></b></span><span class="t nm">Food <b id="kcal"></b></span></button>
+    <button class="key" data-r="water" data-do="task" data-id="water"><span class="t">3 L of water</span></button>
+    <button class="key" data-r="read" data-do="task" data-id="read"><span class="t">Read 10 pages</span></button>
+    <button class="hit" data-r="pull" data-do="workout" aria-label="Pull day, go to your workout"></button>
+    <div class="rail two" data-r="who"><span class="t">You</span><span class="t">Dad</span></div>
+    <button class="hit" data-r="duel" data-do="duel" id="dueltap"></button>
+  </section>
+
+  <section id="set" aria-label="Pull day" hidden>
+    <div class="rail" data-r="top"><button class="t back" data-do="today"><span aria-hidden="true">‹ </span>Today</button><span class="t" id="togo"></span></div>
+    <div class="rail" data-r="name"><h1 class="t" id="exname"></h1></div>
+    <div class="rail segs" data-r="segs" id="segs"><button class="t" data-do="seg" data-i="0"></button><button class="t" data-do="seg" data-i="1"></button><button class="t" data-do="seg" data-i="2"></button></div>
+    <div class="rail two" data-r="wrail"><span class="t" id="wunit">lb</span><span class="t" id="wlast"></span></div>
+    <div class="spin" data-r="weight" data-spin="w"><button class="hit" data-step="1" aria-label="More weight"></button><button class="hit" data-step="-1" aria-label="Less weight"></button></div>
+    <div class="rail two" data-r="rrail"><span class="t" id="runit">reps</span><span class="t" id="rlast"></span></div>
+    <div class="spin" data-r="reps" data-spin="r"><button class="hit" data-step="1" aria-label="One more rep"></button><button class="hit" data-step="-1" aria-label="One rep less"></button></div>
+    <div class="rail two" data-r="krail"><span class="t" id="klabel"></span></div>
+    <button class="hit" data-r="key" data-do="log" id="logtap"></button>
+  </section>
+
+  <section id="duel" aria-label="You and Dad, this week" hidden>
+    <div class="rail" data-r="top"><button class="t back" data-do="today"><span aria-hidden="true">‹ </span>Today</button><span class="t">2 days 9 hours left</span></div>
+    <div class="sr" data-r="dad" id="dadsr"></div>
+    <div class="rail days" data-r="axis"><span class="t">M</span><span class="t">T</span><span class="t">W</span><span class="t">T</span><span class="t">F</span><span class="t">S</span><span class="t">S</span><span class="t">Gym</span><span class="t">Best</span></div>
+    <div class="sr" data-r="you" id="yousr"></div>
+    <div class="rail two" data-r="plank"><span class="t">Longest plank</span></div>
+    <div class="rail two" data-r="win"><span class="t" id="winlabel">Dad: squat, 145×8</span></div>
+    <button class="hit" data-r="cheer" data-do="cheer" aria-label="Cheer Dad's squat"></button>
+  </section>
+
+  <section id="hundred" aria-label="The hundred" hidden>
+    <div class="rail" data-r="top"><button class="t back" data-do="today"><span aria-hidden="true">‹ </span>Today</button><span class="t" id="dayinfo"></span><button class="t" data-do="reset" id="reset">Start over</button></div>
+    <div class="hit" data-r="days" id="days"></div>
+    <div class="rail say" data-r="note"><p class="t" id="note"></p></div>
+    <button class="hit" data-r="pull" data-do="workout" aria-label="Pull day"></button>
+    <div class="rail two" data-r="who"><span class="t">You</span><span class="t">Dad</span></div>
+    <button class="hit" data-r="duel" data-do="duel" aria-label="You and Dad"></button>
+  </section>
+  <p class="sr" id="live" aria-live="polite"></p>
+</main>
+<script src="type.js"></script>
+<script src="board.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

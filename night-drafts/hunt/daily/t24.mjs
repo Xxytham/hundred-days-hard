@@ -1,0 +1,18 @@
+import { boot, at, fmtW, later, X, flat, seed, finishAll, skip } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot();
+await p.w(4000);
+log("== + a set, then the phone kills the app"); await p.start("pull"); await p.w(300); await p.tap('[data-action="set-more"]', 400); log("rows shown", await p.page.locator(".wl5-row").count()); await p.kill(); await p.tap('[data-action="open-workout"]', 400); log("rows after", await p.page.locator(".wl5-row").count());
+log("== stale? compare screens before and after a fresh open");
+const snap = async (q) => { const o = {}; await q.tap('.tab[data-tab="progress"]', 300); for (const t of ["push", "pull", "legs"]) { if (await q.page.evaluate((t) => document.querySelector(`[data-action="str-type"][data-type="${t}"]`).getAttribute("aria-selected") !== "true", t)) await q.tap(`[data-action="str-type"][data-type="${t}"]`, 250); o["p-" + t] = flat(await q.txt("#main")); } await q.tap('.tab[data-tab="stats"]', 400); const ks = await q.page.evaluate(() => [...document.querySelectorAll('[data-action="stat-tab"]')].map((x) => x.dataset.k)); for (const k of ks) { await q.tap(`[data-action="stat-tab"][data-k="${k}"]`, k === "energy" ? 1200 : 200); o["s-" + k] = flat(await q.txt("#main")); } await q.tap('.tab[data-tab="goals"]', 200); o.goals = flat(await q.txt("#main")); await q.tap('.tab[data-tab="rowing"]', 200); o.row = flat(await q.txt("#main")); await q.tap('.tab[data-tab="today"]', 400); o.today = flat(await q.txt("#main")); o.score = flat(await q.txt("#score")); return o; };
+const cmp = async (name) => { await p.w(1200); const a = await snap(p); await p.kill(); await p.w(800); const b = await snap(p); const d = Object.keys(a).filter((k) => a[k] !== b[k]); log(name + ":", d.length ? "DIFF " + d.join() : "same"); d.slice(0, 4).forEach((k) => { let i = 0; while (a[k][i] === b[k][i]) i++; log("   live  …" + a[k].slice(Math.max(0, i - 80), i + 80) + "\n   fresh …" + b[k].slice(Math.max(0, i - 80), i + 80)); }); };
+await p.tap(X, 300); await snap(p);
+await finishAllx();
+async function finishAllx() { await p.tap("#fab", 400); await finishAll(p); await p.w(6500); await p.tap(X, 500); }
+await cmp("after a workout");
+await p.page.evaluate(() => scrollTo(0, 0)); for (let i = 0; i < 6; i++) await p.tap('[data-action="prev-day"]', 200); await p.tap('[data-action="np-food"][data-k="weight"]', 300); for (const k of "165") await p.tap(`#numpad [data-k="${k}"]`, 40); await p.tap('#numpad [data-k="next"]', 300); log("set weight 165 on day 54");
+await cmp("after changing an old day's weight");
+await p.page.evaluate(() => scrollTo(0, 0)); for (let i = 0; i < 3; i++) await p.tap('[data-action="prev-day"]', 200); log(flat(await p.txt("#main")).slice(0, 30)); if (await p.page.$('[data-action="open-workout"]')) { await p.tap('[data-action="open-workout"]', 400); const x = await p.page.$('.wl5-x [data-action="focus-ex"]'); await p.tap('.wl5-x [data-action="focus-ex"]', 400); await p.tap('.wl5-row [data-action="wl-cell"][data-f="w"]', 200); await p.keys("300"); await p.tap('.wl5-pad [data-k="hide"]', 200); await p.tap(X, 400); }
+await cmp("after editing an old workout without Save changes");
+await p.tap(".gear", 400); await p.page.evaluate(() => document.querySelector('[data-action="st-open"][data-k="weight"], #st-weight .st-main')?.click()); await p.w(200); await p.page.evaluate(() => document.querySelector('[data-action="unit"][data-unit="kg"]')?.click()); await p.w(300); log("unit", (await p.st()).settings.unit); await cmp("after switching to kg");
+log(p.errors.filter((e) => !/Security/.test(e))); await end();

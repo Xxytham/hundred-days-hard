@@ -1,0 +1,8 @@
+import { start, stop, open } from "./my.mjs"; import fs from "node:fs";
+await start(); const keep = JSON.parse(fs.readFileSync("duo-360-150-web-dad.json")); delete keep.__seeded;
+const p = await open({ w: 393, h: 852, zoom: 100, bridge: false, local: keep }); await p.page.waitForTimeout(500);
+console.log("TODAY\n" + (await p.text("#main")).replace(/\n+/g, " / "));
+for (const t of ["stats", "progress", "goals"]) { await p.tap(`.tab[data-tab="${t}"]`); console.log(t.toUpperCase() + "\n" + (await p.text("#main")).replace(/\n+/g, " / ").slice(0, 700)); await p.snap("web-" + t); }
+await p.tap("#plate", 400); console.log("SETTINGS\n" + (await p.text("#main")).replace(/\n+/g, " / ")); const n = await p.page.evaluate(() => [...document.querySelectorAll('[data-action="st-open"]')].map((e) => e.dataset.k));
+for (const k of n) { await p.page.evaluate((k) => document.querySelector(`[data-action="st-open"][data-k="${k}"]`).click(), k); await p.page.waitForTimeout(200); console.log("[" + k + "] " + (await p.page.evaluate(() => { const b = document.querySelector(".st-body"); return b ? b.innerText.replace(/\n+/g, " / ") : "(no body)"; }))); await p.page.evaluate((k) => { const e = document.querySelector(`[data-action="st-open"][data-k="${k}"]`); if (e.getAttribute("aria-expanded") === "true") e.click(); }, k); await p.page.waitForTimeout(100); }
+await p.tap('.tab[data-tab="today"]'); await p.tap('[data-action="np-food"][data-k="kcal"]'); await p.snap("web-pad"); for (const k of "650") await p.page.tap(`#numpad [data-k="${k}"]`); await p.page.tap('#numpad [data-k="hide"]'); await p.page.waitForTimeout(500); console.log("TOAST", await p.text("#toast")); console.log(p.errors); await stop();

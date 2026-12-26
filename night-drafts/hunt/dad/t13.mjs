@@ -1,0 +1,2 @@
+import { start, stop, open } from "./my.mjs"; await start();
+for (const th of ["dark", "onyx"]) { const p = await open({ zoom: 150, days: 60, duo: true, theme: th }); await p.snap("th-today-" + th); await p.tap('#score [data-action="lb-open"]', 900); await p.snap("th-board-" + th); await p.page.evaluate(() => (document.querySelector("#sheet").scrollTop = 520)); await p.page.waitForTimeout(100); await p.snap("th-board2-" + th); await p.close(); } await stop();

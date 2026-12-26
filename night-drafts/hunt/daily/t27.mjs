@@ -1,0 +1,10 @@
+import { boot, at, fmtW, later, X, flat, seed, finishAll, skip } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot();
+await p.w(2500); const top = async () => flat(await p.txt("#main")).slice(0, 90), st = async () => (await p.st()).goals.list[0].steps.map((x) => x.text + (x.done ? "✓" + x.doneDay : "")).join(" ");
+await p.tap('.tab[data-tab="goals"]', 900); log(await top());
+await p.tap('[data-action="goal-tick"]', 900); log("tick:", await top(), "|", await st());
+await p.tap('[data-action="goal-untick"]', 900); log("untick:", await top(), "|", await st(), await p.toast());
+await p.tap('[data-action="toast-undo"]', 900); log("undo:", await top(), "|", await st()); await p.shot("t27-a");
+await p.tap('[data-action="open-goal"]', 500); log("open:", flat(await p.txt("#main")).slice(0, 200)); await p.shot("t27-b"); await p.back(); log("view", await p.txt("#hdr-title"), flat(await p.txt("#main")).slice(0, 90));
+await end();

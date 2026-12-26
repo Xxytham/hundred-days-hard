@@ -1,0 +1,11 @@
+import { boot, at, fmtW, later, X, flat, seed, finishAll, skip } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot({ frozen: at("2026-12-30T09:30:00") });
+const s = await p.st(); const ds = Object.keys(s.days).sort(); const av = (f, l) => Math.round(l.reduce((a, d) => a + (f(s.days[d]) || 0), 0) / l.length);
+log("today so far", s.days[T].kcal, s.days[T].protein, s.days[T].health.steps); for (const [n, f] of [["kcal", (d) => d.kcal], ["protein", (d) => d.protein], ["steps", (d) => d.health.steps]]) log(n, "last 7 finished days:", av(f, ds.slice(-8, -1)), "with today:", av(f, ds.slice(-7)));
+await p.tap('.tab[data-tab="stats"]', 500); await p.tap('[data-action="stat-tab"][data-k="energy"]', 1200); log(flat(await p.txt("#main")).slice(60, 420)); await p.shot("t30-en");
+log("== an exercise off the plan for good?"); await p.tap(`.tab[data-tab="today"]`, 1500); await p.shot("t30-t"); log(await p.page.evaluate(() => [document.body.className, document.getElementById("fab").getBoundingClientRect().top, document.getElementById("toast").innerText])); await p.start("push"); await p.tap('.wl5-ex .wl5-dots', 200); await p.tap('[data-action="wl-skip"]', 200); await finishAll(p); await p.w(6500); await p.tap(X, 500); 
+const q = await later(p, mk, "2027-01-02T10:00:00"); await q.w(600); await q.shot("t30-wb"); log("away:", flat(await q.txt())); await q.back(); await q.tap("#fab"); await q.tap(`#fab-menu [data-type="push"]`, 400); log("3 days later, plan:", flat(await q.txt()).slice(0, 260)); log("edit buttons anywhere:", await q.page.evaluate(() => document.querySelectorAll('[data-action="w-edit"]').length));
+await q.tap(X, 300);
+log("== reopening today's saved push (skipped bench)"); await p.tap('[data-action="open-workout"]', 400); log(flat(await p.txt()).slice(0, 200), "| foot:", flat(await p.txt(".wl-foot"))); await p.shot("t30-reopen");
+await end();

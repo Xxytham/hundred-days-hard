@@ -1,0 +1,14 @@
+import { boot, at, fmtW, later, X, flat } from "./h.mjs";
+const { p, mk, end } = await boot({ frozen: at("2026-12-30T23:50:00") });
+const T = "2026-12-30", N = "2026-12-31", log = (...a) => console.log(...a), skip = (q, min) => q.page.evaluate((m) => { window.__skip = (window.__skip || 0) + m * 60000; }, min);
+const vis = (q) => q.page.evaluate(() => ({ sheet: !document.getElementById("sheet").hidden, h: document.querySelector("#hdr-title").textContent + " / " + document.querySelector("#hdr-date").textContent, toast: document.getElementById("toast").hidden ? "" : document.getElementById("toast").innerText, rep: !!document.getElementById("rep") }));
+log("== midnight in a workout, typing"); await p.start("push"); await p.tap('[data-action="set-tick"]', 300); await p.tap('.wl5-row:nth-child(2) [data-action="wl-cell"][data-f="w"]', 200); await p.keys("200");
+await skip(p, 12); await p.page.evaluate(() => window.__onResume()); await p.w(600); log(await vis(p)); log(fmtW((await p.day(T)).workout)); log("new day:", JSON.stringify((await p.day(N)) || null).slice(0, 100)); await p.shot("t9-mid");
+log("== continue: + opens the menu again"); await p.tap("#fab"); log(flat(await p.txt("#fab-menu"))); await p.back();
+log("== food pad open across midnight");
+const q = await mk({ frozen: at("2026-12-30T23:58:00") }); await q.tap('[data-action="np-food"][data-k="kcal"]', 300); for (const k of "2200") await q.tap(`#numpad [data-k="${k}"]`, 40); await q.shot("t9-food"); await skip(q, 5); await q.page.evaluate(() => window.__onResume()); await q.w(500); await q.shot("t9-food2"); log(flat(await q.txt("#numpad")).slice(0, 60), await vis(q)); await q.tap('#numpad [data-k="hide"]', 300); await q.w(300); const s = await q.st(); log("yesterday kcal", s.days[T].kcal, s.days[T].kcalSrc, "today", s.days[N] && s.days[N].kcal, await vis(q));
+log("== hold timer running at midnight");
+const r = await mk({ frozen: at("2026-12-30T23:58:00") }); await r.start("push"); await r.tap('[data-action="wl-group"][data-g="abs"]', 400); await r.tap('[data-action="iso-timer"]', 5500); await skip(r, 3); await r.page.evaluate(() => window.__onResume()); await r.w(700); log(await vis(r)); log(((await r.day(T)).workout || 0) && fmtW((await r.day(T)).workout).slice(-300));
+log("== practice at midnight");
+log(p.errors, q.errors, r.errors);
+await end();

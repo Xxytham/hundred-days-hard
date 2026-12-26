@@ -1,0 +1,31 @@
+import { boot, at } from "./h.mjs";
+const { p, mk, end } = await boot();
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const fmt = (w) => w && w.type + (w.saved ? " saved" : " draft") + "\n" + w.exercises.map((e) => "  " + e.name + ": " + e.setList.map((x) => (x.done === false ? "(" : "") + x.w + "x" + x.r + (x.kind ? x.kind[0] : "") + (x.rir != null ? "/" + x.rir : "") + (x.done === false ? ")" : "")).join(" ")).join("\n");
+const sets = async (d = T) => fmt((await p.day(d)).workout);
+const X = '#sheet [data-action="close-sheet"]';
+await p.start("pull");
+await p.tap('[data-action="set-tick"]', 300);
+await p.tap('[data-action="wl-menu"]'); await p.tap('.wl-menu [data-action="wl-finish"]', 300); 
+await p.tap('.wl5-ask [data-action="w-save"]', 6500); await p.tap(X, 800);
+await p.tap('[data-action="open-workout"]', 400);
+log("open is", await p.txt(".wl5-ex h3"), "| rows", (await p.txt(".wl5-rows")).replace(/\n+/g, " "));
+log("=== + on an exercise not yet in the saved workout"); await p.tap('[data-action="set-more"]', 300); log((await p.txt(".wl5-rows")).replace(/\n+/g, " ")); 
+await p.tap('[data-action="ex-unit"][data-u="kg"]', 300); log("kg:", await p.txt(".wl5-th"));
+log("=== open an extra, close, see card");
+await p.tap('.wl5-x [data-action="focus-ex"]:has-text("Assisted")', 500); log(await p.txt(".wl5-ex h3"));
+await p.tap(X, 800); log("card:", (await p.txt(".z-wk")).replace(/\n+/g, " | ")); await p.page.evaluate(() => document.querySelector(".z-wk").scrollIntoView()); await p.w(200); await p.shot("t4-card");
+await p.tap('[data-action="open-breakdown"]', 500); log("bd:", (await p.txt()).replace(/\n+/g, " | ").slice(-500)); await p.tap(X, 500);
+log("stored now:", await sets()); await p.tap('[data-action="toggle-habit"][data-id="water"]', 400); log("stored after another save:", await sets());
+log("Time it on an extra (Dead hang)");
+await p.tap('[data-action="open-workout"]', 400); await p.tap('[data-action="wl-group"][data-g="forearms"]', 500); await p.tap('[data-action="iso-timer"]', 700); log("counter open:", !!(await p.page.$("#rep"))); await p.tap(X, 300);
+// Now next day's plan after an emptied workout
+log("=== emptied workout, then the next pull plan");
+await p.tap('[data-action="open-workout"]', 400); await p.tap('[data-action="wl-group"][data-g="back"]', 400);
+for (let i = 0; i < 8; i++) { const w = (await p.day(T)).workout; if (!w.exercises.length) break; const n = w.exercises[0].id; await p.tap(`.wl5-dots[data-id="${n}"]`, 200); await p.tap('.wl5-menu [data-action="wl-skip"]', 300); }
+await p.tap(X, 500); log(await sets(), "| task:", (await p.day(T)).habits.workout, (await p.day(T)).autoTicks, await p.page.evaluate(() => [...document.querySelectorAll(".btn")].map((x) => x.innerText)));
+const store = await p.page.evaluate(() => { document.dispatchEvent(new Event("x")); const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+const q = await mk({ frozen: at("2026-12-31T18:00:00") }); await q.page.evaluate((o) => { localStorage.clear(); Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v)); }, store); await q.page.reload(); await q.w(900);
+await q.tap("#fab"); log((await q.txt("#fab-menu")).replace(/\n+/g, " ")); await q.tap('#fab-menu [data-type="pull"]', 400); log((await q.txt()).replace(/\n+/g, " | ")); await q.shot("t4-nextplan");
+log(p.errors, q.errors);
+await end();

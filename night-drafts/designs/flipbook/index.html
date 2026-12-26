@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The flipbook</title>
+<meta name="claude:search" content="A working demo of a feature idea for 100 Days Hard, a 100-day gym challenge. Every day crossed off draws one page of a hundred-page flipbook. Flick it with a thumb and a small ink film plays up to today and stops. A missed day is a torn-out page.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b5a97">
+<style>
+@font-face { font-family: Besley; src: url(besley.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+:root { --mat: #2b5a97; --mat-dark: #1f4678; --print: #f4f1e8; --ink: #17161a; --red: #d3202b; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--mat); }
+body { font: 500 1.0625rem/1.38 Besley, Georgia, serif; color: var(--print); -webkit-text-size-adjust: 100%; }
+
+/* the mat: blue gym vinyl, folded once, stitched along the fold */
+body::before { content: ''; position: fixed; inset: 0; opacity: .5; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .03 0 0 0 0 .1 0 0 0 0 .24 .5 .5 0 0 -.42'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.fold { position: fixed; left: 0; right: 0; height: 26px; margin-top: -13px; pointer-events: none;
+  background: linear-gradient(#0000 0 0) , linear-gradient(to bottom, #0000, #ffffff1c 38%, #0a1e3f80 47%, #0a1e3fb0 50%, #0a1e3f55 54%, #ffffff18 64%, #0000); }
+.fold::before, .fold::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: repeating-linear-gradient(90deg, #c9d8ea8c 0 7px, #0000 7px 12px); }
+.fold::before { top: 1px; } .fold::after { bottom: 1px; }
+
+main { position: relative; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 20px) calc(env(safe-area-inset-right) + 20px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 20px); }
+h1 { font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -.012em; }
+header p { margin-top: 8px; max-width: 21em; text-wrap: pretty; }
+#book { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 1; touch-action: none; cursor: grab; outline: none; }
+#book:active { cursor: grabbing; }
+#book:focus-visible { box-shadow: inset 0 0 0 3px var(--print); }
+#hint { position: fixed; z-index: 2; pointer-events: none; display: flex; align-items: center; gap: 8px; transition: opacity .2s; }
+#hint svg { width: 34px; height: 30px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#hint.off { opacity: 0; }
+
+footer { position: relative; z-index: 2; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+button:focus-visible { outline: 3px solid var(--print); outline-offset: 4px; }
+
+/* the red marker is the button */
+#cross { position: relative; display: flex; width: 100%; min-height: 72px; text-align: left; filter: drop-shadow(0 7px 5px #0a1b3888); transition: transform .12s cubic-bezier(.2, .7, .2, 1), filter .12s; }
+#cross:active { transform: translateY(3px); filter: drop-shadow(0 3px 2px #0a1b38a0); }
+.plug { flex: 0 0 13px; margin: 9px 0; background: linear-gradient(#e6525a, var(--red) 28%, #a8141e 78%, #7e0d15); border-radius: 5px 0 0 5px; }
+.barrel { flex: 1; min-width: 0; display: flex; align-items: center; padding: 8px 12px 8px 18px; color: var(--ink); font-weight: 750; font-size: 1.3rem; line-height: 1.15; letter-spacing: -.01em;
+  background: linear-gradient(#d9d6cd, #fffdf8 16%, #f6f3ea 52%, #cfcabd 86%, #a9a498); border-radius: 3px 0 0 3px; }
+.neck { flex: 0 0 26px; position: relative; margin: 11px 0; background: linear-gradient(#5a5960, #2b2a2f 30%, #17161a 80%); }
+.neck::after { content: ''; position: absolute; left: 100%; top: 30%; bottom: 30%; width: 17px; background: linear-gradient(#e6525a, var(--red) 40%, #9c121b); clip-path: polygon(0 0, 100% 34%, 100% 66%, 0 100%); }
+.cap { position: absolute; right: 0; top: 0; bottom: 0; width: 78px; border-radius: 3px 8px 8px 3px; background: linear-gradient(#ee6a70, #dc2f39 14%, var(--red) 40%, #a8141e 82%, #7e0d15); transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
+.cap::before { content: ''; position: absolute; left: 9px; right: 12px; top: 13px; height: 9px; border-radius: 2px; background: linear-gradient(#f28d91, #c31c27); box-shadow: 0 3px 2px #5d0a1088; }
+.barrel { margin-right: 0; } .room { flex: 0 0 52px; }
+#cross.open .cap { transform: translateX(118px) rotate(9deg); }
+.quiet { display: flex; justify-content: space-between; margin-top: 8px; min-height: 48px; }
+.quiet button { min-height: 48px; padding: 0 2px; font-size: 1rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.quiet button[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-height: 640px) { header p { display: none; } #cross { min-height: 60px; } }
+</style>
+</head>
+<body>
+<div class="fold" id="fold"></div>
+<main>
+  <header>
+    <h1>The flipbook</h1>
+    <p>Every day you cross off draws the next page. Miss a day and its page is torn out.</p>
+  </header>
+  <footer>
+    <button id="cross"><span class="plug"></span><span class="barrel" id="label">Cross off day&nbsp;34</span><span class="neck"></span><span class="room"></span><span class="cap"></span></button>
+    <div class="quiet"><button id="skip">Skip to day 100</button><button id="over" hidden>Start over</button></div>
+  </footer>
+</main>
+<canvas id="book" tabindex="0" role="img" aria-label="The flipbook"></canvas>
+<div id="hint"><span>Flick here</span><svg viewBox="0 0 34 30" aria-hidden="true"><path d="M2 24c12 1 22-5 28-19M20 9l10.4-5L32 15"/></svg></div>
+<script src="ink.js"></script>
+<script src="film.js"></script>
+<script src="book.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), START = 33, TORN = [6, 14, 27], FPS = 12;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+// a thumb slows down where it's worth looking: how many twelfths of a second a page stays up
+const HOLD = { 3: 1.4, 8: 1.5, 10: 3, 20: 1.4, 24: 2.2, 27: 1.4, 28: 2, 29: 1.6, 31: 1.6, 32: 1.5, 34: 1.5, 36: 1.6, 37: 3, 38: 2.2, 41: 1.8, 42: 1.4, 45: 1.8, 46: 2, 48: 1.8, 49: 1.6, 50: 3, 60: 1.6, 62: 1.6, 63: 1.8, 64: 3, 66: 1.4, 68: 2, 69: 3.4, 73: 1.8, 74: 3, 76: 3.4, 77: 2, 78: 2, 80: 2.4, 81: 1.5, 86: 2.2, 88: 1.8, 90: 1.4, 91: 1.8, 92: 1.8, 93: 1.4, 94: 1.6, 95: 5, 96: 1.6, 98: 1.3, 99: 2.6 };
+const buzz = p => { if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* not here */ } };
+
+let drawn = START, torn = new Set(TORN);
+const P = new Float32Array(PAGES + 2), V = new Float32Array(PAGES + 2);   // each page: how far it has turned, how fast
+let pos = START, mode = 'rest', vel = 0, clock = 0, seek = null, grip = 0, gripTo = 0, lead = 1, jolt = 0, joltV = 0;
+let live = null, when = 0, after = 0, frame = 0, last = 0, passed = START, buzzed = 0, first = true;
+const next = n => { do n++; while (torn.has(n)); return n; }, prev = n => { do n--; while (torn.has(n)); return Math.max(1, n); };
+
+// ---------- a page ----------
+const book = new Book($('book'), (g, n) => {
+  if (n === 'red') { put(g, FILM.stroke()); return; }
+  if (n <= drawn) { const S = FILM.sheet(n); put(g, S); if (n < 100) put(g, strike(S, n)); }
+  else { const S = new Sheet(n); FILM.number(S, n); put(g, S); }
+});
+function strike(S, n) {                // the day in the corner, crossed off in red
+  const K = new Sheet(n + 500), [x, y] = S.corner; K.px = 0; K.py = 0; K.s = 1;
+  return K.ink([[x - 6, -(y + 2)], [(x + FILM.NUM[0]) / 2, -(y - 7)], [FILM.NUM[0] + 7, -(y - 19)]], 4.6, { red: true, a: 0.06, b: 0.3 });
+}
+// when each spot of the page gets its ink: the strike first, then the drawing stroke by stroke
+function order(all, pencil) {
+  const ops = all.filter(o => o.path && (o.k === 'ink' || o.k === 'fill')), cost = ops.map(o => 9 + Math.pow(o.len, 0.8)), sum = cost.reduce((a, b) => a + b, 0), c = document.createElement('canvas'), w = 480; c.width = w; c.height = Math.round(w * HIGH);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, c.height); g.scale(w / PAGE_W, w / PAGE_W); g.lineCap = g.lineJoin = 'round'; let t = sum;
+  const grey = v => { const k = Math.round(clamp(v / sum, 0, 1) * 246); return `rgb(${k},${k},${k})`; };
+  for (let i = ops.length - 1; i >= 0; i--) {      // last to first, so a spot drawn twice counts from the first time
+    const o = ops[i], a = t - cost[i], p = o.path.BYTES_PER_ELEMENT ? pairs(o.path) : o.path; t = a;
+    if (o.k === 'fill') {              // round the edge first, then scribbled in, side to side, along its length
+      let far = p[0]; for (const q of p) if (len(sub(q, p[0])) > len(sub(far, p[0]))) far = q; let near = far; for (const q of p) if (len(sub(q, far)) > len(sub(near, far))) near = q;
+      const u = unit(sub(far, near)), v = perp(u), L = len(sub(far, near)), rows = Math.max(2, Math.ceil(L / 4.5)); let wide = 3; for (const q of p) wide = Math.max(wide, Math.abs((q[0] - near[0]) * v[0] + (q[1] - near[1]) * v[1]));
+      g.save(); trace(g, o.shape); g.closePath(); g.fillStyle = grey(a + cost[i]); g.fill(); g.clip(); g.lineWidth = L / rows * 1.9;
+      for (let j = rows - 1; j >= 0; j--) { const x = add(near, mul(u, L * j / rows)), y = add(near, mul(u, L * (j + 1) / rows)), k = j % 2 ? 1 : -1; g.strokeStyle = grey(a + cost[i] * (0.4 + 0.6 * j / rows)); g.beginPath(); g.moveTo(...add(x, mul(v, wide * k))); g.lineTo(...add(y, mul(v, -wide * k))); g.stroke(); }
+      g.restore(); g.lineWidth = 3; for (let j = p.length - 1; j > 0; j--) { g.strokeStyle = grey(a + cost[i] * 0.45 * j / p.length); g.beginPath(); g.moveTo(p[j - 1][0], p[j - 1][1]); g.lineTo(p[j][0], p[j][1]); g.stroke(); }
+    }
+    else for (let j = p.length - 1; j > 0; j--) { g.strokeStyle = grey(a + cost[i] * j / p.length); g.lineWidth = o.w + 3; g.beginPath(); g.moveTo(p[j - 1][0], p[j - 1][1]); g.lineTo(p[j][0], p[j][1]); g.stroke(); }
+  }
+  // the pencil number was there before
+  g.strokeStyle = '#000'; g.lineWidth = 2.8; for (const o of pencil) { trace(g, o.path); g.stroke(); }
+  return c;
+}
+function drawLive(n, ms) { const S = FILM.sheet(n); book.setLive(n, order((n < 100 ? strike(S, n).ops : []).concat(S.ops.slice(S.pencil)), S.ops.slice(0, S.pencil))); live = { n, t: 0, ms }; book.liveT = 0; }
+// the figure's own stroke, across the whole of page 100
+let red = null;
+function lastStroke(wait) { if (still.matches) { book.redT = 2; wake(); return; } if (!book.redWhen) book.setRed(order(FILM.stroke().ops, [])); red = { t: -wait / 460 }; book.redT = 0; wake(); }
+
+// ---------- moving through the book ----------
+function go(m) { mode = m; clock = 0; wake(); }
+function play(from) { seek = null; if (from != null) pos = from; pos = clamp(Math.round(pos), 1, drawn); if (torn.has(pos)) pos = next(pos); go(pos >= drawn ? 'rest' : 'play'); }
+function run(to, ms, then) { if (still.matches) { pos = to; settle(); mode = 'rest'; then && then(); wake(); return; } seek = { a: pos, b: to, t: 0, ms, then }; go('seek'); }
+function settle() { for (let n = 1; n <= PAGES; n++) { P[n] = pos >= n + 1 ? 1 : 0; V[n] = 0; } }
+
+function step(dt, now) {
+  if (after && now > after) { const f = then; after = 0; then = null; f && f(); }
+  if (mode === 'play') {
+    clock += dt; const hold = (HOLD[pos] || 1) / FPS;
+    if (clock >= hold) { clock -= hold; const n = next(pos); if (n > drawn) { mode = 'rest'; } else { pos = n; arrive(n); if (n === drawn) { mode = 'rest'; if (n !== 100) buzz(14); } } }
+  } else if (mode === 'seek') {
+    seek.t += dt * 1000; const u = clamp(seek.t / seek.ms, 0, 1); pos = lerp(seek.a, seek.b, ease(u));
+    if (u >= 1) { pos = seek.b; const f = seek.then; seek = null; mode = 'rest'; f && f(); }
+  } else if (mode === 'coast') {
+    pos += vel * dt; vel *= Math.exp(-dt * (vel < 0 ? 1.5 : 3.4));
+    if (pos <= 1 || (vel < 0 && vel > -7)) { pos = Math.max(1, pos); play(); clock = -0.22; } else if (pos >= drawn) { pos = drawn; mode = 'rest'; buzz(14); arrive(drawn); } else if (vel > 0 && vel < FPS + 2) play();
+  }
+  // every page chases the thumb on its own
+  const loose = mode === 'coast' || mode === 'seek', w = loose ? 19 : mode === 'drag' ? 32 : 38, most = loose ? 4.2 : mode === 'drag' ? 9 : 11; let busy = false;      // a fast riffle has more pages in the air
+  for (let n = 1; n <= PAGES; n++) {
+    const g = clamp(pos - n, 0, 1); if (P[n] === g && !V[n]) continue;
+    if (still.matches) { P[n] = g > 0.5 ? 1 : 0; V[n] = 0; continue; }
+    for (let k = 0, h = dt / 3; k < 3; k++) { V[n] += (w * w * (g - P[n]) - 1.75 * w * V[n]) * h; V[n] = clamp(V[n], -most, most); P[n] += V[n] * h; if (P[n] < 0) { P[n] = 0; V[n] *= -0.12; } if (P[n] > 1) { P[n] = 1; V[n] *= -0.12; } }
+    if (Math.abs(P[n] - g) < 0.0012 && Math.abs(V[n]) < 0.03) { P[n] = g; V[n] = 0; } else busy = true;
+  }
+  for (let n = PAGES - 1; n >= 1; n--) {        // a page can't pass the one before it
+    const under = P[n + 1]; if (under <= 0 || P[n] >= 1) continue; const least = Math.min(1, under + 0.016 * Math.min(1, under * 7));
+    if (P[n] < least) { P[n] = least; if (V[n] < V[n + 1]) V[n] = V[n + 1]; }
+  }
+  const a = Math.floor(pos + 0.001); if (a !== passed) { if (now - buzzed > 26 && mode !== 'rest') { buzz(mode === 'drag' ? 7 : 4); buzzed = now; } if (mode === 'drag' || mode === 'coast' || mode === 'seek') lead = 1; passed = a; }
+  grip += (gripTo - grip) * Math.min(1, dt * 16); if (Math.abs(grip - gripTo) < 0.004) grip = gripTo;
+  if (jolt || joltV) { joltV += (-900 * jolt - 17 * joltV) * dt; jolt += joltV * dt; if (Math.abs(jolt) < 0.004 && Math.abs(joltV) < 0.1) jolt = joltV = 0; }
+  if (live) { if (P[live.n - 1] > 0.6 || live.n === 1 || still.matches) { live.t += dt * 1000 / live.ms; book.liveT = live.t; if (live.t >= 1) { live = null; book.liveT = 2; const f = drew; drew = null; f && f(); } } busy = true; }
+  if (red) { const a = red.t; red.t += dt * 1000 / 460; if (a < 0.1 && red.t >= 0.1) buzz(70); book.redT = Math.max(0, ease(red.t)); if (red.t >= 1) { red = null; book.redT = 2; joltV = 9; } busy = true; } else if (book.redT && pos < 98.5 && !still.matches) book.redT = 0;
+  return busy || mode !== 'rest' || after || grip !== gripTo || jolt || joltV || live;
+}
+let then = null, drew = null;
+const later = (ms, f) => { after = performance.now() + ms; then = f; wake(); };
+function arrive(n) {                   // what happens as a page comes up
+  if (n === 96 && !still.matches) { jolt = 0.2; joltV = 34; buzz([45, 30, 26]); }
+  if (n === 36 && !still.matches) { joltV = 13; buzz(26); }
+  if (n === 100 && drawn === 100 && !live && !red && book.redT < 1) lastStroke(150);
+}
+
+function paint() {
+  const pages = [], lift = n => grip > 0.004 && !torn.has(n) ? grip * 0.62 * Math.exp(-(n - Math.floor(pos)) * 0.62) : 0; let right = 0, left = 0;
+  for (let n = 1; n <= PAGES; n++) {
+    if (P[n] >= 1) { if (!torn.has(n)) { left = n; pages.length = 0; } else pages.push({ n, p: 1, v: 0 }); continue; }
+    const top = Math.floor(pos), l = n >= top && n < top + 5 ? lift(n) : 0;
+    if (P[n] <= 0 && l < 0.02 && !torn.has(n)) { right = n; break; }
+    pages.push({ n, p: P[n], v: V[n], lift: l * (1 - P[n]) });
+  }
+  if (!right) right = PAGES + 1;
+  const k = Math.ceil(pages.length / 18); if (k > 1) for (let i = pages.length - 1; i >= 0; i--) if (pages[i].n % k) pages.splice(i, 1);      // too many to see: every second or third will do
+  book.jolt = jolt; book.draw({ pages, left, right, stubs: torn, lead, done: drawn, at: pos });
+}
+let busyMs = 0;
+function tick(now) {
+  frame = 0; const raw = now - last, dt = Math.min(0.04, raw / 1000 || 0.016); last = now; const t0 = performance.now(), more = step(dt, now); paint(); busyMs = performance.now() - t0; if (window.__ms) window.__ms.push(busyMs);
+  if (more || book.wait) { wake(); pace(raw); } else rested();
+}
+// a slow phone gets a coarser picture, not a slower book
+let slow = 0, coarse = 1;
+function pace(ms) { if (ms > 27 && ms < 200) slow++; else if (slow) slow -= 0.5; if (slow > 24 && coarse > 0.5 && !/[?&]full/.test(location.search)) { coarse *= 0.75; slow = 0; place(); } }
+// draw the pages to come while nothing else is going on
+function ahead() { const idle = window.requestIdleCallback || (f => setTimeout(f, 60)); let n = 1; const f = () => { if (mode === 'rest' && !live) { while (n <= 100 && FILM.has(n)) n++; if (n <= 100) FILM.sheet(n); } if (n <= 100) idle(f); }; idle(f); }
+function wake() { if (!frame) { if (mode !== 'rest' || !last || performance.now() - last > 60) last = Math.max(last, performance.now() - 16); frame = requestAnimationFrame(tick); } }
+function rested() { $('book').setAttribute('aria-label', `The flipbook, open at day ${Math.floor(pos)} of 100, ${drawn} drawn`); }
+
+// ---------- the thumb ----------
+let hold = null;
+$('book').addEventListener('pointerdown', e => {
+  if (e.button) return; try { $('book').setPointerCapture(e.pointerId); } catch (_) { /* gone */ }
+  finish(); const was = mode; seek = null; after = 0; then = null; mode = 'drag'; gripTo = 1; hold = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, t0: e.timeStamp, end: pos >= drawn, axis: 0, at: pos, moved: false, was, trail: [] }; buzz(5); wake();
+});
+$('book').addEventListener('pointermove', e => {
+  if (!hold || e.pointerId !== hold.id) return;
+  for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) {
+    const dx = q.clientX - hold.x, dy = q.clientY - hold.y, dt = Math.max(1, q.timeStamp - hold.t);
+    if (!hold.axis) { const X = Math.abs(q.clientX - hold.x0), Y = Math.abs(q.clientY - hold.y0); if (Math.max(X, Y) < 6) continue; hold.axis = X >= Y ? 1 : 2; hold.moved = true; off(); }
+    // left or up goes on, right or down goes back. Slow is one page at a time, fast is a handful
+    const d = -(hold.axis === 1 ? dx : dy), sp = Math.abs(d) / dt, n = d / 11 * (1 + Math.min(2.2, sp * 0.9)); hold.at += n; hold.x = q.clientX; hold.y = q.clientY; hold.t = q.timeStamp;
+    hold.trail.push([q.timeStamp, hold.at]); if (hold.trail.length > 14) hold.trail.shift();
+    hold.at = clamp(hold.at, 1 - 3, drawn + 3); pos = hold.at < 1 ? 1 : hold.at > drawn ? drawn + 0.3 * (1 - Math.exp(-(hold.at - drawn) * 0.9)) : hold.at;
+  }
+  wake();
+});
+const fromTheStart = () => run(1, clamp(drawn * 14, 380, 1100), () => { play(1); clock = -0.15; });
+const up = e => {
+  if (!hold || e.pointerId !== hold.id) return; const h = hold; hold = null; gripTo = 0;
+  if (!h.moved) { off(); if (h.was === 'play' || h.was === 'coast' || h.was === 'seek') { pos = Math.round(pos); if (torn.has(pos)) pos = next(pos); mode = 'rest'; wake(); } else if (pos >= drawn) fromTheStart(); else play(); return; }
+  const tr = h.trail.filter(q => e.timeStamp - q[0] < 90), v = tr.length > 1 ? (tr[tr.length - 1][1] - tr[0][1]) / Math.max(12, tr[tr.length - 1][0] - tr[0][0]) * 1000 : 0;
+  if (h.end && pos >= drawn - 0.02 && Math.hypot(e.clientX - h.x0, e.clientY - h.y0) > Math.max(30, (e.timeStamp - h.t0) * 0.3)) { pos = drawn; fromTheStart(); return; }      // flicked on from the last page: round to the front
+  if (pos >= drawn - 0.02 && v > -5) { const back = pos > drawn; pos = drawn; mode = 'rest'; if (back) buzz(12); arrive(drawn); wake(); return; }
+  if (still.matches) { pos = clamp(Math.round(pos), 1, drawn); if (torn.has(pos)) pos = next(pos); mode = 'rest'; wake(); return; }
+  if (v < -7) { vel = Math.max(-75, v); go('coast'); } else if (v > FPS + 3) { vel = Math.min(75, v); go('coast'); } else { pos = v < 0 ? Math.floor(pos) : Math.ceil(pos - 0.35); play(); }
+};
+$('book').addEventListener('pointerup', up); $('book').addEventListener('pointercancel', up);
+$('book').addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!d && e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); finish(); off();
+  if (!d) { if (mode === 'play') mode = 'rest'; else if (pos >= drawn) run(1, 700, () => play(1)); else play(); return; }
+  mode = 'rest'; pos = clamp(d > 0 ? next(Math.round(pos)) : prev(Math.round(pos)), 1, drawn); wake();
+});
+const off = () => $('hint').classList.add('off');
+
+// ---------- crossing off ----------
+function finish() { if (live) { live = null; book.liveT = 2; } if (red) { red = null; book.redT = 2; } drew = null; }
+function cross() {
+  off(); if (drawn >= 100) { finish(); after = 0; run(1, 1100, () => { play(1); clock = -0.2; }); return; }
+  finish(); after = 0; then = null; seek = null; hold = null; gripTo = 0;
+  const n = drawn + 1, slow = first; if (pos < drawn) { pos = drawn; for (let k = 1; k < drawn; k++) if (P[k] < 1 && k < drawn - 5) { P[k] = 1; V[k] = 0; } }
+  drawn = n; book.drop(n); pos = n; mode = 'rest'; buzz([10, 40, 6]); words();
+  if (still.matches) { settle(); wake(); if (n === 100) lastStroke(0); return; }
+  drawLive(n, slow ? 1500 : n === 100 ? 900 : 520); $('cross').classList.add('open'); first = false;
+  drew = () => { buzz(8); later(slow ? 700 : n === 100 ? 2600 : 1000, () => { $('cross').classList.remove('open'); const from = slow || n === 100 ? 1 : Math.max(1, n - 12); run(torn.has(from) ? next(from) : from, slow ? 800 : n === 100 ? 1200 : 340, () => { play(from); clock = -0.12; }); }); };
+  if (n === 100) { const d = drew; drew = () => { lastStroke(120); d(); }; }
+  wake();
+}
+let rep = 0, repT = 0, held = false;    // hold the marker down and it keeps going
+$('cross').addEventListener('pointerdown', () => { held = false; clearTimeout(repT); const go_ = d => { repT = setTimeout(() => { if (drawn >= 100) return; held = true; cross(); go_(Math.max(130, d * 0.9)); }, d); }; if (drawn < 99) { repT = setTimeout(() => { held = true; cross(); go_(330); }, 620); } });
+for (const k of ['pointerup', 'pointercancel', 'pointerleave']) $('cross').addEventListener(k, () => clearTimeout(repT));
+$('cross').addEventListener('click', () => { if (held) { held = false; return; } cross(); });
+$('cross').addEventListener('contextmenu', e => e.preventDefault());
+
+$('skip').addEventListener('click', () => {
+  off(); finish(); after = 0; then = null; first = false; const a = drawn; pos = a; settle(); drawn = 100; for (let n = a + 1; n <= 100; n++) book.drop(n); words();
+  if (still.matches) { pos = 100; settle(); lastStroke(0); return; }
+  $('cross').classList.add('open'); run(99, 700 + (99 - a) * 24, () => { $('cross').classList.remove('open'); run(1, 1300, () => { play(1); clock = -0.25; }); });
+});
+$('over').addEventListener('click', () => {
+  finish(); after = 0; then = null; red = null; book.redT = 0; $('cross').classList.remove('open'); const end = () => { drawn = START; first = true; for (let n = START + 1; n <= 100; n++) book.drop(n); words(); wake(); };
+  if (pos <= START) { end(); run(START, 500); } else run(START, 900, end);
+});
+function words() { $('label').textContent = drawn < 100 ? `Cross off day\u00a0${drawn + 1}` : 'Watch it again'; $('skip').hidden = drawn >= 100; $('over').hidden = drawn === START; }
+
+// ---------- laying it out ----------
+function place() {
+  const w = innerWidth, h = innerHeight, col = $('cross').getBoundingClientRect(), head = document.querySelector('header').getBoundingClientRect(), foot = document.querySelector('footer').getBoundingClientRect();
+  let left = Math.max(0, col.left - 8), right = col.right + 6; const room = foot.top - head.bottom; let tall = Book.tall(right - left);
+  if (tall > room - 44) { const k = (room - 44) / tall; const c = right; left = c - (right - left) * k; tall *= k; }
+  const spare = room - tall, bottom = foot.top - Math.max(34, Math.min(74, spare * 0.42)); book.place(w, h, Math.min(2.6, devicePixelRatio || 1) * coarse, left, right, bottom);
+  const c = book.point(1, -HIGH / 2, 0); $('hint').style.right = `${w - c[0] - 2}px`; $('hint').style.top = `${c[1] + 5}px`; $('fold').style.top = `${head.bottom + Math.min(48, Math.max(16, (book.top - head.bottom) * 0.4))}px`; wake();
+}
+book.onback = wake; addEventListener('resize', place); if (window.ResizeObserver) { const o = new ResizeObserver(place); o.observe(document.querySelector('header')); o.observe(document.querySelector('footer')); } document.addEventListener('visibilitychange', () => { last = 0; });
+settle(); words(); place();
+(document.fonts && document.fonts.ready || Promise.resolve()).then(() => {
+  place();
+  // one nudge, so you know it moves: the corner lifts and the last few pages go by
+  if (!still.matches) setTimeout(() => { if (mode !== 'rest' || drawn !== START || pos !== START) return; gripTo = 1; run(28, 420, () => { gripTo = 0; play(28); }); }, 900);
+  setTimeout(ahead, 2600);
+});
+</script>
+</body>
+</html>

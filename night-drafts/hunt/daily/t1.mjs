@@ -1,0 +1,10 @@
+import { boot } from "./h.mjs";
+const { p, end } = await boot();
+await p.shot("t1-today");
+await p.tap("#fab"); await p.shot("t1-fab"); console.log(await p.txt("#fab-menu"));
+await p.tap('#fab-menu [data-type="push"]', 400); await p.shot("t1-plan"); console.log(await p.txt());
+for (let i = 0; i < 6 && !(await p.page.$('[data-action="plan-start"]')); i++) await p.tap('[data-action="plan-next"]', 150);
+await p.tap('[data-action="plan-start"]', 500); await p.shot("t1-log"); console.log(await p.txt());
+await p.tap('[data-action="wl-cell"][data-f="w"]'); await p.shot("t1-pad"); console.log(await p.txt(".wl5-pad"));
+console.log(p.errors, await p.wide());
+await end();

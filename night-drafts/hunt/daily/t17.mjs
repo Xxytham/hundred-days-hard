@@ -1,0 +1,12 @@
+import { boot, at, fmtW, later, X, flat, seed } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot({ ai: true });
+const hb = async (q, d = T) => { const x = await q.day(d); return JSON.stringify(x.habits); };
+log(flat(await p.txt("#main")).slice(0, 700)); await p.shot("t17-coach");
+log("== food pad"); await p.tap('[data-action="np-food"][data-k="kcal"]', 300); const nk = (s) => (async () => { for (const k of s) await p.tap(`#numpad [data-k="${k}"]`, 40); })();
+await nk("23"); await p.page.evaluate(async () => window.__healthResult({ ok: true, days: await window.__health("2026-12-28", "2026-12-30", 3) })); await p.w(900); await p.shot("t17-sync"); log("typed so far:", flat(await p.txt("#kcal-box"))); await nk("50"); log("typed:", flat(await p.txt("#kcal-box"))); await p.tap('#numpad [data-k="next"]', 300); await p.shot("t17-prot"); await nk("185"); await p.tap('#numpad [data-k="next"]', 300); await p.w(900); await p.shot("t17-fooddone"); let d = await p.day(T); log(d.kcal, d.protein, d.kcalSrc, await hb(p), await p.toast());
+await p.page.evaluate(async () => window.__healthResult({ ok: true, days: await window.__health("2026-12-28", "2026-12-30", 5) })); await p.w(900); d = await p.day(T); log("after sync:", d.kcal, d.protein, d.kcalSrc);
+log("source line:", flat(await p.txt(".z-food")));
+log("== weight"); await p.tap('[data-action="np-food"][data-k="weight"]', 300); await nk("205.55"); log(await p.txt("#weight")); await p.shot("t17-weight"); await p.tap('[data-action="prev-day"]', 400).catch(() => log("prev-day not reachable")); d = await p.day(T); log("today weight", d.weight, "yesterday", (await p.day("2026-12-29")).weight, "np open:", await p.page.evaluate(() => !document.getElementById("numpad").hidden), await p.toast());
+await p.page.evaluate(() => scrollTo(0, 0)); if (!/Tuesday/.test((await p.txt("#main")).slice(0, 40))) await p.tap('[data-action="prev-day"]', 400); await p.tap('[data-action="np-food"][data-k="protein"]', 300); await nk("0"); await p.tap('#numpad [data-k="next"]', 300); await p.w(300); log("past day protein 0:", (await p.day("2026-12-29")).protein, await hb(p, "2026-12-29")); await p.shot("t17-past0");
+log(p.errors); await end();

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monument, a redesign for 100 Days Hard</title>
+<meta name="claude:search" content="A tap-through design prototype for a 100-day gym and habit tracker, drawn in 3D. Every day is a slab of stone and the hundred days are a tower standing in low sun. It shows the Today screen, logging a set, a two-person weekly head to head, and the moment a finished day is set on the tower. Sample data only; nothing is saved.">
+<meta name="theme-color" content="#0e4248">
+<link rel="preload" href="afacad-flux.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage" data-view="today">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <svg id="ink" aria-hidden="true"><path id="ink-pale"/><path id="ink-brass"/></svg>
+
+  <section class="view" id="v-today" aria-label="Today">
+    <button class="spot" id="to-tower" aria-label="See the tower"></button>
+    <header><p><u>Friday, </u><span>34 of 100</span><em>, <b data-run>6</b> in a row</em><i>201.4 lb</i></p><h1>Day 34 <span>of 100</span></h1></header>
+    <p class="note" id="run-note">6 in a row</p>
+    <button class="coach" id="coach">Best sleep this week. Chicken tonight covers the protein.</button>
+    <button class="spot" id="to-duel" aria-label="You 56, Dad 48. See the head to head."><span id="duel-tag">You 56, Dad 48</span></button>
+    <div class="face" id="food"></div>
+    <div class="face" id="rack"></div>
+    <div id="pushes" aria-hidden="true"></div>
+    <button class="step" id="to-lift"><span><b>Pull day</b><i id="step-now">Lat pulldown, set 2 of 3</i></span><span class="resting">Rest <b class="clock" data-rest>1:12</b></span></button>
+  </section>
+
+  <section class="view" id="v-lift" aria-label="Logging a set" hidden>
+    <header><p id="lift-left">Pull day, 4 of 7 to go</p><h1 id="lift-name">Lat pulldown</h1><p class="rest">Rest <b class="clock" data-rest>1:12</b></p></header>
+    <div id="stackdrag" aria-hidden="true"></div>
+    <p class="wire" id="wire">last time</p>
+    <div id="sets"></div>
+    <p class="versus" id="versus" aria-live="polite"><span></span><b></b></p>
+    <div class="keys">
+      <div class="key" id="k-weight" data-k="weight"><button data-d="1" aria-label="5 lb more"></button><output><b>125</b> lb</output><button data-d="-1" aria-label="5 lb less"></button></div>
+      <div class="key" id="k-reps" data-k="reps"><button data-d="1" aria-label="One rep more"></button><output><b>9</b> reps</output><button data-d="-1" aria-label="One rep less"></button></div>
+    </div>
+    <button class="step" id="done"><b>Set 2 done</b></button>
+    <nav><button class="quiet" data-go="today">Today</button><button class="quiet" id="next">Next: Seated cable row</button></nav>
+  </section>
+
+  <section class="view" id="v-duel" aria-label="Head to head" hidden>
+    <header><h1>You&rsquo;re 8 ahead</h1><p>2 days 9 hours left in week 2</p></header>
+    <b class="score" id="s-you">56</b><b class="score" id="s-dad">48</b>
+    <div class="face" id="f-you"></div><div class="face" id="f-dad"></div>
+    <p class="who" id="n-you">You</p><p class="who" id="n-dad">Dad</p>
+    <div class="contest"><h2>Longest plank</h2><p class="plank" id="p-dad"><span>Dad</span><b>1:21</b></p><p class="plank" id="p-you"><span>You</span><b>1:04</b></p></div>
+    <button class="step" id="cheer"><span><b>Cheer Dad</b><i>for his squat, 145 &times; 8</i></span></button>
+    <nav><button class="quiet" data-go="today">Today</button></nav>
+  </section>
+
+  <section class="view" id="v-tower" aria-label="The tower" hidden>
+    <div id="orbit"></div>
+    <header><h1>Day 34</h1><p id="tower-run">6 in a row</p></header>
+    <p class="mark" id="m50">50</p><p class="mark" id="m100">100</p>
+    <p class="note" id="pick" hidden></p>
+    <nav><button class="quiet" data-go="today">Today</button><button class="quiet" id="again">Start over</button></nav>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
