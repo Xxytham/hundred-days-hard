@@ -22,7 +22,7 @@ async function walk(browser, url, opt) {
   if (opt.fresh) { // through setup with everything as it comes, then the four tabs, empty
     await wait(400); const see = async (n) => { out.push([n, { main: await p.page.evaluate(() => document.getElementById("main").innerHTML) }]); }; await see("welcome");
     for (let i = 0; i < 8 && (await p.page.$('[data-action="setup-next"]')); i++) { await p.page.evaluate(() => { const k = [...document.querySelectorAll("#main button")], c = (re) => { const x = k.find((y) => re.test(y.innerText.trim())); if (x) x.click(); }; c(/^I know my numbers/); }); await p.page.evaluate(() => { const x = [...document.querySelectorAll("#main button")].find((y) => /^Lose fat/.test(y.innerText.trim())); if (x) x.click(); }); await wait(40); await see("setup " + i); await p.page.evaluate(() => document.querySelector('[data-action="setup-next"]').click()); await wait(120); }
-    for (const t of ["stats", "progress", "goals", "today"]) { await p.page.evaluate((t) => document.querySelector('.tab[data-tab="' + t + '"]').click(), t); await wait(80); await see("empty " + t); }
+    for (const t of ["history", "today"]) { await p.page.evaluate((t) => document.querySelector('.tab[data-tab="' + t + '"]').click(), t); await wait(80); await see("empty " + t); }
     const store = await p.page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) o[localStorage.key(i)] = localStorage.getItem(localStorage.key(i)); return o; }); if (!JSON.parse(store["hundred-days-hard.v1"] || "{}").settings) p.errors.push("setup never finished"); await p.close(); return { out, calls: [], store, errors: p.errors };
   } await p.page.evaluate(() => { window.__b.log = true; }); await p.page.waitForFunction(() => document.querySelectorAll("#score .sc-row > span").length > 2, null, { timeout: 12000 }); await wait(300); // the board is in
   const look = async (name) => {
@@ -38,15 +38,17 @@ async function walk(browser, url, opt) {
   const each = async (sel, ms, last) => { const n = await p.page.evaluate((s) => document.querySelectorAll(s).length, sel); for (let i = 0; i < n; i++) { await p.page.evaluate(([s, i]) => { const el = document.querySelectorAll(s)[i]; if (el) el.click(); }, [sel, i]); await wait(last && i === n - 1 ? last : ms || 40); await look(sel + " #" + i); } };
   const tab = (t) => tap(`.tab[data-tab="${t}"]`, 120), health = async (b) => { await p.page.evaluate(async (b) => { window.__healthResult({ ok: true, days: await window.__health("0000", "9999", b) }); }, b); await wait(1200); await look("health " + b); };
   await look("open");
-  for (let i = 0; i < 9; i++) await tap('[data-action="prev-day"]', 20);
-  await tab("today");
-  await tab("stats"); await each('[data-action="stat-tab"]'); await each('[data-action="stat-sel"]'); await tap('[data-action="stat-tab"]'); await each('[data-action="cmp-sel"]', 20);
-  await tab("progress"); await each('[data-action="str-type"]'); await each('[data-action="str-sel"]', 20); await each('[data-action="round-view"]'); await tap('[data-action="close-sheet"]', 500);
-  await tab("goals"); await each('[data-action="open-goal"]'); await wait(350); await tap('[data-action="goal-tick"]', 500);
-  await tab("rowing"); await each('[data-action="row-view"]');
+  const line = (k) => tap(`.hl-row[data-k="${k}"]`, 120), day = async (n) => { await tab("history"); await p.page.evaluate((n) => { const l = [...document.querySelectorAll('.grid100 [data-action="open-day"]')]; l[Math.max(0, l.length - 1 - n)].click(); }, n); await wait(60); await look("day -" + n); };
+  await each('.wk7 [data-action="open-day"]:not(:disabled)', 20); for (let i = 1; i < 9; i++) await day(i);
+  await tab("today"); await tap('[data-action="now-done"]'); await tap('[data-action="now-done"]');
+  await tab("history"); for (const k of ["body", "heart", "sleep", "food", "energy"]) { await line(k); await tap('[data-action="stat-more"]'); await each('.body-tile', 30); }
+  await line("strength"); await each('[data-action="str-type"]'); await each('[data-action="str-sel"]', 20); await tap('[data-action="hist-cmp"]'); await each('[data-action="cmp-sel"]', 20);
+  await line("rounds"); await each('[data-action="round-view"]'); await tap('[data-action="close-sheet"]', 500);
+  await line("goals"); await each('[data-action="open-goal"]'); await wait(350); await tap('[data-action="goal-tick"]', 500);
+  await line("rowing"); await each('[data-action="row-view"]');
   await p.page.evaluate(() => { const b = document.getElementById("plate"); if (b) b.click(); }); await wait(60); await look("settings"); await each('[data-action="st-open"]', 25);
   await tab("today"); await health(0); await health(1); await health("all");
-  await each('[data-action="toggle-habit"]', 120, 3500); // the day may cross itself off
+  await each('.nr-list [data-action="toggle-habit"]', 120, 3500); // the day may cross itself off
   // A workout, start to breakdown, then changed afterwards, plus an older one reopened
   await tap("#fab", 300); await tap('#fab-menu [data-type="legs"]', 100);
   for (let i = 0; i < 6 && !(await p.page.$('[data-action="plan-start"]')); i++) await tap('[data-action="plan-next"]');
@@ -59,16 +61,16 @@ async function walk(browser, url, opt) {
   }
   await tap('[data-action="wl-add-open"]'); await p.page.evaluate(() => { const i = document.getElementById("wl5-add-in"); if (i) { i.value = "pull"; i.dispatchEvent(new Event("input", { bubbles: true })); } }); await wait(50); await look("search"); await tap('[data-action="wl-add-pick"]', 400);
   await tap('[data-action="wl-menu"]'); await tap('[data-action="wl-finish"]', 300); await tap('.wl5-ask [data-action="wl-finish"], [data-action="w-save"]', 6000); await tap('[data-action="close-sheet"]', 2500);
-  await tap('[data-action="open-workout"]', 200); await tap('[data-action="set-tick"]', 200); await tap('[data-action="close-sheet"]', 600);
-  for (let i = 0; i < 4; i++) { await tap('[data-action="prev-day"]'); if (await p.page.$('[data-action="open-workout"]')) break; } await tap('[data-action="open-workout"]', 200); await tap('[data-action="close-sheet"]', 500); await tap('[data-action="open-breakdown"]', 400); await tap('[data-action="close-sheet"]', 500);
+  await tap('[data-action="now-done"]'); await tap('[data-action="open-workout"]', 200); await tap('[data-action="set-tick"]', 200); await tap('[data-action="close-sheet"]', 600);
+  for (let i = 1; i < 5; i++) { await day(i); if (await p.page.$('[data-action="open-workout"]')) break; } await tap('[data-action="open-workout"]', 200); await tap('[data-action="close-sheet"]', 500); await tap('[data-action="open-breakdown"]', 400); await tap('[data-action="close-sheet"]', 500);
   await tab("today"); await tap('[data-action="np-food"][data-k="weight"]'); for (const k of ["1", "9", "9"]) await tap(`#numpad [data-k="${k}"]`, 20); await tap('#numpad [data-k="hide"], #numpad [data-k="next"]', 200);
-  await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-how"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
+  await tab("history"); await line("strength"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-how"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
   await p.page.evaluate(() => window.__onResume()); await wait(2500); await look("resume");
   // Kill it without warning and open it again: everything must still be there
   const calls = await p.page.evaluate(() => window.__b.calls);
-  await p.page.reload({ waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await wait(1500); await look("opened again"); await tab("progress"); await tab("stats");
+  await p.page.reload({ waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await wait(1500); await look("opened again"); await tab("history"); await line("strength"); await line("food");
   // One more tap, then leave the app: the backup file and the widget must have it
-  await tab("today"); await tap('[data-action="toggle-habit"][data-id="read"]', 1800);
+  await tab("today"); await tap('[data-action="now-done"]'); await tap('[data-action="toggle-habit"][data-id="read"]', 1800);
   await p.page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); }); await wait(300);
   calls.push(...(await p.page.evaluate(() => window.__b.calls)));
   const store = await p.page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== "__seeded") o[k] = localStorage.getItem(k); } return o; });

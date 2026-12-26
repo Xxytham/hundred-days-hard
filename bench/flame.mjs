@@ -29,12 +29,12 @@ function draw(name, prof) {
   const top = (m, n) => [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([f, v]) => f + " " + v.toFixed(1)).join(", ");
   console.log("\n" + name + ": " + root.v.toFixed(1) + " ms\n  itself: " + top(selfBy, 9) + "\n  with what it calls: " + top(totBy, 16));
 }
-const tab = (t) => `.tab[data-tab="${t}"]`;
+const tab = (t) => (/today|history/.test(t) ? `.tab[data-tab="${t}"]` : `.hl-row[data-k="${t}"]`);
 async function shot(p, name, f) { await p.cdp.send("Profiler.enable"); await p.cdp.send("Profiler.setSamplingInterval", { interval: 100 }); await p.cdp.send("Profiler.start"); await f(); draw(name, (await p.cdp.send("Profiler.stop")).profile); }
 if (only.includes("open")) { const p = await open(browser, s.url, { days }); await shot(p, "Open the app", async () => { await load(p, s.url); await sleep(300); }); await p.close(); }
 const p = await open(browser, s.url, { days }); await load(p, s.url); await sleep(1800);
 const go = (sel, w) => step(p, click, sel, w);
-if (only.includes("tabs")) { for (const t of ["stats", "progress", "rowing"]) { await p.page.evaluate(click, tab("today")); await sleep(300); await shot(p, "Open " + t, () => go(tab(t), 200)); } await shot(p, "Open today", () => go(tab("today"), 200)); }
+if (only.includes("tabs")) { for (const t of ["history", "strength", "energy", "rowing"]) { await p.page.evaluate(click, tab(t === "history" ? "today" : "history")); await sleep(300); await shot(p, "Open " + t, () => go(tab(t), 200)); } await shot(p, "Open today", () => go(tab("today"), 200)); }
 if (only.includes("taps")) { await p.page.evaluate(click, tab("today")); await sleep(300); await shot(p, "Tick a task", () => go('[data-action="toggle-habit"][data-id="water"]', 5000)); }
 if (only.includes("health")) {
   const give = (b) => p.page.evaluate(async (b) => { window.__days = await window.__health("0000", "9999", b); }, b), sync = () => step(p, () => window.__healthResult({ ok: true, days: window.__days }), null, 2000);

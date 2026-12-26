@@ -15,7 +15,9 @@ export async function step(p, fn, arg, wait = 0) {
   return { tap, cpu: (after.TaskDuration - before.TaskDuration) * 1000, kb: (w1 - w0) / 1024 };
 }
 export const click = (sel) => { const el = document.querySelector(sel); if (!el) throw new Error("nothing at " + sel); el.click(); };
-const tab = (t) => `.tab[data-tab="${t}"]`;
+// The places, in this layout and the one before v1.9-beta.10 (Stats, Progress, Goals and Rowing had tabs of their own)
+const tab = (t) => ({ history: '.tab[data-tab="history"], .tab[data-tab="stats"]', strength: '.hl-row[data-k="strength"], .tab[data-tab="progress"]', goals: '.hl-row[data-k="goals"], .tab[data-tab="goals"]', rowing: '.hl-row[data-k="rowing"], .tab[data-tab="rowing"]' }[t] || `.tab[data-tab="${t}"]`);
+const otherDay = (i) => { const old = document.querySelector('[data-action="' + (i % 2 ? "next" : "prev") + '-day"]'); if (old) { old.click(); return; } const l = [...document.querySelectorAll(".wk7 button:not(:disabled):not(.on)")]; if (l.length) l[l.length - 1].click(); else { const e = document.querySelector(".wk7"), go = (t, x) => e.dispatchEvent(new TouchEvent(t, { bubbles: true, touches: t === "touchend" ? [] : [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })], changedTouches: [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })] })); go("touchstart", 50); go("touchend", 200); } };
 const median = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
 const mid = (l) => Object.fromEntries(Object.keys(l[0]).map((k) => [k, median(l.map((x) => x[k]))]));
 
@@ -30,13 +32,13 @@ export async function load(p, url) { // a cold open: tap the icon until Today is
 // The rest in groups, so they can be run one by one (bench.mjs --only=...). Each starts from a fresh open.
 export const GROUPS = {
   async tabs(p, R, many, reps) {
-    for (const t of ["stats", "progress", "goals", "rowing", "today"]) await many("Open " + t[0].toUpperCase() + t.slice(1), async () => { await p.page.evaluate(click, tab(t === "today" ? "goals" : "today")); await sleep(250); return step(p, click, tab(t), 250); });
+    for (const t of ["history", "strength", "goals", "rowing", "today"]) await many("Open " + t[0].toUpperCase() + t.slice(1), async () => { await p.page.evaluate(click, tab(t === "today" ? "history" : "today")); await sleep(250); if (!/today|history/.test(t)) { await p.page.evaluate(click, tab("history")); await sleep(250); } return step(p, click, tab(t), 250); });
     await p.page.evaluate(click, tab("today"));
     await many("Open Settings", async () => { const r = await step(p, click, ".gear", 250); await p.page.evaluate(click, tab("today")); await sleep(200); return r; });
-    await many("Another day", (i) => step(p, click, i % 2 ? '[data-action="next-day"]' : '[data-action="prev-day"]', 250), reps + 1);
+    await many("Another day", (i) => step(p, otherDay, i, 250), reps + 1);
   },
   async taps(p, R, many) {
-    await many("Tick a task", () => step(p, click, '[data-action="toggle-habit"][data-id="water"]', 2000));
+    await many("Tick a task", async () => { await p.page.evaluate(() => { const f = document.querySelector('.nr-fold[aria-expanded="false"]'); if (f && !document.querySelector('[data-action="toggle-habit"][data-id="water"]')) f.click(); }); return step(p, click, '[data-action="toggle-habit"][data-id="water"]', 2000); });
   },
   // Health Connect: nothing new, today changed, every day changed; and coming back to the app
   async health(p, R, many) {
@@ -62,7 +64,7 @@ export const GROUPS = {
   },
   async scroll(p, R) {
     await sleep(12000); // what opening leaves for later (the whole copy at 3 s, the head to head at 5 s, the backup at 10 s) isn't scrolling
-    for (const t of ["today", "stats", "progress"]) { // a fling down the page and back
+    for (const t of ["today", "history", "strength"]) { // a fling down the page and back
       await p.page.evaluate(click, tab(t)); await sleep(700);
       const a = await metrics(p.cdp);
       for (const d of [-1, 1]) await p.cdp.send("Input.synthesizeScrollGesture", { x: 200, y: 450, yDistance: d * 2400, speed: 3000, gestureSourceType: "touch" });

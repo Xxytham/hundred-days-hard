@@ -40,7 +40,7 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - [x] ~~Everything is a card~~ (dropped by the owner the same day: "cards aren't where I want to go with the app").
 - [ ] **What the owner wants instead:** the clean feel, a more ergonomic UI, then awesome animations like the ones in The Hand. Keep what's happening now apart from data and history. Anything that organizes it and does more with less, while the user still feels sophisticated.
 - [x] ~~One square~~ (https://claude.ai/artifact/Sdn2EyvaDXSEuU3Xc9GT2e): not picked. "A little basic and fancy websitey", not the expensive feel. Big flat colour and huge type read as a website.
-- [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan approved the same day, with the week in place of the hundred on Now ("I think we're really getting somewhere here"). **The demo: https://claude.ai/artifact/HzCo92a4Am6vHRTFJTX3NG** (source on `backup/night`, `night-drafts/designs/clean/`), waiting for the owner. Not tried on a real phone:
+- [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan approved the same day, with the week in place of the hundred on Now ("I think we're really getting somewhere here"). **The demo: https://claude.ai/artifact/HzCo92a4Am6vHRTFJTX3NG** (source on `backup/night`, `night-drafts/designs/clean/`), the owner likes the organization and finds the look worse than the app's own: "let's start by updating the current with the new concept of organization, but not the design quite yet. Apply it to the real app now." **In the real app since v1.9-beta.10, the look unchanged.** Next: Settings as a short list that opens, and the rarely used parts of the workout log behind one button. Then the design. As planned:
   - Keeps the paper day sheet, the red stroke, the hundred, the coach, the tasks and the workout log.
   - **Now** (was Today): one screen, no scrolling. The day sheet, the coach in two lines, one list of what's left with everything said once, the workout button across the bottom. Done things move onto the sheet.
   - **History** (was Stats, Progress, Goals and Rowing): opens on the hundred, then one line per subject. Strength is there once, not twice.
@@ -79,6 +79,7 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 
 - Pairing two phones on one Wi-Fi. A VPN, iCloud Private Relay or mobile data can keep them from finding each other.
 - beta.9 on Android: the coach writing, a Samsung Health sync, the widget, Send a copy, an update from inside the app. The smaller build was checked in an Android 15 emulator, but its browser part doesn't run there.
+- beta.10: how Now and History feel under a thumb (rows leaving the list, swiping the week, opening a line), and Now at the owner's text size, where the first morning list still scrolls.
 - iPhone: the new way the app opens, and text that follows the phone's size. Both wait for the final release.
 - The drawings and the flipbook: how smooth they are, and the buzzes.
 - Known, not fixed: if Android ends the page's process to free memory, the whole app closes with it (`onRenderProcessGone`).

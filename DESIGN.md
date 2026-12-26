@@ -80,7 +80,8 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 - **The printed grid.** Below the sheet and the hundred, content is a two-column grid: an 82 px **label column** (Coach, Still to go, Calories, Protein, Weight) and the content column. Rows are separated by `--hair` rules. Tasks use the label column for their box. Inside the workout sheet the label column is 70 px (Chest, Set 1, Set 2).
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The bottom tab bar is plain words on a 1 px `--ink` rule; the active tab is heavier with a short red bar on the rule above it. No icons.
+- The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, History and the head to head's score. The one you're in is heavier with a short red bar on the rule above it. No icons.
+- **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, one line per subject that opens where it is. The one button that matters runs along the bottom, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
 - Section switchers (Stats sections, Push / Pull / Legs) are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
 
 ## Corners and edges

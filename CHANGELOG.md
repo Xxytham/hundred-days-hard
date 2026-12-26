@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.9-beta.10 · Now and History
+- Now shows only what's left today, each thing once with how much is to go. Done things leave the list and wait under Done.
+- History holds the rest: the hundred on top, then one line each for Strength, Body, Heart, Sleep, Food, Energy, Goals and Rowing. Tap a line and it opens there.
+- Tap a number on Now to see its history.
+- The week sits under the day sheet. Tap a day, or swipe for earlier weeks.
+- Workout runs along the bottom, by your thumb. The score moved to the bottom bar.
+- The look and your data haven't changed.
+
 ## v1.9-beta.9 · A third of the size, easier on the battery
 - Android: the download is 3 MB, down from 11.
 - The widget no longer wakes your phone every half hour, day and night.
