@@ -566,15 +566,16 @@ public class MainActivity extends Activity {
         public void setShortcuts(String json) {
             try {
                 JSONArray a = new JSONArray(json);
-                int[] icons = {R.drawable.sc_push, R.drawable.sc_pull, R.drawable.sc_legs};
+                int[] icons = {R.drawable.sc_push, R.drawable.sc_pull, R.drawable.sc_legs, R.drawable.sc_pushups};
                 java.util.List<ShortcutInfo> list = new java.util.ArrayList<>();
-                for (int i = 0; i < a.length() && i < 3; i++) {
+                for (int i = 0; i < a.length() && i < 4; i++) {
                     JSONObject o = a.getJSONObject(i);
                     String id = o.getString("id"), name = o.getString("name"), day = name + " day";
+                    boolean pushups = "pushups".equals(id); // a set on the fly: opens the counter, not a workout
                     if (!id.matches("[a-z]{2,12}")) continue;
                     Intent in = new Intent(Intent.ACTION_VIEW, Uri.parse("hundreddayshard://log/" + id), MainActivity.this, MainActivity.class);
-                    list.add(new ShortcutInfo.Builder(MainActivity.this, "day_" + id).setShortLabel(day.length() <= 10 ? day : name).setLongLabel("Log " + day)
-                            .setIcon(Icon.createWithResource(MainActivity.this, icons[Math.abs(o.optInt("slot", i)) % 3])).setIntent(in).build());
+                    list.add(new ShortcutInfo.Builder(MainActivity.this, "day_" + id).setShortLabel(pushups || day.length() > 10 ? name : day).setLongLabel(pushups ? name : "Log " + day)
+                            .setIcon(Icon.createWithResource(MainActivity.this, icons[pushups ? 3 : Math.abs(o.optInt("slot", i)) % 3])).setIntent(in).build());
                 }
                 ShortcutManager sm = getSystemService(ShortcutManager.class);
                 if (sm != null) sm.setDynamicShortcuts(list);

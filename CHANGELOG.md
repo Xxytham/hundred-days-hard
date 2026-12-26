@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.9 · Push-ups any time, and a race for two
+- One version for everyone from now on. No more betas.
+- Push-ups any time: tap Push-ups, lay the phone down, pick it up when you're done. No workout needed. On iPhone, type the number in.
+- The screen fills up to your best. Beat it and it turns gold.
+- Android: hold the app's icon for Push-ups, and drag it to your home screen.
+
+New since v1.8:
+- Leaderboard: race one other person, from 0 every Monday. Pair in person. Only your two phones can read it.
+- Now shows what's left today. History has everything else, a page for each subject.
+- Appearance: light, dark, or true black.
+- Large text fits, taps respond faster, and the Android download is 3 MB instead of 11.
+
 ## v1.9-beta.11 · The leaderboard, front and center
 - The score is back on top, and stays there. Tick a task and it goes up.
 - The leaderboard has its own place at the bottom. Every point is a plate on the bar: red for tasks, black for a workout, yellow for a new best. The bar tips to whoever won the day.

@@ -8,7 +8,7 @@ The plan is a starting point. Challenge anything you'd do better.
 
 ## The night of 2026-12-26 (the owner's words, in this order)
 
-Push each app change as its own tested beta, so a problem in one never holds up the rest. If something could lose data or can't be undone, leave it for the owner. If stuck, note it and move on.
+(Betas ended with v1.9: every release is for everyone.) Push each app change as its own tested beta, so a problem in one never holds up the rest. If something could lose data or can't be undone, leave it for the owner. If stuck, note it and move on.
 
 - [x] **1. Finish the optimizations and push them.**
 - [x] **2. Make the leaderboard private, just the owner and their dad.** Turn off the public board; head to head is the only leaderboard. Pair in person: both phones on the same Wi-Fi, both tap Pair, check that the same number shows on both, no other way to join. It lasts until one of them leaves; scores start over every Monday. Encrypt what's shared, so only the two phones can read it, not even the server. When someone from the public board updates, remove their entry from it. Keep what works for two (the race, cheers, wins, the side contest, the Monday replay), remove the rest. Obvious to someone who has never seen it.
@@ -41,7 +41,8 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - [ ] **What the owner wants instead:** the clean feel, a more ergonomic UI, then awesome animations like the ones in The Hand. Keep what's happening now apart from data and history. Anything that organizes it and does more with less, while the user still feels sophisticated.
 - [x] ~~One square~~ (https://claude.ai/artifact/Sdn2EyvaDXSEuU3Xc9GT2e): not picked. "A little basic and fancy websitey", not the expensive feel. Big flat colour and huge type read as a website.
 - [ ] **The app as it is now, cleaned out and split into Now and History** (the owner's idea, 2026-12-26). Plan approved the same day, with the week in place of the hundred on Now ("I think we're really getting somewhere here"). **The demo: https://claude.ai/artifact/HzCo92a4Am6vHRTFJTX3NG** (source on `backup/night`, `night-drafts/designs/clean/`), the owner likes the organization and finds the look worse than the app's own: "let's start by updating the current with the new concept of organization, but not the design quite yet. Apply it to the real app now." **In the real app since v1.9-beta.10, the look unchanged.** Next: Settings as a short list that opens, and the rarely used parts of the workout log behind one button. Then the design. As planned:
-- [x] **The leaderboard first** (2026-12-26, v1.9-beta.11): the owner wants the app focused on the competition for now, the score back on top, a History that doesn't scroll forever, and nothing on the board that looks primitive. What and why: `LEADERBOARD.md`. Next: Settings and the workout log's rarely used parts (beta.12).
+- [x] **The leaderboard first** (2026-12-26, v1.9-beta.11): the owner wants the app focused on the competition for now, the score back on top, a History that doesn't scroll forever, and nothing on the board that looks primitive. What and why: `LEADERBOARD.md`. Next: Settings and the workout log's rarely used parts.
+- [x] **One version at a time** (2026-12-26, v1.9): no more betas; every release goes to everyone. The counter fills to your best and turns gold past it, and push-ups can be logged any time without a workout.
   - Keeps the paper day sheet, the red stroke, the hundred, the coach, the tasks and the workout log.
   - **Now** (was Today): one screen, no scrolling. The day sheet, the coach in two lines, one list of what's left with everything said once, the workout button across the bottom. Done things move onto the sheet.
   - **History** (was Stats, Progress, Goals and Rowing): opens on the hundred, then one line per subject. Strength is there once, not twice.
@@ -82,7 +83,8 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - beta.9 on Android: the coach writing, a Samsung Health sync, the widget, Send a copy, an update from inside the app. The smaller build was checked in an Android 15 emulator, but its browser part doesn't run there.
 - beta.10: how Now and History feel under a thumb (rows leaving the list, swiping the week, opening a line), and Now at the owner's text size, where the first morning list still scrolls.
 - beta.11: the score counting up on top, the plates and the pads on a real screen, and the coach talking about the race.
-- iPhone: the new way the app opens, and text that follows the phone's size. Both wait for the final release.
+- iPhone: the new way the app opens, and text that follows the phone's size (out since v1.9; the jump from v1.8.4 was tested in a desktop browser, with 60 days of data).
+- v1.9: the gold moment while doing push-ups (can the light sensor be fooled by the brighter screen?), its rumble, the bright light on pick-up, and the Push-ups shortcut.
 - The drawings and the flipbook: how smooth they are, and the buzzes.
 - Known, not fixed: if Android ends the page's process to free memory, the whole app closes with it (`onRenderProcessGone`).
 

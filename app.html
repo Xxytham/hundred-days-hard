@@ -453,7 +453,6 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 /* Update banner */
 .update { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 12px 14px; }
 .update .btn { background: var(--bg); color: var(--ink); padding: 8px 14px; flex: none; }
-.update-btns { display: flex; gap: 6px; flex: none; }
 .update .btn.ghost { background: transparent; color: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 45%, transparent); }
 .update-text { display: grid; gap: 1px; min-width: 0; }
 .update-text small { font-size: 13px; opacity: 0.8; }
@@ -1811,32 +1810,40 @@ div.st-main { cursor: default; }
 .rep-top > span { min-width: 0; overflow-wrap: anywhere; } .rep-top small { margin-left: 8px; font-size: 16px; font-weight: 500; color: var(--dim); white-space: nowrap; }
 .rep-x { flex: none; width: 48px; height: 48px; margin-right: -12px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
 .rep-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; }
-.rep-room { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+.rep-room { overflow: clip; flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 .rep-st { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
-.rep-st i { flex: none; height: calc(100% / var(--of)); background: #D4202C; box-shadow: inset 0 2px 0 #121212; }
-.rep-st.wait i { background: #2C2C2C; } .rep-st i.best { background: #F5C518; }
-.rep-mark { position: relative; min-height: 30px; padding: 10px max(16px, var(--sal)) 0; font-size: 20px; font-weight: 700; line-height: 1.3; }
-.rep-mark b { padding: 1px 8px; margin-left: -8px; background: #F5C518; color: #121212; font-weight: 800; }
+.rep-st i { flex: none; height: calc(100% / var(--of)); border-top: 2px solid #121212; border-radius: 5px; background: linear-gradient(180deg, #F2525C, #DA222E 16%, #C41824 78%, #940F19) padding-box; }
+.rep-st.wait i { background: linear-gradient(180deg, #3D3D3D, #2C2C2C 20%, #252525) padding-box; }
+/* Past your best: gold, black print, and a line where the old best was */
+.gold .rep-room > .rep-st i { background: linear-gradient(180deg, #FFE57F, #F6C41C 18%, #E9B10A 76%, #B98500) padding-box; } .gold .rep-room > .rep-st i.over { background: linear-gradient(180deg, #FFFBE6, #FFE98C 20%, #FFD84A 78%, #D9A400) padding-box; }
+.repx.gold .rep-room { color: #121212; } .rep-was { position: absolute; left: 0; right: 0; height: 0; border-top: 4px solid #121212; } .rep-was span { position: absolute; right: max(16px, var(--sar)); top: 4px; font-size: 22px; font-weight: 900; }
+.rep-old { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; background: #121212; color: #FFFFFF; pointer-events: none; }
+.rep-edge { position: absolute; left: 0; right: 0; top: -5px; z-index: 2; height: 10px; background: #FFFDF2; pointer-events: none; }
+.rep-glint { position: absolute; z-index: 2; left: 0; top: -20%; width: 46%; height: 140%; opacity: 0.55; mix-blend-mode: plus-lighter; pointer-events: none; will-change: transform; }
+.rep-mark { position: relative; display: flex; align-items: baseline; justify-content: space-between; min-height: 30px; padding: 10px max(16px, var(--sar)) 0 max(16px, var(--sal)); font-size: 24px; font-weight: 800; line-height: 1.25; }
+.rep-won { display: flex; justify-content: center; gap: 0.35em; margin-top: 30px; font-size: min(44px, 11.5vw / var(--tz)); font-weight: 900; letter-spacing: -0.035em; line-height: 1; } .rep-won:empty { display: none; } .rep-won em { font-style: normal; }
 .rep-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .rep-n { font-family: var(--font-body); font-weight: 900; line-height: 0.76; letter-spacing: -0.06em; text-indent: -0.06em; text-align: center; font-size: min(82vw, 50vh); }
 .rep-n.w1 { font-size: min(116vw, 56vh); } .rep-n.w3 { font-size: min(55vw, 50vh); } .rep-n.w4 { font-size: min(49vw, 50vh); }
 .repx.ph-done .rep-n { font-size: min(72vw, 36vh); } .repx.ph-done .rep-n.w3 { font-size: min(52vw, 36vh); } .repx.ph-done .rep-n.w4 { font-size: min(46vw, 36vh); }
-.repx.ph-done .rep-no { background: #121212; }
+.repx.ph-done .rep-no { background: #121212; color: #FFFFFF; }
 .rep-say { margin: 34px 16px 0; text-align: center; font-size: 26px; line-height: 1.25; font-weight: 700; }
 .rep-foot { position: relative; flex: none; display: grid; gap: 8px; min-height: 66px; padding: 12px max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); }
 .rep-foot:empty { visibility: hidden; }
 .rep-k { min-height: 62px; border: 0; padding: 0 14px; background: #FFFFFF; color: #121212; font-size: 18px; font-weight: 700; transition: transform 90ms ease; }
+.rep-up { min-height: 62px; border: 0; padding: 0 8px; background: #121212; color: #FFFFFF; font-size: min(22px, 5.8vw / var(--tz)); font-weight: 800; letter-spacing: -0.01em; }
+.rep-k { box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16); } .rep-k.dk { box-shadow: inset 0 -4px 0 rgba(255, 255, 255, 0.12); }
 .rep-k:active { transform: scale(0.97); } .rep-k:disabled { opacity: 0.4; } .rep-k.dk { background: #121212; color: #FFFFFF; }
 .rep-k svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; vertical-align: middle; }
 .rep-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .rep-no { min-height: 48px; border: 0; background: none; font-size: 16px; font-weight: 600; color: inherit; }
-.repx.ph-how .rep-main { overflow-y: auto; justify-content: safe center; } .repx.ph-how { touch-action: pan-y; }
 .rep-how { padding: 0 max(16px, var(--sar)) 0 max(16px, var(--sal)); }
-.rep-how h2 { font-family: var(--font-body); font-size: 34px; line-height: 1.05; font-weight: 900; letter-spacing: -0.03em; }
-.rep-how p { margin: 14px 0 0; font-size: 17px; line-height: 1.45; } .rep-how .rep-ex { font-size: 15px; color: var(--dim); }
-.rep-pic { display: block; width: 100%; max-width: 340px; margin: 18px auto 6px; fill: none; stroke-linecap: square; }
-.rep-pic .fl { stroke: #4A4A4A; stroke-width: 3; } .rep-pic .bo { stroke: #FFFFFF; stroke-width: 20; } .rep-pic .ar { stroke-width: 11; } .rep-pic circle { fill: #FFFFFF; } .rep-pic .ph { stroke: #D4202C; stroke-width: 8; }
-@media (max-height: 640px) { .rep-how h2 { font-size: 28px; } .rep-how p { font-size: 15px; margin-top: 10px; } .rep-pic { max-width: 220px; margin: 10px auto 4px; } .repx.ph-done .rep-n { font-size: 28vh; } .rep-say { margin-top: 20px; } .rep-k { min-height: 54px; } }
+.rep-how h2 { margin-top: 30px; font-family: var(--font-body); font-size: min(38px, 9.6vw); line-height: 1.02; font-weight: 900; letter-spacing: -0.035em; }
+.rep-how p { margin: 12px 0 0; font-size: 21px; line-height: 1.35; font-weight: 600; color: #D9D7D2; } .rep-how p b { color: #F5C518; font-weight: 900; } .rep-how h2 + p { margin-top: 16px; }
+.rep-pic { display: block; width: 100%; max-width: 440px; margin: 0 auto; fill: none; stroke: #FFFFFF; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.rep-pic .fl { stroke: #4A4A4A; stroke-width: 2; stroke-linecap: butt; } .rep-pic .lg { stroke-width: 13; } .rep-pic .ft { stroke-width: 8; } .rep-pic .bd { stroke-width: 23; } .rep-pic .am { stroke-width: 9; } .rep-pic .am.o { stroke: #121212; stroke-width: 15; } .rep-pic circle { fill: #FFFFFF; stroke: none; }
+.rep-pic .ph { fill: #5A5D62; stroke: none; } .rep-pic .sc { fill: #FF3B47; stroke: none; transform-box: fill-box; transform-origin: 50% 100%; }
+@media (max-height: 640px) { .rep-how h2 { margin-top: 16px; font-size: 30px; } .rep-how p { font-size: 17px; margin-top: 8px; } .rep-pic { max-width: 260px; } .repx.ph-done .rep-n { font-size: 28vh; } .rep-say { margin-top: 20px; } .rep-k { min-height: 54px; } }
 /* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
 .rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
 .rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -1909,7 +1916,7 @@ div.st-main { cursor: default; }
 .row-dists { gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
 .row-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .row-t { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 10px 0; border-top: 1px solid var(--hair); }
-.row-t:first-child { border-top: 0; }
+.row-t:first-child { border-top: 0; } .row-t.pu { grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; padding: 6px 0; } .row-t.pu .row-d { font-family: var(--font-display); font-size: 26px; font-weight: 800; } .row-t.pu small { font-size: 15px; } .row-t.pu .del { grid-row: 1; }
 .row-d { font-size: 15px; font-weight: 600; }
 .row-t b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; }
 .row-t small { grid-column: 2; font-size: 13px; color: var(--dim); }
@@ -2000,6 +2007,8 @@ div.st-main { cursor: default; }
 .cmp-arrow { font-family: var(--font-body); font-size: 26px; line-height: 1; font-weight: 800; }
 .cmp-arrow.up { color: var(--green); } .cmp-arrow.down { color: var(--red); } .cmp-arrow.same { color: var(--dim); }
 .wl5-cmpr .iso-btn, .wl5-chips .iso-btn { margin-left: 0; border-radius: 0; height: 36px; }
+.iso-btn.rb { gap: 9px; padding: 0 13px 0 10px; background: var(--k, var(--ink)); color: var(--kt, var(--sheet)); box-shadow: inset 0 -3px 0 var(--k2, transparent); font-weight: 750; transition: transform 90ms ease; } .iso-btn.rb:active { transform: scale(0.96); }
+.wl5-cmpr .iso-btn.rb { flex: 1; justify-content: flex-start; gap: 12px; height: 48px; padding: 0 14px 0 12px; font-size: 17px; } .iso-btn.rb em { margin-left: auto; font-style: normal; font-weight: 600; opacity: 0.8; } .wl5-chips + .wl5-cmpr { margin: 8px 0 2px; } .wl5-cmpr .rb-s { width: 24px; } .wl5-cmpr .rb-s i { height: 3.5px; }
 .wl5-pad { margin: 0 -16px; padding: 12px 16px 6px; background: var(--w0); box-shadow: 0 -10px 24px rgba(0, 0, 0, 0.08), 0 -1px 0 var(--w3); display: grid; gap: 12px; }
 .wl5-rd { display: flex; align-items: center; gap: 12px; }
 .sheet .wl5-pm { flex: none; width: 54px; height: 54px; border: 0; padding: 0; background: var(--w1); box-shadow: inset 0 -3px 0 var(--w2); color: var(--ink); display: grid; place-items: center; }
@@ -2035,7 +2044,7 @@ div.st-main { cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { .wl5-menu, .wl5-ask { animation: none; } }
 /* Onyx: what tokens alone don't reach */
-:root[data-onyx] .repx { background: #000000; } :root[data-onyx] .rep-skin { background: #000000; } :root[data-onyx] .rep-skin span { color: #ECEAE5; }
+:root[data-onyx] .repx, :root[data-onyx] .rep-old { background: #000000; } :root[data-onyx] .rep-st i { border-top-color: #000000; } :root[data-onyx] .rep-pic .am.o { stroke: #000000; } :root[data-onyx] .rep-skin { background: #000000; } :root[data-onyx] .rep-skin span { color: #ECEAE5; }
 :root[data-onyx] .xmark .x1 { mix-blend-mode: normal; opacity: 0.72; } :root[data-onyx] .xmark .xh { opacity: 0.3; } /* multiplied red would vanish into black */
 :root[data-onyx] .bd-rec b.hl { background: var(--yellow); color: #000000; }
 .pl-tabs { display: flex; gap: 10px; margin-top: 12px; }
@@ -2342,8 +2351,12 @@ body.on-today #main { gap: 16px; }
 .coach-text.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* The workout button: across the bottom, by the thumb */
-.fab { left: max(16px, var(--sal), calc((100vw - 560px) / 2)); justify-content: center; box-shadow: 0 13px 0 2px var(--wall); } /* nothing shows between it and the bar */
-.fab-wrap.open .fab { box-shadow: none; }
+.fab-bar { position: fixed; z-index: 25; left: max(16px, var(--sal), calc((100vw - 560px) / 2)); right: max(16px, var(--sar), calc((100vw - 560px) / 2)); bottom: calc(var(--nav-h) + var(--sab) + 16px); display: flex; gap: 4px; background: var(--wall); box-shadow: 0 13px 0 2px var(--wall); } /* nothing shows between it and the bar */
+.fab-bar .fab { position: relative; inset: auto; flex: 1 1 auto; min-width: 0; justify-content: center; outline: 0; white-space: nowrap; }
+.fab-bar .fab[hidden] { display: none; } .fab-two #fab-push { flex: 0 0 auto; padding: 0 14px; } #fab-push em, .fab-two #fab em { position: static; font-size: inherit; } .fab-two .fab { font-size: min(16px, 4.1vw / var(--tz)); padding: 0 12px; } .huge .fab-two #fab svg, .huge .fab-two #fab.go em { display: none; } .fab-wrap.open #fab-push { opacity: 0.25; }
+.fab-wrap.open .fab-bar { background: none; box-shadow: none; }
+/* The counter's own mark, wherever it can be opened: a small stack with a best on top */
+.rb-s { flex: none; width: 20px; display: grid; gap: 1.5px; } .rb-s i { height: 3px; border-radius: 1px; background: #E02733; } .rb-s i:first-child { background: #F5C518; }
 .fab.go svg { display: none; }
 .fab-menu { left: max(16px, var(--sal), calc((100vw - 560px) / 2)); justify-items: stretch; }
 .fab-note { max-width: none; }
@@ -2437,7 +2450,10 @@ body.on-today #main { gap: 16px; }
 <div class="fab-wrap" id="fab-wrap">
   <div class="fab-scrim" data-action="fab-close"></div>
   <div class="fab-menu" id="fab-menu" aria-label="Pick a workout"></div>
+  <div class="fab-bar">
   <button class="fab" id="fab" data-action="fab" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Workout</span><em class="num"></em></button>
+  <button class="fab" id="fab-push" data-action="push-open" hidden><i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i><span>Push-ups</span><em class="num"></em></button>
+  </div>
 </div>
 
 <div class="backdrop" id="backdrop" data-action="close-sheet" hidden></div>
@@ -2561,6 +2577,9 @@ body.on-today #main { gap: 16px; }
     // Rowing times you typed (v1.6): keep only whole ones
     if (Array.isArray(day.rows)) { day.rows = day.rows.filter((r) => r && +r.m > 0 && +r.sec > 0).map((r) => Object.assign({ id: String(r.id || Math.random().toString(36).slice(2, 10)), m: +r.m, sec: +r.sec }, r.water ? { water: true } : {}, r.iv ? { iv: true } : {}, r.src ? { src: String(r.src) } : {}, r.c2 ? { c2: String(r.c2) } : {}, r.ses ? { ses: +r.ses } : {})); if (!day.rows.length) delete day.rows; }
     else delete day.rows;
+    // Push-up sets logged on the fly, outside a workout (v1.9)
+    day.pushups = (Array.isArray(day.pushups) ? day.pushups : []).filter((x) => x && +x.n > 0).map((x) => Object.assign({ id: String(x.id || Math.random().toString(36).slice(2, 10)), n: Math.round(+x.n), at: +x.at || 0 }, x.auto ? { auto: true } : {}));
+    if (!day.pushups.length) delete day.pushups;
     return day;
   }
 
@@ -2872,12 +2891,12 @@ body.on-today #main { gap: 16px; }
     toast(splitKey() === "ryan" ? "Cardio/Core, Upper and Lower are on" : "Push, Pull and Legs are back");
     setTimeout(() => coachWrite(), 400); // a fresh note that knows the new split
   }
-  // Home-screen shortcuts (installed app): one per day type of the split, sent when the app starts and when the split changes
+  // Home-screen shortcuts (installed app): push-ups on the fly, then one per day type of the split, sent when the app starts and when the split changes
   let shortcutsFor = "";
   function pushShortcuts() {
     if (!bridge || !bridge.setShortcuts || !S().setupDone || shortcutsFor === splitKey()) return;
     shortcutsFor = splitKey();
-    try { bridge.setShortcuts(JSON.stringify(dayTypes().map((t, i) => ({ id: t.id, name: t.name, slot: i })))); } catch (e) { /* ignore */ }
+    try { bridge.setShortcuts(JSON.stringify([{ id: "pushups", name: "Push-ups", slot: 3 }].concat(dayTypes().map((t, i) => ({ id: t.id, name: t.name, slot: i }))))); } catch (e) { /* ignore */ }
   }
   function pushWidget() {
     setTimeout(cheerGoals, 850);
@@ -3951,6 +3970,13 @@ body.on-today #main { gap: 16px; }
     if (sk && sk.cur > 0 && (morning || night || kind === "crossed")) out.push("Streak: " + sk.cur + (sk.cur === 1 ? " day" : " days") + " crossed off in a row (best " + sk.best + ")" + (sk.cur > 1 && sk.cur >= sk.best ? ", their longest yet" : "") + ".");
     if (sk && sk.cur >= 3) wins.push([Math.min(0.9, 0.55 + sk.cur / 20), sk.cur + " days crossed off in a row", "streak"]);
 
+    // Push-ups on the fly, outside a workout
+    const pq = day.pushups || [];
+    if (pq.length) {
+      const top = Math.max(...pq.map((x) => x.n)), before = pushDays().filter((x) => x.d < t).reduce((a, x) => Math.max(a, x.best), 0);
+      out.push("Push-ups today outside a workout: " + pq.length + (pq.length === 1 ? " set of " + top : " sets, " + pq.reduce((a, x) => a + x.n, 0) + " push-ups in all, the best set " + top) + (before && top > before ? ", a new best (it was " + before + ")" : "") + ".");
+      if (before && top > before) wins.push([0.96, "a new best of " + top + " push-ups in one set today", "lift"]);
+    }
     // Training today, or the one that's due
     const w = day.workout, hasWorkoutTask = tasksFor(t).some((x) => x.id === "workout");
     const since = dayTypes().map((x) => { const l = lastSession(x.id, t); return { x, d: l ? diffDays(l.date, t) : null }; });
@@ -4231,62 +4257,43 @@ body.on-today #main { gap: 16px; }
   const APK_URL = "https://github.com/" + REPO + "/releases/latest/download/100-days-hard.apk";
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
   let update = null, updateAbout = "", updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
-  // Betas (v1.4.3): a release marked "pre-release" on GitHub, named like 1.5-beta.1. Everyone on Android is offered it
-  // with Try it / Wait (betaSkip remembers Wait for that version); once on a beta, newer betas and the final version
-  // come as normal updates. Older apps only ever asked for releases/latest, which leaves pre-releases out.
-  let updateBeta = false, betaOffer = null; // betaOffer: a beta newer than this app, even after Wait (Settings still offers it)
-  const BETA_SKIP = "hundred-days-hard.betaSkip";
-  const verParts = (v) => { const m = String(v || "").replace(/^v/, "").match(/^(\d+(?:\.\d+)*)(?:-beta\.?(\d+))?/); return m ? { n: m[1].split(".").map(Number), beta: m[2] != null ? +m[2] : null } : null; };
-  const isBetaVer = (v) => { const p = verParts(v); return !!p && p.beta != null; };
+  // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
-    const x = verParts(a), y = verParts(b);
+    const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
     if (!x || !y) return false;
-    for (let i = 0; i < Math.max(x.n.length, y.n.length); i++) { if ((x.n[i] || 0) !== (y.n[i] || 0)) return (x.n[i] || 0) > (y.n[i] || 0); }
-    if (x.beta == null) return y.beta != null; // 1.5 is newer than 1.5-beta.2
-    return y.beta != null && x.beta > y.beta;
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    return false;
   };
-  const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*(-beta\.?\d+)?\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").replace(/\s*\(beta\)$/i, "").trim();
+  const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").trim();
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
     const apk = assets.find((a) => a.name === "100-days-hard-v" + v + ".apk") || assets.find((a) => a.name === "100-days-hard.apk");
     return apk && /^https:\/\//.test(apk.browser_download_url || "") ? apk.browser_download_url : "";
   };
-  const betaSkipped = (v) => { try { return localStorage.getItem(BETA_SKIP) === v; } catch (e) { return false; } };
   // Checked on launch, whenever the app comes back to the screen, and when Settings opens.
   async function checkForUpdate() {
     if (!bridge || !bridge.appVersion || Date.now() - lastUpdateCheck < 60 * 1000) return;
     lastUpdateCheck = Date.now();
     try {
-      const r = await fetch("https://api.github.com/repos/" + REPO + "/releases?per_page=10&t=" + Date.now(), { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
+      const r = await fetch("https://api.github.com/repos/" + REPO + "/releases/latest?t=" + Date.now(), { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
       if (!r.ok) throw new Error("status " + r.status);
-      const rels = (await r.json()).filter((x) => x && !x.draft && verParts(x.tag_name) && relApk(x));
+      const rel = await r.json(), apk = rel && relApk(rel);
       updateChecked = Date.now(); updateFailed = false;
       // Download that release's own file, not the "latest" link: right after a release, that link can still hand over
       // the one before (two releases minutes apart once took three taps). No file attached yet = no banner yet.
-      const cur = bridge.appVersion(), onBeta = isBetaVer(cur);
-      const top = (beta) => rels.filter((x) => !!x.prerelease === beta).sort((a, b) => (newer(a.tag_name, b.tag_name) ? -1 : 1))[0];
-      const stable = top(false), beta = top(true);
-      let pick = stable && newer(stable.tag_name, cur) ? stable : null;
-      betaOffer = !pick && !onBeta && beta && newer(beta.tag_name, cur) ? { v: String(beta.tag_name).replace(/^v/, ""), url: relApk(beta), about: relAbout(beta) } : null;
-      if (!pick && beta && newer(beta.tag_name, cur) && (onBeta || !betaSkipped(String(beta.tag_name).replace(/^v/, "")))) pick = beta;
-      update = pick ? String(pick.tag_name).replace(/^v/, "") : null;
-      updateBeta = !!pick && !!pick.prerelease && !onBeta; // offered with Try it / Wait; on a beta already it's a normal update
-      updateUrl = pick ? relApk(pick) : "";
-      updateAbout = pick ? relAbout(pick) : "";
+      const pick = apk && newer(rel.tag_name, bridge.appVersion());
+      update = pick ? String(rel.tag_name).replace(/^v/, "") : null;
+      updateUrl = pick ? apk : "";
+      updateAbout = pick ? relAbout(rel) : "";
     } catch (e) { updateFailed = true; }
     render();
-  }
-  function skipBeta() {
-    try { localStorage.setItem(BETA_SKIP, update); } catch (e) { /* ignore */ }
-    update = null; updateBeta = false; render();
-    toast("You'll get it once it's out of beta");
   }
 
   // The update itself happens inside the app: download with progress, then Android's "Update this app?" prompt.
   let upd = { state: "idle", pct: 0 };
   const updBusy = () => ["starting", "downloading", "installing", "confirm"].includes(upd.state);
   function updateBannerInner() {
-    const head = updateBeta ? "<b>Beta: " + esc(updateAbout || "version " + update) + "</b>" : "<b>Version " + esc(update) + " is ready</b>";
+    const head = "<b>Version " + esc(update) + " is ready</b>";
     const st = upd.state;
     if (st === "starting" || st === "downloading") {
       const pct = Math.max(0, upd.pct || 0);
@@ -4295,8 +4302,6 @@ body.on-today #main { gap: 16px; }
     if (st === "installing" || st === "confirm") return '<span class="update-text">' + head + "<small>" + (st === "installing" ? "Opening the installer…" : "Tap Update on Android's prompt.") + "</small></span>";
     if (st === "permission") return '<span class="update-text">' + head + "<small>Allow 100 Days Hard to install updates, then come back here.</small></span>" + '<button class="btn" data-action="get-update">Try again</button>';
     if (st === "failed") return '<span class="update-text">' + head + "<small>" + (upd.error === "cancelled" ? "Update cancelled." : "Couldn't download it just now.") + '</small></span><button class="btn" data-action="get-update">Try again</button>';
-    if (updateBeta) return '<span class="update-text">' + head + "<small>Try it early, or wait for the final version.</small></span>" +
-      '<span class="update-btns"><button class="btn" data-action="get-update">Try it</button><button class="btn ghost" data-action="skip-beta">Wait</button></span>';
     return '<span class="update-text">' + head + (updateAbout ? "<small>" + esc(updateAbout) + "</small>" : "") + '</span><button class="btn" data-action="get-update">Update</button>';
   }
   function startUpdate() {
@@ -4906,10 +4911,11 @@ body.on-today #main { gap: 16px; }
     const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h) => "<i" + (day.habits && day.habits[h.id] ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
     // With someone to race: today for the two of you, in the leaderboard's plates. Red ones are tasks, black a workout,
     // yellow a new best. Tap it for the leaderboard.
-    const W = isToday && lbOn() && duo.them ? lbWeek() : null, theirs = W && duo.them.week === W.week ? duo.them.days[W.today] : [0, 0, 0, 0];
+    const worth = (days) => { const i = lbWeek().today, q = weekBits(days)[i], d = days[i]; return [d[0], d[1], q[1] ? 1 : 0, q[2] / 5]; }; // only what earns points this week
+    const W = isToday && lbOn() && duo.them ? lbWeek() : null, theirs = W && duo.them.week === W.week ? worth(duo.them.days) : [0, 0, 0, 0];
     const line = (name, sq, [n, t, k, b]) => "<span><b>" + name + '</b><span class="tk" role="img" aria-label="' + n + " of " + t + " tasks" + (k ? ", a workout" : "") + (b ? ", a new best" : "") + '">' + sq + (k ? '<i class="pl w"></i>' : "") + '<i class="pl b"></i>'.repeat(b) + "</span></span>";
     const row = (t, n) => Array.from({ length: t }, (_, i) => '<i class="pl d' + (i < n ? "" : " g") + '"></i>').join(""); // the done ones first
-    const mine = W ? myWeek().days[W.today] : null, race = W ? '<button class="tk2" data-action="lb-open" aria-label="Today. Open the leaderboard.">' + line("You", row(tasks.length, done), mine) + line(themName(), row(theirs[1] || tasks.length, theirs[0]), theirs) + "</button>" : "";
+    const mine = W ? worth(myWeek().days) : null, race = W ? '<button class="tk2" data-action="lb-open" aria-label="Today. Open the leaderboard.">' + line("You", row(tasks.length, done), mine) + line(themName(), row(theirs[1] || tasks.length, theirs[0]), theirs) + "</button>" : "";
     // Backup: nothing while it's fine; a word to tap once a copy is due
     const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + (bk.level === "bad" ? "Back up now" : "Backup due") + "</button>" : "";
     const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / (rd ? rd.N : N)) * 20)); // the block: about 20 px at the start, one page edge at the end
@@ -5318,6 +5324,8 @@ body.on-today #main { gap: 16px; }
       const b = data[k][0], h = statHero(b), vals = b.m.kind === "line" ? b.pts.map((x) => x.v) : (b.m.past ? b.vals.slice(0, b.dates[b.dates.length - 1] === todayISO() ? -1 : undefined) : b.vals).filter((v) => v != null);
       out.push([k, name, h.v === "–" ? "" : num(h.v), spark(vals, h.tone)]);
     });
+    const pu = pushDays();
+    if (pu.some((x) => x.quick.length)) out.push(["pushups", "Push-ups", num(String(pushBest())) + "<small> best</small>", spark(pu.map((x) => x.sum), "")]);
     const steps = state.goals.list.flatMap((g) => g.steps);
     out.push(["goals", "Goals", steps.length ? num(steps.filter((x) => x.done).length + " of " + steps.length) : "", ""]);
     if (rowOn()) {
@@ -5331,15 +5339,43 @@ body.on-today #main { gap: 16px; }
   const hasFuel = () => foodOn() && Object.keys(state.days).some((d) => d >= S().startDate && state.days[d].kcal > 0);
   function renderHistory() {
     const data = statSections(), k = histOpen;
-    if (k && !(["days", "strength", "goals"].includes(k) || (k === "rowing" && rowOn()) || (k === "rounds" && pastRounds().length) || data[k])) histOpen = null;
+    if (k && !(["days", "strength", "goals"].includes(k) || (k === "rowing" && rowOn()) || (k === "pushups" && pushDays().some((x) => x.quick.length)) || (k === "rounds" && pastRounds().length) || data[k])) histOpen = null;
     if (!histOpen) return hundredSmall() + '<div class="hgrid">' + histLines(data).map(([k, name, v, sp]) => '<button class="hg" data-action="hist" data-k="' + k + '"><b>' + name + "</b>" + (sp || "") + '<span class="hg-v num">' + v + "</span></button>").join("") + "</div>" + watchOffer();
-    const name = k === "days" ? "The " + TOTAL() : ({ goals: "Goals", rowing: "Rowing", rounds: "Rounds" })[k] || STAT_TABS.find(([x]) => x === k)[1];
+    const name = k === "days" ? "The " + TOTAL() : ({ goals: "Goals", pushups: "Push-ups", rowing: "Rowing", rounds: "Rounds" })[k] || STAT_TABS.find(([x]) => x === k)[1];
     const parts = k === "strength" ? [["", "Overall"]].concat(dayTypes().map((t) => [t.id, t.name]), [["cmp", "Compare"]]) : k === "rowing" ? [["", "Overall"], ["rows", "Your rows"], ["cmp", "Compare"]] : k === "energy" && hasFuel() ? [["", "Burned"], ["fuel", "All that fuel"]] : null;
     if (!parts || !parts.some(([x]) => x === histPart)) histPart = "";
     if (k === "strength" && histPart && histPart !== "cmp") strType = histPart;
-    const body = k === "days" ? hundredHTML() : k === "strength" ? (!histPart ? strengthStats() + scoachHTML("strength", null) : histPart === "cmp" ? compareStats() : renderStrength()) : k === "goals" ? renderGoals() : k === "rowing" ? renderRowing() : k === "rounds" ? roundsHTML() : histPart === "fuel" ? tntHTML() : statBody(k, data[k]);
+    const body = k === "days" ? hundredHTML() : k === "strength" ? (!histPart ? strengthStats() + scoachHTML("strength", null) : histPart === "cmp" ? compareStats() : renderStrength()) : k === "goals" ? renderGoals() : k === "pushups" ? renderPushups() : k === "rowing" ? renderRowing() : k === "rounds" ? roundsHTML() : histPart === "fuel" ? tntHTML() : statBody(k, data[k]);
     return '<header class="hp-top"><button class="hp-back" data-action="hist" data-k="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + name + "</h1></header>" +
       (parts ? '<nav class="secs types parts" style="--c:' + parts.reduce((a, [, n]) => a + n.length, 0) + ";--g:" + (parts.length - 1) + '" aria-label="Parts">' + parts.map(([x, n]) => '<button data-action="hist-part" data-p="' + x + '" aria-pressed="' + (histPart === x) + '">' + n + "</button>").join("") + "</nav>" : "") + body;
+  }
+  // ---------- push-ups on the fly (v1.9) ----------
+  // A set done any time, without a workout: day.pushups = [{ id, n, at, auto? (the app counted it) }]. It's logged with the
+  // counter (repQuick(), from Now or the home-screen shortcut) and kept out of workouts, plans and the Strength charts.
+  // It counts for your best set, the week's contest and new bests.
+  function plainPush(n) { return /^\s*(push|press)[- ]?ups?\s*$/i.test(String(n)); }
+  // Every day with push-ups: quick = the sets on the fly, best = the best plain set, sum = all of them, workouts included
+  function pushDays() {
+    return Object.keys(state.days).filter((d) => d !== PRACTICE_DATE).sort().map((d) => {
+      const x = state.days[d], quick = x.pushups || [], o = { d, quick, best: 0, sum: 0 };
+      quick.forEach((s) => { o.sum += s.n; o.best = Math.max(o.best, s.n); });
+      if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (isPushup(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); o.sum += r; if (plainPush(e.name)) o.best = Math.max(o.best, r); }); });
+      return o;
+    }).filter((o) => o.sum > 0);
+  }
+  const pushBest = () => {
+    const w = peekDay(todayISO()).workout; // one still going on today counts too
+    return pushDays().reduce((a, x) => Math.max(a, x.best), w && !w.saved ? Math.max(0, ...w.exercises.filter((e) => plainPush(e.name)).flatMap((e) => doneSets(e).map((y) => Math.round(+y.r || 0)))) : 0);
+  };
+  function renderPushups() {
+    const l = pushDays(), by = {}, today = todayISO(), sets = l.flatMap((x) => x.quick.map((s) => ({ ...s, d: x.d }))).sort((a, b) => (b.d === a.d ? b.at - a.at : b.d < a.d ? -1 : 1));
+    l.forEach((x) => (by[x.d] = x.sum));
+    const dates = challengeDates().filter((d) => d >= (l[0].d > S().startDate ? l[0].d : S().startDate)), vals = dates.map((d) => (by[d] == null ? null : by[d])), top = Math.max(1, ...vals.map((v) => v || 0));
+    const shown = rowAll ? sets : sets.slice(0, 8);
+    return '<div class="s-hero"><b class="num">' + pushBest() + "</b><span>best set</span></div>" +
+      (vals.some((v) => v != null) && dates.length > 1 ? '<div class="s-detail"><div class="body-detail tick-focus"><div class="panel-head"><span class="body-name">Push-ups a day</span></div>' + barChart({ name: "Push-ups", kind: "bar", show: (v) => fmt(Math.round(v)), step: top <= 20 ? 5 : top <= 50 ? 10 : top <= 120 ? 20 : top <= 300 ? 50 : 100 }, { vals, dates }) + "</div></div>" : "") +
+      '<section class="panel" aria-label="Your sets"><ul class="row-list row-all">' + shown.map((s) => '<li class="row-t pu"><span class="row-d num">' + s.n + "</span><small>" + esc((s.d === today ? "Today" : fmtDate(s.d, { weekday: "short", month: "short", day: "numeric" })) + (s.at ? ", " + clockTxt(minOf(s.at)) : "")) + '</small><button class="del" data-action="push-del" data-d="' + s.d + '" data-id="' + esc(s.id) + '" aria-label="Remove this set">×</button></li>').join("") + "</ul>" +
+      (sets.length > 8 ? '<button class="linkbtn" data-action="row-all">' + (rowAll ? "Show fewer" : "Show all " + sets.length) + "</button>" : "") + "</section>";
   }
   // Opens a subject's page (null = home). It starts fresh each time: its first part and number, nothing unfolded.
   function histGo(k, sel) {
@@ -5433,7 +5469,10 @@ body.on-today #main { gap: 16px; }
       });
       if (hit) out.push(make(hit.x, hit.d));
     };
-    strengthData().forEach((m) => scan(m.pts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((x) => x.date <= to)
+    // Plain push-ups count from workouts and from sets on the fly, together, by the best set of the day
+    const pu = pushDays().filter((x) => x.d <= to && x.best > 0);
+    if (pu.length) scan(pu.map((x) => ({ d: x.d, v: 1 + x.best / 30, x })), (x, d) => ({ k: "best", n: "Push-ups", d, v: x.best, u: "reps" }));
+    strengthData().filter((m) => !plainPush(m.name)).forEach((m) => scan(m.pts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((x) => x.date <= to)
       .map((x) => ({ d: x.date, x, v: x.iso ? (x.load * x.r) / (x.kind === "weight" ? 1 : x.bw) : x.kind === "weight" ? x.load * (1 + Math.min(x.r, 20) / 30) : (x.load * (1 + Math.min(x.r, 40) / 30)) / x.bw })),
       (x, d) => { const u = S().unit, w = Math.round(x.w * 10) / 10; return { k: "best", n: m.name, d, ...(x.iso ? { v: x.r, u: "s" } : x.kind === "assist" ? { v: w, r: x.r, u: "assist " + u } : x.kind === "body" && !(w > 0) ? { v: x.r, u: "reps" } : { v: w, r: x.r, u }) }; }));
     if (rowOn()) {
@@ -5465,6 +5504,7 @@ body.on-today #main { gap: 16px; }
   function myContest(from, to, no) {
     const k = contestKey(no), is = CONTESTS[k][1]; let best = null;
     savedSessions().filter((d) => d >= from && d <= to && d !== PRACTICE_DATE).forEach((d) => state.days[d].workout.exercises.forEach((e) => { if (is(e.name)) doneSets(e).forEach((x) => { const v = Math.round(+x.r || 0); if (v > 0 && (!best || v > best.v || (v === best.v && x.auto === v))) best = { k, v, a: x.auto === v }; }); }));
+    if (k === "pushups") Object.keys(state.days).filter((d) => d >= from && d <= to).forEach((d) => (state.days[d].pushups || []).forEach((x) => { if (!best || x.n > best.v || (x.n === best.v && x.auto)) best = { k, v: x.n, a: !!x.auto }; }));
     return best;
   }
   const RUN_MARKS = [3, 5, 7, 10, 14, 21, 30, 40, 50, 60, 70, 80, 90, 100, 150, 200, 250, 300, 365];
@@ -8006,7 +8046,6 @@ body.on-today #main { gap: 16px; }
     const tracking = stGroup("Tracking", [
       stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
       stRow("rowing", "Rowing", "", stDesc("Adds Rowing to History: your rows" + (bridge ? " from " + SRC() + "," : "") + " from a Concept2 logbook or typed in, a predicted 2,000 m and how it compares."), { sw: { action: "row-mode", v: rowOn() ? "off" : "on", on: rowOn() } }),
-      canCount && stRow("reps", "Push-up counter", "Experimental", stDesc("Lay the phone flat under your chest and it counts your push-ups, in numbers you can read from above. Start it from a push-up exercise in your workout, with Count reps."), { muted: true, sw: { action: "rep-mode", v: repOn() ? "off" : "on", on: repOn() } }),
       stRow("unit", "Weight in", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
       coachOk && stRow("coach", "Coach", aiState === "downloadable" ? "Needs a download" : aiState === "downloading" ? "Getting ready" : m === "min" ? "One line" : "",
         aiState === "downloadable" ? '<div class="btn-row"><button class="btn" data-action="coach-setup">Download the coach</button></div>'
@@ -8049,14 +8088,10 @@ body.on-today #main { gap: 16px; }
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
     const ver = bridge.appVersion();
-    if (!update && betaOffer) // waiting for a beta to finish: it can still be tried from here
-      return stRow("updates", "Updates", "Version " + esc(ver),
-        stDesc("A beta is out" + (betaOffer.about ? ": " + esc(betaOffer.about) : "") + ". You'll get it as a normal update once it's final, or try it now.") +
-        (updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…") : '<div class="btn-row"><button class="btn secondary" data-action="try-beta">Try the beta</button></div>'));
-    return stRow("updates", "Updates", update ? (updateBeta ? "Beta " : "Version ") + esc(update) + " is ready" : updateFailed ? "Couldn't check" : "Version " + esc(ver),
+    return stRow("updates", "Updates", update ? "Version " + esc(update) + " is ready" : updateFailed ? "Couldn't check" : "Version " + esc(ver),
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
       (updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
-        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? (updateBeta ? "Try the beta" : "Update to version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
+        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to version " + esc(update) : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
   function shareRow() {
@@ -8633,7 +8668,11 @@ body.on-today #main { gap: 16px; }
       const D = lbOn() && viewDate === todayISO() ? myWeek().days : null, i = D ? lbWeek().today : 0, worth = D && !D[i][2] && D.reduce((a, x) => a + x[2], 0) < 4 ? "+5" : "";
       fabBtn.querySelector("span").textContent = txt; fabBtn.querySelector("em").textContent = worth; fabBtn.classList.toggle("go", !!w && !w.saved);
     }
-    return !!txt;
+    // Push-ups on the fly, beside it, with today's count
+    const pu = document.getElementById("fab-push"), n = (peekDay(viewDate).pushups || []).reduce((a, x) => a + x.n, 0);
+    fabBtn.hidden = !txt; pu.hidden = viewDate !== todayISO(); pu.querySelector("em").textContent = n || "";
+    fabWrap.classList.toggle("fab-two", !fabBtn.hidden && !pu.hidden);
+    return !!txt || !pu.hidden;
   }
   const fabWrap = document.getElementById("fab-wrap"), fabBtn = document.getElementById("fab");
   // Hold the + to try the workout log without logging anything (practice)
@@ -9199,7 +9238,7 @@ body.on-today #main { gap: 16px; }
   // seconds fill the screen (a buzz when it starts, and another when you reach last time's time for this set).
   const ISO_STEP = 5;
   const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>';
-  const isoBtn = (e) => '<button class="iso-btn" id="iso-btn" data-action="iso-timer" data-id="' + e.id + '" aria-label="Time this hold">' + PLAY + "<span>Time it</span></button>"; // opens the counter (repOpen)
+  const isoBtn = (e) => '<button class="iso-btn rb" id="iso-btn" data-action="iso-timer" data-id="' + e.id + '" aria-label="Time this hold">' + REP_STACK + "<span>Time it</span>" + toBeat(e) + "</button>"; // opens the counter (repOpen)
   // The remote for the open exercise: Set N, its weight and reps (tap one to type, − and + to step, hold to repeat),
   // the pad while you're typing, then + Set and Done.
   function dockHTML(e) {
@@ -9675,11 +9714,11 @@ body.on-today #main { gap: 16px; }
   // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
   // The phone lies flat under your chest and the whole screen counts. It's started from a push-up exercise in the workout
   // log only, and the count goes into that exercise's set. The installed app reads the sensors (RepSensor.java) and calls
-  // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission. Off: settings.repCounter === false.
+  // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission.
   const canCount = !!(bridge && bridge.repStart);
-  const repOn = () => canCount && S().repCounter !== false;
+  const REP_STACK = '<i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>'; // the counter's own mark: a small stack with a best on top
   function isPushup(name) { const n = String(name); return /\b(push|press)[- ]?ups?\b/i.test(n) && !/hand.?stand|pike|wall|plank/i.test(n) && !isIso(n); }
-  const repBtn = (e) => (repOn() && isPushup(e.name) ? '<button class="iso-btn" data-action="rep-open" data-id="' + e.id + '">Count reps</button>' : "");
+  const repBtn = (e) => (canCount && isPushup(e.name) ? '<button class="iso-btn rb" data-action="rep-open" data-id="' + e.id + '">' + REP_STACK + "<span>Count reps</span>" + toBeat(e) + "</button>" : "");
   // One rep = down and back up. "Near" (the proximity sensor, or a touch on the screen) counts as it ends. The light
   // sensor counts a dip and its recovery, by ratio, so it works in any room that isn't dark; a dip that had a near in it
   // was counted already. Coming down over the phone at the start only darkens it, and getting up only brightens it, so
@@ -9700,7 +9739,15 @@ body.on-today #main { gap: 16px; }
       else if (x > ext + STEP) { up = true; ext = x; if (!nearIn) hit(t, "light"); }
     };
   }
-  let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "how"|"ready"|"count"|"done", at: [times of reps], … }
+  // The most reps (or seconds) ever in one set of an exercise: what the counter fills up to
+  function bestOf(e) {
+    let best = Math.max(0, ...doneSets(e).map((y) => +y.r || 0)); // today's sets so far
+    if (plainPush(e.name)) return Math.max(best, pushBest()); // sets on the fly count too
+    Object.keys(state.days).forEach((d) => { const w = d !== viewDate && state.days[d].workout; if (w && w.saved) w.exercises.forEach((x) => { if (exKey(x.name) === exKey(e.name)) doneSets(x).forEach((y) => { best = Math.max(best, +y.r || 0); }); }); });
+    return best;
+  }
+  const toBeat = (e) => { const b = bestOf(e); return b ? '<em class="num">Best ' + (isIso(e.name) ? fmtSec(b) : b) + "</em>" : ""; };
+  let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "ready"|"count"|"done", at: [times of reps], … }. quick = push-ups on the fly, typed = the number is put in by hand, sh = the number on the screen while it counts up
   const unitWas = new WeakMap(); // a set's weight before its lb/kg was switched
   function repOpen(id, btn) {
     const e = takeEx(id), hold = !!e && isIso(e.name); if (!e || rep || (!hold && !canCount)) return;
@@ -9708,21 +9755,30 @@ body.on-today #main { gap: 16px; }
     if (!typing) fillPlanned(e);
     const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
-    let best = 0;
-    Object.keys(state.days).forEach((d) => { const w = d !== viewDate && state.days[d].workout; if (w && w.saved) w.exercises.forEach((x) => { if (exKey(x.name) === exKey(e.name)) doneSets(x).forEach((y) => { best = Math.max(best, +y.r || 0); }); }); });
-    rep = { id, k, hold, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "how", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); } catch (x) { /* ignore */ }
-    if (known || hold) repReady(); else repDraw();
+    const best = bestOf(e);
+    rep = { id, k, hold, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    repReady(); repGrow(btn, true);
+  }
+  // A set of push-ups on the fly (from Now, or the home-screen shortcut): the same counter, without a workout. A phone that
+  // can't count (iPhone, a browser) goes straight to the number.
+  function repQuick(btn) {
+    if (rep || !S().setupDone) return;
+    const l = pushDays().flatMap((x) => x.quick), best = pushBest();
+    rep = { quick: true, id: "", k: -1, hold: false, name: "Push-ups", set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    if (canCount) repReady(); else repType();
     repGrow(btn, true);
   }
+  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || 10, 10); repDraw(); }
   function repReady() {
     if (!rep) return;
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
-      rep.ph = "ready"; rep.n = 0; rep.left = 3; rep.from = Date.now(); rep.hit = false;
+      rep.ph = "ready"; rep.n = 0; rep.left = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
       repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
     }
-    try { localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
-    rep.ph = "ready"; rep.left = 5; rep.flat = -1; rep.t0 = Date.now(); rep.seen = false;
+    // The first time, the page stays up long enough to read before it starts by itself
+    let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
+    if (rep.typed) { rep.typed = false; rep.n = 0; rep.at = []; }
+    repShowOff(); rep.ph = "ready"; rep.from = 0; rep.left = 5; rep.flat = -1; rep.t0 = Date.now(); rep.min = known ? 0 : 3000; rep.seen = false; rep.beat = isBest();
     bridge.repStart(); clearInterval(rep.tick);
     rep.tick = setInterval(repTick, 250); repDraw();
   }
@@ -9731,7 +9787,7 @@ body.on-today #main { gap: 16px; }
     if (!rep) return;
     const now = Date.now();
     if (rep.ph === "ready") {
-      if (rep.flat === 0 || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
+      if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
       if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); repBuzz(); repDraw(); }
@@ -9754,7 +9810,7 @@ body.on-today #main { gap: 16px; }
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n; if (rep.last && !rep.hit && n >= rep.last) { rep.hit = true; repBuzz(); buzz("confirm"); } // as long as last time
+    rep.n = n;
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -9777,18 +9833,64 @@ body.on-today #main { gap: 16px; }
     rep.n++; rep.at.push(t); repBuzz(); repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : String(n));
+  const repNow = () => (rep.sh != null ? rep.sh : rep.n);
   // One more: the number changes and its band slides in
   function repPaint() {
     const hint = rep.hint, b = document.querySelector("#rep .rep-n"); rep.hint = false;
-    if (hint || rep.n === 1 || !b) { repDraw(); return; }
+    if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; repBeat(); return; }
+    if (hint || (rep.ph === "count" && rep.n === 1) || !b) { repDraw(); return; }
     const was = document.querySelectorAll("#rep .rep-st i").length;
-    b.textContent = repShow(rep.n); b.className = "rep-n num w" + repShow(rep.n).length;
-    document.querySelector("#rep .rep-st").outerHTML = repStack(); document.querySelector("#rep .rep-mark").innerHTML = repMark();
-    const top = document.querySelector("#rep .rep-st i:last-child");
+    repNums();
+    const top = document.querySelector("#rep .rep-st i:last-of-type");
     if (!reduceMotion && b.animate) {
-      if (!rep.hold) b.animate([{ transform: "scale(0.96)" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-      if (top && document.querySelectorAll("#rep .rep-st i").length !== was) top.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (!rep.hold) b.animate([{ transform: "scale(" + (isBest() ? 0.9 : 0.96) + ")" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (top && document.querySelectorAll("#rep .rep-st i").length > was) top.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
     }
+  }
+  // Everything the number changes, in place
+  function repNums() {
+    const o = document.getElementById("rep"), b = o && o.querySelector(".rep-n"); if (!b) return;
+    const v = repShow(repNow()), sv = o.querySelector('[data-action="rep-save"]');
+    b.textContent = v; b.className = "rep-n num w" + v.length; o.classList.toggle("gold", rep.ph !== "ready" && isBest());
+    o.querySelector(".rep-st").outerHTML = repStack(); o.querySelector(".rep-mark").innerHTML = repMark(); o.querySelector(".rep-won").innerHTML = repWon();
+    if (sv) { sv.textContent = "Save " + repTxt(rep); sv.disabled = !rep.n; }
+  }
+  // Past your best: the red is wiped off from the floor up and everything is gold, with a long rumble
+  function repBeat() {
+    const room = document.querySelector("#rep .rep-room"), old = room && !reduceMotion && room.animate ? room.cloneNode(true) : null;
+    try { if (bridge && bridge.boomPower) bridge.boomPower(0.45); else if (navigator.vibrate) navigator.vibrate([80, 40, 220]); } catch (e) { /* ignore */ }
+    const was = document.querySelector("#rep .rep-n"); if (was) repNums(); else repDraw();
+    if (!old) return;
+    const now = document.querySelector("#rep .rep-room"), edge = document.createElement("i");
+    old.className = "rep-old"; old.setAttribute("aria-hidden", "true"); old.querySelectorAll("button").forEach((x) => (x.tabIndex = -1)); edge.className = "rep-edge";
+    now.append(old, edge);
+    const H = now.offsetHeight, t0 = performance.now(), step = (x) => { // both from here, so the edge never runs ahead of the red
+      const p = Math.min(1, Math.max(0, x - t0) / 560), y = H * (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2);
+      if (p >= 1 || !old.isConnected) { old.remove(); edge.remove(); return; }
+      old.style.clipPath = "inset(0 0 " + y.toFixed(1) + "px 0)"; edge.style.transform = "translateY(" + (H - y).toFixed(1) + "px)"; requestAnimationFrame(step);
+    };
+    step(t0);
+    const b = now.querySelector(".rep-n"); if (b) b.animate([{ transform: "scale(0.9)" }, { transform: "scale(1.08)", offset: 0.7 }, { transform: "none" }], { duration: 620, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" });
+  }
+  // The phone's back in your hand after a new best: it counts up from the old one, turns gold as it passes it, and a
+  // light runs across
+  function repShowOff(on) {
+    if (rep.sho) { clearInterval(rep.sho); rep.sho = 0; hdrOn(false); } rep.sh = null;
+    if (!on || reduceMotion || !isBest()) return;
+    const n = rep.n, x = rep; rep.sh = rep.best; repDraw();
+    setTimeout(() => {
+      if (rep !== x || x.sh == null) return;
+      x.sh = Math.max(x.best + 1, n - 12); repBeat(); let wait = 6;
+      x.sho = setInterval(() => {
+        if (rep !== x || x.sh == null) { clearInterval(x.sho); return; }
+        if (wait-- > 0) return;
+        if (x.sh < n) { x.sh++; repPaint(); buzz("tick"); return; }
+        clearInterval(x.sho); x.sho = 0; x.sh = null; repNums(); buzz("confirm");
+        const room = document.querySelector("#rep .rep-room"), g = document.createElement("img"); if (!room || !room.animate) return;
+        hdrOn(true); g.className = "rep-glint"; g.alt = ""; g.src = HDR_FLASH; room.appendChild(g);
+        g.animate([{ transform: "translateX(-120%) rotate(14deg)" }, { transform: "translateX(" + (room.offsetWidth * 1.3) + "px) rotate(14deg)" }], { duration: 900, easing: "cubic-bezier(0.4, 0, 0.4, 1)" }).onfinish = () => { g.remove(); hdrOn(false); };
+      }, 110);
+    }, 420);
   }
   function repFeed() {
     if (!rep || rep.ph !== "count" || !rep.sense) return;
@@ -9797,19 +9899,38 @@ body.on-today #main { gap: 16px; }
     if (left) setTimeout(repFeed, 210); // so a rep shows as soon as it has settled, not at the next reading
   }
   window.__rep = (near, lux, flat) => { if (!rep) return; rep.near = near === 1; rep.lux = lux; rep.flat = flat; rep.blind = near < 0 && lux < 0; repFeed(); };
-  // One red band per rep, stacked from the floor. The top of the screen is last time's count; past it the bands get thinner
-  // and the screen stays full. A new best puts a yellow band on top. The countdown is the same stack in grey, running down.
-  const repTo = () => Math.max(rep.last || (rep.hold ? 30 : 10), rep.n);
-  const isBest = () => rep.best > 0 && rep.n > rep.best;
+  // One red band per rep, stacked from the floor. The top of the screen is your best ever; past it everything is gold, the
+  // bands get thinner so they still fit, and a black line stays where the old best was. The countdown is the same stack in
+  // grey, running down.
+  const repTo = () => Math.max(rep.best || rep.last || (rep.hold ? 30 : 10), repNow());
+  const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
-    const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(rep.n / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
-    let h = ""; for (let i = 0; i < n; i++) h += i === n - 1 && !wait && isBest() ? '<i class="best"></i>' : "<i></i>";
-    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + "</div>";
+    const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
+    let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
+    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (!wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + "</div>";
   }
-  const repMark = () => (isBest() ? "<b>New best</b>" : rep.last ? (rep.hold ? fmtSec(rep.last) : rep.last) + " last time" : "");
-  const REP_DONE = '<button class="rep-k" data-action="rep-done">Done</button>';
-  // From the side: you over the phone, its top edge toward your head
-  const REP_PIC = '<svg class="rep-pic" viewBox="0 0 320 130" role="img" aria-label="The phone lies on the floor under your chest"><path class="fl" d="M8 118H312"/><path class="bo" d="M40 104 L214 52"/><path class="bo ar" d="M214 54 V112"/><circle cx="246" cy="42" r="17"/><path class="ph" d="M144 113H200"/></svg>';
+  const repMark = () => (!isBest() && rep.best ? "Best " + repShow(rep.best) : "");
+  const repWon = () => (isBest() ? "New best<em>+" + repShow(repNow() - rep.best) + "</em>" : "");
+  // From the side: you over the phone, which lies under your chest. It shows two push-ups when the page opens, then holds still.
+  const REP_PIC = '<svg class="rep-pic" viewBox="0 0 340 150" role="img" aria-label="The phone lies on the floor under your chest"><path class="fl" d="M6 133H334"/><rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/><g class="me"></g></svg>';
+  function repPose(t) { // t: 0 = up, 1 = down
+    const a = (17 - 11.4 * t) * Math.PI / 180, X = 32, Y = 124, at = (l) => [X + l * Math.cos(a), Y - l * Math.sin(a)], S = at(206), H = at(106), hd = at(238), hand = [232, 129], n = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1);
+    const dx = hand[0] - S[0], dy = hand[1] - S[1], d = Math.min(62.9, Math.hypot(dx, dy)), k = Math.sqrt(31.5 * 31.5 - (d * d) / 4), E = [(S[0] + hand[0]) / 2 - (dy / d) * k, (S[1] + hand[1]) / 2 + (dx / d) * k];
+    return '<path class="lg" d="M' + n([X, Y]) + "L" + n(H) + '"/><path class="ft" d="M' + n([X, Y]) + "L" + (X - 2) + ' 130"/><path class="bd" d="M' + n(H) + "L" + n(S) + '"/><circle cx="' + hd[0].toFixed(1) + '" cy="' + (hd[1] - 3).toFixed(1) + '" r="15"/><path class="am o" d="M' + n(S) + "L" + n(E) + "L" + n(hand) + '"/><path class="am" d="M' + n(S) + "L" + n(E) + "L" + n(hand) + '"/>';
+  }
+  function repMove() {
+    const g = document.querySelector("#rep .rep-pic .me"), sc = document.querySelector("#rep .rep-pic .sc"); if (!g) return;
+    g.innerHTML = repPose(0); if (reduceMotion || !sc.animate) return;
+    let t0 = 0, n = 0; const step = (t) => {
+      if (!g.isConnected) return;
+      if (!t0) t0 = t + 500;
+      const p = Math.max(0, t - t0) / 1250; if (p >= 2) { g.innerHTML = repPose(0); return; }
+      g.innerHTML = repPose((1 - Math.cos(2 * Math.PI * p)) / 2);
+      if (Math.floor(p + 0.05) > n) { n++; sc.animate([{ transform: "scaleY(3)" }, { transform: "none" }], { duration: 260 }); }
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function repDraw() {
     if (!rep) return;
     let o = document.getElementById("rep");
@@ -9819,32 +9940,39 @@ body.on-today #main { gap: 16px; }
       // Touching the screen counts too (chest, or a hand when the sensors can't see you): down is near, up is a rep
       const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
       ["touchstart", "touchend", "touchcancel"].forEach((x) => o.addEventListener(x, t, { passive: true }));
-      o.addEventListener("touchmove", (ev) => { if (rep && rep.ph !== "how") ev.preventDefault(); }, { passive: false });
+      o.addEventListener("touchmove", (ev) => { if (rep) ev.preventDefault(); }, { passive: false });
+      // Holding − or + repeats, getting quicker
+      let hs = 0, held = false; const stop = () => clearTimeout(hs);
+      o.addEventListener("pointerdown", (ev) => {
+        const b = ev.target.closest('[data-action="rep-step"]'); held = false; stop(); if (!b) return;
+        let k = 0; const go = () => { if (!rep) return; held = true; k++; repStep(+b.dataset.d); buzz("tick"); hs = setTimeout(go, Math.max(45, 140 - k * 8)); }; hs = setTimeout(go, 380);
+      });
+      ["pointerup", "pointercancel", "pointerleave"].forEach((x) => o.addEventListener(x, stop));
+      o.addEventListener("click", (ev) => { if (held && ev.target.closest('[data-action="rep-step"]')) { ev.stopPropagation(); ev.preventDefault(); } held = false; }, true);
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
-    o.className = "repx ph-" + rep.ph;
+    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() ? " gold" : "");
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
-    if (P === "how") {
-      main = '<div class="rep-how"><h2>Push-up counter</h2>' + REP_PIC + "<p>Lay the phone flat under your chest, screen up, top edge toward your head. Keep your face past it and it stays dry.</p><p>Bring your chest close to it, then push back up. It buzzes on each rep, and the screen fills until you reach last time's count. Pick it up when you're finished.</p>" +
-        '<p class="rep-ex">This is an experiment and can miss one, so you can fix the number before saving. It never uses the camera.</p></div>';
-      foot = '<button class="rep-k" data-action="rep-go">Start</button><button class="rep-no" data-action="rep-off">I don\'t want this</button>';
-    } else if (P === "ready" && !rep.from) {
-      main = '<div class="rep-how"><h2>' + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2>" + REP_PIC + "<p>Flat under your chest, top edge toward your head. It starts by itself.</p></div>";
+    if (P === "ready" && !rep.from) {
+      main = '<div class="rep-how">' + REP_PIC + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best, <b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
+      if (rep.quick && !rep.n) foot = '<button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
     } else if (P === "count") {
       stack = repStack(); mark = repMark(); main = big(rep.n) + (rep.blind || rep.hint ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
-      foot = H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.n ? REP_DONE : "";
+      foot = H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : '<button class="rep-up" data-action="rep-done">Pick it up when you\'re done</button>';
     } else {
-      stack = repStack(); mark = repMark(); main = big(rep.n);
-      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + '</button><button class="rep-no" data-action="rep-go">' + (H ? "Start over" : "Keep counting") + "</button>";
+      stack = repStack(); mark = repMark(); main = big(repNow());
+      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canCount ? "" : '<button class="rep-no" data-action="rep-go">' + (H ? "Start over" : rep.typed ? "Count them instead" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.innerHTML = '<div class="rep-top"><span>' + esc(rep.name) + "<small>Set " + rep.set + '</small></span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '</div><div class="rep-foot">' + foot + "</div></div>";
+    o.innerHTML = '<div class="rep-top"><span>' + esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
+      '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + '</div></div><div class="rep-foot">' + foot + "</div></div>";
+    repMove();
   }
+  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(999, rep.n + d)); repNums(); }
   const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
   // It grows out of the button that opened it, and shrinks back into it
   function repGrow(btn, open) {
@@ -9862,22 +9990,34 @@ body.on-today #main { gap: 16px; }
     x.onfinish = () => (open ? skin : o).remove();
   }
   function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.hold) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
-  function repDone() { if (!rep) return; repQuiet(); rep.ph = "done"; rep.count = rep.n; buzz("end"); repDraw(); }
+  function repDone() { if (!rep) return; repQuiet(); if (!rep.n) { repClose(); return; } rep.ph = "done"; rep.count = rep.n; buzz("end"); if (isBest()) { repShowOff(true); if (rep.sh != null) return; } repDraw(); }
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
     const x = rep; if (!x) return;
-    repQuiet(); rep = null;
-    repGrow(sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
+    repQuiet(); repShowOff(); rep = null;
+    repGrow(x.quick ? document.getElementById("fab-push") : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
   }
   function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
   // Into the set it was started for (or a new one), ticked
   function repKeep(x) {
+    if (x.quick) {
+      const d = todayISO(), id = uid(), day = getDay(d); if (!(x.n > 0)) return;
+      day.pushups = (day.pushups || []).concat([Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && x.n === x.count ? { auto: true } : {})]);
+      save(d); render(true); buzz("confirm");
+      toast((x.best > 0 && x.n > x.best ? "New best: " : "") + x.n + (x.n === 1 ? " push-up" : " push-ups"), () => pushDel(d, id));
+      return;
+    }
     const e = findEx(x.id); let k = x.k; if (!e) return;
     const l = ensureSets(e);
     if (k < 0 || !l[k]) { l.push({ ...nextSet(e), done: false }); k = l.length - 1; }
     l[k].r = x.n; if (x.n > 0 && x.n === x.count) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
     tickSet(e, k, true);
+  }
+  function pushDel(d, id) {
+    const day = state.days[d], i = day && day.pushups ? day.pushups.findIndex((x) => x.id === id) : -1; if (i < 0) return null;
+    const [x] = day.pushups.splice(i, 1); if (!day.pushups.length) delete day.pushups;
+    save(d); render(true); return x;
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
 
@@ -10008,9 +10148,9 @@ body.on-today #main { gap: 16px; }
         '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? (doneN === 1 ? "1 set" : "All " + doneN + " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
         (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + "</div>";
       const chips = typing ? "" : '<div class="wl5-chips">' + (w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
-        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + (isIso(e.name) ? isoBtn(e) : "") + repBtn(e) + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + "</div>";
-      const others = list.filter((x) => x !== e);
-      body = '<section class="wl5-sec wl5-ex">' + head + chips +
+        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + "</div>";
+      const others = list.filter((x) => x !== e), auto = typing ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
+      body = '<section class="wl5-sec wl5-ex">' + head + chips + (auto ? '<div class="wl5-cmpr">' + auto + "</div>" : "") +
         '<div class="wl5-th"><span>Set</span><span>Previous</span><span>' + esc(e.unit) + (isAssisted(e.name) ? " assist" : "") + "</span><span>" + (iso ? "Time" : "Reps") + "</span><span></span></div>" +
         '<div class="wl5-rows">' + rows + "</div>" + (typing ? "" : '<button class="wl5-plus" data-action="set-more" data-id="' + e.id + '" aria-label="Add a set">' + WL_IC.plus + "</button>") + "</section>" +
         (typing ? "" : '<section class="wl5-sec wl5-list"><span class="wl5-lh">' + (others.length ? "More in " + esc(gName) : "") + "</span>" + others.map(plainRow).join("") + add + "</section>");
@@ -10344,10 +10484,10 @@ body.on-today #main { gap: 16px; }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "coach-more", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "coach-more", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "fab", "fab-close", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
-    "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start", "skip-beta", "try-beta"]);
+    "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
   document.addEventListener("click", (ev) => {
     if (np && np.t !== "set" && !ev.target.closest("[data-action], #numpad")) npClose();
     const cm = document.querySelector(".coach-card.menu-open");
@@ -10403,8 +10543,6 @@ body.on-today #main { gap: 16px; }
         checkForUpdate(); break;
       }
       case "get-update": startUpdate(); break;
-      case "skip-beta": skipBeta(); break;
-      case "try-beta": if (betaOffer) { update = betaOffer.v; updateUrl = betaOffer.url; updateAbout = betaOffer.about; updateBeta = true; startUpdate(); } break;
       case "st-open": {
         setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
         const row = document.getElementById("st-" + el.dataset.k);
@@ -10832,13 +10970,14 @@ body.on-today #main { gap: 16px; }
         save("settings"); toast(on ? "Rowing is in History" : "Rowing off"); render(true); if (on) healthSync(); break;
       }
       case "theme": S().theme = el.dataset.v || undefined; save("settings"); applyTheme(); buzz("tick"); render(true); break;
-      case "rep-mode": S().repCounter = el.dataset.v === "on"; save("settings"); render(true); break;
       case "rep-open": repOpen(el.dataset.id, el); break;
-      case "rep-off": S().repCounter = false; save("settings"); repClose(true); drawWorkout(); toast("Push-up counter off. It's under Tracking in Settings."); break;
+      case "push-open": fabMenu(false); repQuick(el); break;
+      case "push-del": { const d = el.dataset.d, x = pushDel(d, el.dataset.id); if (x) toast(x.n + (x.n === 1 ? " push-up" : " push-ups") + " removed", () => { const day = getDay(d); day.pushups = (day.pushups || []).concat([x]); save(d); render(true); }); break; }
+      case "rep-type": repType(); break;
       case "rep-go": repReady(); break;
       case "rep-done": repDone(); break;
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
-      case "rep-step": if (rep) { rep.n = Math.max(0, rep.n + +el.dataset.d); repDraw(); } break;
+      case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;
       case "lb-open": lbOpen(); break;
       case "lb-back": lbBack(); break;
@@ -11232,6 +11371,7 @@ body.on-today #main { gap: 16px; }
       window.scrollTo(0, 0);
       return;
     }
+    if (type === "pushups") { fabMenu(false); repQuick(null); return; } // over whatever is open
     if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;
     fabMenu(false);
     if (!sheet.hidden) closeSheet();

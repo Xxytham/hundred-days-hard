@@ -89,6 +89,8 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 
 The owner asked for the flat red, black and yellow boxes to look "less primitive" (v1.9-beta.11). Points are **bumper plates seen from the side** on a steel bar, and the scores are **pads of paper** on a wire binding. They may be lit (one light from above, a soft highlight and a darker edge) and have a small radius, which nothing else in the app does. They stay objects: no glow, no gradient that isn't light on a material, no plate used as mere decoration. Red = a task done, black = a workout, yellow = a new best, an outline = still on offer.
 
+The counter (push-ups and holds) is the same idea in its own black room: a stack of lit red bands that fills the screen up to your best, and gold past it. Its small mark, four red bands with a gold one on top, is on every button that opens it.
+
 ## Corners and edges
 
 Square. Paper and printed squares have no radius. The only round things are the backup dot and the check strokes. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
