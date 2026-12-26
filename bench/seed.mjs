@@ -23,7 +23,7 @@ export function seed({ today, days, board = true }) {
     rounds: Array.from({ length: nRound }, (_, i) => ({ startDate: add(first, i * 100), totalDays: 100, endDate: add(first, i * 100 + 99), goals: [], split: "ppl" })),
     plans: Object.fromEntries(Object.entries(PLAN).map(([t, l]) => [t, l.map(([name, group]) => ({ name, group }))])),
     setupDone: true, groupsSorted: true, othersSorted: true, autoOffered: true, workoutOffered: true, notifAsked: true, seenRedesign: true, sex: "m", birthYear: 2000, rowing: true, healthSource: "samsung", lastExport: Date.parse(today + "T08:00:00"), updatedAt: 1,
-    ...(board ? { board: { id: "benchbenchbe", key: "k".repeat(24), name: "Bench", v: 4, share: {} } } : { boardNo: true }),
+    ...(board ? { board: { id: "benchbenchbe", key: "k".repeat(24), name: "Bench", v: 4, share: {} } } : {}),
   };
   const out = {}, types = ["push", "pull", "legs"];
   let wk = 0, uid = 0;

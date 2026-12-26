@@ -1975,7 +1975,7 @@ div.st-main { cursor: default; }
 .lb-lines { list-style: none; margin: 0 -16px; padding: 0; } .lb-lines li { min-height: 82px; padding: 8px 16px; border-bottom: 1px solid var(--hair); display: flex; align-items: center; gap: 14px; } .lb-lines span { flex: 1; min-width: 0; display: grid; gap: 2px; } .lb-lines b { font-size: 19px; font-weight: 650; overflow-wrap: anywhere; } .lb-lines small { font-size: 16px; color: var(--dim); } .lb-lines em { flex: none; font: 800 32px/1 var(--font-display); } .lb-lines em b { font: inherit; } .lb-lines em small { display: inline; margin-left: 4px; font: 500 15px var(--font-body); } .lb-lines em u { font: 600 22px var(--font-body); text-decoration: none; margin: 0 3px; }
 .lb-lines li.you { background: var(--ink); color: var(--wall); } .lb-lines li.you small { color: inherit; opacity: 0.75; } .lb-in .lb-lines li { animation: coach-in 300ms var(--ease) both; animation-delay: calc(60ms + var(--i) * 50ms); }
 .sheet.lbx.lb-red { background: #C41A25; color: #FFFFFF; --ink: #FFFFFF; --wall: #C41A25; --hair: rgba(255, 255, 255, 0.3); } .lb-win .lb-h h2 { font: 700 22px/1 var(--font-body); } .lb-win .lb-h em { font: 800 48px/1 var(--font-display); } .lb-who { margin: auto 0 0; line-height: 0.95; } .lb-who b { display: block; width: max-content; font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
-.lb-win .lb-days { margin: 34px 0 auto; } .lb-win .lb-days i { background: rgba(255, 255, 255, 0.16); } .lb-win .lb-days i.d { background: #FFFFFF; } .lb-win .lb-days i.p { background: rgba(255, 255, 255, 0.42); } .lb-win .btn:not(.secondary) { background: #FFFFFF; color: #121212; } .lb-win .btn.secondary { box-shadow: inset 0 0 0 1px #FFFFFF; background: none; color: #FFFFFF; } .lb-win .lb-foot { margin-top: 0; }
+.lb-win .lb-lines { margin: 26px -16px auto; border-top: 1px solid var(--hair); } .lb-win .lb-lines small { color: inherit; opacity: 0.8; } .lb-win .lb-ch { min-width: 110px; height: 56px; border-color: currentColor; color: inherit; font-size: 17px; font-weight: 700; } .lb-win .lb-hand { stroke: currentColor; } .lb-ct + .lb-wins { margin-top: 0; } .lb-win .lb-days { margin: 34px 0 auto; } .lb-win .lb-days i { background: rgba(255, 255, 255, 0.16); } .lb-win .lb-days i.d { background: #FFFFFF; } .lb-win .lb-days i.p { background: rgba(255, 255, 255, 0.42); } .lb-win .btn:not(.secondary) { background: #FFFFFF; color: #121212; } .lb-win .btn.secondary { box-shadow: inset 0 0 0 1px #FFFFFF; background: none; color: #FFFFFF; } .lb-win .lb-foot { margin-top: 0; }
 .lb-in .lb-who { animation: lb-land 420ms cubic-bezier(0.2, 0.9, 0.3, 1) both; } @keyframes lb-land { from { transform: scale(1.12); opacity: 0; } to { transform: none; opacity: 1; } }
 .lb-hund { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; } .lb-hund.many { grid-template-columns: repeat(20, 1fr); gap: 3px; } .lb-hund i { aspect-ratio: 1; background: var(--sq); } .lb-hund .d { background: var(--red); } .lb-hund .p { background: color-mix(in srgb, var(--red) 40%, var(--sq)); } .lb-hund .t { box-shadow: inset 0 0 0 3px var(--ink); }
 .finish > .btn.wide { width: 100%; min-height: 56px; font-size: 17px; }
@@ -5196,7 +5196,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const hashOf = (...l) => nacl.hash(bytesOf(...l));
   const lockKey = (key) => hashOf(key, "box").slice(0, 32);
   // Filled up with spaces to a round size, so its length gives nothing away either
-  function seal(key, o) { const t = JSON.stringify(o), u = bytesOf(t + " ".repeat((2048 - (bytesOf(t).length % 2048)) % 2048)), n = nacl.randomBytes(24); return to64(bytesOf(n, nacl.secretbox(u, n, lockKey(key)))); }
+  function seal(key, o, size = 2048) { const t = JSON.stringify(o), u = bytesOf(t + " ".repeat((size - (bytesOf(t).length % size)) % size)), n = nacl.randomBytes(24); return to64(bytesOf(n, nacl.secretbox(u, n, lockKey(key)))); }
   function unseal(key, s) { try { const u = from64(s), t = nacl.secretbox.open(u.slice(24), u.slice(0, 24), lockKey(key)); return t ? JSON.parse(new TextDecoder().decode(t)) : null; } catch (e) { return null; } }
   const duoDoor = (d) => { const k = from64(d.key); return { id: toHex(hashOf(k, "id")).slice(0, 32), key: toHex(hashOf(k, "door")).slice(0, 64) }; };
 
@@ -5440,7 +5440,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // "It's the same": kept right away, so nothing is lost if this phone goes to sleep before the other one is tapped
   function pairYes() {
     const p = pr; if (!p || !p.key || p.yes) return;
-    p.yes = seal(p.key, { s: p.s, name: p.name }); p.ph = "wait"; buzz("confirm");
+    p.yes = seal(p.key, { s: p.s, name: p.name }, 128); p.ph = "wait"; buzz("confirm");
     duo = { key: to64(p.key), s: p.s, n: 0, me: p.name, name: p.their || "", weight: !(lb.draft && lb.draft.weight === false), since: todayISO(), wait: true, mine: { past: {}, sc: {}, cheers: {} }, them: null }; lbSent = "";
     delete S().boardNo; duoKeep(); save("settings"); lbDraw();
   }
@@ -5454,7 +5454,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const d = lb.draft || (lb.draft = { name: S().duoName || (S().board || {}).name || "", weight: true }), p = pr;
     if (p && p.ph === "look") {
       const long = Date.now() - p.at > 12000;
-      return '<div class="lbp pr">' + lbHead("Pair") + '<div class="pr-mid">' + PAIR_LOOK + "<p><b>Now tap Pair on the other phone.</b></p>" + (p.off ? '<p class="lb-note">No connection.</p>' : long ? '<p class="lb-note">Both on the same Wi-Fi? Turn off mobile data, any VPN, and Private Relay on an iPhone.</p>' : "") + "</div>" +
+      return '<div class="lbp pr">' + lbHead("Pair") + '<div class="pr-mid">' + PAIR_LOOK + "<p><b>Now tap Pair on the other phone.</b></p>" + (p.off ? '<p class="lb-note">No connection.</p>' : long ? '<p class="lb-note">Both on the same Wi&#8209;Fi? Turn off mobile data, any VPN, and Private Relay on an iPhone.</p>' : "") + "</div>" +
         '<div class="lb-foot"><button class="btn secondary wide" data-action="pr-stop">Cancel</button></div></div>';
     }
     if (p && p.ph === "number") return '<div class="lbp pr">' + lbHead("Same number?") + '<div class="pr-mid"><p class="pr-num num" aria-label="' + p.num.split("").join(" ") + '">' + p.num.slice(0, 3) + "<span></span>" + p.num.slice(3) + '</p><p>Look at the other phone. It has to show this too.</p></div>' +
@@ -5464,7 +5464,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (n < 3) return '<div class="lbp">' + lbHead("Pair") + '<p class="lb-note">You need at least 3 daily tasks, so both weeks are fair. You have ' + (n || "none") + '.</p><div class="lb-foot"><button class="btn wide" data-action="lb-tasks">Add tasks</button></div></div>';
     return '<div class="lbp">' + lbHead("Pair") + (lb.pairSay ? '<p class="lb-note pr-say" role="alert">' + lb.pairSay + "</p>" : "") +
       '<form id="pr-form"><label class="lb-f">Your name<input class="field" id="pr-name" type="text" maxlength="20" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" value="' + esc(d.name) + '"></label></form>' +
-      '<ol class="pr-steps"><li>Sit together, both phones on the same Wi-Fi.</li><li>Tap Pair on both.</li><li>Check that both show the same number.</li></ol>' +
+      '<ol class="pr-steps"><li>Sit together, both phones on the same Wi&#8209;Fi.</li><li>Tap Pair on both.</li><li>Check that both show the same number.</li></ol>' +
       '<ul class="lb-sw"><li><span><b>Share my weight change</b><small>' + weightEg() + '</small></span><button class="switch" role="switch" aria-checked="' + (d.weight !== false) + '" aria-label="Share my weight change" data-action="lb-weight"><i></i></button></li></ul>' +
       '<p class="lb-note dim">They see your points, workouts, new bests and days in a row. It\'s locked so only your two phones can read it.</p>' +
       '<div class="lb-foot"><button class="btn wide" type="submit" form="pr-form">Pair</button></div></div>';

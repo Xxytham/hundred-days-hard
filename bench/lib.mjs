@@ -34,10 +34,10 @@ export function serve(dir) {
 }
 
 // Runs in the page before the app: the phone's side of AndroidBridge, and counters for what gets written.
-function phone({ local, frozen, ai }) {
+function phone({ local, frozen, ai, runs }) {
   const B = (window.__b = { writes: 0, bytes: 0, bridge: 0, calls: [], bump: 0, health: "ok", log: false });
   if (frozen) {
-    const D = Date, t0 = performance.now(), now = () => frozen + Math.floor(performance.now() - t0) * 0;
+    const D = Date, t0 = performance.now(), now = () => frozen + (runs ? Math.floor(performance.now() - t0) + (window.__skip || 0) : 0); // stopped, or running on from there
     window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(now()); } static now() { return now(); } };
     let a = 12345; Math.random = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
   }
@@ -57,8 +57,8 @@ function phone({ local, frozen, ai }) {
   };
 }
 
-export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false } = {}) {
-  const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days });
+export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false } = {}) {
+  const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days, board: duo });
   const local = { "hundred-days-hard.v1": JSON.stringify(data), "hundred-days-hard.coachIntro": JSON.stringify({ started: true }), "hundred-days-hard.lastOpen": String((frozen || Date.now()) - 1000), "hundred-days-hard.rowHr": "1", ...(theme ? { "hundred-days-hard.theme": theme } : {}) };
   if (theme) { data.settings.theme = theme; local["hundred-days-hard.v1"] = JSON.stringify(data); }
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/New_York", reducedMotion: reduced ? "reduce" : "no-preference" });
@@ -73,7 +73,7 @@ export async function open(browser, url, { days = 100, frozen = 0, ai = false, t
     return r.fulfill({ status: 200, json: { ok: true, rows: [] }, headers: head });
   });
   await ctx.exposeFunction("__health", (from, to, bump) => healthDays(data, from, to, bump));
-  await ctx.addInitScript(phone, { local, frozen, ai });
+  await ctx.addInitScript(phone, { local, frozen, ai, runs });
   if (health) await ctx.addInitScript((b) => { window.__b.bump = b; }, health);
   const cdp = await ctx.newCDPSession(page);
   if (throttle > 1) await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
