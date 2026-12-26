@@ -57,8 +57,13 @@ async function walk(browser, url, opt) {
   await tab("progress"); await tab("stats"); await tap('[data-action="lb-open"]', 500); await tap('[data-action="lb-row"]', 200); await p.page.evaluate(() => window.__appBack()); await wait(300); await p.page.evaluate(() => window.__appBack()); await wait(300);
   await p.page.evaluate(() => window.__onResume()); await wait(2500); await look("resume");
   // Kill it without warning and open it again: everything must still be there
-  await p.page.reload({ waitUntil: "load" }); await wait(1500); await look("opened again"); await tab("progress"); await tab("stats");
-  const calls = await p.page.evaluate(() => window.__b.calls), store = await p.page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== "__seeded") o[k] = localStorage.getItem(k); } return o; });
+  const calls = await p.page.evaluate(() => window.__b.calls);
+  await p.page.reload({ waitUntil: "load" }); await p.page.evaluate(() => { window.__b.log = true; }); await wait(1500); await look("opened again"); await tab("progress"); await tab("stats");
+  // One more tap, then leave the app: the backup file and the widget must have it
+  await tab("today"); await tap('[data-action="toggle-habit"][data-id="read"]', 1800);
+  await p.page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); }); await wait(300);
+  calls.push(...(await p.page.evaluate(() => window.__b.calls)));
+  const store = await p.page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k !== "__seeded") o[k] = localStorage.getItem(k); } return o; });
   await p.close(); return { out, calls, store, errors: p.errors };
 }
 const cut = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return "\n      was  …" + a.slice(Math.max(0, i - 60), i + 140).replace(/\n/g, " ") + "\n      now  …" + b.slice(Math.max(0, i - 60), i + 140).replace(/\n/g, " "); };
