@@ -52,7 +52,7 @@ async function walk(browser, url, opt) {
   await tab("today"); await health(0); await health(1); await health("all");
   await each('.nr-list [data-action="toggle-habit"]', 120, 3500); // the day may cross itself off
   // A workout, start to breakdown, then changed afterwards, plus an older one reopened
-  await tap("#fab", 300); await tap('#fab-menu [data-type="legs"]', 100);
+  await tap((await p.page.$("#fab")) ? "#fab" : '.tab[data-tab="today"]', 300); await tap((await p.page.$("#fab")) ? '#fab-menu [data-type="legs"]' : '#tray [data-type="legs"]', 100);
   for (let i = 0; i < 6 && !(await p.page.$('[data-action="plan-start"]')); i++) await tap('[data-action="plan-next"]');
   await tap('[data-action="plan-start"]', 300);
   for (let i = 0; i < 12; i++) {

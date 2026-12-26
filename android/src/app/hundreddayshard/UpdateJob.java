@@ -1,19 +1,14 @@
 package app.hundreddayshard;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
 import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -33,8 +28,8 @@ import java.util.concurrent.Executors;
  * update. A version the app has already shown its own banner for isn't announced (seen()).
  */
 public class UpdateJob extends JobService {
-    private static final int ID = 101, NOTE_ID = 8;
-    private static final String LATEST = "https://api.github.com/repos/Xxytham/hundred-days-hard/releases/latest", TOLD = "updateTold", CHANNEL = "updates";
+    private static final int ID = 101;
+    private static final String LATEST = "https://api.github.com/repos/Xxytham/hundred-days-hard/releases/latest", TOLD = "updateTold";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static void schedule(Context c) {
@@ -53,7 +48,7 @@ public class UpdateJob extends JobService {
     static void seen(Context c, String version) {
         prefs(c).edit().putString(TOLD, version).apply();
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        if (nm != null) nm.cancel(NOTE_ID);
+        if (nm != null) nm.cancel(Note.UPDATE);
     }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
@@ -80,15 +75,7 @@ public class UpdateJob extends JobService {
         if (hour < 9 || hour >= 21) return;
         String[] w = words(new JSONObject(fetch()), c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName);
         if (w == null || w[0].equals(prefs(c).getString(TOLD, ""))) return;
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Updates", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("When there's a new version of the app");
-        nm.createNotificationChannel(ch);
-        PendingIntent open = PendingIntent.getActivity(c, 4, new Intent(Intent.ACTION_VIEW, Uri.parse("hundreddayshard://update"), c, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(NOTE_ID, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFD4202C)
-                .setContentTitle(w[1]).setContentText(w[2]).setStyle(new Notification.BigTextStyle().bigText(w[2]))
-                .setContentIntent(open).setAutoCancel(true).build());
+        Note.update(c, w[0], w[1], w[2]);
         prefs(c).edit().putString(TOLD, w[0]).apply();
     }
 
@@ -112,7 +99,7 @@ public class UpdateJob extends JobService {
         }
     }
 
-    /** What to say about a release: {version, title, text}, or null when it isn't newer or its APK isn't up yet. Its name
+    /** What a release is called: {version, name, what's in it}, the last two may be empty; or null when it isn't newer or its APK isn't up yet. Its name
      *  is like "v1.9.1 · Gold: push-ups in the Workout menu". Only JSON in here, so it runs on a computer too. */
     static String[] words(JSONObject rel, String installed) {
         String v = rel.optString("tag_name").replaceFirst("^v", "");
@@ -124,8 +111,8 @@ public class UpdateJob extends JobService {
         String about = rel.optString("name").replaceFirst("^100 Days Hard\\s*", "").replaceFirst("^v?\\d+(\\.\\d+)*\\s*", "").replaceFirst("^[·—–:-]\\s*", "").trim(), name = "";
         java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([A-Z][A-Za-z]+): ?(.*)$").matcher(about);
         if (m.matches()) { name = m.group(1); about = m.group(2); }
-        if (!about.isEmpty()) about = about.substring(0, 1).toUpperCase(java.util.Locale.US) + about.substring(1) + ". ";
-        return new String[] {v, name.isEmpty() ? "Version " + v + " is ready" : "The " + name + " update is ready", about + "Tap to install."};
+        if (!about.isEmpty()) about = about.substring(0, 1).toUpperCase(java.util.Locale.US) + about.substring(1);
+        return new String[] {v, name, about};
     }
 
     /** Is version a later than b? Numbers only: 1.10 comes after 1.9.2. */

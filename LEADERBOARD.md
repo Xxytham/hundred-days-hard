@@ -63,7 +63,7 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 
 ## Screens
 
-1. **Score strip at the top of every tab**, like the score on a sports broadcast: the person ahead, you, the person behind, the clock. Tap for the board. It replaces the board on Progress. Before joining it is one line inviting you.
+1. **Score strip** (since v1.10 only on Now, printed on the day sheet's binding, scrolling with it), like the score on a sports broadcast: the person ahead, you, the person behind, the clock. Tap for the board. It replaces the board on Progress. Before joining it is one line inviting you.
 2. **First open**: Points, one full bar and three rows. After that it's behind the ?.
 3. **Join**: nickname and switches for what others see. **Every switch starts on** (the owner's pick: few people use the app, and few of them log their weight). Weight shows only the change, never the weight; it only appears when it goes the way of that person's own goal, and never for losing faster than the coach's healthy pace. **Nothing extra is sent until the person has seen this screen**: anyone who joined the old board sees it once first, because they were told weight never leaves the phone. Update that promise in the app, `PrivacyActivity` and `web/get/` in the same release.
    The switches live in Settings, You and the challenge, Leaderboard, and turning one off removes it from the server. Quick way there: tap your own row, then **Change what people see**, which opens that Settings row.

@@ -1,13 +1,8 @@
 package app.hundreddayshard;
 
-import android.app.Notification;
-import android.app.NotificationChannel;
 import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 
 import org.json.JSONObject;
 
@@ -21,7 +16,7 @@ import java.time.temporal.ChronoUnit;
  * of them reaches its goal, when food reaches or passes the top of the calorie range, or when that finishes the day.
  */
 final class Today {
-    private static final String PREFS = "app", KEY = "today", SENT = "goalsSent", CHANNEL = "goals";
+    private static final String PREFS = "app", KEY = "today", SENT = "goalsSent";
 
     private Today() { }
 
@@ -63,10 +58,20 @@ final class Today {
             if (s.optInt("tasksTotal", 0) > 0 && s.optInt("tasksDone", 0) >= s.optInt("tasksTotal", 0)) { // crossed off in the app
                 markSent(c, "day");
                 NotificationManager nm = c.getSystemService(NotificationManager.class);
-                if (nm != null) nm.cancel(NOTE_ID);
+                if (nm != null) nm.cancel(Note.DAY);
             }
             Widget.refresh(c);
         } catch (Exception ignored) { }
+    }
+
+    /** The first numbers of a new day: what the page said about yesterday's tasks no longer holds. */
+    static void roll(JSONObject s) throws org.json.JSONException {
+        if (today().equals(s.optString("date"))) return;
+        s.put("date", today());
+        for (String k : new String[] {"kcal", "protein", "steps", "sleepMin", "sleepEnd", "tasksDone", "auto", "ticked", "otherLeft"}) s.remove(k);
+        s.put("kcalSrc", "");
+        org.json.JSONArray t = s.optJSONArray("tasks");
+        for (int i = 0; t != null && i < t.length(); i++) if (t.optJSONObject(i) != null) { t.getJSONObject(i).put("d", 0); for (String k : new String[] {"p", "t", "f"}) t.getJSONObject(i).remove(k); }
     }
 
     /** From the background sync, which redraws the widget after: merge today's Samsung Health numbers, say what's new. */
@@ -77,11 +82,7 @@ final class Today {
             JSONObject d = res.getJSONObject("days").optJSONObject(today());
             if (d == null) return;
             JSONObject s = read(c);
-            if (!today().equals(s.optString("date"))) { // first numbers of a new day: what the page said about yesterday's tasks no longer holds
-                s.put("date", today());
-                for (String k : new String[] {"kcal", "protein", "steps", "sleepMin", "sleepEnd", "tasksDone", "auto", "ticked", "otherLeft"}) s.remove(k);
-                s.put("kcalSrc", "");
-            }
+            roll(s);
             if (!"manual".equals(s.optString("kcalSrc"))) {
                 if (d.has("kcal")) s.put("kcal", d.getDouble("kcal"));
                 if (d.has("protein")) s.put("protein", d.getDouble("protein"));
@@ -99,7 +100,7 @@ final class Today {
             for (String g : fresh) markSent(c, g);
             if (overNow) markSent(c, "over");
             if (dayNow) markSent(c, "day");
-            post(c, s, fresh, overNow, dayNow);
+            Note.day(c, s, fresh, overNow, dayNow, false);
         } catch (Exception ignored) { }
     }
 
@@ -127,6 +128,7 @@ final class Today {
     /** Every task done now: the page said which of the ones left can tick themselves (steps, sleep, protein) and how
      *  many others are left; when none of the others are and Samsung Health now meets the rest, the day is done. */
     static boolean dayDone(JSONObject s) {
+        if (s.has("tasks")) return Left.ready(s);
         int total = s.optInt("tasksTotal", 0);
         if (total <= 0 || !s.has("auto") || s.optInt("otherLeft", 1) > 0 || s.optInt("tasksDone", 0) >= total) return false;
         org.json.JSONArray auto = s.optJSONArray("auto");
@@ -135,7 +137,7 @@ final class Today {
         return true;
     }
 
-    private static boolean autoMet(JSONObject s, String id) {
+    static boolean autoMet(JSONObject s, String id) {
         switch (id) {
             case "steps": return num(s, "steps") > 0 && num(s, "steps") >= s.optDouble("stepsTarget", Double.MAX_VALUE);
             case "sleep": return sleepMet(s);
@@ -168,34 +170,12 @@ final class Today {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SENT, "").contains("|" + today() + ":" + goal + "|");
     }
 
-    private static void markSent(Context c, String goal) {
+    static void markSent(Context c, String goal) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String sent = p.getString(SENT, "");
         if (!sent.startsWith("|" + today())) sent = ""; // only today's are kept
         if (!sent.contains("|" + today() + ":" + goal + "|")) sent += "|" + today() + ":" + goal + "|";
         p.edit().putString(SENT, sent).apply();
-    }
-
-    static final int NOTE_ID = 7; // one at a time: a new one replaces the last
-
-    /** One notification for everything new since the last check: the day done, or the goals reached (with what's still
-     *  to go), or the calorie range. Plain words, the goal's own number in the title, a picture of today when opened. */
-    private static void post(Context c, JSONObject s, java.util.List<String> goals, boolean over, boolean day) {
-        if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
-        NotificationManager nm = c.getSystemService(NotificationManager.class);
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Goals and your day", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("When you reach a goal, reach your calorie range or finish every task while the app is closed");
-        nm.createNotificationChannel(ch); // also renames the channel made by older versions
-        String[] words = words(s, goals, over, day);
-        android.graphics.Bitmap pic = day ? NotifyArt.daySheet(c, s) : NotifyArt.todayPanel(c, s, goals, over);
-        Notification.BigPictureStyle style = new Notification.BigPictureStyle().bigPicture(pic).bigLargeIcon((android.graphics.Bitmap) null);
-        if (android.os.Build.VERSION.SDK_INT >= 31) style.setContentDescription(words[2]);
-        PendingIntent open = PendingIntent.getActivity(c, 3, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("hundreddayshard://today"), c, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat).setColor(0xFFD4202C)
-                .setLargeIcon(NotifyArt.sheetIcon(c, s)).setStyle(style)
-                .setContentTitle(words[0]).setContentText(words[1]).setContentIntent(open).setAutoCancel(true).build();
-        nm.notify(NOTE_ID, n);
     }
 
     static String fmt(double v) { return String.format(java.util.Locale.US, "%,d", Math.round(v)); }

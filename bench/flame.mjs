@@ -41,7 +41,7 @@ if (only.includes("health")) {
   await give("all"); await shot(p, "Health sync every day new", sync); await shot(p, "Come back to the app", () => step(p, () => window.__onResume(), null, 2000));
 }
 if (only.includes("workout")) {
-  await p.page.evaluate(click, tab("today")); await sleep(200); await p.page.evaluate(click, "#fab"); await sleep(300);
+  await p.page.evaluate(click, tab("today")); await sleep(200); await p.page.evaluate(click, tab("today")); await sleep(300);
   await shot(p, "Plan a workout", () => go('[data-action="start-workout"]', 300));
   for (let i = 0; i < 9 && !(await p.page.$('[data-action="plan-start"]')); i++) await p.page.evaluate(click, '[data-action="plan-next"]');
   await shot(p, "Start the workout", () => go('[data-action="plan-start"]', 2000));

@@ -1,70 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Home-screen widget (see Widget.java): Today's day sheet in small. The binding strip, the day number
-     (drawn as a picture in Bodoni by Widget.java, struck through in red once every task is done), the weekday,
-     "Day of 100" and one square per task; then calories and protein, the streak and the next goal step.
-     Widgets only allow certain views (LinearLayout, TextView, ImageView, ProgressBar...); no plain View. -->
+<!-- Home-screen widget (Widget.java): Now in small. On the binding the week's score, then the day number (struck through in
+     red once the day is crossed off) with a square per task, and beside it what's left today, which can be ticked.
+     Widgets only allow certain views (LinearLayout, TextView, ImageView...; no plain View). The colours come from the app's
+     theme, set in code. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@drawable/widget_bg">
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/w_bg">
 
-    <ImageView android:layout_width="match_parent" android:layout_height="9dp"
-        android:src="@color/w_bind" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:id="@+id/w_strip" android:layout_width="match_parent" android:layout_height="28dp" android:background="@color/w_bind"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+        <TextView android:id="@+id/w_you" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="You"
+            android:textColor="#F4F4F2" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:layout_marginEnd="9dp" />
+        <ImageView android:id="@+id/w_me" android:layout_width="wrap_content" android:layout_height="wrap_content" android:importantForAccessibility="no" />
+        <TextView android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:importantForAccessibility="no" />
+        <ImageView android:id="@+id/w_it" android:layout_width="wrap_content" android:layout_height="wrap_content" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/w_them" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="110dp"
+            android:textColor="#F4F4F2" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:layout_marginStart="9dp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/w_bind" android:layout_width="match_parent" android:layout_height="9dp" android:src="@color/w_bind"
+        android:scaleType="fitXY" android:importantForAccessibility="no" android:visibility="gone" />
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:orientation="vertical" android:gravity="center_vertical"
-        android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="6dp" android:paddingBottom="10dp">
-
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-            <ImageView android:id="@+id/w_num" android:layout_width="wrap_content" android:layout_height="62dp"
-                android:adjustViewBounds="true" android:scaleType="fitStart" android:layout_marginEnd="12dp" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                <TextView android:id="@+id/w_date" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/w_text" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/w_of" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/w_muted" android:textSize="13sp" android:maxLines="1" />
-                <ImageView android:id="@+id/w_tasks" android:layout_width="wrap_content" android:layout_height="10dp" android:layout_marginTop="6dp"
-                    android:adjustViewBounds="true" android:scaleType="fitStart" android:importantForAccessibility="no" />
-            </LinearLayout>
-            <!-- The countdown (exam week) in the space on the right: "12 days" in Bodoni, smaller than the day number,
-                 then "to exam week" ("Exam week starts / today" on the day) -->
-            <LinearLayout android:id="@+id/w_cd" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:orientation="vertical" android:gravity="end" android:layout_marginStart="8dp" android:visibility="gone">
-                <ImageView android:id="@+id/w_cd_num" android:layout_width="wrap_content" android:layout_height="32dp"
-                    android:adjustViewBounds="true" android:scaleType="fitEnd" />
-                <TextView android:id="@+id/w_count" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/w_text" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
-                <TextView android:id="@+id/w_count_day" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="@color/w_muted" android:textSize="13sp" android:maxLines="1" />
-            </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal"
+        android:gravity="center_vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="6dp" android:paddingBottom="6dp">
+        <LinearLayout android:id="@+id/w_day" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginEnd="20dp">
+            <ImageView android:id="@+id/w_num" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView android:id="@+id/w_of" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="3dp"
+                android:textColor="@color/w_muted" android:textSize="13sp" android:maxLines="1" />
+            <ImageView android:id="@+id/w_tasks" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="5dp" />
         </LinearLayout>
-
-        <LinearLayout android:id="@+id/w_food" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/w_kcal_row" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.25" android:orientation="vertical" android:layout_marginEnd="14dp">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Calories" android:textColor="@color/w_muted" android:textSize="13sp" />
-                    <TextView android:id="@+id/w_kcal" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
-                        android:textColor="@color/w_text" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
-                </LinearLayout>
-                <ProgressBar android:id="@+id/w_kcal_bar" style="@android:style/Widget.ProgressBar.Horizontal"
-                    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp"
-                    android:max="1000" android:progressDrawable="@drawable/widget_bar" android:progressTint="@color/w_blue" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/w_protein_row" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="bottom">
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Protein" android:textColor="@color/w_muted" android:textSize="13sp" />
-                    <TextView android:id="@+id/w_protein" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end"
-                        android:textColor="@color/w_text" android:textSize="14sp" android:textStyle="bold" android:maxLines="1" />
-                </LinearLayout>
-                <ProgressBar android:id="@+id/w_protein_bar" style="@android:style/Widget.ProgressBar.Horizontal"
-                    android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp"
-                    android:max="1000" android:progressDrawable="@drawable/widget_bar" android:progressTint="@color/w_green" />
-            </LinearLayout>
+        <LinearLayout android:id="@+id/w_side" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/w_done" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/w_text" android:textSize="16sp" android:textStyle="bold" android:maxLines="2" android:ellipsize="end" android:visibility="gone" />
+            <TextView android:id="@+id/w_run" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                android:textColor="@color/w_muted" android:textSize="14sp" android:maxLines="2" android:ellipsize="end" android:visibility="gone" />
+            <LinearLayout android:id="@+id/rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         </LinearLayout>
-        <TextView android:id="@+id/w_streak" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
-            android:textColor="@color/w_text" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
-        <TextView android:id="@+id/w_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
-            android:textColor="@color/w_muted" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

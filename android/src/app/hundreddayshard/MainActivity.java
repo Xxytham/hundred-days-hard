@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if ("today".equals(d.getHost()) || "update".equals(d.getHost())) { shortcut = d.getHost(); return; } // a notification: back to Today, or the update
+        if (d.getHost() != null && d.getHost().matches("today|update|race")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
@@ -445,6 +445,14 @@ public class MainActivity extends Activity {
             io.execute(() -> Today.fromPage(MainActivity.this, json));
         }
 
+        /** Tasks ticked in the widget or a notification since the page last took them: [{d: day, i: task}]. */
+        @JavascriptInterface
+        public String ticks() { return Left.ticks(MainActivity.this); }
+
+        /** The page has saved these. */
+        @JavascriptInterface
+        public void ticksTaken(String json) { Left.taken(MainActivity.this, json); }
+
         @JavascriptInterface
         public String goalsSent() {
             return Today.sentToday(MainActivity.this);
@@ -651,6 +659,7 @@ public class MainActivity extends Activity {
             final String v = "light".equals(t) || "dark".equals(t) || "onyx".equals(t) ? t : "auto";
             if (v.equals(theme())) return;
             prefs.edit().putString("theme", v).apply();
+            io.execute(() -> Widget.refresh(MainActivity.this)); // it wears the app's theme
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 31) {
                     // Android keeps both, so the launch screen is right before the app has started

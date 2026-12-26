@@ -172,7 +172,7 @@ This is the only place a third typeface or colour-as-celebration appears. Don't 
 | Food boxes | Calories and Protein rows: Bodoni figure, aim on the right, a thin bar with the range bracket. Tapping the figure opens the pad, as now |
 | Daily tasks | Rows with a square box in the label column |
 | Body weight | Weight row with a Bodoni figure |
-| + button | A square ink block "+ Workout" above the tab bar on the right (not round, not floating with a shadow) |
+| + button | Gone since v1.10: tapping Now slides up the training sheet |
 | Workout sheet | A torn-off sheet (paper, perforated top), title in Bodoni |
 | Current set | The row printed in reverse (ink background, paper text) |
 | Remote | Bodoni weight and reps with a blue underline on the selected one, square − / + steppers, the pad as squares, + Set and a red Done |
@@ -206,3 +206,18 @@ A theme picked in Settings, Appearance, for OLED screens. The wall is #000000, s
 ## The head to head (v1.9)
 
 Its screens are printed straight on the wall, full screen, in every theme. One bar each, out of 100, and everything else follows from it: red for days (faded when part done), ink for workouts, yellow for new bests, each as wide as its points. Your own row is printed in reverse. A key under the bars says what each colour is worth, because it has to be obvious to someone who has never seen it. Pictures replace sentences: an arrow when the lead changed since yesterday, raised arms for a cheer, the counter's bands for a set the app counted. The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the week is done.
+
+## Fewer boxes (v1.10, Titanium)
+
+The owner found Now full of "square buttons and boxes all similar looking". So: a box only where something is pressed or ticked, or where it's a real sheet of paper. On Now that leaves one sheet (the day), the tick boxes and nothing else: the week is plain numbers with a mark under today, the list sits on the wall under a rule, an update is a line of text, and there's no button along the bottom.
+
+Choosing among a few things (what to train, which page of Settings) is a short list of names in Bodoni at 32 px with a thin rule between them, one short fact on the right, the whole row to press (`.tr-row`). No icons, no arrows, no boxes, no plus sign, and never the word "Log" on a button. The one that's going has a red mark in front.
+
+The training sheet rises from behind the bottom bar, by the thumb, and the mark over Now is a small arrow that says so: up when there's something to open, down when it's open. Nothing else hints at it, apart from one line until it's been used once.
+
+## Outside the app (v1.10)
+
+The widget, the notifications and the download page belong to the same world:
+- **Widget:** Now in small. The binding with the score, the day number, a square per task, what's left with boxes that can be ticked. In the app's theme.
+- **Notifications:** the number that matters in Bodoni, its unit, three words. Opened: the bar with its goal, then what's left, to tick. Grays that hold on a light or dark shade, since the background is the phone's.
+- **Download page:** black, one screen, nothing to scroll. The name, a real picture of the app on a phone, one button. The steps come after the tap.

@@ -3,127 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Get 100 Days Hard</title>
-<meta name="description" content="A free tracker for a 100-day gym challenge. Install it on Android or add it to your iPhone home screen.">
-<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141518" media="(prefers-color-scheme: dark)">
+<title>100 Days Hard</title>
+<meta name="description" content="A 100-day gym challenge. Free, no account. Android and iPhone.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="100 Days Hard">
+<meta property="og:description" content="A 100-day gym challenge. Free, no account.">
+<script>
+  // Added to an iPhone's home screen from this page: it opens the app, not this page
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) location.replace("../");
+</script>
+<link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="100 Days Hard">
 <link rel="stylesheet" href="../fonts.css">
+<link rel="preload" as="image" href="app.webp">
 <style>
-/* The friends' download page, in the app's "Cross it off" design (DESIGN.md): a day sheet on the wall,
-   the hundred squares under it, then one zone per phone. Same tokens as app.html. */
+/* The download page: what someone sees after scanning the code in the app (Settings, Share). One screen, nothing to scroll:
+   the name, a real picture of the app, one button. The steps come once it's tapped. Black, as the app's Onyx.
+   app.webp is made by bench/shot.mjs. */
 :root {
-  --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
-  --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A; --red: #D4202C; --blue: #1D4FD8;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ink: #F4F3EF; --dim: #A3A19B; --hair: #2A2A2C; --red: #E8323E;
   --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
   --font-body: "Schibsted Grotesk", "Helvetica Neue", Arial, system-ui, sans-serif;
-  color-scheme: light;
+  --pad: max(24px, env(safe-area-inset-left, 0px)); color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
-    --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505; --red: #FF4B4B; --blue: #6E95FF;
-    color-scheme: dark;
-  }
-}
-* { box-sizing: border-box; }
-html { font-optical-sizing: none; }
-html, body { background: var(--wall); }
-body {
-  margin: 0; color: var(--ink); font: 16px/1.5 var(--font-body);
-  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: max(16px, env(safe-area-inset-top, 0px)) max(40px, env(safe-area-inset-bottom, 0px));
-}
-main { max-width: 520px; margin: 0 auto; display: grid; gap: 28px; }
-:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+* { box-sizing: border-box; font-optical-sizing: none !important; }
+html, body { margin: 0; height: 100%; background: #000; }
+body { color: var(--ink); font: 17px/1.4 var(--font-body); -webkit-text-size-adjust: 100%; overflow: hidden; }
+main { position: relative; height: 100vh; height: 100svh; max-width: 480px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + min(40px, 5vh)) var(--pad) calc(env(safe-area-inset-bottom, 0px) + 18px); display: flex; flex-direction: column; overflow: hidden; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 900; letter-spacing: -0.015em; }
+h1 { font-size: min(52px, 11.6vw, 7.4vh); line-height: 1; white-space: nowrap; }
+p { margin: 0; }
+.sub { margin-top: 12px; color: var(--dim); font-size: min(18px, 4.7vw); max-width: 21em; }
 
-/* The day sheet on its block */
-.bind { height: 14px; background: var(--bind); position: relative; }
-.bind::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 6px;
-  background: radial-gradient(circle at 5px -1px, transparent 3px, var(--sheet) 3.5px) 0 0 / 10px 6px repeat-x; }
-.sheet { background: var(--sheet) var(--grain); color: var(--sheet-ink); padding: 22px 18px 16px; }
-.big { display: flex; align-items: flex-end; gap: 14px; }
-.big b { font-family: var(--font-display); font-weight: 900; font-size: min(118px, 29vw); line-height: 0.78; letter-spacing: -0.03em; }
-.big span { padding-bottom: 8px; white-space: nowrap; font-size: 17px; font-weight: 700; line-height: 1.25; }
-.big span i { display: block; font-style: normal; font-weight: 500; font-size: 15px; color: var(--sheet-dim); }
-.sheet p { margin: 16px 0 0; padding-top: 10px; border-top: 1px solid var(--sheet-edge); font-size: 15px; font-weight: 500; color: var(--sheet-dim); }
-.stack { height: 12px; margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
+/* The app, on a phone, running off the bottom of the screen */
+.phone { flex: 1 1 0; min-height: 0; margin: min(34px, 4vh) auto 0; position: relative; width: min(100%, 330px); }
+.phone > div { position: absolute; left: 0; right: 0; top: 0; padding: 9px; border-radius: 48px; background: linear-gradient(135deg, #5B5D62, #1C1D1F 22%, #0E0E0F 60%, #3A3B3F); box-shadow: 0 0 0 1px #000, 0 -30px 90px rgba(255, 255, 255, 0.07); }
+.phone img { display: block; width: 100%; aspect-ratio: 412 / 915; border-radius: 40px; background: #000; }
 
-/* The hundred: day 1 outlined, the rest to come */
-.cells { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 3px; }
-.cells i { aspect-ratio: 1; background: var(--sq); }
-.cells i:first-child { box-shadow: inset 0 0 0 2px var(--ink); background: none; }
-.hund p { margin: 10px 0 0; font-size: 15px; }
-.lead { margin: 0; font-size: 17px; }
-
-/* One zone per phone, the visitor's own first */
-.zones { display: flex; flex-direction: column; gap: 28px; }
-.mine { order: -1; }
-.z { display: grid; gap: 14px; padding-top: 12px; border-top: 1px solid var(--ink); }
-.z-head { display: flex; align-items: baseline; gap: 10px; }
-h2 { font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1; margin: 0; }
-.z-meta { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--dim); }
-.btn { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 18px; text-decoration: none;
-  background: var(--ink); color: var(--wall); font-weight: 700; font-size: 17px; }
+.foot { position: relative; z-index: 1; margin: 0 calc(-1 * var(--pad)); padding: 90px var(--pad) calc(env(safe-area-inset-bottom, 0px) + 18px); margin-bottom: calc(-1 * (env(safe-area-inset-bottom, 0px) + 18px)); background: linear-gradient(rgba(0, 0, 0, 0), #000 74px); margin-top: -90px; }
+.btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 60px; border: 0; padding: 0 18px; background: var(--ink); color: #0B0B0B; font: 750 19px/1.1 var(--font-body); text-decoration: none; cursor: pointer; transition: transform 90ms ease; }
 .btn:active { transform: scale(0.98); }
-ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
-ol li { counter-increment: s; display: grid; grid-template-columns: 40px minmax(0, 1fr); padding: 10px 0; border-top: 1px solid var(--hair); }
-ol li::before { content: counter(s); font-family: var(--font-display); font-weight: 800; font-size: 20px; line-height: 1.2; }
-ol b { font-weight: 700; }
-.note { margin: 0; font-size: 15px; color: var(--dim); }
-@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+.fine { margin-top: 12px; text-align: center; font-size: 15px; color: var(--dim); }
+.link { border: 0; background: none; padding: 6px; color: var(--dim); font: 600 15px/1.3 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+:focus-visible { outline: 2px solid #6E95FF; outline-offset: 3px; }
+
+/* The steps, over the same screen */
+.steps { position: absolute; inset: 0; z-index: 2; padding: inherit; background: #000; display: flex; flex-direction: column; visibility: hidden; opacity: 0; transform: translateY(18px); transition: opacity 220ms ease, transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s linear 320ms; overflow-y: auto; }
+.go .steps { visibility: visible; opacity: 1; transform: none; transition-delay: 0s; }
+.steps h2 { font-size: min(40px, 10vw, 6vh); line-height: 1.02; }
+ol { list-style: none; margin: auto 0; padding: min(20px, 2vh) 0; counter-reset: s; }
+li { counter-increment: s; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: baseline; padding: min(22px, 2.5vh) 0; border-top: 1px solid var(--hair); font-size: min(21px, 5.5vw); font-weight: 600; line-height: 1.25; }
+li:last-child { border-bottom: 1px solid var(--hair); }
+li::before { content: counter(s); font-family: var(--font-display); font-weight: 900; font-size: 34px; line-height: 1; color: var(--red); }
+li small { display: block; margin-top: 5px; font-size: 15px; font-weight: 500; color: var(--dim); }
+li svg { width: 0.95em; height: 1.1em; margin: 0 1px -0.12em 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* On a computer: the code to scan with a phone */
+.qr { width: min(270px, 60vw); margin: auto; background: #FFFFFF; } .qr svg { display: block; width: 100%; }
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone > div { animation: up 900ms cubic-bezier(0.16, 0.9, 0.2, 1) both; } @keyframes up { from { transform: translateY(70px); opacity: 0; } to { transform: none; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) { .steps, .btn { transition: none; } }
 </style>
 </head>
 <body>
-<main>
-  <div>
-    <div class="bind"></div>
-    <div class="sheet">
-      <div class="big"><b>100</b><span>Days hard<i>a gym challenge</i></span></div>
-      <p>Free, with no account. Everything you log stays on your phone. If you pair with someone for a head to head, only their phone can read what you share.</p>
+<main id="main">
+  <h1>100 Days Hard</h1>
+  <p class="sub" id="sub">Pick your daily tasks. Finish them all and the day is crossed off.</p>
+  <div class="phone" id="phone"><div><img src="app.webp" width="412" height="915" alt="The app on day 34: the day sheet, the score against a friend, and what's left today"></div></div>
+  <div class="qr" id="qr" hidden></div>
+  <div class="foot">
+    <a class="btn" id="get" href="https://github.com/Xxytham/hundred-days-hard/releases/latest/download/100-days-hard.apk">Download for Android</a>
+    <p class="fine" id="fine">Free. No account. Version __VERSION__</p>
+  </div>
+
+  <section class="steps" id="android" aria-label="Install on Android">
+    <h2>Downloading</h2>
+    <ol>
+      <li><span>Open the file when it's done<small>It's called 100-days-hard.apk</small></span></li>
+      <li><span>Tap Install<small>If your phone asks, allow your browser to install apps</small></span></li>
+      <li><span>Tap Install anyway if it warns you<small>It says that about every app from outside the Play Store</small></span></li>
+    </ol>
+    <div>
+      <a class="btn" href="https://github.com/Xxytham/hundred-days-hard/releases/latest/download/100-days-hard.apk">Download again</a>
+      <p class="fine"><button class="link" data-to="iphone">I have an iPhone</button></p>
     </div>
-    <div class="stack"></div>
-  </div>
+  </section>
 
-  <div class="hund">
-    <div class="cells" aria-hidden="true"></div>
-    <p>One square for each day. Do every task you set yourself and the day is crossed off in red.</p>
-  </div>
-
-  <p class="lead">You log food totals, Push, Pull and Legs workouts and your body weight. Each lift gets its own chart, and you climb goal ladders you write yourself.</p>
-
-  <div class="zones">
-    <section class="z" id="android">
-      <div class="z-head"><h2>Android</h2><span class="z-meta"></span></div>
-      <a class="btn" href="https://github.com/Xxytham/hundred-days-hard/releases/latest/download/100-days-hard.apk">Download for Android</a>
-      <ol>
-        <li><span>Open the downloaded file and tap <b>Install</b>.</span></li>
-        <li><span>If your phone asks, allow installing apps from your browser.</span></li>
-        <li><span>If Play Protect says it doesn't know the app, tap <b>Install anyway</b>. That happens because it isn't from the Play Store.</span></li>
-      </ol>
-      <p class="note">The app tells you when a new version is ready.</p>
-    </section>
-
-    <section class="z" id="iphone">
-      <div class="z-head"><h2>iPhone</h2><span class="z-meta"></span></div>
-      <a class="btn" href="../">Open the app</a>
-      <ol>
-        <li><span>Open this page in <b>Safari</b>.</span></li>
-        <li><span>Tap <b>Open the app</b>, then the <b>Share</b> button.</span></li>
-        <li><span>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</span></li>
-      </ol>
-      <p class="note">It works offline and updates by itself. Your data lives only on your phone, so save a backup file from the app now and then.</p>
-    </section>
-  </div>
+  <section class="steps" id="iphone" aria-label="Install on iPhone">
+    <h2>Add it to your home screen</h2>
+    <ol>
+      <li><span>Tap Share <svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 15V2M5.5 6 10 1.6 14.5 6M6 10H3v12h14V10h-3"/></svg><small>On newer iPhones it's under the ••• at the bottom</small></span></li>
+      <li><span>Add to Home Screen<small>Scroll down a little to find it</small></span></li>
+      <li><span>Tap Add<small>Then open it from your home screen</small></span></li>
+    </ol>
+    <div>
+      <p class="fine" id="safari" hidden>Open this page in Safari first.</p>
+      <p class="fine"><button class="link" data-to="android">I have an Android phone</button></p>
+    </div>
+  </section>
 </main>
 <script>
-  document.querySelector(".cells").innerHTML = new Array(101).join("<i></i>");
-  // Put the visitor's own phone first.
-  var ua = navigator.userAgent;
-  var id = /android/i.test(ua) ? "android" : /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document) ? "iphone" : "";
-  if (id) { var z = document.getElementById(id); z.classList.add("mine"); z.querySelector(".z-meta").textContent = "This phone"; }
+  var $ = function (id) { return document.getElementById(id); }, ua = navigator.userAgent, get = $("get");
+  var ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document), phone = ios || /android/i.test(ua);
+  // One set of steps at a time; Back closes them
+  function show(id) {
+    ["android", "iphone"].forEach(function (k) { $(k).hidden = k !== id; });
+    void $("main").offsetWidth;
+    $("main").classList.toggle("go", !!id);
+    if (id) $(id).scrollTo(0, 0);
+  }
+  show("");
+  if (ios) { get.textContent = "Get it on this iPhone"; get.removeAttribute("href"); get.setAttribute("role", "button"); get.tabIndex = 0; }
+  if (ios && /FBAN|FBAV|Instagram|Snapchat|Line\/|TikTok|musical_ly/i.test(ua)) $("safari").hidden = false;
+  if (!phone) { // a computer
+    $("phone").hidden = true; $("qr").hidden = false; $("qr").innerHTML = '__QR__'; $("sub").textContent = "Scan this with your phone."; get.className = "link"; get.parentNode.style.textAlign = "center";
+  }
+  get.addEventListener("click", function (e) {
+    if (ios) e.preventDefault();
+    history.pushState({ s: 1 }, ""); show(ios ? "iphone" : "android"); // on Android the link downloads it meanwhile
+  });
+  addEventListener("popstate", function () { show(""); });
+  document.querySelectorAll("[data-to]").forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.to); if (ios) $("android").querySelector("h2").textContent = "On Android"; }); });
 </script>
 </body>
 </html>

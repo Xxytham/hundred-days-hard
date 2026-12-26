@@ -6,26 +6,19 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.os.Build;
+import android.util.SizeF;
 import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
 import java.time.LocalDate;
-import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
-import java.util.Locale;
 
-/** Home-screen widget, a small day sheet: the day number (crossed off once every task is done), one square per task,
- *  calories and protein against their goals, the streak and the next goal step. */
+/** Home-screen widget: Now in small. The week's score on the binding, the day number (crossed off once the app has crossed it
+ *  off), a square per task, and what's left today; a task the app can't tick by itself is ticked right there (Tick). The
+ *  taller it is, the more of the list shows. Its colours are the app's theme (Settings, Appearance). */
 public class Widget extends AppWidgetProvider {
     private static final String NEW_DAY = "app.hundreddayshard.NEW_DAY";
 
@@ -65,86 +58,116 @@ public class Widget extends AppWidgetProvider {
     /** Draws it again if anything it's drawn from has changed: the page's numbers, the day, the phone's theme. */
     static void refresh(Context c) { refresh(c, false); }
 
+    /** A widget that can't be drawn stays as it was: it must never take the app down with it. */
     private static synchronized void refresh(Context c, boolean always) {
+        try { redraw(c, always); } catch (RuntimeException e) { android.util.Log.w("Widget", "not drawn", e); }
+    }
+
+    private static void redraw(Context c, boolean always) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = ids(c);
         if (ids.length == 0) return;
         turnAtMidnight(c);
         JSONObject s = Today.read(c);
         android.content.res.Configuration look = c.getResources().getConfiguration();
-        String from = Today.today() + java.util.Arrays.toString(ids) + look.uiMode + look.fontScale + look.densityDpi + look.getLocales() + s;
+        String from = Today.today() + java.util.Arrays.toString(ids) + look.uiMode + look.fontScale + look.densityDpi + look.getLocales() + c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("theme", "") + s;
         from = java.util.UUID.nameUUIDFromBytes(from.getBytes()).toString();
         android.content.SharedPreferences prefs = c.getSharedPreferences("app", Context.MODE_PRIVATE);
         if (!always && from.equals(prefs.getString("widgetDrawn", ""))) return;
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
-        float dp = c.getResources().getDisplayMetrics().density;
-        int day = Today.dayNumber(s), total = s.optInt("total", 100);
-        boolean setUp = s.has("startDate"), isToday = Today.today().equals(s.optString("date"));
-        int shown = Math.max(1, Math.min(day, total));
-        int done = isToday ? s.optInt("tasksDone", 0) : 0, tasks = s.optInt("tasksTotal", 0);
-        boolean crossed = setUp && tasks > 0 && done >= tasks;
-
-        v.setImageViewBitmap(R.id.w_num, dayNumber(c, setUp ? String.valueOf(shown) : "100", crossed, dp));
-        v.setContentDescription(R.id.w_num, setUp ? "Day " + shown + (crossed ? ", crossed off" : "") : "100 Days Hard");
-        LocalDate now = LocalDate.now();
-        v.setTextViewText(R.id.w_date, now.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.getDefault())
-                + "  " + now.getDayOfMonth() + " " + now.getMonth().getDisplayName(TextStyle.SHORT, Locale.getDefault()));
-        v.setTextViewText(R.id.w_of, setUp ? "Day of " + total : "Open the app to start");
-        if (tasks > 0) {
-            v.setImageViewBitmap(R.id.w_tasks, taskSquares(c, done, tasks, dp));
-            v.setContentDescription(R.id.w_tasks, done + " of " + tasks + " tasks done");
-            v.setViewVisibility(R.id.w_tasks, View.VISIBLE);
-        } else v.setViewVisibility(R.id.w_tasks, View.GONE);
-
-        int streak = isToday ? s.optInt("streak", 0) : s.optInt("streakYesterday", s.optInt("streak", 0));
-        // Days crossed off come first, since that number never goes down; the run after it
-        int all = Math.max(streak, s.optInt("crossed", 0));
-        String line = all + (all == 1 ? " day crossed off" : " days crossed off") + (streak > 1 ? ", " + streak + " in a row" : "");
-        v.setTextViewText(R.id.w_streak, line);
-        v.setViewVisibility(R.id.w_streak, all > 0 ? View.VISIBLE : View.GONE);
-
-        double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 2500), protein = Today.num(s, "protein"), pg = s.optDouble("proteinGoal", 150);
-        boolean lose = !"build".equals(s.optString("aim"));
-        double scale = lose ? (goal + 100) * 1.1 : goal;
-        String state = lose ? (kcal > goal + 100 ? "over" : kcal >= goal - 100 ? "met" : "under") : (kcal >= goal ? "met" : "under");
-        v.setTextViewText(R.id.w_kcal, String.format(Locale.US, "%,d", Math.round(kcal)));
-        v.setProgressBar(R.id.w_kcal_bar, 1000, (int) Math.min(1000, scale > 0 ? kcal / scale * 1000 : 0), false);
-        v.setTextViewText(R.id.w_protein, Math.round(protein) + " g");
-        v.setProgressBar(R.id.w_protein_bar, 1000, (int) Math.min(1000, pg > 0 ? protein / pg * 1000 : 0), false);
-        if (Build.VERSION.SDK_INT >= 31) {
-            // DESIGN.md: blue = not there yet, green = goal met, over the range = ink (red only ever means done)
-            int color = "over".equals(state) ? INK : "met".equals(state) ? c.getColor(R.color.w_green) : c.getColor(R.color.w_blue);
-            v.setColorStateList(R.id.w_kcal_bar, "setProgressTintList", ColorStateList.valueOf(color));
+        RemoteViews v;
+        if (Build.VERSION.SDK_INT >= 31) { // one layout per height, so a taller widget shows more of the list; the launcher picks
+            java.util.Map<SizeF, RemoteViews> all = new java.util.HashMap<>();
+            all.put(new SizeF(110, 80), draw(c, s, 0)); // too narrow for the list: the day, its squares and the score
+            all.put(new SizeF(110, 142), draw(c, s, -3));
+            for (int n = 2; n <= 7; n++) all.put(new SizeF(240, 46 + 32 * n), draw(c, s, n));
+            v = new RemoteViews(all);
+        } else {
+            int h = m.getAppWidgetOptions(ids[0]).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110), w = m.getAppWidgetOptions(ids[0]).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+            v = draw(c, s, w < 240 ? 0 : Math.max(2, Math.min(7, (h - 46) / 32)));
         }
-        // Food tracking switched off in the app: no calorie or protein rows
-        int food = s.optBoolean("food", true) ? View.VISIBLE : View.GONE;
-        for (int id : new int[] {R.id.w_food, R.id.w_kcal_row, R.id.w_kcal_bar, R.id.w_protein_row, R.id.w_protein_bar}) v.setViewVisibility(id, food);
-        // A countdown from Settings ("Exam week in 12 days", its first day on the right), worked out here so it moves on
-        // each day even before the app opens. It shows until its day has passed, in the next goal's line.
-        String cdName = s.optString("cdName", "").trim(), cdDate = s.optString("cdDate", "");
-        long left = -1;
-        LocalDate cd = null;
-        try { if (!cdDate.isEmpty()) { cd = LocalDate.parse(cdDate); left = ChronoUnit.DAYS.between(now, cd); } } catch (Exception ignored) { }
-        boolean counting = cd != null && left >= 0;
-        if (counting) {
-            String name = cdName.isEmpty() ? "Countdown" : cdName, lower = name.substring(0, 1).toLowerCase(Locale.getDefault()) + name.substring(1);
-            if (left > 0) v.setImageViewBitmap(R.id.w_cd_num, countNumber(c, (int) left, dp));
-            v.setViewVisibility(R.id.w_cd_num, left > 0 ? View.VISIBLE : View.GONE);
-            v.setContentDescription(R.id.w_cd_num, left + (left == 1 ? " day" : " days") + " to " + lower);
-            v.setTextViewText(R.id.w_count, left == 0 ? name + " starts" : "to " + lower);
-            v.setTextViewText(R.id.w_count_day, "today"); // only on the day itself; otherwise everyone knows when it is
-            v.setViewVisibility(R.id.w_count_day, left == 0 ? View.VISIBLE : View.GONE);
-        }
-        v.setViewVisibility(R.id.w_cd, counting ? View.VISIBLE : View.GONE);
-        String next = s.optString("nextGoal", "");
-        v.setTextViewText(R.id.w_next, next.isEmpty() ? "" : "Next: " + next);
-        v.setViewVisibility(R.id.w_next, next.isEmpty() ? View.GONE : View.VISIBLE);
-
-        PendingIntent open = PendingIntent.getActivity(c, 1, new Intent(c, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        v.setOnClickPendingIntent(R.id.w_root, open);
         m.updateAppWidget(ids, v);
         prefs.edit().putString("widgetDrawn", from).apply();
+    }
+
+    /** Text in the widget grows with the phone's, up to 15%: there's no more room in it. */
+    static float type(Context c) { return Math.max(0.9f, Math.min(1.15f, c.getResources().getConfiguration().fontScale)); }
+
+    /** The widget with room for this many lines of what's left; 0 or less = narrow, without the list (-3 = as tall as 3 lines). */
+    static RemoteViews draw(Context c, JSONObject s, int lines) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
+        Art.Look k = Art.Look.of(c);
+        float ts = type(c);
+        boolean list = lines > 0;
+        int day = Today.dayNumber(s), total = s.optInt("total", 100), tasks = Left.total(s), done = Left.done(s);
+        boolean setUp = s.has("startDate"), isToday = Today.today().equals(s.optString("date"));
+        int shown = Math.max(1, Math.min(day, total));
+        boolean crossed = setUp && isToday && tasks > 0 && s.optInt("tasksDone", 0) >= tasks, ready = setUp && Left.ready(s);
+
+        v.setInt(R.id.w_root, "setBackgroundColor", k.paper);
+        int[] race = Left.race(s);
+        v.setViewVisibility(R.id.w_strip, race != null ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_bind, race != null ? View.GONE : View.VISIBLE);
+        v.setInt(R.id.w_strip, "setBackgroundColor", k.bind);
+        v.setInt(R.id.w_bind, "setBackgroundColor", k.bind);
+        if (race != null) { // whoever's behind is fainter
+            int me = race[0] < race[1] ? 0xFF9A9A98 : 0xFFF4F4F2, it = race[1] < race[0] ? 0xFF9A9A98 : 0xFFF4F4F2;
+            String name = s.optJSONObject("race").optString("n", "Them");
+            v.setImageViewBitmap(R.id.w_me, Art.figure(c, new String[] {String.valueOf(race[0])}, 19, me));
+            v.setImageViewBitmap(R.id.w_it, Art.figure(c, new String[] {String.valueOf(race[1])}, 19, it));
+            v.setTextColor(R.id.w_you, me);
+            v.setTextColor(R.id.w_them, it);
+            v.setTextViewText(R.id.w_them, name);
+            Tick.size(v, R.id.w_you, 13 * ts);
+            Tick.size(v, R.id.w_them, 13 * ts);
+            v.setViewVisibility(R.id.w_you, list ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_them, list ? View.VISIBLE : View.GONE);
+            v.setContentDescription(R.id.w_strip, "You " + race[0] + ", " + name + " " + race[1]);
+            v.setOnClickPendingIntent(R.id.w_strip, open(c, 6, "race"));
+        }
+        boolean low = Math.abs(lines) < 3; // two lines tall: a smaller number, and no squares under it
+        v.setImageViewBitmap(R.id.w_num, Art.day(c, setUp ? String.valueOf(shown) : "100", crossed, low ? race != null ? 42 : 52 : shown > 99 && setUp || !setUp ? 48 : 56, k.ink));
+        v.setContentDescription(R.id.w_num, setUp ? "Day " + shown + " of " + total + (crossed ? ", crossed off" : "") : "100 Days Hard");
+        v.setTextViewText(R.id.w_of, setUp ? "of " + total : "Days Hard");
+        v.setTextColor(R.id.w_of, k.dim);
+        Tick.size(v, R.id.w_of, 13 * ts);
+        v.setViewVisibility(R.id.w_side, list ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_tasks, tasks > 0 && !low ? View.VISIBLE : View.GONE);
+        if (tasks > 0) {
+            v.setImageViewBitmap(R.id.w_tasks, Art.marks(c, done, tasks, k, Math.min(10f, 92f / (Math.min(12, tasks) * 1.28f)), false));
+            v.setContentDescription(R.id.w_tasks, done + " of " + tasks + " tasks done");
+        }
+
+        // What's left, or that there's nothing left
+        java.util.List<Left.Row> rows = setUp && list && !crossed ? Left.rows(s) : new java.util.ArrayList<>();
+        // A countdown from Settings, worked out here so it moves on each day even before the app opens
+        long left = -1;
+        try { String cd = s.optString("cdDate", ""); if (!cd.isEmpty()) left = ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(cd)); } catch (Exception ignored) { }
+        if (left >= 0) {
+            Left.Row r = new Left.Row();
+            r.id = "countdown"; r.name = s.optString("cdName", "Countdown"); r.togo = left == 0 ? "today" : left + (left == 1 ? " day" : " days");
+            if (list) rows.add(Math.min(rows.size(), Math.max(0, lines - 1)), r);
+        }
+        boolean say = !setUp || crossed || ready || rows.isEmpty();
+        v.setViewVisibility(R.id.w_done, say ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_run, say ? View.VISIBLE : View.GONE);
+        if (say) {
+            int streak = s.optInt("streak", 0), all = Math.max(streak, s.optInt("crossed", 0));
+            v.setTextViewText(R.id.w_done, !setUp ? "Open the app to start" : crossed ? "Crossed off" : ready ? "Every task is done" : "Nothing left today");
+            v.setTextViewText(R.id.w_run, !setUp ? "" : ready ? "Tap to cross it off" : all + (all == 1 ? " day" : " days") + (streak > 1 ? ", " + streak + " in a row" : ""));
+            Tick.size(v, R.id.w_done, 16 * ts);
+            Tick.size(v, R.id.w_run, 14 * ts);
+            v.setTextColor(R.id.w_done, k.ink);
+            v.setTextColor(R.id.w_run, k.dim);
+        }
+        v.setViewVisibility(R.id.rows, rows.isEmpty() || ready ? View.GONE : View.VISIBLE);
+        Tick.list(c, v, rows, lines, k, true);
+        v.setOnClickPendingIntent(R.id.w_root, open(c, 1, "today"));
+        return v;
+    }
+
+    private static PendingIntent open(Context c, int code, String where) {
+        return PendingIntent.getActivity(c, code, new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("hundreddayshard://" + where), c, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** The day number and the countdown turn at midnight. An alarm that waits for the phone to be awake does it, so nothing
@@ -158,78 +181,5 @@ public class Widget extends AppWidgetProvider {
         am.setWindow(android.app.AlarmManager.RTC, at, 10 * 60 * 1000L, PendingIntent.getBroadcast(c, 2, new Intent(NEW_DAY, null, c, Widget.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         nextDay = at;
-    }
-
-    private static final int INK = 0xFF121212, RED = 0xFFD4202C;
-    private static Typeface bodoni;
-
-    /** The day number in Bodoni Moda, as on Today's sheet (widgets can't use the app's fonts, so it's drawn as a picture),
-     *  struck through with one rising stroke of red marker when every task is done (the same curve as the app's .xmark). */
-    static Bitmap dayNumber(Context c, String text, boolean crossed, float dp) {
-        if (bodoni == null) {
-            try { bodoni = c.getResources().getFont(R.font.bodoni_figures); } catch (Exception e) { bodoni = Typeface.SERIF; }
-        }
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(bodoni);
-        p.setColor(INK);
-        float h = 62 * dp;                       // the ImageView's height
-        p.setTextSize(h * 1.02f);
-        Rect b = new Rect();
-        p.getTextBounds(text, 0, text.length(), b);
-        int w = Math.max(1, (int) Math.ceil(p.measureText(text) + 4 * dp));
-        Bitmap bm = Bitmap.createBitmap(w, (int) h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(bm);
-        float base = (h + b.height()) / 2f;     // centre the figures' height in the picture
-        cv.drawText(text, 2 * dp, base, p);
-        if (crossed) {
-            Paint m = new Paint(Paint.ANTI_ALIAS_FLAG);
-            m.setStyle(Paint.Style.STROKE);
-            m.setStrokeCap(Paint.Cap.ROUND);
-            m.setStrokeWidth(h * 0.09f);
-            m.setColor(RED);
-            m.setAlpha(225);
-            Path path = new Path();
-            path.moveTo(w * 0.04f, h * 0.62f);
-            path.quadTo(w * 0.46f, h * 0.54f, w * 0.96f, h * 0.42f);
-            cv.drawPath(path, m);
-        }
-        return bm;
-    }
-
-    /** The countdown's number in Bodoni ("12"), smaller than the day number, with "days" after it in the plain face. */
-    static Bitmap countNumber(Context c, int n, float dp) {
-        if (bodoni == null) {
-            try { bodoni = c.getResources().getFont(R.font.bodoni_figures); } catch (Exception e) { bodoni = Typeface.SERIF; }
-        }
-        float h = 32 * dp, sp = c.getResources().getDisplayMetrics().scaledDensity;
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), u = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setTypeface(bodoni); p.setColor(INK); p.setTextSize(h * 1.02f);
-        u.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); u.setColor(INK); u.setTextSize(13 * sp);
-        String num = String.valueOf(n), unit = n == 1 ? " day" : " days";
-        Rect b = new Rect();
-        p.getTextBounds(num, 0, num.length(), b);
-        float nw = p.measureText(num), uw = u.measureText(unit);
-        int w = Math.max(1, (int) Math.ceil(nw + uw + 2 * dp));
-        Bitmap bm = Bitmap.createBitmap(w, (int) h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(bm);
-        float base = (h + b.height()) / 2f;
-        cv.drawText(num, 0, base, p);
-        cv.drawText(unit, nw + 2 * dp, base, u);
-        return bm;
-    }
-
-    /** One small square per task, red when done, like the squares beside the number on Today's sheet. */
-    static Bitmap taskSquares(Context c, int done, int total, float dp) {
-        int n = Math.min(total, 12);
-        float sz = 10 * dp, gap = 3 * dp;
-        Bitmap bm = Bitmap.createBitmap((int) Math.ceil(n * sz + (n - 1) * gap), (int) sz, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(bm);
-        Paint p = new Paint();
-        for (int i = 0; i < n; i++) {
-            p.setColor(i < done ? RED : c.getColor(R.color.w_track));
-            float x = i * (sz + gap);
-            cv.drawRect(x, 0, x + sz, sz, p);
-        }
-        return bm;
     }
 }

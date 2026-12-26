@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.10 · Titanium: tap Now to train
+- Tap Now again and everything you can train slides up: push-ups, your lifts, rowing.
+- Now is calmer. The score is part of the day sheet and scrolls with it. Fewer boxes.
+- Tick tasks from the widget, without opening the app. It shows the score, what's left, and follows your theme.
+- Notifications show your number, how close it is to the goal, and what's left to tick.
+- Settings fits one screen.
+- Share shows the code big, and friends get a new download page.
+- Counting push-ups: nothing on the screen but the count.
+
 ## v1.9.2 · Steel: planning a workout works again
 - The screen where you pick your exercises was squeezed into a thin strip since v1.9. It's back to normal.
 

@@ -52,7 +52,7 @@ export const GROUPS = {
     await many("Come back to the app", () => step(p, () => window.__onResume(), null, 2000), 3);
   },
   async workout(p, R, many) {
-    await p.page.evaluate(click, "#fab"); await sleep(300);
+    await p.page.evaluate(click, (await p.page.$("#fab")) ? "#fab" : tab("today")); await sleep(300);
     R["Plan a workout"] = await step(p, click, '[data-action="start-workout"]', 400);
     for (let i = 0; i < 9 && !(await p.page.$('[data-action="plan-start"]')); i++) await p.page.evaluate(click, '[data-action="plan-next"]');
     R["Start the workout"] = await step(p, click, '[data-action="plan-start"]', 2000);
