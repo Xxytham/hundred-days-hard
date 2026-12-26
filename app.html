@@ -5384,12 +5384,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     let l = []; try { l = JSON.parse(localStorage.getItem(LEFT_KEY) || "[]"); } catch (e) { /* none */ }
     for (const d of l) { const r = await boardAsk("/two", "POST", { ...d, s: 0, leave: true }); if (r.error === "offline") return; try { const k = JSON.parse(localStorage.getItem(LEFT_KEY) || "[]").filter((x) => x.id !== d.id); if (k.length) localStorage.setItem(LEFT_KEY, JSON.stringify(k)); else localStorage.removeItem(LEFT_KEY); } catch (e) { /* ignore */ } }
   }
+  function noteLeft() { try { localStorage.setItem(LEFT_KEY, JSON.stringify(JSON.parse(localStorage.getItem(LEFT_KEY) || "[]").concat(duoDoor(duo)))); } catch (e) { /* ignore */ } sendLeft(); }
   function duoLeave() {
     if (!duo) return;
     if (!lb.leaving) { lb.leaving = true; render(true); return; }
     lb.leaving = false;
-    try { localStorage.setItem(LEFT_KEY, JSON.stringify(JSON.parse(localStorage.getItem(LEFT_KEY) || "[]").concat(duoDoor(duo)))); } catch (e) { /* ignore */ }
-    sendLeft(); duoOver("You left. Everything you shared is deleted");
+    noteLeft(); duoOver("You left. Everything you shared is deleted");
   }
   // The public board (v1.9-beta.4 and 5) is gone. Someone who was on it: their entry there is deleted, once, by itself.
   async function publicOff() {
@@ -5416,7 +5416,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const p = pr; pr = null; if (!p) return;
     if (bridge && bridge.keepAwake) try { bridge.keepAwake(false); } catch (e) { /* ignore */ }
     if (p.ph !== "done") boardAsk("/pair", "POST", { id: p.id, c: p.c, no: true });
-    if (duo && duo.wait && p.ph !== "done") { duo = null; duoKeep(); }
+    if (duo && duo.wait && p.ph !== "done") { noteLeft(); duo = null; duoKeep(); } // the other phone may have said yes already: it's told
     lb.pairSay = say || ""; if (lb.page === "pair") lbDraw();
   }
   async function pairAsk() {

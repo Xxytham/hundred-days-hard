@@ -63,6 +63,9 @@ await Promise.all([
   (async () => { // one says it's different
     const [a, b] = await Promise.all([phone("Yes", { ip: "2.2.2.2" }), phone("No", { ip: "2.2.2.2" })]); await goPair(a); await goPair(b); await number(a); await number(b); await tap(a, '[data-action="pr-yes"]'); await tap(b, '[data-action="pr-no"]'); await a.page.waitForTimeout(2500); ok("one no undoes it on both", !(await store(a)) && !(await store(b)) && /again/.test(await text(a)), await text(a)); await stop(a, b);
   })(),
+  (async () => { // both say yes, then one cancels before it has heard the other
+    const [a, b] = await Promise.all([phone("Kim", { ip: "3.3.3.3" }), phone("Lou", { ip: "3.3.3.3" })]); await goPair(a); await goPair(b); await number(a); await number(b); await tap(a, '[data-action="pr-yes"]', 1500); a.offline = true; await tap(b, '[data-action="pr-yes"]', 2500); a.offline = false; await tap(a, '[data-action="pr-stop"]', 600); await back(b); ok("a late cancel reaches the other phone", !(await store(a)) && !(await store(b)), await store(b)); await stop(a, b);
+  })(),
   (async () => { // a server that puts itself in the middle: it makes its own keys and passes each phone one of them
     const nacl = {}; new Function("module", "self", (await import("node:fs")).readFileSync(ROOT + "/app.html", "utf8").match(/<script>\/\* TweetNaCl[^\n]*\n([\s\S]*?)<\/script>/)[1])({ exports: nacl }, { crypto: globalThis.crypto });
     const hx = (u) => Buffer.from(u).toString("hex"), mk = () => { const k = nacl.box.keyPair(), r = nacl.randomBytes(32), show = Buffer.concat([k.publicKey, r]); return { show: hx(show), c: hx(nacl.hash(show)).slice(0, 64) }; };
