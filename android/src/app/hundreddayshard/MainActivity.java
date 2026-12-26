@@ -328,6 +328,7 @@ public class MainActivity extends Activity {
     // ---------- updates: download inside the app, then Android's own "Update this app?" prompt ----------
     private static final String ACTION_INSTALLED = "app.hundreddayshard.INSTALL_STATUS";
     private volatile boolean updating = false;
+    private volatile int installing = -1; // the installer's number for the update it was last given
 
     private void updateState(String state, int pct, String error) {
         try {
@@ -345,21 +346,22 @@ public class MainActivity extends Activity {
         new Thread(() -> { // not on io, where health reads, backups and the coach would wait for it to finish
             File dir = new File(getCacheDir(), "updates");
             File apk = new File(dir, "update.apk");
+            boolean got = false; // downloaded: from there on it's the phone that won't take it
             try {
                 dir.mkdirs();
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); // follows GitHub's redirects
                 c.setConnectTimeout(15000);
                 c.setReadTimeout(30000);
                 if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-                long total = c.getContentLengthLong(), got = 0;
+                long total = c.getContentLengthLong(), sum = 0;
                 int last = -1;
                 try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
                     byte[] buf = new byte[65536];
                     int n;
                     while ((n = in.read(buf)) > 0) {
                         out.write(buf, 0, n);
-                        got += n;
-                        int pct = total > 0 ? (int) (got * 100 / total) : -1;
+                        sum += n;
+                        int pct = total > 0 ? (int) (sum * 100 / total) : -1;
                         if (pct != last && (pct - last >= 2 || pct == 100)) { last = pct; updateState("downloading", pct, null); }
                     }
                 }
@@ -368,11 +370,16 @@ public class MainActivity extends Activity {
                 PackageInfo now = getPackageManager().getPackageInfo(getPackageName(), 0);
                 if (next == null || !getPackageName().equals(next.packageName)) throw new Exception("not this app");
                 if (next.getLongVersionCode() <= now.getLongVersionCode()) { updating = false; updateState("current", 100, null); return; }
+                got = true;
                 updateState("installing", 100, null);
                 PackageInstaller pi = getPackageManager().getPackageInstaller();
+                // One that was left at Android's prompt, or stopped there without a word, makes way for this one
+                installing = 0;
+                for (PackageInstaller.SessionInfo old : pi.getMySessions()) try { pi.abandonSession(old.getSessionId()); } catch (Exception ignored) { }
                 PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
                 params.setAppPackageName(getPackageName());
                 int id = pi.createSession(params);
+                installing = id;
                 try (PackageInstaller.Session session = pi.openSession(id)) {
                     try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite("base.apk", 0, apk.length())) {
                         byte[] buf = new byte[65536];
@@ -386,20 +393,25 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception e) {
                 updating = false;
-                updateState("failed", 0, String.valueOf(e.getMessage()));
+                updateState("failed", 0, got ? "install" : String.valueOf(e.getMessage()));
             }
         }, "update").start();
     }
 
     private void installStatus(Intent intent) {
         int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        if (intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, installing) != installing && installing != -1) return; // an earlier try, put aside
+        updating = false; // the rest is Android's; it doesn't always say how its prompt ended, so another try has to work
         if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
-            if (confirm != null) { updateState("confirm", 100, null); startActivity(confirm); return; }
+            if (confirm != null) {
+                updateState("confirm", 100, null);
+                try { startActivity(confirm); } catch (Exception e) { updateState("failed", 0, "install"); }
+                return;
+            }
         }
-        updating = false;
         if (status == PackageInstaller.STATUS_SUCCESS) updateState("done", 100, null); // Android restarts the app with the new version
-        else updateState("failed", 0, status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
+        else updateState("failed", 0, status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? "blocked" : "install");
     }
 
     private String notifyStatus() {
@@ -488,6 +500,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean canInstallUpdates() {
             return getPackageManager().canRequestPackageInstalls();
+        }
+
+        /** False while something is over the app, Android's own prompt for one. */
+        @JavascriptInterface
+        public boolean onScreen() {
+            return visible;
+        }
+
+        /** Samsung's Auto Blocker, which stops updates: is it here, is it on, can it be paused. */
+        @JavascriptInterface
+        public String autoBlocker() {
+            return AutoBlocker.state(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void openAutoBlocker() {
+            runOnUiThread(() -> AutoBlocker.open(MainActivity.this));
         }
 
         /** Answers through window.__aiStatus: "available", "downloadable", "downloading" or "unavailable". */

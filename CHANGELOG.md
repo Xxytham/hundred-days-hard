@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.11.1 · Platinum: updates on Samsung with Auto Blocker on
+- Samsung: when Auto Blocker stops an update, the app opens it for you. Turn it off for 30 minutes, come back, and the update starts by itself.
+- Android: when an update stops halfway, Try again works right away.
+- The download page tells people on a Samsung to turn off Auto Blocker first.
+
 ## v1.11 · Tungsten: hold to finish a workout
 - Finish workout is always there now, and you hold it. A stray tap does nothing.
 - The widget has Push-ups on its last line, when it's at least three lines tall. Tap it and start.

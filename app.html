@@ -432,7 +432,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* Update banner */
 /* An update, or a word about the app: one line on the wall */
-.update { display: grid; gap: 8px; } .update-line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 16px; font-weight: 600; } .update-line .linkbtn { flex: none; min-height: 0; padding: 4px 0; font-size: 16px; font-weight: 800; }
+.update { display: grid; gap: 8px; } .update-line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 16px; font-weight: 600; } .update .linkbtn { flex: none; min-height: 0; padding: 4px 0; font-size: 16px; font-weight: 800; } .update-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .update-bar { display: block; height: 3px; background: var(--sq); overflow: hidden; width: 100%; } .update-bar i { display: block; height: 100%; transform-origin: left center; transition: transform 200ms linear; }
 
 /* Share */
@@ -3148,7 +3148,7 @@ body.on-today #main { gap: 16px; }
   window.__onResume = function () {
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
-    if (upd.state === "permission" && bridge.canInstallUpdates && bridge.canInstallUpdates()) { upd = { state: "idle" }; startUpdate(); }
+    updateBack();
     coachCheck();
     askNotifyOnce();
     healthSync();
@@ -4283,9 +4283,10 @@ body.on-today #main { gap: 16px; }
   function updateBannerInner() {
     const what = updateName ? esc(updateName) : "Version " + esc(update), st = upd.state, line = (t, btn) => '<div class="update-line"><span>' + t + "</span>" + (btn ? '<button class="linkbtn" data-action="get-update">' + btn + "</button>" : "") + "</div>";
     if (st === "starting" || st === "downloading") return line("Getting " + what) + '<span class="update-bar" role="progressbar" aria-valuenow="' + Math.max(0, upd.pct || 0) + '"><i style="transform:scaleX(' + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ')"></i></span>';
+    if (st === "blocked") return line(blockerTxt(upd)) + '<div class="update-acts"><button class="linkbtn" data-action="open-blocker">Open Auto Blocker</button>' + (upd.back ? '<button class="linkbtn" data-action="get-update">Try again</button>' : "") + "</div>";
     if (st === "installing" || st === "confirm") return line(st === "installing" ? "Opening the installer" : "Tap Update on Android's prompt");
     if (st === "permission") return line("Allow 100 Days Hard to install updates, then come back", "Try again");
-    if (st === "failed") return line(upd.error === "cancelled" ? "Update cancelled" : "Couldn't download it just now", "Try again");
+    if (st === "failed") return line(upd.error === "cancelled" ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", "Try again");
     return line(what + " is ready", "Update");
   }
   function startUpdate() {
@@ -4293,6 +4294,8 @@ body.on-today #main { gap: 16px; }
     const url = updateUrl || APK_URL;
     if (!bridge.updateApp) { if (bridge.openUrl) bridge.openUrl(url); return; }
     if (updBusy()) return; // one download at a time, however many taps
+    const b = blocker();
+    if (b.on === 1 && !(upd.state === "blocked" && upd.back)) { setBlocked(b, false); return; } // been there and it still reads as on: let them try
     upd = { state: "starting", pct: 0 };
     paintUpdate();
     bridge.updateApp(url);
@@ -4301,8 +4304,46 @@ body.on-today #main { gap: 16px; }
     const el = document.getElementById("update-banner");
     if (el) el.innerHTML = updateBannerInner(); else if (view === "settings") render();
   }
+  // Samsung's Auto Blocker stops updates from outside the app stores, and no app can switch it off, so this opens its
+  // screen. Off when they come back = the update starts by itself. When the phone doesn't say whether it's on, the update is
+  // tried as always and Auto Blocker comes up once the phone has turned it down.
+  const REFUSED = ["cancelled", "install", "blocked"], BLOCK_KEY = "hundred-days-hard.blockerOff";
+  const blocker = () => { try { return (bridge && bridge.autoBlocker && JSON.parse(bridge.autoBlocker())) || {}; } catch (e) { return {}; } };
+  const blockerTxt = (u) => "Auto Blocker " + (u.maybe ? "may be" : "is") + " stopping the update. Turn it off" + (u.pause ? " for 30 minutes" : "") + ", then come back";
+  const setBlocked = (b, back) => { upd = { state: "blocked", maybe: b.on !== 1, pause: !!b.pause, back: back }; paintUpdate(); };
+  function openBlocker() {
+    if (upd.state === "blocked") upd.went = true;
+    blockerBack = false;
+    if (bridge.openAutoBlocker) bridge.openAutoBlocker();
+  }
+  // Back from Auto Blocker, from Android's permission or from its prompt
+  function updateBack() {
+    const st = upd.state;
+    if (st === "permission") {
+      if (bridge.canInstallUpdates && bridge.canInstallUpdates()) { upd = { state: "idle" }; startUpdate(); return; }
+      const b = blocker(); if (b.here && b.on !== 0) setBlocked(b, true); // its switch is greyed out while Auto Blocker is on
+    } else if (st === "blocked") {
+      const b = blocker();
+      if (!upd.went && (upd.maybe || b.on !== 0)) return; // turned off some other way counts too
+      if (b.on === 1) { setBlocked(b, true); return; }
+      if (!b.pause) localSet(BLOCK_KEY, bridge.appVersion()); // it won't come back on by itself: say so once updated
+      upd = { state: "idle" }; startUpdate();
+    } else if (st === "confirm") setTimeout(() => { // the prompt was closed and nobody said how
+      if (upd.state !== "confirm" || (bridge.onScreen && !bridge.onScreen())) return; // still up, over the app
+      const b = blocker(); if (b.here && b.on !== 0) setBlocked(b, true); else { upd = { state: "idle" }; paintUpdate(); }
+    }, 4000);
+  }
+  // Turned off by hand for an update that's now in: one line to turn it back on, this once
+  let blockerBack = false;
+  function blockerReminder() {
+    const from = bridge && bridge.appVersion ? localGet(BLOCK_KEY) : null;
+    if (!from || from === bridge.appVersion()) return;
+    try { localStorage.removeItem(BLOCK_KEY); } catch (e) { /* ignore */ }
+    const b = blocker(); blockerBack = !!b.here && b.on !== 1;
+  }
   window.__updateState = function (o) {
     upd = o || { state: "idle" };
+    if (upd.state === "failed" && REFUSED.includes(upd.error)) { const b = blocker(); if (b.here && (b.on !== 0 || upd.error === "blocked")) { setBlocked(b, true); return; } }
     if (upd.state === "current") { upd = { state: "idle" }; update = null; toast("You already have the newest version"); render(); return; }
     if (upd.state === "done") toast("Updated");
     if (upd.state === "confirm") buzz("tick");
@@ -4834,7 +4875,7 @@ body.on-today #main { gap: 16px; }
       : "";
     return (
       daySheetHTML(day, isToday, tasks) +
-      (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : "") +
+      (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : isToday && blockerBack ? '<div class="update"><div class="update-line"><span>Turn Auto Blocker back on</span><button class="linkbtn" data-action="open-blocker">Open it</button></div></div>' : "") +
       (isToday && !update && !localGet(TRAY_KEY) ? '<div class="update" id="tray-hint"><div class="update-line"><span>Tap Now again to train</span></div></div>' : "") +
       (isToday ? finishHTML() : "") +
       (isToday ? movedHTML() || offerHTML() || workoutOfferHTML() || rowOfferHTML() : "") +
@@ -8092,7 +8133,8 @@ body.on-today #main { gap: 16px; }
     const ver = bridge.appVersion();
     return stRow("updates", "Updates", update ? (updateName ? esc(updateName) : "Version " + esc(update)) + " is ready" : updateFailed ? "Couldn't check" : (mineName ? esc(mineName) + ", version " : "Version ") + esc(ver),
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
-      (updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
+      (upd.state === "blocked" ? stDesc(blockerTxt(upd) + ".") + '<div class="btn-row"><button class="btn" data-action="open-blocker">Open Auto Blocker</button>' + (upd.back ? '<button class="btn secondary" data-action="get-update">Try again</button>' : "") + "</div>"
+        : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
         : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to " + (updateName ? esc(updateName) : "version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
@@ -10565,6 +10607,7 @@ body.on-today #main { gap: 16px; }
       }
       case "set-page": { const back = !el.dataset.p; setGo(el.dataset.p); slideIn(back ? -1 : 1); break; }
       case "get-update": startUpdate(); break;
+      case "open-blocker": openBlocker(); break;
       case "st-open": {
         setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
         const row = document.getElementById("st-" + el.dataset.k);
@@ -11410,6 +11453,7 @@ body.on-today #main { gap: 16px; }
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
   // app is still opening: what's stored is complete as it is.
   if (changed.size || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
+  blockerReminder();
   render(true);
   healthSync();
   scheduleFileBackup();

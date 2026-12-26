@@ -30,7 +30,7 @@ async function walk(browser, url, opt) {
     await p.page.waitForFunction(() => !document.querySelector(".coach-card.busy"), null, { timeout: 4000, polling: 30 }).catch(() => {}); // the coach has finished writing
     out.push([name, await p.page.evaluate(() => {
       const tidy = (h) => h.replace(/ style="[^"]*"/g, (s) => (/--p|opacity|transform/.test(s) ? "" : s)).replace(/<span style="opacity[^>]*>|<\/span>/g, "").replace(/(class="num tnt-n"[^>]*>)[\d,.]+/g, "$1").replace(/check meter full/g, "check meter").replace(/(class="tot-num[^>]*>)[\d,.]+/g, "$1").replace(/ (enter|bump|fast|hour|pop)(?=[ "])/g, ""); // caught mid-animation
-      const o = { main: tidy(document.getElementById("main").innerHTML), body: document.body.className.replace(/\s*kb\b/, ""), score: tidy(document.getElementById("score").innerHTML), plate: document.getElementById("plate").innerHTML, sheet: document.getElementById("sheet").hidden ? "" : tidy(document.getElementById("sheet").innerHTML), toast: [...document.querySelectorAll(".toast")].map((x) => x.textContent).join("|") };
+      const o = { main: tidy(document.getElementById("main").innerHTML), body: document.body.className.replace(/\s*kb\b/, ""), score: tidy((document.getElementById("score") || { innerHTML: "" }).innerHTML), plate: document.getElementById("plate").innerHTML, sheet: document.getElementById("sheet").hidden ? "" : tidy(document.getElementById("sheet").innerHTML), toast: [...document.querySelectorAll(".toast")].map((x) => x.textContent).join("|") };
       return o;
     })]);
   };

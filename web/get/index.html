@@ -57,6 +57,7 @@ p { margin: 0; }
 .steps h2 { font-size: min(40px, 10vw, 6vh); line-height: 1.02; }
 ol { list-style: none; margin: auto 0; padding: min(20px, 2vh) 0; counter-reset: s; }
 li { counter-increment: s; display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: baseline; padding: min(22px, 2.5vh) 0; border-top: 1px solid var(--hair); font-size: min(21px, 5.5vw); font-weight: 600; line-height: 1.25; }
+.four li { padding: min(22px, 1.4vh) 0; font-size: min(21px, 5.2vw); }
 li:last-child { border-bottom: 1px solid var(--hair); }
 li::before { content: counter(s); font-family: var(--font-display); font-weight: 900; font-size: 34px; line-height: 1; color: var(--red); }
 li small { display: block; margin-top: 5px; font-size: 15px; font-weight: 500; color: var(--dim); }
@@ -86,6 +87,7 @@ li svg { width: 0.95em; height: 1.1em; margin: 0 1px -0.12em 3px; fill: none; st
   <section class="steps" id="android" aria-label="Install on Android">
     <h2>Downloading</h2>
     <ol>
+      <li id="blocker" hidden><span>Turn off Auto Blocker<small>Settings, Security and privacy. 30 minutes is enough</small></span></li>
       <li><span>Open the file when it's done<small>It's called 100-days-hard.apk</small></span></li>
       <li><span>Tap Install<small>If your phone asks, allow your browser to install apps</small></span></li>
       <li><span>Tap Install anyway if it warns you<small>It says that about every app from outside the Play Store</small></span></li>
@@ -122,6 +124,10 @@ li svg { width: 0.95em; height: 1.1em; margin: 0 1px -0.12em 3px; fill: none; st
   show("");
   if (ios) { get.textContent = "Get it on this iPhone"; get.removeAttribute("href"); get.setAttribute("role", "button"); get.tabIndex = 0; }
   if (ios && /FBAN|FBAV|Instagram|Snapchat|Line\/|TikTok|musical_ly/i.test(ua)) $("safari").hidden = false;
+  // Samsung's Auto Blocker stops the install, and a page can't open it. Chrome only gives the phone's model when asked
+  function samsung() { $("blocker").hidden = false; $("android").classList.add("four"); }
+  if (/SamsungBrowser|\bSM-|SAMSUNG/.test(ua)) samsung();
+  else if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) navigator.userAgentData.getHighEntropyValues(["model"]).then(function (v) { if (/^SM-/i.test(v.model || "")) samsung(); }, function () {});
   if (!phone) { // a computer
     $("phone").hidden = true; $("qr").hidden = false; $("qr").innerHTML = '__QR__'; $("sub").textContent = "Scan this with your phone."; get.className = "link"; get.parentNode.style.textAlign = "center";
   }
