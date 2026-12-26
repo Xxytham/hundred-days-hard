@@ -3746,7 +3746,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The task you just tapped stays where it was on screen, whatever above it grew or shrank in the redraw (the coach's
   // last sentence losing a line, say), so the list never jumps under your finger.
   let lastTick = "";
-  let redJumped = false; // the page just went up to the day sheet: the tapped task doesn't pull it back
+  let redJumped = false; // the day just crossed off at the top of the page: the tapped task doesn't pull it down again
   function keepTask(id, fn) {
     const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null;
     fn();
@@ -4907,7 +4907,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (reduceMotion || !el.animate) {
       // No glide: jump straight up to the sheet (if it's above), so the line and the coach's note are in view
       const top = window.scrollY + el.getBoundingClientRect().top - 12;
-      if (top < window.scrollY - 24) { window.scrollTo(0, Math.max(0, top)); redJumped = true; }
+      if (top < window.scrollY - 24) window.scrollTo(0, Math.max(0, top));
+      redJumped = true;
       el.classList.add("done"); buzz("start"); if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 400); return;
     }
     redHold = date;
