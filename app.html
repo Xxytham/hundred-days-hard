@@ -26,7 +26,7 @@
   --on-color: #FFFFFF;
   /* The workout room and its keys: ground, soft fill and its pressed edge, line, empty bar, outline, faint print; and
      the ink block with its edge, its print and the empty bars on it */
-  --w0: #FFFFFF; --w1: #F2F1EE; --w2: #DAD9D4; --w3: #E3E1DC; --w4: #DCDAD4; --w5: #C9C7C1; --w6: #9A9893;
+  --w0: #FFFFFF; --w1: #F2F1EE; --w2: #DAD9D4; --w3: #E3E1DC; --w4: #DCDAD4; --w5: #C9C7C1; --w6: #6E6C68;
   --k: #121212; --k2: #000000; --kt: #FFFFFF; --k3: #4A4A4A;
   --backdrop: rgba(18, 18, 18, 0.45);
   --font-display: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
@@ -844,7 +844,7 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .chart-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); }
 .chart-legend i { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 .chart-legend b { color: var(--ink); }
-.leg-all i { background: var(--ink); height: 4px; }
+.leg-all i { background: var(--ink); height: 4px; } .leg-all.up i { background: var(--green); }
 @media (prefers-reduced-motion: reduce) {
   .tick-focus { animation: none; }
   .ptr.busy .spin { animation-duration: 2.4s; }
@@ -1158,7 +1158,7 @@ body.on-today .top { display: none; }
 .weight-row .figs { justify-content: flex-start; gap: 6px; }
 .weight-row .figs .t { margin-left: auto; }
 .wbtn { width: auto; height: auto; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 32px; line-height: 1.2; }
-.wbtn .ph { color: var(--dim); opacity: 0.6; }
+.wbtn .ph { color: var(--dim); }
 /* The workout once there is one */
 .wk h2 { font-size: 26px; }
 .wk .l .w-status { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--dim); }
@@ -1194,6 +1194,7 @@ body.on-today .top { display: none; }
 .tab[aria-current="page"]::before { content: ""; position: absolute; left: 50%; top: -1px; width: 22px; margin-left: -11px; height: 4px; background: var(--red); }
 
 /* + Workout: a square ink block above the tab bar */
+.fab, .toast { outline: 2px solid var(--wall); } /* so they show on the ink of the workout card */
 .fab { width: auto; height: 52px; padding: 0 18px 0 14px; border-radius: 0; background: var(--ink); color: var(--bg); box-shadow: none; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; }
 .fab svg { width: 20px; height: 20px; stroke-width: 2.4; stroke-linecap: square; }
 .fab-menu { bottom: calc(var(--nav-h) + var(--sab) + 80px); gap: 3px; }
@@ -1828,6 +1829,7 @@ div.st-main { cursor: default; }
 .wl5-tick.on { background: var(--red); box-shadow: none !important; }
 .wl5-tick svg { width: 16px; height: 16px; stroke: #FFFFFF; stroke-width: 3; }
 .wl5-plus { width: 30px; height: 30px; margin-top: 14px; border: 0; padding: 0; background: var(--w1); display: grid; place-items: center; color: var(--ink); }
+.wl5-tick, .wl5-plus, .wl5-dots { position: relative; } .wl5-tick::after, .wl5-plus::after, .wl5-dots::after { content: ""; position: absolute; inset: -7px; } .wl5-dots::after { inset: -4px; } /* a thumb's worth of room around each */
 .wl5-plus svg { width: 16px; height: 16px; stroke-width: 2.4; }
 .wl5-list { padding-top: 28px; }
 .wl5-lh { font-size: 13px; font-weight: 600; color: var(--dim); padding-bottom: 4px; }
@@ -2208,7 +2210,7 @@ div.st-main { cursor: default; }
 .pl-tgs button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #FFFFFF; }
 .pl-add { display: flex; gap: 8px; margin-top: 8px; }
 .pl-add .field { flex: 1; min-width: 0; }
-.fab-prac { color: var(--ink); }
+
 
 /* Stats, round two */
 /* Stats' sections: all of them on one line, spread across the width (no scrolling); the type shrinks a little on narrow phones */
@@ -2393,6 +2395,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
 <script>
 (function (r) { // how much bigger the phone makes text
+  // iPhone: web apps don't follow the text size set on the phone, so it's read from the system's own body text (17 px is normal)
+  try { if (CSS.supports("font", "-apple-system-body")) { var b = document.createElement("i"); b.style.cssText = "position:absolute;visibility:hidden;font:-apple-system-body"; (document.body || r).appendChild(b); var k = parseFloat(getComputedStyle(b).fontSize) / 17; b.remove(); if (k > 1.04) r.style.webkitTextSizeAdjust = Math.round(Math.min(k, 2) * 100) + "%"; } } catch (e) { /* normal size */ }
   function set() { var e = document.createElement("i"); e.textContent = "x"; e.style.cssText = "position:absolute;visibility:hidden;font-size:100px;line-height:1;display:block"; (document.body || r).appendChild(e); var z = Math.round(e.offsetHeight) / 100; e.remove(); r.style.setProperty("--tz", z || 1); var b = z > 1.05 ? z * 360 / Math.min(innerWidth, 560) : 1; r.classList.toggle("big", b > 1.2); r.classList.toggle("huge", b >= 1.55); }
   set(); addEventListener("resize", set); document.addEventListener("visibilitychange", set); // the setting can change while the app is in the background
 })(document.documentElement);
@@ -2508,6 +2512,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
 
   const state = { settings: defaultSettings(), days: {}, goals: defaultGoals() };
+  let weighted = false; // names of exercises ever done with weight, see everWeighted(); false while saved days are being read in
   const sessionSeen = new Map(); // date -> its workout's points, see sessionPts()
   // Practice runs of the workout log (v1.5): their workout lives on this made-up date, after every real day (so last
   // time's numbers and the breakdown use your real history), and is never stored, synced or backed up.
@@ -2544,12 +2549,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (saved) rev = saved.rev || "";
     if (saved && saved.settings) {
       state.settings = { ...defaultSettings(), ...saved.settings };
-      Object.keys(saved.days || {}).forEach((k) => (state.days[k] = normalizeDay(saved.days[k])));
+      // A day that can't be read is kept as it is: one odd day never costs the others
+      Object.keys(saved.days || {}).forEach((k) => { try { state.days[k] = normalizeDay(saved.days[k]); } catch (e) { state.days[k] = saved.days[k]; } });
       if (saved.goals && Array.isArray(saved.goals.list)) state.goals = saved.goals;
       if (state.settings.setupDone === undefined) state.settings.setupDone = true; // already using the app before setup existed
     }
-  } catch (e) { /* storage unavailable */ }
+  } catch (e) { // storage unavailable, or a copy that can't be read: that one is put aside before anything new is written
+    try { const raw = localStorage.getItem(LOCAL_KEY); if (raw && raw.length > 100) localStorage.setItem(LOCAL_KEY + ".unread", raw); } catch (e2) { /* no storage */ }
+  }
 
+  weighted = null;
   const S = () => state.settings;
   // Where watch data comes from (v1.5): Samsung Health, or Garmin Connect (Ryan's code starts on Garmin). Both reach
   // the app through Health Connect; the chosen app's numbers win when several share the same thing.
@@ -2843,6 +2852,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (body && !(opts && opts.keepStamp)) body.updatedAt = Date.now();
     lbMine = null; lbSoon(); // your row on the board
     sessionSeen.delete(id);
+    if (weighted && body && body.workout) { const n = weighted.size; weighted = null; everWeighted(""); if (weighted.size !== n) sessionSeen.clear(); }
     noteChange(id);
     if (!col) return;
     pending[id] = true;
@@ -3736,11 +3746,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The task you just tapped stays where it was on screen, whatever above it grew or shrank in the redraw (the coach's
   // last sentence losing a line, say), so the list never jumps under your finger.
   let lastTick = "";
+  let redJumped = false; // the page just went up to the day sheet: the tapped task doesn't pull it back
   function keepTask(id, fn) {
     const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null;
     fn();
-    const b = q();
-    if (y0 == null || !b) return;
+    const b = q(), jumped = redJumped; redJumped = false;
+    if (y0 == null || !b || jumped) return;
     const dy = b.getBoundingClientRect().top - y0;
     if (Math.abs(dy) > 1) window.scrollBy(0, dy);
   }
@@ -4406,7 +4417,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The day the round being played now would end on its own, and the last day it counts if it ends today
   const roundEndNow = () => [addDays(S().startDate, TOTAL() - 1), addDays(todayISO(), -1)].sort()[0];
   // Confirmation 1 (from Settings or the end-of-round card): what starting a new round does
+  // The last day belongs to the round it finishes, so the next one starts the day after
+  const lastDayDone = () => dayNum(todayISO()) === TOTAL() && fullOn(todayISO());
   function openNewRound() {
+    if (lastDayDone()) { toast("Day " + TOTAL() + " is today. Round " + (roundNo() + 1) + " can start tomorrow."); return; }
     const n = dayNum(todayISO()), N = TOTAL(), r = roundNo(), done = n > N || (n === N && fullOn(todayISO()));
     const what = n <= 1 ? "This round only started today, so there's nothing to save yet. Setup starts it again."
       : done ? "Round " + r + " is done. It goes into your rounds, with its breakdown. Nothing is deleted."
@@ -4893,7 +4907,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (reduceMotion || !el.animate) {
       // No glide: jump straight up to the sheet (if it's above), so the line and the coach's note are in view
       const top = window.scrollY + el.getBoundingClientRect().top - 12;
-      if (top < window.scrollY - 24) window.scrollTo(0, Math.max(0, top));
+      if (top < window.scrollY - 24) { window.scrollTo(0, Math.max(0, top)); redJumped = true; }
       el.classList.add("done"); buzz("start"); if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 400); return;
     }
     redHold = date;
@@ -4996,7 +5010,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // Goals are grouped automatically by name (Strength / Cardio / Body); "Group" in Edit overrides it.
   const GOAL_GROUPS = [["strength", "Strength"], ["cardio", "Cardio"], ["body", "Body"]];
-  const groupOf = (g) => g.group || (/weight|fat|muscle|waist|bmi|lean/i.test(g.name) ? "body" : /run|mile|\bmi\b|\bkm\b|5k|10k|bike|biking|cycl|swim|row|cardio|sprint|walk|hike/i.test(g.name) ? "cardio" : "strength");
+  const groupOf = (g) => g.group || (/weight|fat|\bmuscle\b(?![- ]?ups?)|waist|bmi|lean/i.test(g.name) ? "body" : /run|mile|\bmi\b|\bkm\b|5k|10k|bike|biking|cycl|swim|row|cardio|sprint|walk|hike/i.test(g.name) ? "cardio" : "strength");
   let openGoal = null;
   function goalLadder(g) {
     const next = g.steps.findIndex((x) => !x.done), editing = editingGoal === g.id;
@@ -5205,7 +5219,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (x.gains.length && x.gains[0].g > 0.5) facts.push(["Biggest gain", esc(x.gains[0].name) + ' <span class="up">▲ ' + Math.round(x.gains[0].g) + "%</span>"]);
     return '<section class="finish" aria-labelledby="h-fin"><span class="eyebrow">Round ' + r.n + '</span><h2 id="h-fin">' + N + " days. Done.</h2>" +
       '<dl class="finish-facts">' + facts.map(([k, v]) => "<div><dt>" + k + '</dt><dd class="num">' + v + "</dd></div>").join("") + "</dl>" +
-      '<button class="btn wide" data-action="round-setup">Start round ' + (r.n + 1) + "</button>" + (lbOn() ? '<p class="hint">Your week on the board carries on.</p>' : "") + '<div class="btn-row"><button class="btn secondary" data-action="round-view" data-n="now">See the breakdown</button>' +
+      (lastDayDone() ? '<p class="hint">Round ' + (r.n + 1) + " can start tomorrow.</p>" : '<button class="btn wide" data-action="round-setup">Start round ' + (r.n + 1) + "</button>") + (lbOn() ? '<p class="hint">Your head to head carries on.</p>' : "") + '<div class="btn-row"><button class="btn secondary" data-action="round-view" data-n="now">See the breakdown</button>' +
       '<button class="btn secondary" data-action="finish-dismiss">Not now</button></div></section>';
   }
 
@@ -5776,7 +5790,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function lineChart(lines, opts) {
     const all = lines.flatMap((l) => l.pts);
     if (!all.length) return "";
-    const W = 340, H = opts.h || 150, L = 34, R = 12, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
+    const W = 340, H = opts.h || 150, L = opts.wide ? 42 : 34, R = 12, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
     let lo = Math.min(...all.map((p) => p.v)), hi = Math.max(...all.map((p) => p.v));
     if (opts.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     const span = Math.max(hi - lo, opts.minSpan || 1), step = [0.5, 1, 2, 5, 10, 20, 25, 50, 100].find((k) => span / k <= 3) || 100;
@@ -5808,8 +5822,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const parts = dayTypes().filter((t) => sr[t.id].length).map((t) => '<span class="leg-' + t.id + '"><i></i>' + t.name + ' <b class="num">' + signed(sr[t.id][sr[t.id].length - 1].v, 0, "%") + "</b></span>").join("");
     return '<section class="panel" aria-labelledby="h-ss"><div class="panel-head"><h2 id="h-ss">Strength</h2><span class="meta">est. 1RM</span></div>' +
       '<div class="big-stat"><b class="num ' + dir(now) + '">' + signSoft(signed(now, 1, "%")) + '</b><span>overall since ' + dayRef(all[0].d) + "</span></div>" +
-      lineChart([{ pts: all, cls: dir(now), fill: true }].concat(dayTypes().map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, fmt: (v) => signed(v, 0, "%"), h: 170 }) +
-      '<div class="chart-legend"><span class="leg-all"><i></i>Overall</span>' + parts + "</div></section>";
+      lineChart([{ pts: all, cls: dir(now), fill: true }].concat(dayTypes().map((t) => ({ pts: sr[t.id], cls: "t-" + t.id, thin: true }))), { label: "Strength over time", zero: true, minSpan: 4, wide: all.concat(...dayTypes().map((t) => sr[t.id])).some((x) => Math.abs(x.v) >= 95), fmt: (v) => signed(v, 0, "%"), h: 170 }) +
+      '<div class="chart-legend"><span class="leg-all ' + dir(now) + '"><i></i>Overall</span>' + parts + "</div></section>";
   }
 
   // ---------- Compare: how you stack up against other lifters (v0.29) ----------
@@ -5989,7 +6003,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const rows = list.map((c) => {
       const me = myTxt(c), open = cmpSel === c.k, avgTxt = stdTxt(c.std, c.lv[2]);
       const mine = c.best.e.name, bare = (t) => t.toLowerCase().replace(/[^a-z]/g, "").replace(/(es|s)$/, ""), same = bare(mine) === bare(c.std.n);
-      const youTxt = c.std.k ? "You " + me.big : "Your est. max " + me.big;
+      const youTxt = me.big === "No full rep yet" ? me.big : c.std.k ? "You " + me.big : "Your est. max " + me.big;
       const row = '<button class="cmp-row" data-action="cmp-sel" data-k="' + c.k + '" aria-expanded="' + open + '"><span class="cmp-name">' + esc(mine) + (same ? "" : ' <span class="cmp-as">as ' + esc(c.std.n.toLowerCase()) + "</span>") +
         '<small class="num">' + esc(youTxt) + ", average " + avgTxt + '</small></span><span class="cmp-p num lvt' + c.lvl + '">' + nth(c.p) + "</span>" + bar(c.p, c.lvl) + "</button>";
       if (!open) return row;
@@ -7114,7 +7128,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The big figure for one stat: its latest reading (line stats) or this week's average (bar stats), and what it is
   function statHero(b) {
     const m = b.m, name = lowName(m.name);
-    if (m.kind === "line") return { v: b.last.v.toFixed(m.dec) + m.unit(), s: name + (b.pts.length > 1 ? ", " + sinceFirst(b) : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
+    if (m.kind === "line") return { v: (m.comma ? fmt(b.last.v) : b.last.v.toFixed(m.dec)) + m.unit(), s: name + (b.note ? ", " + b.note : "") + (b.pts.length > 1 ? ", " + sinceFirst(b) : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
     return { v: b.avg == null ? "–" : m.show(b.avg), s: m.total ? name + " this week" : "average " + name + (/sleep/i.test(m.name) ? " a night" : " a day"), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
   }
   // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
@@ -7223,7 +7237,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     { k: "weight", cat: "body", name: "Body weight", kind: "line", val: (d) => d.weight, unit: () => " " + S().unit, dec: 1, better: () => (calAim() === "build" ? 1 : -1) },
     { k: "bodyFat", cat: "body", name: "Body fat", kind: "line", val: (d) => hOf(d).bodyFat, unit: () => "%", dec: 1, better: () => -1 },
     // Resting burn falls as you lose fat and rises as you build muscle, so the trend that matches your aim is the green one
-    { k: "bmr", cat: "body", name: "Resting burn (BMR)", kind: "line", val: (d) => hOf(d).bmr, unit: () => " kcal", dec: 0, better: () => (calAim() === "build" ? 1 : -1) },
+    { k: "bmr", cat: "body", name: "Resting burn (BMR)", kind: "line", val: (d) => hOf(d).bmr, unit: () => " kcal", dec: 0, comma: true, better: () => (calAim() === "build" ? 1 : -1) },
     { k: "restHr", cat: "heart", name: "Resting heart rate", kind: "line", val: (d) => hOf(d).restHr || hOf(d).sleepHr, unit: () => " bpm", dec: 0, better: () => -1,
       note: (d) => (!hOf(d).restHr && hOf(d).sleepHr ? "average while asleep" : "") },
     { k: "hrv", cat: "heart", name: "Heart rate variability", kind: "line", val: (d) => hOf(d).hrv, unit: () => " ms", dec: 0, better: () => 1 },
@@ -7233,12 +7247,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     { k: "deep", cat: "sleep", name: "Deep sleep", kind: "bar", val: (d) => hOf(d).deepMin, show: hm, axis: (v) => (v / 60).toFixed(v % 60 ? 1 : 0) + "h", step: 30 },
     { k: "rem", cat: "sleep", name: "REM sleep", kind: "bar", val: (d) => hOf(d).remMin, show: hm, axis: (v) => (v / 60).toFixed(v % 60 ? 1 : 0) + "h", step: 30 },
     { k: "light", cat: "sleep", name: "Light sleep", kind: "bar", val: (d) => hOf(d).lightMin, show: hm, axis: (v) => Math.round(v / 60) + "h", step: 60 },
-    { k: "kcal", cat: "energy", name: "Calories eaten", kind: "bar", val: (d) => d.kcal, show: (v) => fmt(v) + " kcal", step: 500, cal: true },
-    { k: "protein", cat: "energy", name: "Protein", kind: "bar", val: (d) => d.protein, show: (v) => fmt(v) + " g", step: 50, goal: (date) => TG(date).proteinGoal },
-    { k: "burned", cat: "energy", name: "Calories burned", kind: "bar", val: burnedOf, show: (v) => fmt(v) + " kcal", step: 500, foot: burnFoot },
-    { k: "balance", cat: "energy", name: "Eaten − burned", kind: "bar", val: (d, date) => { const b = burnedOf(d, date); return d.kcal != null && b ? d.kcal - b : null; }, show: (v) => signed(v, 0, " kcal"), step: 250, signed: true,
+    { k: "kcal", cat: "energy", name: "Calories eaten", kind: "bar", past: true, val: (d) => d.kcal, show: (v) => fmt(v) + " kcal", step: 500, cal: true },
+    { k: "protein", cat: "energy", name: "Protein", kind: "bar", past: true, val: (d) => d.protein, show: (v) => fmt(v) + " g", step: 50, goal: (date) => TG(date).proteinGoal },
+    { k: "burned", cat: "energy", name: "Calories burned", kind: "bar", past: true, val: burnedOf, show: (v) => fmt(v) + " kcal", step: 500, foot: burnFoot },
+    { k: "balance", cat: "energy", name: "Eaten − burned", kind: "bar", past: true, val: (d, date) => { const b = burnedOf(d, date); return d.kcal != null && b ? d.kcal - b : null; }, show: (v) => signed(v, 0, " kcal"), step: 250, signed: true,
       better: () => (calAim() === "build" ? 1 : -1), foot: burnFoot },
-    { k: "steps", cat: "energy", name: "Steps", kind: "bar", val: (d) => hOf(d).steps, show: (v) => fmt(v), step: 2000, goal: (date) => TG(date).stepsTarget },
+    { k: "steps", cat: "energy", name: "Steps", kind: "bar", past: true, val: (d) => hOf(d).steps, show: (v) => fmt(v), step: 2000, goal: (date) => TG(date).stepsTarget },
     { k: "active", cat: "energy", name: "Workout minutes", kind: "bar", val: workoutMin, show: (v) => fmt(v) + " min", step: 30, total: true },
   ].concat(NUTRIENTS.map(nutrStat));
   // VO2 max readings without one-off jumps. Samsung Health's estimate moves a little at a time; a reading far from the
@@ -7947,7 +7961,16 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  // Leaving a saved workout: an exercise you only opened, without a set done, isn't part of it, and one with nothing left
+  // in it is gone
+  function tidySaved() {
+    const d0 = viewDate, d = state.days[d0], w = d && d.workout; if (!w || !w.saved || sheetMode) return;
+    const l = w.exercises.filter((e) => exState(e) !== "plan"); if (l.length === w.exercises.length && l.length) return;
+    w.exercises = l;
+    if (!l.length) { d.workout = null; toast("Workout removed. It had no exercises left"); }
+    autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
+  }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -7958,7 +7981,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function fitTyping() {
     const a = document.activeElement;
     if (sheet.hidden || !a || a.tagName !== "INPUT" || !sheet.contains(a)) return;
-    const card = a.closest(".ex") || a, vv = window.visualViewport, sr = sheet.getBoundingClientRect();
+    const card = a.closest(".ex, .wl5-add") || (a.id === "pl-new" && a.closest(".sheet-inner").querySelector("#pl-sugg").children.length ? { getBoundingClientRect: () => { const p = a.getBoundingClientRect(), q = document.getElementById("pl-sugg").getBoundingClientRect(); return { top: p.top, bottom: q.bottom }; } } : a), vv = window.visualViewport, sr = sheet.getBoundingClientRect();
     const top = Math.max(sr.top, vv ? vv.offsetTop : 0) + 12, bot = Math.min(sr.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 12;
     const r = card.getBoundingClientRect(), f = a.getBoundingClientRect();
     let d = r.bottom > bot ? r.bottom - bot : r.top < top ? r.top - top : 0;
@@ -8059,7 +8082,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // How good a set is, to compare sessions: est. 1RM for reps; for a hold, what it lifts times how long.
   function setScore(name, w, r, bw) { const l = loadOf(name, w, bw); return isIso(name) ? (l > 0 ? (l * r) / 30 : r) : e1rm(l, r); }
   function isBodyMove(name) { return once(nameFacts.body, name, (x) => /push.?ups?|pull.?ups?|chin.?ups?|\bdips?\b|muscle.?ups?|pistol|hand.?stand|inverted rows?/i.test(String(x))); }
-  function liftKind(name, w) { return isAssisted(name) ? "assist" : !(w > 0) || isBodyMove(name) ? "body" : "weight"; }
+  // Nothing on the bar: body weight (air squats), unless it's an exercise you've done with weight, where 0 is a slip or
+  // an empty machine
+  function liftKind(name, w) { return isAssisted(name) ? "assist" : isBodyMove(name) || (!(w > 0) && (isIso(name) || !everWeighted(name))) ? "body" : "weight"; }
+  function everWeighted(name) {
+    if (weighted === false) return false;
+    if (!weighted) { weighted = new Set(); Object.keys(state.days).forEach((d) => { const w = state.days[d].workout; if (w && w.saved) w.exercises.forEach((e) => { if ((e.setList || []).some((x) => x.w > 0) || e.weight > 0) weighted.add(exKey(e.name)); }); }); }
+    return weighted.has(exKey(name));
+  }
   // What a set really lifts, in the same unit as w and bw.
   function loadOf(name, w, bw) { const k = liftKind(name, w); return k === "assist" ? Math.max(0, bw - w) : k === "body" ? bw + (w || 0) : w; }
   // Body weight (in your unit) on a day: the weigh-in on or before it, else the first one after, else a stand-in.
@@ -8110,7 +8140,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function prevExercise(name) {
     const k = exKey(name), ds = savedSessions().filter((d) => d !== viewDate);
     const order = ds.filter((d) => d < viewDate).reverse().concat(ds.filter((d) => d > viewDate).reverse());
-    for (const d of order) { const e = state.days[d].workout.exercises.find((x) => exKey(x.name) === k); if (e) return { date: d, e }; }
+    for (const d of order) { const e = state.days[d].workout.exercises.find((x) => exKey(x.name) === k && doneSets(x).length); if (e) return { date: d, e }; }
     return null;
   }
 
@@ -8281,6 +8311,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     wExtra.forEach((e) => ranked.push([pi[exKey(e.name)], e]));
     return ranked.sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   }
+  // The exercise with this id, taking it into the workout first if it was only on the plan (a saved workout reopened)
+  const takeEx = (id) => { const w = peekDay(viewDate).workout; return findEx(id) || (w ? takeExtra(w, id) : null); };
   function takeExtra(w, id) {
     const order = sheetEx(w), i = wExtra.findIndex((x) => x.id === id);
     if (i < 0) return null;
@@ -8385,7 +8417,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // A new set starts from what you did on that set last time, moved by however much you changed the set before it
   // (so going 5 lb heavier carries on). Doing more sets than last time: a copy of the set before.
   function nextSet(e) {
-    const l = doneSets(e), k = l.length, prev = l[k - 1], last = lastPlan(e), base = last[k], ref = last[k - 1];
+    const noWarm = (x) => x.kind !== "warm", l = doneSets(e).filter(noWarm), k = l.length, prev = l[k - 1], last = lastPlan(e).filter(noWarm), base = last[k], ref = last[k - 1];
     if (!prev) return base ? { w: base.w, r: base.r } : { w: 0, r: 10 };
     if (!base) return { w: prev.w, r: prev.r };
     return { w: ref ? half(Math.max(0, base.w + (prev.w - ref.w))) : base.w, r: base.r };
@@ -8450,7 +8482,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         void menu.offsetWidth;
       }
       // A split with a fixed week: that day's session in blue (the app's "still to do"), or a note on a rest day
-      const note = menu.querySelector(".fab-note");
+      const note = menu.querySelector(".fab-note:not(.fab-prac)");
       if (note) {
         note.hidden = plan !== "rest";
         if (plan === "rest") {
@@ -8616,7 +8648,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const up = rows.filter((r) => r.chg != null && r.chg > 0.5).length, down = rows.filter((r) => r.chg != null && r.chg < -0.5).length, prs = rows.filter((r) => r.pr).length;
     const last = savedSessions(w.type, date).pop(), lastW = last ? state.days[last].workout : null;
     const vol = moved(w.exercises), vol0 = lastW ? moved(lastW.exercises) : 0, sets = rows.reduce((a, r) => a + r.n, 0), sets0 = lastW ? lastW.exercises.reduce((a, e) => a + workSets(e).length, 0) : 0;
-    const delta = (a, b, word) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "% " + word : "same as " + word) + "</small>" : "");
+    const delta = (a, b, word) => (b > 0 ? '<small class="bd-d ' + (a > b * 1.005 ? "up" : a < b * 0.995 ? "down" : "") + '">' + (a > b * 1.005 ? "▲ " : a < b * 0.995 ? "▼ " : "= ") + (Math.abs(a / b - 1) * 100 >= 0.5 ? Math.round(Math.abs(a / b - 1) * 100) + "% on last time" : "same as last time") + "</small>" : "");
     const comp = rows.filter((r) => r.prev).length;
     const head = !comp ? (lastW ? "All new lifts this time" : "Your first " + typeName(w.type).toLowerCase() + " day") : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
     const strip = rows.length > 1 ? '<div class="bd-strip" role="img" aria-label="' + up + " up, " + down + " down, " + prs + " new bests" + '">' + rows.map((r, j) => {
@@ -8763,7 +8795,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     kept.forEach((e) => { e.setList = doneSets(e).map((x) => keepSet(x, { w: x.w, r: x.r })); delete e.last; delete e.bump; delete e.filled; syncEx(e); });
     w.exercises = kept;
     const first = !w.saved;
-    w.saved = true; w.savedAt = Date.now();
+    w.saved = true; if (first || !w.savedAt) w.savedAt = Date.now(); // changing it later doesn't make it longer
     if (!practice) autoMetricHabits(d, date);
     save(date);
     if (before) {
@@ -8977,7 +9009,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function cmpLine(e) {
     const last = lastSetsOf(e);
     if (!last.length) return "";
-    const k = Math.min(curIdx(e), last.length - 1), ref = last[k], v = curVals(e);
+    // Working sets against working sets, as the Previous column does; a warm-up has nothing to beat
+    const i = curIdx(e), l = ensureSets(e), work = last.filter((x) => x.kind !== "warm"); if (l[i].kind === "warm" || !work.length) return "";
+    const k = Math.min(l.slice(0, i).filter((x) => x.kind !== "warm").length, work.length - 1), ref = work[k], v = curVals(e);
     const bw = toUnit(bodyFinder()(viewDate || todayISO()), S().unit, e.unit || S().unit), sc = (w, r) => setScore(e.name, +w || 0, +r || 0, bw);
     const a = sc(v.w, v.r), b = sc(ref.w, ref.r);
     if (!(b > 0)) return "";
@@ -9189,7 +9223,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     sheet.innerHTML = '<div class="sheet-inner ws pl wl">' +
       '<div class="ws-head wl-head"><div class="wl-ttl"><h2>Plan ' + esc(typeName(P.type).toLowerCase()) + ' day</h2><span class="meta">' + (practice ? "Practice run, nothing is saved" : n + (n === 1 ? " exercise" : " exercises") + " picked") + "</span></div>" + WS_X + "</div>" +
       (P.groups.length > 1 ? tabs : "") +
-      '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? (picked.length ? picked.length + " picked" + (P.fromLast ? ", as last time" : "") + ". " : "") + "Tap to add or take off." : "Nothing here yet. Add one below, or skip this group today.") + "</p></div>" +
+      '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? (picked.length ? picked.length + " picked" + (P.fromLast && !P.touched ? ", as last time" : "") + ". " : "") + "Tap to add or take off." : "Nothing here yet. Add one below, or skip this group today.") + "</p></div>" +
       (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : "") +
       '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Search or add a new one" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Find an exercise, or add a new one for ' + esc(groupWord(g)) + '"><button class="wl-key tone sm" type="submit">Add</button></form><div class="wl5-sugg pl-sugg" id="pl-sugg"></div>' +
       '<div class="sheet-foot wl-foot"><div class="wl-btns' + (P.gi ? "" : " one") + '">' + (P.gi ? key("tone", "plan-back", WL_IC.back + "Back") : "") +
@@ -9246,7 +9280,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const have = planFor(P.type), fresh = picked.filter((x) => !have.some((y) => exKey(y.name) === exKey(x.name)));
       if (fresh.length) setPlan(P.type, have.concat(fresh.map((x) => ({ name: x.name, group: x.group }))));
     }
-    planD = null; sheetMode = "";
+    planD = null; sheetMode = ""; wRest = null; // nothing to rest from yet
     render(true);
     openWorkout();
   }
@@ -9499,8 +9533,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     };
   }
   let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "how"|"ready"|"count"|"done", at: [times of reps], … }
+  const unitWas = new WeakMap(); // a set's weight before its lb/kg was switched
   function repOpen(id, btn) {
-    const e = findEx(id), hold = !!e && isIso(e.name); if (!e || rep || (!hold && !canCount)) return;
+    const e = takeEx(id), hold = !!e && isIso(e.name); if (!e || rep || (!hold && !canCount)) return;
     const typing = np && np.t === "set" && np.id === id;
     if (!typing) fillPlanned(e);
     const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
@@ -9751,7 +9786,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (wMoveMenu === x.id) return '<div class="wl5-menu" role="menu"><span class="wl5-mh">Move to</span>' + groupsFor(w.type).filter((y) => y !== x.group).map((y) => '<button data-action="wl-move" data-id="' + x.id + '" data-g="' + esc(y) + '" role="menuitem">' + esc(groupLabel(y, w.type) || typeName(w.type)) + "</button>").join("") + "</div>";
       const inW = !!findEx(x.id);
       return '<div class="wl5-menu" role="menu"><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
-        '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Move to another group</button>' +
+        (groupsFor(w.type).some((y) => y !== x.group) && groupsFor(w.type).length > 1 ? '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Move to another group</button>' : "") +
         (inW ? '<button data-action="wl-up" data-id="' + x.id + '" role="menuitem">Move up</button><button data-action="wl-down" data-id="' + x.id + '" role="menuitem">Move down</button>' : "") +
         '<button data-action="wl-skip" data-id="' + x.id + '" role="menuitem">' + (exState(x) === "done" ? "Remove from today" : "Skip today") + "</button></div>";
     };
@@ -9870,8 +9905,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const scroll = sheet.scrollTop, prev = savedSessions(w.type).some((d) => d !== viewDate), tn = typeName(w.type).toLowerCase(), shown = sheetEx(w), gs = sheetGroups({ type: w.type, exercises: shown }), own = groupsFor(w.type); // headings for not-started ones too
     if (!wEdit && wAddGroup == null && shown.length) { // v1.5 round 5: by muscle group
       const G = groupHTML(w, shown, gs, own), nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), gl = document.getElementById("wl5-groups"), gLeft = gl ? gl.scrollLeft : 0;
-      const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button>' +
-        (nLogged ? '<button data-action="wl-finish" role="menuitem">' + (w.saved ? "Save changes" : "Finish workout") + "</button>" : !w.saved ? '<button data-action="w-discard" role="menuitem">' + (wConfirmDiscard ? "Tap again to discard" : "Discard this workout") + "</button>" : "") + "</div>";
+      const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button><button data-action="w-edit" role="menuitem">Reorder or remove</button>' +
+        (nLogged ? '<button data-action="wl-finish" role="menuitem">' + (w.saved ? "Save changes" : "Finish workout") + "</button>" : !w.saved ? '<button data-action="w-discard" role="menuitem">' + "Discard this workout" + "</button>" : "") + "</div>";
       const right = wRest && !w.saved && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
       sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
@@ -9929,7 +9964,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       : "Tap an exercise when you start it. Next time this is your plan.";
     const tools = (shown.length ? '<button class="btn secondary" data-action="w-edit">' + (wEdit ? "Done" : "Reorder or remove") + "</button>" : "") +
       (wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
-      (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + (wConfirmDiscard ? "Tap again to discard" : "Not " + tn + " day? Discard") + "</button>" : ""); // gone once a set is logged
+      (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + "Not " + tn + " day? Discard" + "</button>" : ""); // gone once a set is logged
     sheet.innerHTML = '<div class="sheet-inner ws">' +
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + dayLabel(viewDate) + "</span>" + WS_X + "</div>" +
       (intro ? '<p class="hint">' + intro + "</p>" : "") + body +
@@ -9974,7 +10009,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     wk.exercises = wk.exercises.filter((x) => {
       const k = exKey(x.name), f = seen[k];
       if (!f) { seen[k] = x; return true; }
-      ensureSets(f).push(...ensureSets(x).map((st) => ({ w: half(toUnit(st.w, x.unit, f.unit)), r: st.r })));
+      // Every set keeps what it is (done or not, warm-up, reps left). One that isn't started brings nothing along.
+      const more = ensureSets(x).map((st) => ({ ...st, w: half(toUnit(st.w, x.unit, f.unit)) })), fresh = !more.some(isDone);
+      if (!ensureSets(f).some(isDone) && !fresh) f.setList = more; else if (!fresh) f.setList.push(...more);
       syncEx(f); return false;
     });
   }
@@ -10279,7 +10316,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "start-workout": fabMenu(false); startWorkout(el.dataset.type); break;
       case "open-workout": openWorkout(); break;
       case "practice-start": fabMenu(false); practiceStart(el.dataset.type); break;
-      case "plan-pick": { if (!planD) break; const k = el.dataset.k; if (planD.picks[k]) delete planD.picks[k]; else planD.picks[k] = true; if (planD.tgOpen === k) planD.tgOpen = null; buzz("tick"); drawPlan(); break; }
+      case "plan-pick": { if (!planD) break; planD.touched = true; const k = el.dataset.k; if (planD.picks[k]) delete planD.picks[k]; else planD.picks[k] = true; if (planD.tgOpen === k) planD.tgOpen = null; buzz("tick"); drawPlan(); break; }
       case "plan-tg": if (planD) { planD.tgOpen = planD.tgOpen === el.dataset.k ? null : el.dataset.k; drawPlan(); } break;
       case "plan-tg-v": if (planD) { planD.targets[el.dataset.k] = el.dataset.v; planD.tgOpen = null; drawPlan(); } break;
       case "plan-go": if (planD) { planD.gi = Math.max(0, Math.min(planD.groups.length - 1, +el.dataset.i)); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
@@ -10331,7 +10368,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "set-tick": { const w = day().workout, e = w && (findEx(el.dataset.id) || takeExtra(w, el.dataset.id)); if (e) tickSet(e, +el.dataset.k); break; }
       case "wl-log": { const e = findEx(el.dataset.id); if (e) tickSet(e, curIdx(e), true); break; }
       case "wl-warm": {
-        const e = findEx(el.dataset.id); if (!e) break;
+        const e = takeEx(el.dataset.id); if (!e) break;
         const l = ensureSets(e), f = l.find((y) => y.kind !== "warm") || l[0] || { w: 0, r: 10 };
         l.unshift({ w: f.w > 0 ? half(f.w / 2) : 0, r: 10, kind: "warm", done: false });
         curSet[e.id] = 0; np = { t: "set", id: e.id, f: "w", buf: null, hide: true };
@@ -10355,7 +10392,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "wl-up": case "wl-down": {
         const w = day().workout, e = findEx(el.dataset.id); if (!e) break;
         const own = groupsFor(w.type), g = sheetGroups(w).find((x) => inGroup(e, x, own)), same = w.exercises.filter((x) => inGroup(x, g, own)), i = same.indexOf(e), j = i + (a === "wl-up" ? -1 : 1);
-        if (j >= 0 && j < same.length) { const ia = w.exercises.indexOf(e), ib = w.exercises.indexOf(same[j]); w.exercises[ia] = same[j]; w.exercises[ib] = e; save(viewDate); }
+        if (j >= 0 && j < same.length) { const ia = w.exercises.indexOf(e), ib = w.exercises.indexOf(same[j]); w.exercises[ia] = same[j]; w.exercises[ib] = e; save(viewDate);
+          if (wExtra.length && !practice && isLatest(w.type, viewDate)) { // reopened: shown in the plan's order, so that moves too
+            const pl = planFor(w.type), pa = pl.findIndex((x) => exKey(x.name) === exKey(e.name)), pb = pl.findIndex((x) => exKey(x.name) === exKey(same[j].name));
+            if (pa >= 0 && pb >= 0) { [pl[pa], pl[pb]] = [pl[pb], pl[pa]]; setPlan(w.type, pl); }
+          } }
         wExMenu = null; drawWorkout(); break;
       }
       case "wl-skip": {
@@ -10382,7 +10423,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "wl-finish-no": wFinishAsk = false; drawWorkout(); break;
       case "wl-menu": wMenu = !wMenu; { const m = document.querySelector(".wl-menu"); if (m) m.classList.toggle("open", wMenu); el.setAttribute("aria-expanded", String(wMenu)); } break;
       case "set-more-back": { const e = findEx(el.dataset.id); if (!e) break; wMoved = null; wFocus = e.id; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; drawWorkout(); showStripCard(); break; }
-      case "set-more": { const e = findEx(el.dataset.id); if (!e) break; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; drawWorkout(); const c = document.getElementById("cur-" + e.id); if (c) showEl(c, 70); break; }
+      case "set-more": { const e = takeEx(el.dataset.id); if (!e) break; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; save(viewDate); drawWorkout(); const c = document.getElementById("cur-" + e.id); if (c) showEl(c, 70); break; }
       case "set-back": { const e = findEx(el.dataset.id); if (e) { delete curSet[e.id]; if (np && np.t === "set") np = null; syncEx(e); save(viewDate); drawWorkout(); } break; }
       case "set-rm": {
         const e = findEx(el.dataset.id); if (!e) break;
@@ -10467,16 +10508,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       case "try-heavier": {
         // Bumps today's sets at that weight (or reps), and every set after them starts from the new number.
-        const e = findEx(el.dataset.id), hv = e && heavier(e);
+        const e = takeEx(el.dataset.id), hv = e && heavier(e);
         if (!hv) break;
         e.bump = hv.w != null ? { w: hv.w, at: hv.at } : { r: hv.r, at: hv.at };
         ensureSets(e).forEach((x) => { if (hv.w != null && x.w === hv.at) x.w = hv.w; else if (hv.r != null && x.r === hv.at) x.r = hv.r; });
         syncEx(e); save(viewDate); drawWorkout(); break;
       }
       case "ex-unit": {
-        const e = findEx(el.dataset.id), u = el.dataset.u;
+        const e = takeEx(el.dataset.id), u = el.dataset.u;
         if (!e || e.unit === u) break;
-        ensureSets(e).concat(e.last || []).forEach((x) => (x.w = half(toUnit(x.w, e.unit, u))));
+        // Switching back gives the exact number back, unless it was changed meanwhile
+        ensureSets(e).concat(e.last || []).forEach((x) => { const was = unitWas.get(x), to = was && was.u === u && was.now === x.w ? was.w : half(toUnit(x.w, e.unit, u)); unitWas.set(x, { u: e.unit, w: x.w, now: to }); x.w = to; });
         if (e.bump && e.bump.w != null) { e.bump.w = half(toUnit(e.bump.w, e.unit, u)); e.bump.at = half(toUnit(e.bump.at, e.unit, u)); }
         e.unit = u; syncEx(e);
         save(viewDate); drawWorkout(); break;
@@ -10514,9 +10556,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "rename-save": { const f = document.getElementById("ex-rename-in"); if (f && renaming) { commitRename(f.value); f.blur(); } break; }
       case "wadd-open": wAddGroup = ""; wEdit = false; wOpen = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wadd-name"); if (f) { f.focus(); fitTyping(); } }, 30); break;
       case "wadd-cancel": wAddGroup = null; drawWorkout(); break;
-      case "w-edit": wEdit = !wEdit; wAddGroup = null; wOpen = null; renaming = renameAsk = null; drawWorkout(); break;
+      case "w-edit": wEdit = !wEdit; wMenu = false; if (np && np.t === "set") np = null; wAddGroup = null; wOpen = null; renaming = renameAsk = null; drawWorkout(); break;
       case "w-discard":
-        if (!wConfirmDiscard) { wConfirmDiscard = true; drawWorkout(); break; }
         const d0 = viewDate, gone = day().workout;
         if (gone.exercises.some((e) => exState(e) === "done")) break; // a workout with sets in it is never thrown away
         day().workout = null; save(viewDate); closeSheet(); render(true);
@@ -10816,6 +10857,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const box = document.getElementById(t.id === "pl-new" ? "pl-sugg" : "wl5-sugg");
       if (t.id === "wl5-add-in") { wAddQ = t.value; if (box) box.innerHTML = addSuggHTML(t.value, getDay(viewDate).workout, wGroup, "wl-add-pick"); }
       else if (box && planD) box.innerHTML = addSuggHTML(t.value, null, planD.groups[planD.gi], "pl-add-pick");
+      if (sheet.classList.contains("typing")) fitTyping(); // the matches, above the keyboard
       return;
     }
     if (t.classList.contains("inline-num") && t.value) t.style.width = numWide(t.value);
@@ -10903,6 +10945,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (sheetMode === "board") { lbBack(); return true; }
+    if (!sheet.hidden && !sheetMode && (wFinishAsk || wExMenu || wMenu || wAdding)) { wFinishAsk = wMenu = wAdding = false; wExMenu = wMoveMenu = null; drawWorkout(); return true; }
     if (sheetMode === "plan" && planD && planD.gi > 0) { planD.gi--; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }
@@ -10987,7 +11030,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 
   // Roll over to the new day if the app stays open past midnight.
   let lastToday = todayISO();
-  function dayCheck() { const t = todayISO(); if (t !== lastToday) { const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
+  // What's still being typed belongs to the day it was typed on, and a running count finishes first (it's asked again in a minute)
+  function dayCheck() { const t = todayISO(); if (t !== lastToday && !rep) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
   setInterval(dayCheck, 60000);
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
