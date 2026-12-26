@@ -32,8 +32,7 @@ public class Widget extends AppWidgetProvider {
     // The system asks for one when a widget is added, after a restart of the phone and after an update of the app
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
-        drawn = "";
-        refresh(c);
+        refresh(c, true);
         SyncJob.schedule(c);
     }
 
@@ -61,11 +60,12 @@ public class Widget extends AppWidgetProvider {
     /** Is there one on the home screen? */
     static boolean on(Context c) { return ids(c).length > 0; }
 
-    private static String drawn = ""; // what the widget was last drawn from, while the app is running
     private static long nextDay = 0;
 
     /** Draws it again if anything it's drawn from has changed: the page's numbers, the board, the day, the phone's theme. */
-    static synchronized void refresh(Context c) {
+    static void refresh(Context c) { refresh(c, false); }
+
+    private static synchronized void refresh(Context c, boolean always) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = ids(c);
         if (ids.length == 0) return;
@@ -76,9 +76,11 @@ public class Widget extends AppWidgetProvider {
         boolean race = rows != null && rows.length() > 1 && System.currentTimeMillis() < b.optLong("ends", 0) && news.isEmpty();
         turnAt(c, race ? b.optLong("ends", 0) : Long.MAX_VALUE);
         JSONObject s = Today.read(c);
-        android.content.res.Resources r = c.getResources();
-        String from = Today.today() + race + java.util.Arrays.toString(ids) + r.getConfiguration() + s + b;
-        if (from.equals(drawn)) return;
+        android.content.res.Configuration look = c.getResources().getConfiguration();
+        String from = Today.today() + race + java.util.Arrays.toString(ids) + look.uiMode + look.fontScale + look.densityDpi + look.getLocales() + s + b;
+        from = java.util.UUID.nameUUIDFromBytes(from.getBytes()).toString();
+        android.content.SharedPreferences prefs = c.getSharedPreferences("app", Context.MODE_PRIVATE);
+        if (!always && from.equals(prefs.getString("widgetDrawn", ""))) return;
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         float dp = c.getResources().getDisplayMetrics().density;
         int day = Today.dayNumber(s), total = s.optInt("total", 100);
@@ -149,7 +151,7 @@ public class Widget extends AppWidgetProvider {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         v.setOnClickPendingIntent(R.id.w_root, open);
         m.updateAppWidget(ids, v);
-        drawn = from;
+        prefs.edit().putString("widgetDrawn", from).apply();
     }
 
     /** The day number and the countdown turn at midnight, and the board's rows go when its week ends. An alarm that waits
