@@ -36,7 +36,16 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
   1. **Monument** (real 3D, https://claude.ai/artifact/8hNP8MiAX1bx3r7LopAS5u): your days are a stone tower that widens with every day in a row and narrows where you missed one. Tasks are stones you slide home. **The one to pick, if it runs smoothly on the owner's phone.** Not tried on a real phone yet.
   2. **The Hand** (https://claude.ai/artifact/HYVx7rqhoCPGc4Q2eZNrGs): each task is a printed card in your hand. Flick it up when it's done; the played cards turn over into the day. The runner-up, and the safer one: light, and it already has cards for people's own tasks.
   3. **Flip** (https://claude.ai/artifact/HxGMXedmVK7mFiUwAU8Xk5): a flip-dot departure board that clatters over.
-- [ ] **The owner picks one.**
+- [ ] **The owner picks one.** 2026-12-26: impressed by The Hand's animations; wants the best of all the drawings in one even better design. Likes what's physical, features that are specific, and the head to head with one person you know, near you. Asked how The Hand would cover everything the calendar does. Nothing gets built yet.
+- [ ] **The merged design (proposed, waiting for the owner).** Everything is a card: the front is now, the back is its history.
+  - Today = your hand. A done card is flicked up. The coach deals the hand in the morning.
+  - Stats sit on the backs: sleep and heart on Sleep, food and body on Protein, steps and energy on Steps, strength on Workout. Without the task, the card still lies in the full deck.
+  - Progress = one card per exercise, sorted by day type; a new best reprints it. Goals = a small pile each, the next step on top.
+  - The hundred = your deck. It gets thicker, a missed day leaves a gap (from Monument), riffling it plays the walking legs as a film (from the flipbook). A finished round is a boxed deck.
+  - Logging: the bar to pass from Monument's screen. Scores that flip over, from Flip.
+  - Head to head: the contest card lies with whoever holds the best, the week's card goes to the winner for good.
+  - Setup = keep or put back the cards you're dealt. Settings, long lists and the food label stay plain lists.
+  - Unsolved, so drawn first: a day with 9 exercises, more than 7 tasks, 130% text, dark and Onyx, Stats on a card's back, no tab bar.
 - [ ] **Keep the features people recognize**: crossing off a day, the hundred, the streak, tasks that tick themselves, the workout log, the coach, the weekly board. How they look and where they sit can change.
 - [ ] **Clear out what's left of the original design underneath**, including the old colour names and panel layouts in `app.html`.
 - [ ] **A smooth move**: nobody opens the update and feels lost, and no saved data is lost. Old data and old backups must open in it.
@@ -61,7 +70,6 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 - Next and Start sit in the same place in the plan, so quick taps can start the workout early.
 - Two workout types on one day aren't possible.
 - The head to head has no notifications and isn't on the widget. A cheer or a win could be one.
-- Two people are still on the closed public board. Each is deleted when their app updates; the rest could be wiped by hand.
 - Chart labels are small (10 to 11 px) and don't grow with large text.
 
 ## Not tried on a real phone yet (2026-12-26)
