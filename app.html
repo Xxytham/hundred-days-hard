@@ -5285,6 +5285,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Filled up with spaces to a round size, so its length gives nothing away either
   function seal(key, o, size = 2048) { const t = JSON.stringify(o), u = bytesOf(t + " ".repeat((size - (bytesOf(t).length % size)) % size)), n = nacl.randomBytes(24); return to64(bytesOf(n, nacl.secretbox(u, n, lockKey(key)))); }
   function unseal(key, s) { try { const u = from64(s), t = nacl.secretbox.open(u.slice(24), u.slice(0, 24), lockKey(key)); return t ? JSON.parse(new TextDecoder().decode(t)) : null; } catch (e) { return null; } }
+  // What comes out of the other box is only ever numbers, dates and short texts, whatever was put in
+  function cleanBox(T) {
+    if (!T || typeof T !== "object") return null;
+    const num = (v, max) => (Number.isFinite(+v) ? Math.max(-max, Math.min(max, +v)) : 0), int = (v, max) => Math.max(0, Math.floor(num(v, max))), date = (x) => (/^\d{4}-\d\d-\d\d$/.test(x) ? x : ""), obj = (x) => (x && typeof x === "object" ? x : {});
+    const days = (l) => [0, 1, 2, 3, 4, 5, 6].map((i) => { const x = obj(obj(l)[i]), t = int(x[1], 40); return [Math.min(t, int(x[0], 40)), t, int(x[2], 1), int(x[3], 9)]; });
+    const wins = (l) => (Array.isArray(l) ? l : []).slice(0, 40).filter((w) => w && ["best", "row", "weight", "run"].includes(w.k)).map((w) => ({ k: w.k, n: String(w.n == null ? "" : w.n).slice(0, 60), v: num(w.v, 1e6), r: int(w.r, 1e4), u: /^((assist )?(lb|kg)|s|reps|days)$/.test(w.u) ? w.u : "", d: date(w.d) }));
+    const con = (c) => (c && Object.keys(CONTESTS).includes(c.k) ? { k: c.k, v: int(c.v, 1e5), a: !!c.a } : null), past = {}, sc = {}, cheers = {};
+    Object.keys(obj(T.past)).filter(date).slice(-10).forEach((k) => { const x = obj(T.past[k]); past[k] = { d: days(x.d), w: wins(x.w), c: con(x.c) }; });
+    Object.keys(obj(T.sc)).filter(date).forEach((k) => (sc[k] = int(T.sc[k], 100))); Object.keys(obj(T.cheers)).slice(0, 200).forEach((k) => (cheers[k] = num(T.cheers[k], 1e14)));
+    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers };
+  }
   const duoDoor = (d) => { const k = from64(d.key); return { id: toHex(hashOf(k, "id")).slice(0, 32), key: toHex(hashOf(k, "door")).slice(0, 64) }; };
 
   // The week's clock, set by the server's time when we have it
@@ -5431,14 +5442,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
   }
   let lbSent = "", lbT = null;
-  const lbSoon = () => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), 4000); };
+  const lbSoon = (ms) => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), ms || 4000); };
   // Leaves our box and brings theirs back. Quiet without a connection: the next open tries again.
   async function lbSend(force) {
     if (!lbOn()) return { ok: true };
     if (lb.busy) { lb.again = true; return { error: "busy" }; }
     closeWeeks();
     const D = duo, m = myWeek(), out = { v: 1, s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers }, sig = JSON.stringify(out);
-    if (!force && sig === lbSent && Date.now() - lb.at < 55000) return { ok: true };
+    if (!force && D.them && sig === lbSent && Date.now() - lb.at < (lb.page === "board" ? 12000 : 55000)) return { ok: true }; // looking at the board: news within seconds
     const box = force || sig !== lbSent || Date.now() - (D.wrote || 0) > 6 * 3600000 ? seal(from64(D.key), { ...out, n: D.n + 1, at: lbNow() }) : null;
     lb.busy = true; const r = await boardAsk("/two", "POST", { ...duoDoor(D), s: D.s, ...(box ? { box } : {}) }); lb.busy = false;
     if (duo !== D) return r; // left meanwhile
@@ -5447,16 +5458,17 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (r.ok) {
       lb.at = Date.now(); lb.skew = Math.abs(r.now - Date.now()) > 20000 ? r.now - Date.now() : 0; lbWk = null;
       if (box) { D.n++; D.wrote = Date.now(); lbSent = sig; }
-      const T = r.box ? unseal(from64(D.key), r.box) : null;
-      if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { D.them = T; D.name = String(T.name || "").slice(0, 20); delete D.wait; } // an older box handed over again is ignored
+      const T = r.box ? cleanBox(unseal(from64(D.key), r.box)) : null;
+      if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { D.them = T; D.name = T.name; delete D.wait; } // an older box handed over again is ignored
       duoKeep();
     }
     drawStrip(); lbDraw(true);
     if (r.ok) setTimeout(lbMaybe, 50);
+    if (r.ok && !D.them && lb.page === "board") lbSoon(1500); // just paired: their week is on its way
     if (lb.again) { lb.again = false; lbSoon(); }
     return r;
   }
-  setInterval(() => { if (lb.page === "board" && !document.hidden) lbSend(); }, 20000); // while you're looking at it
+  setInterval(() => { if (lb.page === "board" && !document.hidden) lbSend(); }, 15000); // while you're looking at it
   function duoOver(say) {
     duo = null; duoKeep(); lbSent = ""; lb.stack = []; if (sheetMode === "board") closeSheet();
     drawStrip(); if (view === "settings") render(); if (say) toast(say);
@@ -11014,7 +11026,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // Opened from a home-screen shortcut ("Log Push day"): go to Today and start that workout, or open today's.
   // Opened from a goal notification ("today"): go to Today.
   window.__shortcut = function (type) {
-    if (type === "board" && S().setupDone) { fabMenu(false); if (!sheet.hidden && sheetMode !== "board") return; if (!sheet.hidden) closeSheet(); lbOpen(); return; } // tapped a leaderboard notification
     if (type === "today" && S().setupDone) { // tapped a notification: Today, at the top, where the day is crossed off
       fabMenu(false);
       if (!sheet.hidden) return; // a workout open stays open; the day waits for it to close
@@ -11051,9 +11062,6 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   coachCheck();
   askNotifyOnce();
   pushWidget();
-  // The home-screen web app, opened from a notification
-  if (location.hash === "#board") { history.replaceState(null, "", location.pathname); setTimeout(() => window.__shortcut("board"), 300); }
-  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (ev) => { if (ev.data === "board") window.__shortcut("board"); });
   try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }
 })();
 </script>
