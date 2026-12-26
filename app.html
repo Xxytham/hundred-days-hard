@@ -1366,7 +1366,8 @@ html:not(.sheet-open) body.fab-on:not(.np-on) .toast { bottom: calc(var(--nav-h)
 /* Today in zones (owner feedback: not one long ruled list). Each zone is its own kind of space: the coach on the wall,
    food on a tinted band that runs edge to edge, the tasks on a sheet of paper, the workout printed in reverse, weight on
    the wall again. Every zone opens with its name in Bodoni. */
-#main { gap: 22px; }
+/* A column, not a grid: a grid measured everything in it several times over (the hundred on Progress took 18 ms) */
+#main { display: flex; flex-direction: column; gap: 22px; }
 .z { display: grid; gap: 12px; }
 .z-head { display: flex; align-items: baseline; gap: 10px; min-height: 32px; }
 .z-head h2 { font-size: 28px; }
@@ -2343,8 +2344,21 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const pad = (n) => String(n).padStart(2, "0");
   const iso = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   const parseISO = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
-  const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
-  const diffDays = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+  // A redraw asks for thousands of day sums, always about the same few hundred days, so each day is worked out once: its
+  // number (days since 1970), and back from the number to its date.
+  const dayNos = new Map(), dayStrs = new Map();
+  const dayNo = (s) => {
+    let n = dayNos.get(s);
+    if (n === undefined) { const [y, m, d] = s.split("-").map(Number); dayNos.set(s, (n = Math.round(Date.UTC(y, m - 1, d) / 86400000))); }
+    return n;
+  };
+  const addDays = (s, n) => {
+    const i = Math.trunc(dayNo(s) + n);
+    let r = dayStrs.get(i);
+    if (r === undefined) { const d = new Date(i * 86400000); dayStrs.set(i, (r = d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()))); }
+    return r;
+  };
+  const diffDays = (a, b) => dayNo(b) - dayNo(a);
   const todayISO = () => iso(new Date());
   const fmtDate = (s, opts) => parseISO(s).toLocaleDateString(undefined, opts || { weekday: "short", month: "short", day: "numeric" });
   const fmtTime = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -2356,6 +2370,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const uid = () => Math.random().toString(36).slice(2, 10);
   const KG_TO_LB = 2.20462;
+  // What an exercise's name says (is it a hold, does body weight count, which standard fits) is asked for every set ever
+  // logged. Each name is looked at once. Up here because saved days are read in before the rest of the script has run.
+  const nameFacts = { iso: new Map(), body: new Map(), assist: new Map(), std: new Map() };
+  const once = (map, k, f) => { let v = map.get(k); if (v === undefined) map.set(k, (v = f(k))); return v; };
 
   // ---------- state ----------
   const LOCAL_KEY = "hundred-days-hard.v1";
@@ -2425,6 +2443,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   }
 
   const state = { settings: defaultSettings(), days: {}, goals: defaultGoals() };
+  const sessionSeen = new Map(); // date -> its workout's points, see sessionPts()
   // Practice runs of the workout log (v1.5): their workout lives on this made-up date, after every real day (so last
   // time's numbers and the breakdown use your real history), and is never stored, synced or backed up.
   const PRACTICE_DATE = "2999-01-01";
@@ -2434,8 +2453,30 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   let view = "today";
   let viewDate = todayISO();
 
+  // How the phone keeps everything (since v2.0). LOCAL_KEY holds the whole copy, as it always has. A tap doesn't rewrite
+  // it: the days, settings or goals that changed since go beside it, in NEW_KEY, right away (a few KB instead of all
+  // your history), and are folded into the whole copy when you leave the app (foldIn()). Opening reads the whole copy,
+  // then lays the newer pieces over it, so nothing is lost if the phone kills the app at any point. rev ties the two
+  // together: when an older version of the app has rewritten the whole copy since, only pieces newer than its own count.
+  const NEW_KEY = LOCAL_KEY + ".new";
+  let rev = "";
+  const changed = new Set(); // what's newer than the whole copy: ids of days, "settings", "goals"
+  const readNew = (saved) => {
+    let n = null;
+    try { n = JSON.parse(localStorage.getItem(NEW_KEY) || "null"); } catch (e) { /* half written: the whole copy stands */ }
+    if (!n || typeof n !== "object") return saved;
+    if (!saved || !saved.settings) saved = { settings: {}, days: {}, ...saved };
+    const newer = (a, b) => a && typeof a === "object" && (n.rev === saved.rev || !b || (a.updatedAt || 0) > (b.updatedAt || 0));
+    // Each piece stays on the list until the whole copy has it, so the next tap's write carries it along
+    if (newer(n.settings, saved.settings)) { saved.settings = n.settings; changed.add("settings"); }
+    if (newer(n.goals, saved.goals)) { saved.goals = n.goals; changed.add("goals"); }
+    saved.days = saved.days || {};
+    Object.keys(n.days || {}).forEach((k) => { if (newer(n.days[k], saved.days[k])) { saved.days[k] = n.days[k]; changed.add(k); } });
+    return saved;
+  };
   try {
-    const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null");
+    const saved = readNew(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"));
+    if (saved) rev = saved.rev || "";
     if (saved && saved.settings) {
       state.settings = { ...defaultSettings(), ...saved.settings };
       Object.keys(saved.days || {}).forEach((k) => (state.days[k] = normalizeDay(saved.days[k])));
@@ -2614,10 +2655,40 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   if (isWebApp && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   const timers = {}, pending = {}, inflight = {};
 
-  function persistLocal() {
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify(stored())); } catch (e) { /* ignore */ }
-    pushWidget();
+  // save() puts what changed on the list. The write itself comes once, right after whatever is running has finished,
+  // however many days it saved (a first health sync saves every day of the challenge).
+  let writing = false;
+  function noteChange(id) {
+    changed.add(id);
+    if (writing) return;
+    writing = true;
+    queueMicrotask(() => { writing = false; writeNew(); pushWidget(); scheduleFileBackup(); });
   }
+  function writeNew() {
+    if (!changed.size) return;
+    if (!rev || changed.size > 30) { foldIn(); return; }
+    const n = { rev, days: {} };
+    changed.forEach((id) => { if (id === "settings" || id === "goals") n[id] = state[id]; else if (state.days[id]) n.days[id] = state.days[id]; });
+    try { localStorage.setItem(NEW_KEY, JSON.stringify(n)); } catch (e) { foldIn(); }
+  }
+  // Everything into the whole copy. The newer pieces are only cleared once it's written.
+  function foldIn() {
+    const r = Date.now().toString(36) + "-" + Math.round(performance.now() * 1000).toString(36);
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...stored(), rev: r })); } catch (e) { return; }
+    rev = r; changed.clear();
+    try { localStorage.removeItem(NEW_KEY); } catch (e) { /* the same data twice does no harm */ }
+  }
+  function persistLocal() { foldIn(); pushWidget(); }
+  // Leaving the app: a number still being typed is kept, then everything is written at once, because the phone may close
+  // the app any moment from here.
+  const leaving = () => {
+    if (np) npCommit();
+    const due = backupDue || changed.size > 0;
+    if (changed.size) foldIn();
+    if (due && bridge && hasAnyData()) backupNow();
+  };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
+  window.addEventListener("pagehide", leaving);
   // Today's numbers for the home-screen widget and goal notifications (installed app), a moment after any change.
   let widgetT = null;
   // A congratulations the moment a daily goal is hit while you're in the app (closed, the phone's notification does it).
@@ -2703,8 +2774,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const body = docBody(id);
     if (body && !(opts && opts.keepStamp)) body.updatedAt = Date.now();
     lbMine = null; lbSoon(); // your row on the board
-    persistLocal();
-    scheduleFileBackup();
+    sessionSeen.delete(id);
+    noteChange(id);
     if (!col) return;
     pending[id] = true;
     clearTimeout(timers[id]);
@@ -2769,13 +2840,18 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const exportData = () => JSON.stringify({ app: "100-days-hard", format: 1, exportedAt: new Date().toISOString(), settings: state.settings, goals: state.goals, days: stored().days });
   const backupName = () => "100-days-hard-backup-" + todayISO() + ".json";
 
-  let backupTimer = null, lastFileBackup = 0;
+  // The backup file is all your history, so it's written once things settle (10 seconds without a change) or when you
+  // leave the app, not after every tap.
+  let backupTimer = null, lastFileBackup = 0, backupDue = false;
   function scheduleFileBackup() {
     if (!bridge || !hasAnyData()) return; // never overwrite a good backup with an empty fresh install
+    backupDue = true;
     clearTimeout(backupTimer);
-    backupTimer = setTimeout(() => {
-      try { bridge.saveBackup(exportData()); lastFileBackup = Date.now(); } catch (e) { /* ignore */ }
-    }, 1500);
+    backupTimer = setTimeout(backupNow, 10000);
+  }
+  function backupNow() {
+    clearTimeout(backupTimer); backupDue = false;
+    try { bridge.saveBackup(exportData()); lastFileBackup = Date.now(); } catch (e) { /* ignore */ }
   }
   function apkBackupInfo() {
     try { return JSON.parse(bridge.backupInfo() || "{}"); } catch (e) { return {}; }
@@ -3016,6 +3092,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (view === "today") { animateFood(); animateChecks(); animateLeft(); runRed(); }
     tickPop = "";
   }
+
+  // The workout covers the whole screen, so Today underneath is redrawn a moment after it, not before you see your tap.
+  let underT = 0;
+  function renderUnder() {
+    if (sheet.hidden || !sheet.classList.contains("world")) { render(); return; }
+    if (!underT) underT = setTimeout(renderUnderNow, 60);
+  }
+  function renderUnderNow() { if (!underT) return; clearTimeout(underT); underT = 0; render(); }
 
   // A new tab slides in from the side it sits on (a plain fade when coming from Settings).
   function slideIn(dir) {
@@ -5622,17 +5706,18 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function strengthTrend() {
     const first = {}, latest = {}, types = {}, series = { all: [], ...Object.fromEntries(ALL_TYPES.map((x) => [x.id, []])) }, bodyOn = bodyFinder();
     savedSessions().forEach((d) => {
-      const w = state.days[d].workout;
-      w.exercises.forEach((e) => {
-        const k = exKey(e.name), sc = sessionBest(e, bodyOn(d)).score;
+      const w = state.days[d].workout, pts = sessionPts(d, bodyOn(d));
+      w.exercises.forEach((e, i) => {
+        const k = exKey(e.name), sc = pts[i].score;
         if (!(sc > 0)) return;
         if (first[k] == null) first[k] = sc;
         latest[k] = sc / first[k];
         (types[k] = types[k] || new Set()).add(w.type);
       });
-      Object.keys(series).forEach((g) => {
+      ["all", w.type].forEach((g) => { // the two lines this session adds a point to
+        if (!series[g]) return;
         const ks = Object.keys(latest).filter((k) => g === "all" || types[k].has(g));
-        if (ks.length && (g === "all" || w.type === g)) series[g].push({ n: dayNum(d), d, v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
+        if (ks.length) series[g].push({ n: dayNum(d), d, v: (ks.reduce((a, k) => a + latest[k], 0) / ks.length - 1) * 100 });
       });
     });
     return series;
@@ -5729,7 +5814,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   };
   const STD_CAT = [["push", "Push"], ["pull", "Pull"], ["legs", "Legs"], ["core", "Core"]];
   // Which standard an exercise compares with, from its name (null = none fits, e.g. shoulder rotations).
-  function stdKey(name) {
+  function stdKey(name) { return once(nameFacts.std, name, readStdKey); }
+  function readStdKey(name) {
     const n = " " + String(name).toLowerCase().replace(/dumbell|dumbel|\bdb\b/g, "dumbbell").replace(/[-_/]/g, " ").replace(/\bassist(ed)?\b/g, " ").replace(/\s+/g, " ") + " ";
     const has = (re) => re.test(n);
     if (isIso(name)) return has(/plank/) && !has(/side|copenhagen/) ? "plank" : has(/hang/) ? "hang" : null;
@@ -7418,18 +7504,30 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     });
     return best || { w: 0, rawW: 0, r: 0, load: 0, score: 0 };
   }
+  // A saved workout's points are worked out once and kept (sessionSeen) until that day is saved again, or its body weight,
+  // your unit or day 1 changes. The day on screen is never kept: its sets change before they're saved. Nothing may change
+  // a point after this; strengthData() hands the same ones out every time.
+  function sessionPts(d, bw) {
+    const w = state.days[d].workout, u = S().unit, d1 = S().startDate, was = sessionSeen.get(d);
+    if (was && d !== viewDate && was.w === w && was.bw === bw && was.u === u && was.d1 === d1) return was.pts;
+    const pts = w.exercises.map((e) => {
+      const b = sessionBest(e, bw);
+      return { date: d, n: dayNum(d), t: w.type, w: b.w, r: b.r, s: doneSets(e).length || +e.sets || 0, rawW: b.rawW, rawU: e.unit || u, load: b.load, bw, kind: liftKind(e.name, b.w), iso: isIso(e.name), score: b.score };
+    });
+    if (d === viewDate) sessionSeen.delete(d); else sessionSeen.set(d, { w, bw, u, d1, pts });
+    return pts;
+  }
   function strengthData() {
     const map = {}, bodyOn = bodyFinder();
     savedSessions().forEach((d) => {
-      const w = state.days[d].workout, bw = bodyOn(d);
+      const w = state.days[d].workout, pts = sessionPts(d, bodyOn(d));
       w.exercises.forEach((e, i) => {
         const k = exKey(e.name);
         const m = map[k] || (map[k] = { k, name: e.name, types: {}, groups: {}, pts: [] });
         m.name = e.name; m.types[w.type] = i; // shows under every day type it was done on, in that day's order
         if (validGroup(e.group)) { m.groups[w.type] = e.group; m.lastGroup = e.group; } // and the group it was last logged in
-        const b = sessionBest(e, bw), kind = liftKind(e.name, b.w);
-        m.kind = kind;
-        m.pts.push({ date: d, n: dayNum(d), t: w.type, w: b.w, r: b.r, s: doneSets(e).length || +e.sets || 0, rawW: b.rawW, rawU: e.unit || S().unit, load: b.load, bw, kind, iso: isIso(e.name), score: b.score });
+        m.kind = pts[i].kind;
+        m.pts.push(pts[i]);
       });
     });
     return Object.values(map);
@@ -7800,7 +7898,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Have a look</button></div>', null);
   }
-  function closeSheet() { if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -7889,14 +7987,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // your body weight minus the assist, so the same assist is a different real weight as you get lighter. Push-ups,
   // pull-ups, dips and the like, and anything logged at 0, lift your body weight plus any weight added. (Function
   // declarations, so they work however early they're needed.)
-  function isAssisted(name) { return /assist/i.test(String(name)); }
+  function isAssisted(name) { return once(nameFacts.assist, name, (x) => /assist/i.test(String(x))); }
   // A hold: "Iso" or "Isometric" as its own word in the name (Plank iso, Isometric wall sit). Its sets keep a time in
   // seconds where other exercises keep reps (the same r field), plus the weight as usual.
   // Also exercises that are timed by nature, without "iso" in the name: hangs, planks, wall sits, L-sits, hollow body,
   // anything called a hold, static holds, levers, planche, handstands, horse stance, and loaded carries. Look-alikes done
   // for reps stay on reps: hanging leg raises, hang cleans, plank jacks / up-downs / shoulder taps / rows, hollow rocks,
   // handstand push-ups.
-  function isIso(name) {
+  function isIso(name) { return once(nameFacts.iso, name, readIso); }
+  function readIso(name) {
     const n = String(name).toLowerCase().replace(/[’']/g, "");
     if (/(^|\s)(iso|isometric)(\s|$)/.test(n)) return true;
     if (/\b(dead|active|passive|bar|scap|scapular|flexed[- ]?arm|one[- ]?arm|two[- ]?arm|arm|towel)[- ]?hangs?\b/.test(n)) return true;
@@ -7910,7 +8009,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function fmtSec(s) { s = Math.max(0, Math.round(+s || 0)); return s < 60 ? s + " s" : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   // How good a set is, to compare sessions: est. 1RM for reps; for a hold, what it lifts times how long.
   function setScore(name, w, r, bw) { const l = loadOf(name, w, bw); return isIso(name) ? (l > 0 ? (l * r) / 30 : r) : e1rm(l, r); }
-  function isBodyMove(name) { return /push.?ups?|pull.?ups?|chin.?ups?|\bdips?\b|muscle.?ups?|pistol|hand.?stand|inverted rows?/i.test(String(name)); }
+  function isBodyMove(name) { return once(nameFacts.body, name, (x) => /push.?ups?|pull.?ups?|chin.?ups?|\bdips?\b|muscle.?ups?|pistol|hand.?stand|inverted rows?/i.test(String(x))); }
   function liftKind(name, w) { return isAssisted(name) ? "assist" : !(w > 0) || isBodyMove(name) ? "body" : "weight"; }
   // What a set really lifts, in the same unit as w and bw.
   function loadOf(name, w, bw) { const k = liftKind(name, w); return k === "assist" ? Math.max(0, bw - w) : k === "body" ? bw + (w || 0) : w; }
@@ -7919,9 +8018,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const ks = Object.keys(state.days).filter((k) => state.days[k] && state.days[k].weight > 0).sort();
     return (date) => {
       if (!ks.length) return S().unit === "kg" ? 82 : 180;
-      let k = ks[0];
-      for (const x of ks) { if (x <= date) k = x; else break; }
-      return state.days[k].weight;
+      let lo = 0, hi = ks.length - 1; // the last weigh-in on or before that day, halving the list each time
+      while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ks[mid] <= date) lo = mid; else hi = mid - 1; }
+      return state.days[ks[lo]].weight;
     };
   }
   function syncEx(e, bwIn) {
@@ -8092,9 +8191,10 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return strengthData().filter((m) => m.pts.some((x) => x.date !== without)).map((m) => ({ m, h: homeOf(m) })).filter((x) => x.h.home === type).map((x) => ({ name: x.m.name, group: x.h.g }));
   }
   function mergeInto(list, seq, skip) {
-    const has = (n) => list.some((x) => exKey(x.name) === exKey(n));
+    const keys = new Set(list.map((x) => exKey(x.name))), has = (n) => keys.has(exKey(n));
     seq.forEach((x, i) => {
       if (has(x.name) || skip.has(exKey(x.name))) return;
+      keys.add(exKey(x.name));
       const prevEx = seq.slice(0, i).reverse().find((y) => has(y.name));
       list.splice(prevEx ? list.findIndex((z) => exKey(z.name) === exKey(prevEx.name)) + 1 : list.length, 0, { name: x.name, group: x.group });
     });
@@ -8768,7 +8868,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function npClose() {
     if (!np) return;
     const t = np.t; npCommit(); np = null;
-    if (t === "set") { if (!sheet.hidden) drawWorkout(); render(); } else { drawNumpad(); render(); }
+    if (t === "set") { if (!sheet.hidden) drawWorkout(); renderUnder(); } else { drawNumpad(); render(); }
   }
   // Repaint just the numbers being typed (no redraw, so a held − or + and quick taps aren't disturbed)
   function npPaint() {
@@ -9002,7 +9102,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // ---------- plan ----------
   let planD = null; // { type, date, groups: [g], gi, picks: {key: true}, adds: [{name, group}], targets: {key: "8–10"}, tgOpen: key }
   function planCands(type, g) {
-    const own = groupsFor(type), base = planFor(type).concat(planD ? planD.adds : []);
+    const own = groupsFor(type), base = (planD && planD.type === type ? planD.plan || (planD.plan = planFor(type)) : planFor(type)).concat(planD ? planD.adds : []); // worked out once per visit
     const seen = new Set();
     return base.filter((x) => (g === OTHER ? !own.includes(x.group) : x.group === g) && !seen.has(exKey(x.name)) && seen.add(exKey(x.name)));
   }
@@ -9267,14 +9367,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
     if (document.activeElement) document.activeElement.blur();
     wAdding = false; wAddQ = "";
-    if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); render(); drawWorkout(); return; }
+    if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
     if (dup) { wFocus = dup.id; show(dup.group); drawWorkout(); toast(dup.name + " is already in this workout"); return; }
     const kg = knownGroup(name, w.type), gg = guessAny(name), here = wGroup && wGroup !== OTHER ? wGroup : null;
     const g = kg != null ? kg : here != null ? here : gg != null && !own.includes(gg) ? gg : own[0];
     const ne = newEx(name, w.type, g);
     w.exercises.push(ne); wFocus = ne.id;
     const moved = here != null && g !== here;
-    show(g); buzz("confirm"); save(viewDate); render(); drawWorkout();
+    show(g); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
     if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
   }
   const exFinished = (x) => exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y));
@@ -9310,7 +9410,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         if (nx >= 0) { curSet[e.id] = nx; np = { t: "set", id: e.id, f: "w", buf: null, hide: true }; } else { np = null; delete curSet[e.id]; }
       }
     }
-    syncEx(e); save(viewDate); render(); drawWorkout(); wlReveal();
+    syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
   }
   // ---------- the counter: push-ups (experimental) and timed holds (v1.9) ----------
   // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
@@ -9551,7 +9651,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (np && np.t === "set" && np.id === e.id) np = null;
     const done = l.some(isDone) && l.every(isDone);
     if (done) wFocus = e.id;
-    syncEx(e); save(viewDate); render(); drawWorkout();
+    syncEx(e); save(viewDate); renderUnder(); drawWorkout();
     toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
   // Keep the row being typed into above the pad
@@ -10206,7 +10306,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         if (i >= 0) {
           const [gone] = w.exercises.splice(i, 1); if (wFocus === id) wFocus = null;
           if (np && np.id === id) np = null;
-          save(viewDate); render(); drawWorkout();
+          save(viewDate); renderUnder(); drawWorkout();
           toast(gone.name + (exState(gone) === "done" ? " removed from today" : " skipped today"), () => { const ww = getDay(d0).workout; if (ww && !ww.exercises.some((x) => x.id === id)) { ww.exercises.splice(Math.min(i, ww.exercises.length), 0, gone); save(d0); render(); if (!sheet.hidden) drawWorkout(); } });
         } else { const j = wExtra.findIndex((x) => x.id === id); if (j >= 0) wExtra.splice(j, 1); drawWorkout(); }
         break;
@@ -10231,7 +10331,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         l.splice(k, 1); delete curSet[e.id];
         if (!l.length) { const b = (e.last || [])[0] || gone; l.push({ w: b.w, r: b.r, done: false }); }
         if (np && np.t === "set") np = null;
-        syncEx(e); save(viewDate); render(); drawWorkout();
+        syncEx(e); save(viewDate); renderUnder(); drawWorkout();
         if (isDone(gone)) toast("Set removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
         break;
       }
@@ -10289,7 +10389,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         startEx(e);
         ensureSets(e).push({ ...nextSet(e), done: true });
         delete curSet[e.id]; if (np) np.buf = null;
-        buzz("confirm"); syncEx(e); save(viewDate); render(); drawWorkout();
+        buzz("confirm"); syncEx(e); save(viewDate); renderUnder(); drawWorkout();
         showEl(sheet.querySelector(".set-cur"));
         break;
       }
@@ -10304,7 +10404,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           e.setList = [{ w: base.w, r: base.r, done: false }]; wOpen = null;
           toast(e.name + ": not done today", () => { const x = findEx(id); if (!x) return; x.setList = before; syncEx(x); save(viewDate); wOpen = id; render(); if (!sheet.hidden) drawWorkout(); });
         }
-        syncEx(e); save(viewDate); render(); drawWorkout(); break;
+        syncEx(e); save(viewDate); renderUnder(); drawWorkout(); break;
       }
       case "try-heavier": {
         // Bumps today's sets at that weight (or reps), and every set after them starts from the new number.
@@ -10600,7 +10700,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       const w = getDay(viewDate).workout;
       if (!name || !w) return;
       const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)); // already on the plan, not started yet: start that one
-      if (ex0) { takeExtra(w, ex0.id); wAddGroup = null; wEdit = false; wFocus = wOpen = ex0.id; buzz("confirm"); save(viewDate); render(); drawWorkout(); return; }
+      if (ex0) { takeExtra(w, ex0.id); wAddGroup = null; wEdit = false; wFocus = wOpen = ex0.id; buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
       const dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
       if (dup) { wAddGroup = null; wEdit = false; wFocus = wOpen = dup.id; drawWorkout(); toast(dup.name + " is already in this workout"); return; }
       // It sorts itself: where you've had it before, else where its name says (push-ups on a pull day go to Chest,
@@ -10610,7 +10710,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       w.exercises.push(ne);
       wAddGroup = null; wEdit = false; wFocus = wOpen = ne.id;
       buzz("confirm");
-      save(viewDate); render(); drawWorkout();
+      save(viewDate); renderUnder(); drawWorkout();
       // Brand new to you: the coach sorts it into a group, and you go straight into its weight, keyboard still up.
       if (sheetLabel(g, w.type)) toast(ne.name + " went under " + sheetLabel(g, w.type));
       if (!known) {
@@ -10836,8 +10936,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function dayCheck() { const t = todayISO(); if (t !== lastToday) { const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
   setInterval(dayCheck, 60000);
 
-  // Upgrade anything saved by the meal-by-meal version.
-  if (Object.values(state.days).length) persistLocal();
+  // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
+  // app is still opening: what's stored is complete as it is.
+  if (changed.size || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
   render(true);
   healthSync();
   scheduleFileBackup();
