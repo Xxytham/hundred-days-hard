@@ -408,7 +408,6 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
   font: inherit; color: var(--red); background: var(--surface); border: 0; border-bottom: 4px solid var(--red); border-radius: 10px 10px 4px 4px;
   width: 3.4ch; padding: 0 0.12em; text-align: center; box-shadow: 0 2px 0 var(--line); margin: 0 0.06em;
 }
-#su-day.inline-num { width: 2.6ch; }
 .inline-num:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
 .last-day { display: grid; gap: 2px; padding-top: 8px; }
 .last-day b { font-family: var(--font-display); font-weight: 800; font-size: 34px; line-height: 1.05; }
@@ -2271,7 +2270,7 @@ div.st-main { cursor: default; }
 .wn h2 { font-size: 34px; margin-top: 6px; }
 .wn p { margin: 0; font-size: 17px; line-height: 1.5; }
 .wn .btn { justify-self: stretch; margin-top: 8px; }
-.su-sheet b { font-family: var(--font-display); font-size: 36px; font-weight: 900; line-height: 1; }
+.su-sheet b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
 body.setup .toast { bottom: calc(var(--sab) + 150px); }
@@ -2497,7 +2496,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   const S = () => state.settings;
   // Where watch data comes from (v1.5): Samsung Health, or Garmin Connect (Ryan's code starts on Garmin). Both reach
   // the app through Health Connect; the chosen app's numbers win when several share the same thing.
-  const healthSrc = () => S().healthSource || (S().code === "Ryans" ? "garmin" : "samsung");
+  const healthSrc = () => S().healthSource || ((!S().setupDone && draft.code ? draft.code : S().code) === "Ryans" ? "garmin" : "samsung");
   const SRC = () => (healthSrc() === "garmin" ? "Garmin Connect" : "Samsung Health");
   const srcHowTo = () => (healthSrc() === "garmin"
     ? "In Garmin Connect, open its settings and find <b>Health Connect</b> (under Connected apps), then turn on sharing for <b>Steps</b>, <b>Sleep</b>, <b>Heart rate</b>, <b>Exercise</b> and <b>Weight</b>."
@@ -2624,13 +2623,15 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (t > 1 && p.count < t) {
       const cardioLeft = Math.max(0, t - 1 - p.cardio.length);
       const need = (p.app ? [] : [liftNames()]).concat(cardioLeft ? [cardioLeft > 1 ? cardioLeft + " cardio" : "cardio"] : []);
-      if (need.length) names.push("still need " + need.join(" + "));
+      if (need.length && (bridge || !p.app)) names.push("still need " + need.join(" + "));
     }
     if (st && st.restDay && !p.count) names.push("a walk of a mile or more counts");
     return names;
   }
   const workoutRule = () => {
-    const t = workoutsTarget(), rest = restDays().length ? " On rest days (" + restDays().join(", ") + "), a walk of a mile or more, or any cardio, is enough." : "";
+    const t = workoutsTarget();
+    if (!bridge) return t === 1 ? "Ticks itself when you save " + liftNames() + " here." : "Save " + liftNames() + " here, then tick it yourself after your cardio."; // no watch to say so
+    const rest = restDays().length ? " On rest days (" + restDays().join(", ") + "), a walk of a mile or more, or any cardio, is enough." : "";
     return (t === 1 ? "Ticks itself when you save " + liftNames() + " here, or " + SRC() + " records cardio."
       : t + " workouts means one " + liftNames() + " saved here plus " + (t - 1) + " cardio session" + (t > 2 ? "s" : "") + " from " + SRC() + " (runs, rides, swims, sports, hikes, or walks of a mile or more).") + rest;
   };
@@ -2871,7 +2872,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     try { b = JSON.parse(text); } catch (e) { toast("That file isn't a 100 Days Hard backup"); return; }
     if (!b || b.app !== "100-days-hard" || typeof b.days !== "object") { toast("That file isn't a 100 Days Hard backup"); return; }
     let restored = 0;
-    if (b.settings && (!S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) {
+    // A phone with nothing logged yet (setup just done) takes the backup's settings whole; otherwise the newer ones win
+    const empty = !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d]));
+    if (b.settings && (empty || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) {
       state.settings = { ...defaultSettings(), ...b.settings };
       save("settings", { keepStamp: true });
     }
@@ -3046,10 +3049,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function healthMissing() {
     try { return bridge && bridge.healthMissing ? JSON.parse(bridge.healthMissing()).filter((x) => x !== "exercise routes" || rowOn()) : []; } catch (e) { return []; }
   }
+  // Protein ticks itself like the others: a tick the app made comes off again when a corrected number is under the goal
   function autoProteinHabit(day, date) {
-    if (day.protein != null && day.protein >= TG(date).proteinGoal && tasksFor(date).some((h) => h.id === "protein")) {
-      day.habits = { ...day.habits, protein: true };
-    }
+    if (!tasksFor(date).some((h) => h.id === "protein")) return;
+    const met = day.protein != null && day.protein >= TG(date).proteinGoal, on = !!(day.habits && day.habits.protein), auto = !!(day.autoTicks && day.autoTicks.protein);
+    if (met && !on) { day.habits = { ...day.habits, protein: true }; day.autoTicks = { ...day.autoTicks, protein: true }; }
+    else if (!met && on && auto) { day.habits = { ...day.habits, protein: false }; day.autoTicks = { ...day.autoTicks, protein: false }; }
   }
 
   // ---------- rendering ----------
@@ -4113,7 +4118,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     if (!hasAnyData()) return null;
     const last = S().lastExport;
     if (!last) { // never sent: give a new challenge its first week before asking (counted from day 1)
-      const age = Math.max(0, dayNum(todayISO()) - 1);
+      const first = Object.keys(state.days).sort().find((d) => isLogged(state.days[d])) || todayISO(), age = Math.max(0, diffDays(first > S().startDate ? first : S().startDate, todayISO())); // from day 1, or the first day you logged
       return { level: age < 7 ? "ok" : age < 14 ? "warn" : "bad", text: "No backup copy saved off this phone yet" };
     }
     const days = Math.floor((Date.now() - last) / 86400000);
@@ -4392,7 +4397,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     toast("Day 1 of round " + (r + 1));
     setTimeout(() => coachWrite(), 400); // the coach's first note of the new round
   }
-  const inlineNum = (id, val, max, label) => '<input class="inline-num num" id="' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" value="' + val + '" aria-label="' + label + '">';
+  const numWide = (v) => Math.max(2, String(v).length) * 0.68 + 0.5 + "em"; // as wide as its digits
+  const inlineNum = (id, val, max, label) => '<input class="inline-num num" style="width:' + numWide(val) + '" id="' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" value="' + val + '" aria-label="' + label + '">';
   function renderSetup() {
     const steps = setupSteps(), key = steps[Math.min(setupStep, steps.length - 1)];
     const bar = '<div class="setup-progress">' + steps.slice(1).map((_, i) => '<i class="' + (i < setupStep ? "on" : "") + '"></i>').join("") + "</div>";
@@ -4490,7 +4496,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         nav(on ? "Next" : "Skip for now");
     } else {
       body = '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
-        '<h1 class="setup-title">You\'re set.</h1><p class="setup-lead">Aiming for <b>' + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day, with " + draft.tasks.length + " daily tasks. Tap the day counter in the corner any time for settings, backups and sharing.</p></div>" + nav("Start day " + draft.day);
+        '<h1 class="setup-title">You\'re set.</h1><p class="setup-lead">Aiming for <b>' + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day, with " + draft.tasks.length + (draft.tasks.length === 1 ? " daily task" : " daily tasks") + ". The gear on Today opens settings and backups.</p></div>" + nav("Start day " + draft.day);
     }
     return '<div class="setup-wrap">' + body + "</div>";
   }
@@ -4499,6 +4505,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     s.startDate = addDays(todayISO(), -(draft.day - 1));
     s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; s.unit = draft.unit; s.totalDays = draft.len;
     if (draft.code) s.code = draft.code; // the name or code (it only ever switches things on, like the "Ryans" split)
+    if (draft.mode === "suggest" && draft.sex) { s.sex = draft.sex; if (+draft.age >= 13) s.birthYear = new Date().getFullYear() - +draft.age; } // How you compare uses them too
     if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
@@ -4512,7 +4519,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   function coachLine(day, isToday) {
     const parts = [];
     if (day.kcal == null) {
-      parts.push(isToday ? (health === "granted" ? (healthSrc() === "garmin" ? "Tap Calories to type what you've eaten, or log it in a food app that shares with Health Connect." : "Today's food will show up here as you log it in " + SRC() + ".") : "Enter today's totals from " + SRC() + " when you're done eating.") : "No calories were entered for this day.");
+      parts.push(isToday ? (health === "granted" ? (healthSrc() === "garmin" ? "Tap Calories to type what you've eaten, or log it in a food app that shares with Health Connect." : "Today's food will show up here as you log it in " + SRC() + ".") : "Tap Calories to type what you've eaten.") : "No calories were entered for this day.");
     } else {
       const c = calStatus(day.kcal, viewDate), pLeft = TG(viewDate).proteinGoal - (day.protein || 0);
       const prot = pLeft > 0 ? "<strong>" + fmt(pLeft) + " g</strong> protein to go." : "protein goal hit.";
@@ -4674,7 +4681,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       return '<div class="source"><span>' + (day.kcalSrc === "health" ? "From " + SRC() + "" : "Waiting for " + SRC() + "") + (healthSyncedAt ? ", checked " + fmtTime(healthSyncedAt) : "") + "</span></div>";
     }
     if (health === "not_granted" || health === "denied") return '<div class="source"><button class="linkbtn" data-action="health-connect">Fill these in automatically from ' + SRC() + '</button></div>';
-    return isToday ? '<div class="source"><span>Copy the day\'s totals from ' + SRC() + '.</span></div>' : "";
+    return "";
   }
 
   function renderToday() {
@@ -4944,7 +4951,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     return '<div class="goal-open">' +
       (g.focus && !editing ? '<p class="focus">Focus: <b>' + esc(g.focus) + "</b></p>" : "") +
       (editing ? '<form class="inline" id="step-form-' + g.id + '" data-goal="' + g.id + '"><input class="field" id="step-in-' + g.id + '" placeholder="Add a harder step" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form>' : "") +
-      (g.steps.length ? '<ol class="ladder">' + steps + "</ol>" : '<p class="empty">No steps yet. Add your first one above, starting with the hardest.</p>') +
+      (g.steps.length ? '<ol class="ladder">' + steps + "</ol>" : '<p class="empty">No steps yet. Add your first one above, starting with the easiest.</p>') +
       (editing ? '<label class="form"><span class="hint">Focus note</span><input class="field" id="focus-' + g.id + '" data-goal="' + g.id + '" value="' + esc(g.focus) + '" placeholder="e.g. Keep elbows close" maxlength="80"></label>' +
         '<div class="form"><span class="hint">Group</span><span class="seg sm" role="group">' + GOAL_GROUPS.map(([k, name]) => '<button data-action="goal-group" data-g="' + g.id + '" data-v="' + k + '" aria-pressed="' + (groupOf(g) === k) + '">' + name + "</button>").join("") + "</span></div>" : "") +
       '<div class="goal-foot"><button class="linkbtn" data-action="edit-goal" data-g="' + g.id + '">' + (editing ? "Done editing" : "Edit") + "</button>" +
@@ -7762,7 +7769,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const hOn = health === "granted", missing = apk ? healthMissing() : [];
     const tracking = stGroup("Tracking", [
       stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
-      stRow("rowing", "Rowing", "", stDesc("Adds a Rowing tab: your rows from " + SRC() + ", your Concept2 logbook or typed in, a predicted 2,000 m and how it compares."), { sw: { action: "row-mode", v: rowOn() ? "off" : "on", on: rowOn() } }),
+      stRow("rowing", "Rowing", "", stDesc("Adds a Rowing tab: your rows" + (bridge ? " from " + SRC() + "," : "") + " from a Concept2 logbook or typed in, a predicted 2,000 m and how it compares."), { sw: { action: "row-mode", v: rowOn() ? "off" : "on", on: rowOn() } }),
       canCount && stRow("reps", "Push-up counter", "Experimental", stDesc("Lay the phone flat under your chest and it counts your push-ups, in numbers you can read from above. Start it from a push-up exercise in your workout, with Count reps."), { muted: true, sw: { action: "rep-mode", v: repOn() ? "off" : "on", on: repOn() } }),
       stRow("unit", "Weight in", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
       coachOk && stRow("coach", "Coach", aiState === "downloadable" ? "Needs a download" : aiState === "downloading" ? "Getting ready" : m === "min" ? "One line" : "",
@@ -8621,6 +8628,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     show(inner.querySelector(".ws-head h2"), t, 620, "translateY(22px)");
     show(inner.querySelector(".ws-head .meta"), t + 120, 500);
     show(inner.querySelector(".bd-head"), t + 300, 640);
+    show(inner.querySelector(".bd-cheer"), t + 480, 640);
     t += 620;
     inner.querySelectorAll(".bd-m").forEach((m, i) => {
       const at = t + i * 120;
@@ -8804,7 +8812,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       if (d[key] === n) return;
       const hadGoal = d.protein != null && d.protein >= TG(viewDate).proteinGoal;
       d[key] = n; d.kcalSrc = "manual";
-      if (!hadGoal) autoProteinHabit(d, viewDate);
+      if (!hadGoal || (d.autoTicks && d.autoTicks.protein)) autoProteinHabit(d, viewDate);
       save(viewDate); toast(key === "kcal" ? foodCheer(viewDate) || "Saved" : "Saved");
     }
   }
@@ -9126,6 +9134,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
         : key("ink", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
   }
   // Adds an exercise to the plan's group on screen by name (picked from the search, or typed)
+  const planTyped = () => { const i = document.getElementById("pl-new"); if (i && i.value.trim()) plAddName(i.value); }; // typed but not added yet: moving on adds it
   function plAddName(raw) {
     const name = String(raw || "").trim().replace(/\s+/g, " ");
     if (!name || !planD) return;
@@ -9169,6 +9178,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const d = getDay(P.date);
     d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), exercises: picked.map((x) => newEx(x.name, P.type, x.group)) };
     save(P.date);
+    // New exercises join the plan now, so one you don't get to today is still there next time
+    if (!practice && isLatest(P.type, P.date) && GROUPS[P.type]) {
+      const have = planFor(P.type), fresh = picked.filter((x) => !have.some((y) => exKey(y.name) === exKey(x.name)));
+      if (fresh.length) setPlan(P.type, have.concat(fresh.map((x) => ({ name: x.name, group: x.group }))));
+    }
     planD = null; sheetMode = "";
     render(true);
     openWorkout();
@@ -9318,6 +9332,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
   // The Food zone's week (no coach): the last 7 days as squares, red where food was logged
   function logWeekHTML(date) {
     const days = [...Array(7)].map((_, i) => addDays(date, i - 6)), on = days.filter((x) => peekDay(x).kcal > 0).length, n = logStreak(date) || logStreak(addDays(date, -1));
+    if (!on) return ""; // nothing yet: nothing to count
     const text = n >= 2 ? "Logged " + n + " days in a row" : on + " of the last 7 days logged";
     return '<div class="logwk" role="img" aria-label="' + text + '"><span class="logwk-sq">' + days.map((x) => '<i class="' + (peekDay(x).kcal > 0 ? "on" : "") + (x === date ? " now" : "") + '"></i>').join("") + "</span><span>" + text + "</span></div>";
   }
@@ -10123,7 +10138,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       }
       case "setup-next": {
         const key = setupSteps()[setupStep];
-        if (key === "welcome" || key === "len") { const v = Math.round(+document.getElementById("su-len").value); draft.len = v >= 1 && v <= 1000 ? v : key === "len" ? draft.len : 100; }
+        if (key === "welcome" || key === "len") { const v = Math.round(+document.getElementById("su-len").value); if (!(v >= 1 && v <= 1000)) { toast("Pick 1 to 1,000 days"); break; } draft.len = v; draft.day = Math.min(draft.day, v); }
         if (key === "name") draft.code = document.getElementById("su-code").value.trim();
         if (key === "moves") {
           const st = Math.round(+document.getElementById("su-steps").value), sl = Math.round(+document.getElementById("su-sleep").value * 2) / 2, wo = Math.round(+document.getElementById("su-wo").value);
@@ -10131,7 +10146,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
           draft.steps = st; draft.sleep = sl; draft.wo = wo;
         }
         if (key === "ready") { confirmRound(); break; }
-        if (key === "day") { const v = Math.round(+document.getElementById("su-day").value); draft.day = v >= 1 && v <= draft.len ? v : 1; }
+        if (key === "day") { const v = Math.round(+document.getElementById("su-day").value); if (!(v >= 1 && v <= draft.len)) { toast("Pick day 1 to " + draft.len); break; } draft.day = v; }
         if (key === "goals") {
           if (draft.mode === "suggest") {
             const t = suggestTargets();
@@ -10139,7 +10154,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
             draft.kcal = t.kcal; draft.protein = t.protein;
           } else {
             if (!AIMS[draft.aim]) { toast("Pick a calorie goal: Lose fat or Build muscle"); break; }
-            draft.kcal = Math.max(0, Math.round(+document.getElementById("su-kcal").value) || 2500); draft.protein = Math.max(0, Math.round(+document.getElementById("su-protein").value) || 150);
+            const kc = Math.round(+document.getElementById("su-kcal").value), pn = Math.round(+document.getElementById("su-protein").value);
+            if (!(kc >= 500 && kc <= 15000) || !(pn >= 1 && pn <= 500)) { toast(kc >= 500 && kc <= 15000 ? "Type your protein in grams" : "Type your calories"); break; }
+            draft.kcal = kc; draft.protein = pn;
           }
         }
         if (key === "done") { finishSetup(); break; }
@@ -10204,9 +10221,9 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "plan-tg-v": if (planD) { planD.targets[el.dataset.k] = el.dataset.v; planD.tgOpen = null; drawPlan(); } break;
       case "plan-go": if (planD) { planD.gi = Math.max(0, Math.min(planD.groups.length - 1, +el.dataset.i)); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
       case "plan-more": if (planD) { planD.more[planD.groups[planD.gi]] = true; drawPlan(); } break;
-      case "plan-next": if (planD) { planD.gi = Math.min(planD.groups.length - 1, planD.gi + 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
+      case "plan-next": if (planD) { planTyped(); planD.gi = Math.min(planD.groups.length - 1, planD.gi + 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
       case "plan-back": if (planD) { planD.gi = Math.max(0, planD.gi - 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
-      case "plan-start": if (planD) planStart(); break;
+      case "plan-start": if (planD) { planTyped(); planStart(); } break;
       case "focus-ex": {
         const w = day().workout; if (!w) break;
         const e = findEx(el.dataset.id) || takeExtra(w, el.dataset.id);
@@ -10461,7 +10478,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "str-sel": strSel = strSel === el.dataset.k ? null : el.dataset.k; render(true); break;
       case "close-sheet": closeSheet(); break;
       case "unit": S().unit = el.dataset.unit; save("settings"); render(true); break;
-      case "del-habit": removeTask(el.dataset.id); save("settings"); render(true); lbTaskNote(); break; // past days keep counting it
+      case "del-habit": { // past days keep counting it
+        const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === el.dataset.id);
+        removeTask(el.dataset.id); save("settings"); render(true);
+        if (h) toast(lbOn() && lbWeek().today > 0 ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
+        break;
+      }
       case "toggle-step": {
         const g = findGoal(el.dataset.g), st = g && g.steps.find((x) => x.id === el.dataset.s);
         if (!st) break;
@@ -10644,7 +10666,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       case "health-settings": if (bridge) bridge.healthSettings(); break;
       case "health-sync": healthSync(); toast("Checking " + SRC() + ""); break;
       case "health-src": {
-        if (healthSrc() === el.dataset.v) break;
+        if (S().healthSource === el.dataset.v) break;
         S().healthSource = el.dataset.v; save("settings");
         try { ["", ".stats"].forEach((x) => localStorage.removeItem("hundred-days-hard.fullSync" + x)); } catch (e) { /* ignore */ }
         if (bridge && bridge.setHealthSource) bridge.setHealthSource(el.dataset.v);
@@ -10656,11 +10678,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
   });
 
+  const NUM_SET = { "set-workouts": ["workoutsTarget", 1, 5, "Workouts a day"], "set-steps": ["stepsTarget", 100, 100000, "Steps"], "set-sleep": ["sleepTarget", 1, 16, "Hours of sleep", true], "set-kcal": ["calorieGoal", 500, 15000, "Calories"], "set-protein": ["proteinGoal", 1, 500, "Grams of protein"] };
   document.addEventListener("submit", (ev) => {
     ev.preventDefault();
     const f = ev.target;
     const val = (id) => document.getElementById(id).value.trim();
-    if (f.id === "pr-form") { const n = val("pr-name").replace(/\s+/g, " "); if (!n) { document.getElementById("pr-name").focus(); return; } if (document.activeElement) document.activeElement.blur(); lb.pairSay = ""; pairStart(n); return; }
+    if (f.id === "pr-form") { const n = val("pr-name").replace(/\s+/g, " "); if (!n) { document.getElementById("pr-name").focus(); return; } if (document.activeElement) document.activeElement.blur(); lb.pairSay = ""; if (lb.draft) lb.draft.name = n; pairStart(n); return; }
     if (f.id === "pl-add") { plAddName(val("pl-new")); return; }
 
     if (f.id === "wl5-add") { wlAddName(val("wl5-add-in")); return; }
@@ -10732,6 +10755,8 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
       else if (box && planD) box.innerHTML = addSuggHTML(t.value, null, planD.groups[planD.gi], "pl-add-pick");
       return;
     }
+    if (t.classList.contains("inline-num") && t.value) t.style.width = numWide(t.value);
+    if (t.id === "su-code") { draft.code = t.value.trim(); return; }
     if (t.id === "su-day" && v >= 1 && v <= draft.len) { draft.day = v; setupDayHint(); }
     else if (t.id === "su-len" && v >= 1 && v <= 1000) { draft.len = v; draft.day = Math.min(draft.day, v); }
     else if (t.id === "su-kcal" && v > 0) draft.kcal = v;
@@ -10780,16 +10805,12 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     } else if (t.id === "set-len") {
       const n = Math.round(+t.value);
       if (n >= 1 && n <= 1000) { S().totalDays = n; save("settings"); toast("Challenge length: " + n + " days"); renderSoon(); }
-    } else if (t.id === "set-workouts") {
-      const v = Math.round(+t.value);
-      if (v >= 1 && v <= 5) { setTargets({ workoutsTarget: v }); reTick(); renderSoon(); }
-    } else if (t.id === "set-steps" || t.id === "set-sleep") {
-      const v = +t.value, key = { "set-steps": "stepsTarget", "set-sleep": "sleepTarget" }[t.id];
-      if (v > 0) { setTargets({ [key]: t.id === "set-steps" ? Math.round(v) : Math.round(v * 2) / 2 }); reTick(); renderSoon(); }
-    } else if (t.id === "set-kcal") {
-      const v = Math.round(+t.value); if (v > 0) { setTargets({ calorieGoal: v }); renderSoon(); }
-    } else if (t.id === "set-protein") {
-      const v = Math.round(+t.value); if (v >= 0) { setTargets({ proteinGoal: v }); }
+    } else if (NUM_SET[t.id]) {
+      // Empty or impossible: the old number comes back, and the toast says what's allowed
+      const [key, lo, hi, what, half] = NUM_SET[t.id], v = half ? Math.round(+t.value * 2) / 2 : Math.round(+t.value);
+      if (t.value.trim() !== "" && v >= lo && v <= hi) { setTargets({ [key]: v }); if (key !== "calorieGoal" && key !== "proteinGoal") reTick(); }
+      else if (t.value.trim() !== "") toast(what + ": " + fmt(lo) + " to " + fmt(hi));
+      renderSoon();
     }
   });
 
@@ -10819,6 +10840,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (sheetMode === "board") { lbBack(); return true; }
+    if (sheetMode === "plan" && planD && planD.gi > 0) { planD.gi--; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }
     if (!S().setupDone && setupReady) {
@@ -10827,7 +10849,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     if (view === "stats" && statSel[statTab]) { statSel[statTab] = ""; render(true); return true; }
     if (view === "settings" && setOpen) { setOpen = null; render(true); return true; }
-    if (editingGoal || openGoal || strSel) { editingGoal = confirmDelete = openGoal = strSel = null; render(true); return true; }
+    if ((view === "goals" && (editingGoal || openGoal)) || (view === "progress" && strSel)) { editingGoal = confirmDelete = openGoal = strSel = null; render(true); return true; }
     if (view !== "today" || viewDate !== todayISO()) { view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); return true; }
     return false;
   };
