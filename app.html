@@ -5419,14 +5419,14 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
   }
   let lbSent = "", lbT = null;
-  const lbSoon = () => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), 4000); };
+  const lbSoon = (ms) => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), ms || 4000); };
   // Leaves our box and brings theirs back. Quiet without a connection: the next open tries again.
   async function lbSend(force) {
     if (!lbOn()) return { ok: true };
     if (lb.busy) { lb.again = true; return { error: "busy" }; }
     closeWeeks();
     const D = duo, m = myWeek(), out = { v: 1, s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers }, sig = JSON.stringify(out);
-    if (!force && sig === lbSent && Date.now() - lb.at < 55000) return { ok: true };
+    if (!force && D.them && sig === lbSent && Date.now() - lb.at < (lb.page === "board" ? 12000 : 55000)) return { ok: true }; // looking at the board: news within seconds
     const box = force || sig !== lbSent || Date.now() - (D.wrote || 0) > 6 * 3600000 ? seal(from64(D.key), { ...out, n: D.n + 1, at: lbNow() }) : null;
     lb.busy = true; const r = await boardAsk("/two", "POST", { ...duoDoor(D), s: D.s, ...(box ? { box } : {}) }); lb.busy = false;
     if (duo !== D) return r; // left meanwhile
@@ -5441,10 +5441,11 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
     }
     drawStrip(); lbDraw(true);
     if (r.ok) setTimeout(lbMaybe, 50);
+    if (r.ok && !D.them && lb.page === "board") lbSoon(1500); // just paired: their week is on its way
     if (lb.again) { lb.again = false; lbSoon(); }
     return r;
   }
-  setInterval(() => { if (lb.page === "board" && !document.hidden) lbSend(); }, 20000); // while you're looking at it
+  setInterval(() => { if (lb.page === "board" && !document.hidden) lbSend(); }, 15000); // while you're looking at it
   function duoOver(say) {
     duo = null; duoKeep(); lbSent = ""; lb.stack = []; if (sheetMode === "board") closeSheet();
     drawStrip(); if (view === "settings") render(); if (say) toast(say);
