@@ -44,9 +44,17 @@ The owner, 2026-12-26: a **fresh design, not a polish of the current one**. The 
 4. **The forecast.** The days ahead show what's coming at your pace: "185 bench, day 71". Every good set pulls the date closer while you watch.
 5. **Stickers.** A cheap NFC sticker on your water bottle and one on your gym bag. Touch your phone to it: the water ticks, or the workout starts. Nothing to open. (Android.)
 
-## Notes from the night
+## Left for the owner to decide (from the bug hunt, 2026-12-26)
 
-- Today runs off the side at very large text (about 140% on a small phone).
+- **lb/kg:** switching the unit relabels past weigh-ins without converting them (180 lb becomes 180 kg). Fixing it rewrites saved numbers, so it waits for a yes.
+- A new exercise starts with one set. Three would save taps.
+- Ticking a goal's step could tick the easier ones below it.
+- "Reps left", "W F P" and "+ Target" in the workout are never explained.
+- "Your name, or a code" in setup confuses people who have no code.
+- Back on the first page of a workout's plan throws the picks away without asking.
+- Next and Start sit in the same place in the plan, so quick taps can start the workout early.
+- Two workout types on one day aren't possible.
+- Chart labels are small (10 to 11 px) and don't grow with large text.
 
 ## Then
 
