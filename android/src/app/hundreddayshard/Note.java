@@ -26,7 +26,7 @@ import java.util.List;
 final class Note {
     private Note() { }
 
-    static final int DAY = 7, UPDATE = 8;
+    static final int DAY = 7, UPDATE = 8, EVENING = 9;
     private static final String SHOWN = "noteShown";
 
     private static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
@@ -38,6 +38,8 @@ final class Note {
         String title, small, big;           // beside it: the unit, and a few words; big = the line under the bar once it's opened
         android.graphics.Bitmap bar, marks; // under it when it's opened
         List<Left.Row> rows = new ArrayList<>();
+        boolean boxes = true;               // the rows can be ticked right there
+        int most = 3;                       // rows shown
     }
 
     /** Goals reached since the last check, or the range passed, or the whole day done. */
@@ -59,6 +61,7 @@ final class Note {
 
     /** A task was ticked: the notification that's up shows it, and turns into the day's when that was the last one. */
     static void again(Context c) {
+        eveningAgain(c, false);
         try {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
             boolean up = false;
@@ -73,6 +76,45 @@ final class Note {
             if (all) Today.markSent(c, "day");
             if (!all && g.isEmpty() && !o.optBoolean("o")) { nm.cancel(DAY); return; } // it said the day was done, and a tick was taken back
             day(c, s, g, o.optBoolean("o"), all, true);
+        } catch (Exception ignored) { }
+    }
+
+    /** The evening's reminder: how many tasks are left and which, gone at midnight. Nothing to tick in it (the owner's choice):
+     *  a tap opens Now. */
+    static void evening(Context c, JSONObject s, boolean quietly) {
+        if (!may(c)) return;
+        Parts p = eveningParts(s);
+        PendingIntent open = open(c, 7, "today");
+        Notification.Builder b = new Notification.Builder(c, channel(c, "evening", "Evening reminder", "What's left of your tasks, once in the evening"));
+        int n = p.rows.size();
+        b.setContentTitle(n + (n == 1 ? " task" : " tasks") + " left today").setContentText(p.small).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quietly);
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
+        b.setTimeoutAfter(Math.max(60000L, java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.getZone())).toMillis()));
+        send(c, EVENING, b, p);
+    }
+
+    static Parts eveningParts(JSONObject s) {
+        Parts p = new Parts();
+        p.rows = Left.tasks(s);
+        p.boxes = false; p.most = 6;
+        p.fig = new String[] {String.valueOf(p.rows.size())};
+        p.title = "left today";
+        StringBuilder t = new StringBuilder();
+        for (Left.Row r : p.rows) t.append(t.length() > 0 ? ", " : "").append(r.name);
+        p.small = p.rows.size() == 1 && !p.rows.get(0).togo.isEmpty() ? t + ", " + p.rows.get(0).togo : t.toString();
+        return p;
+    }
+
+    /** Something changed while it's up: it shows what's left now, and goes once nothing is, or the app is open. */
+    static void eveningAgain(Context c, boolean open) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            boolean up = false;
+            for (StatusBarNotification n : nm.getActiveNotifications()) up |= n.getId() == EVENING;
+            if (!up) return;
+            JSONObject s = Today.read(c);
+            if (open || !Today.today().equals(s.optString("date")) || Left.tasks(s).isEmpty()) nm.cancel(EVENING);
+            else evening(c, s, true);
         } catch (Exception ignored) { }
     }
 
@@ -170,13 +212,14 @@ final class Note {
         // The words stand on the number's line, not on the end of its comma
         if (big) v.setViewPadding(R.id.n_title, 0, 0, 0, Math.round(Art.tail(c, p.fig, h) * c.getResources().getDisplayMetrics().density));
         v.setTextViewText(R.id.n_text, big ? p.big : p.small);
+        if (big) v.setViewVisibility(R.id.n_text, p.big == null ? View.GONE : View.VISIBLE);
         if (!big) return v;
         v.setViewVisibility(R.id.n_bar, p.bar != null ? View.VISIBLE : View.GONE);
         if (p.bar != null) v.setImageViewBitmap(R.id.n_bar, p.bar);
         v.setViewVisibility(R.id.n_marks, p.marks != null ? View.VISIBLE : View.GONE);
         if (p.marks != null) v.setImageViewBitmap(R.id.n_marks, p.marks);
         v.setViewVisibility(R.id.rows, p.rows.isEmpty() ? View.GONE : View.VISIBLE);
-        Tick.list(c, v, p.rows, 3, Art.Look.note(), false);
+        Tick.list(c, v, p.rows, p.most, Art.Look.note(), false, p.boxes);
         return v;
     }
 

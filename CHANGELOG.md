@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.11 · Tungsten: hold to finish a workout
+- Finish workout is always there now, and you hold it. A stray tap does nothing.
+- The widget has Push-ups on its last line, when it's at least three lines tall. Tap it and start.
+- Android: an evening reminder with the tasks you have left, about 3 hours before bed. Settings, Tracking turns it off.
+- Switching between lb and kg converts your old weigh-ins. Nothing saved is changed.
+
 ## v1.10.1 · Chrome: a clearer Now
 - The two bars beside the day number are gone from Now. It shows your own tasks, the score stays on top, and the Leaderboard has the bars.
 - The coach writes two short sentences, and you see all of it. Nothing to open.

@@ -70,11 +70,13 @@ final class Art {
         f.getTextBounds("0", 0, 1, b);
         f.setTextSize(100 * h / b.height());
         u.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); u.setTextSize(h * 0.46f);
-        float w = 0;
+        f.getTextBounds(runs[0], 0, runs[0].length(), b);
+        float in = Math.max(0, -b.left); // a 5 leans out to the left of where it starts
+        float w = in;
         for (int i = 0; i < runs.length; i++) w += (i % 2 == 0 ? f : u).measureText(runs[i]);
         Bitmap bm = blank(c, Math.max(1, (int) Math.ceil(w + 2 * dp)), (int) Math.ceil(h * 1.04f + 2 * dp + tail(c, runs, hDp) * dp));
         Canvas cv = new Canvas(bm);
-        float x = 0, y = h * 1.04f + dp; // a 5 or a 7 stands a little taller than a 0
+        float x = in, y = h * 1.04f + dp; // a 5 or a 7 stands a little taller than a 0
         for (int i = 0; i < runs.length; i++) { Paint p = i % 2 == 0 ? f : u; cv.drawText(runs[i], x, y, p); x += p.measureText(runs[i]); }
         return bm;
     }
@@ -136,6 +138,16 @@ final class Art {
         if (!r.tick) cv.drawColor(k.track);
         if (r.part > 0) { Paint p = paint(r.food ? k.blue : RED); p.setAlpha(r.food ? 255 : 130); cv.drawRect(0, s * (1 - Math.min(1, r.part)), s, s, p); }
         if (r.tick) { Paint p = paint(k.dim); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(line); cv.drawRect(line / 2, line / 2, s - line / 2, s - line / 2, p); }
+        return bm;
+    }
+
+    /** The push-up counter's mark, as in the app: a stack of red with the best on top. */
+    static Bitmap stack(Context c, float sDp) {
+        float dp = c.getResources().getDisplayMetrics().density, s = sDp * dp, bar = s / 5.2f, gap = bar * 0.55f;
+        Bitmap bm = blank(c, (int) s, (int) s);
+        Canvas cv = new Canvas(bm);
+        float y = (s - 4 * bar * 0.8f - 3 * gap) / 2;
+        for (int i = 0; i < 4; i++) { cv.drawRect(0, y, s, y + bar * 0.8f, paint(i == 0 ? 0xFFF5C518 : 0xFFE02733)); y += bar * 0.8f + gap; }
         return bm;
     }
 

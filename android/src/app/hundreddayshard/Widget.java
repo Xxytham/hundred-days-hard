@@ -145,7 +145,7 @@ public class Widget extends AppWidgetProvider {
         if (left >= 0) {
             Left.Row r = new Left.Row();
             r.id = "countdown"; r.name = s.optString("cdName", "Countdown"); r.togo = left == 0 ? "today" : left + (left == 1 ? " day" : " days");
-            if (list) rows.add(Math.min(rows.size(), Math.max(0, lines - 1)), r);
+            if (list) rows.add(Math.min(rows.size(), Math.max(0, lines - (lines >= 3 ? 2 : 1))), r);
         }
         boolean say = !setUp || crossed || ready || rows.isEmpty();
         v.setViewVisibility(R.id.w_done, say ? View.VISIBLE : View.GONE);
@@ -160,7 +160,23 @@ public class Widget extends AppWidgetProvider {
             v.setTextColor(R.id.w_run, k.dim);
         }
         v.setViewVisibility(R.id.rows, rows.isEmpty() || ready ? View.GONE : View.VISIBLE);
-        Tick.list(c, v, rows, lines, k, true);
+        // Push-ups, on the last line once it's three tall: opens the counter, no workout needed
+        JSONObject pu = s.optJSONObject("pu");
+        boolean push = setUp && pu != null && lines >= 3;
+        v.setViewVisibility(R.id.w_push, push ? View.VISIBLE : View.GONE);
+        if (push) {
+            int n = isToday ? pu.optInt("n") : 0, best = pu.optInt("b");
+            v.setInt(R.id.w_line, "setBackgroundColor", k.track);
+            v.setImageViewBitmap(R.id.w_stack, Art.stack(c, 18));
+            v.setTextColor(R.id.w_pname, k.ink);
+            v.setTextColor(R.id.w_pbest, k.dim);
+            Tick.size(v, R.id.w_pname, 14 * ts);
+            Tick.size(v, R.id.w_pbest, 13 * ts);
+            v.setViewPadding(R.id.w_push, 0, Math.round((rows.isEmpty() || ready ? 7 : 0) * c.getResources().getDisplayMetrics().density), 0, 0);
+            v.setTextViewText(R.id.w_pbest, n > 0 ? n + " today" : best > 0 ? "Best " + best : "");
+            v.setOnClickPendingIntent(R.id.w_push, open(c, 8, "log/pushups"));
+        }
+        Tick.list(c, v, rows, push ? lines - 1 : lines, k, true, true);
         v.setOnClickPendingIntent(R.id.w_root, open(c, 1, "today"));
         return v;
     }

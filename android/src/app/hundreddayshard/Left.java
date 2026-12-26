@@ -59,6 +59,13 @@ final class Left {
         return can;
     }
 
+    /** Just the tasks still to do, for the evening's reminder. */
+    static List<Row> tasks(JSONObject s) {
+        List<Row> out = new ArrayList<>();
+        for (Row r : rows(s)) if (!r.done && !r.food) out.add(r);
+        return out;
+    }
+
     private static void meter(Row r, double v, double goal, String unit) {
         if (goal <= 0) return;
         r.part = (float) Math.min(1, v / goal);

@@ -2016,6 +2016,12 @@ div.st-main { cursor: default; }
 .plan .pl-list { margin-top: 10px; }
 .pl-more { min-height: 54px; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 0; text-align: left; font-size: 16px; font-weight: 600; color: var(--ink); }
 .pl-add { margin-top: 12px; }
+.wl-btns.fin { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+.wl-btns.fin .wl-kt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; text-align: left; line-height: 1.15; font-size: 16px; }
+.wl-key.hold { position: relative; width: 100%; overflow: hidden; white-space: nowrap; }
+.wl-fill { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; background: var(--red); color: #FFFFFF; clip-path: inset(0 100% 0 0); transition: clip-path 160ms var(--ease); }
+.wl-key.red .wl-fill { background: #8E101A; }
+.wl-key.hold.holding { transform: none; } .holding > .wl-fill { clip-path: inset(0); transition: clip-path 700ms linear; }
 .wl-key.sm { height: 48px; font-size: 15px; padding: 0 18px; }
 .wl-btns.one { grid-template-columns: minmax(0, 1fr); }
 .wl-key:disabled { opacity: 0.4; }
@@ -2728,6 +2734,15 @@ body.on-today #main { gap: 16px; }
   };
   const taskName = (h, st) => (METRICS[h.id] ? METRICS[h.id].label(st || S()) : h.name);
   const AUTO_IDS = ["steps", "sleep"];
+  // Body weight in the unit you use now. The number saved is never rewritten: each weigh-in keeps the unit it was made in
+  // (weightUnit), and ones from before v1.11 count as settings.weighUnit, the unit in use before the first switch.
+  function weightOf(day) {
+    const w = day && +day.weight; if (!(w > 0)) return null;
+    const u = S().unit, from = day.weightUnit || S().weighUnit || u;
+    return from === u ? w : Math.round((from === "kg" ? w * KG_TO_LB : w / KG_TO_LB) * 10) / 10;
+  }
+  function setWeight(day, w) { day.weight = w || null; if (w) day.weightUnit = S().unit; else delete day.weightUnit; }
+  function setUnit(u) { const s = S(); if (u !== s.unit && !s.weighUnit) s.weighUnit = s.unit; s.unit = u; }
   const isLogged = (day) => !!day && (day.kcal != null || day.protein != null || !!day.workout || !!day.weight || Object.values(day.habits || {}).some(Boolean));
   const hasAnyData = () => Object.values(state.days).some(isLogged) || state.goals.updatedAt > 0;
   const docBody = (id) => (id === "settings" ? state.settings : id === "goals" ? state.goals : state.days[id]);
@@ -2846,11 +2861,13 @@ body.on-today #main { gap: 16px; }
     writeNew(); try { bridge.ticksTaken(JSON.stringify(l)); } catch (e) { /* asked again next time: they're only set, never added up */ }
     if (days.size) render();
   }
+  // When the evening's reminder comes, in minutes: 3 hours before the usual bedtime, between 6 and 8:30 pm (8 without one)
+  const eveningAt = (t) => { const bed = sleepHabits(t).bed; return Math.round(Math.max(1080, Math.min(1230, (bed != null ? bed : 1380) - 180))); };
   function notifyFacts(t, d) {
     const on = (id) => !!(d.habits && d.habits[id]), tasks = tasksFor(t);
     const auto = tasks.filter((h) => !on(h.id) && (h.id === "steps" || h.id === "sleep" || (h.id === "protein" && foodOn()))).map((h) => h.id);
     const wake = sleepHabits(t).wake;
-    return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}) };
+    return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}), ...(S().evening !== false ? { eve: eveningAt(t) } : {}), seen: Date.now() };
   }
   // The split just changed (the code in setup or Settings): Progress opens on the new split's first day type, the coach
   // writes afresh, and the training sheet and home-screen shortcuts follow (render() resends them).
@@ -2882,6 +2899,7 @@ body.on-today #main { gap: 16px; }
           steps: (d.health && d.health.steps) || 0, sleepMin: (d.health && d.health.sleepMin) || 0, streak: st ? st.cur : 0, crossed: crossedOff(),
           tasksDone: doneOn(t), tasksTotal: tasksFor(t).length, nextGoal: next, notify: S().goalNotifs !== false, food: foodOn(),
           ...notifyFacts(t, d), tasks: leftFacts(t, d), race: lbOn() && duo.them ? { m: scoreNow().me, t: scoreNow().them, n: String(duo.name || "Them").slice(0, 20), w: lbWeek().week } : null,
+          pu: { n: (d.pushups || []).reduce((a, x) => a + x.n, 0), b: pushBest() }, // the widget's Push-ups
           cdName: countdownOn() ? COUNTDOWN.name : "", cdDate: countdownOn() ? COUNTDOWN.date : "", // the widget's countdown
         }));
       } catch (e) { /* ignore */ }
@@ -3097,7 +3115,7 @@ body.on-today #main { gap: 16px; }
         if (k !== day.kcal || p !== day.protein) { if (d === todayISO() && k > (day.kcal || 0) && noCoach()) cheerFood = d; next.kcal = k; next.protein = p; next.kcalSrc = "health"; changed = true; }
       }
       if (!day.weight && h.weightKg) {
-        next.weight = Math.round((S().unit === "lb" ? h.weightKg * KG_TO_LB : h.weightKg) * 10) / 10;
+        setWeight(next, Math.round((S().unit === "lb" ? h.weightKg * KG_TO_LB : h.weightKg) * 10) / 10);
         changed = true;
       }
       const hv = { ...(day.health || {}) };
@@ -3122,7 +3140,7 @@ body.on-today #main { gap: 16px; }
   };
   // Goal notifications are on unless turned off; Android asks for permission once.
   function askNotifyOnce() {
-    if (!bridge || !bridge.notifyStatus || !bridge.notifyPermission || !S().setupDone || S().goalNotifs === false || S().notifAsked) return;
+    if (!bridge || !bridge.notifyStatus || !bridge.notifyPermission || !S().setupDone || (S().goalNotifs === false && S().evening === false) || S().notifAsked) return;
     try { if (bridge.notifyStatus() === "granted") return; } catch (e) { return; }
     S().notifAsked = true; save("settings");
     setTimeout(() => { try { bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
@@ -3588,11 +3606,11 @@ body.on-today #main { gap: 16px; }
     // swing it), against the aim. If it has stalled while calories were on target, the app works out why and what to change.
     const ws = Object.keys(state.days).sort().filter((d) => d >= S().startDate && state.days[d].weight);
     if (ws.length > 1) {
-      const w0 = state.days[ws[0]].weight, w1 = state.days[ws[ws.length - 1]].weight, lose = calAim() === "lose";
+      const w0 = weightOf(state.days[ws[0]]), w1 = weightOf(state.days[ws[ws.length - 1]]), lose = calAim() === "lose";
       out.push("Body weight: " + w1 + " " + unit + ", " + signed(w1 - w0, 1, " " + unit) + " since " + dayRef(ws[0]) + ".");
       const win = ws.filter((d) => d >= addDays(t, -21)), span = win.length > 1 ? diffDays(win[0], win[win.length - 1]) : 0;
       if (win.length >= 4 && span >= 12) {
-        const xs = win.map((d) => diffDays(win[0], d)), ys = win.map((d) => state.days[d].weight), mx = avgOf(xs), my = avgOf(ys);
+        const xs = win.map((d) => diffDays(win[0], d)), ys = win.map((d) => weightOf(state.days[d])), mx = avgOf(xs), my = avgOf(ys);
         const perWeek = (xs.reduce((a, x, i) => a + (x - mx) * (ys[i] - my), 0) / xs.reduce((a, x) => a + (x - mx) ** 2, 0)) * 7;
         const lb = unit === "kg" ? perWeek * KG_TO_LB : perWeek, weeks = Math.max(2, Math.round(span / 7));
         out.push("Weight trend, last " + weeks + " weeks (" + win.length + " weigh-ins): " + signed(perWeek, 1, " " + unit) + " a week.");
@@ -4432,7 +4450,7 @@ body.on-today #main { gap: 16px; }
     // A weight typed into Suggest for me becomes today's weigh-in, in the app's own unit
     if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0 && +draft.weight !== draft.w0) {
       const w = draft.unit === s.unit ? +draft.weight : draft.unit === "kg" ? +draft.weight * KG_TO_LB : +draft.weight / KG_TO_LB;
-      getDay(t).weight = Math.round(w * 10) / 10; save(t);
+      setWeight(getDay(t), Math.round(w * 10) / 10); save(t);
     }
     s.startDate = t; s.totalDays = draft.len; s.finishDismissed = null;
     save("settings");
@@ -4549,10 +4567,10 @@ body.on-today #main { gap: 16px; }
   function finishSetup() {
     const s = S();
     s.startDate = addDays(todayISO(), -(draft.day - 1));
-    s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; s.unit = draft.unit; s.totalDays = draft.len;
+    s.calorieGoal = draft.kcal; s.calorieAim = draft.aim || "lose"; s.proteinGoal = draft.protein; setUnit(draft.unit); s.totalDays = draft.len;
     if (draft.code) s.code = draft.code; // the name or code (it only ever switches things on, like the "Ryans" split)
     if (draft.mode === "suggest" && draft.sex) { s.sex = draft.sex; if (+draft.age >= 13) s.birthYear = new Date().getFullYear() - +draft.age; } // How you compare uses them too
-    if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { getDay(todayISO()).weight = Math.round(+draft.weight * 10) / 10; save(todayISO()); }
+    if (draft.mode === "suggest" && draft.wTouched && +draft.weight > 0) { setWeight(getDay(todayISO()), Math.round(+draft.weight * 10) / 10); save(todayISO()); }
     s.autoOffered = true; s.workoutOffered = true;
     s.habits = TASK_PRESETS.concat(draft.custom).filter((t) => draft.tasks.includes(t.id)).map((t) => ({ id: t.id, name: t.name }));
     movedSeen(); setupCode = ""; s.setupDone = true; s.seenRedesign = true; // a fresh install never saw the old look
@@ -4758,7 +4776,7 @@ body.on-today #main { gap: 16px; }
     }
     tasks.forEach((h) => rows.push(task(h)));
     // The weigh-in: first until it's done, last on a past day
-    const prev = lastWeightBefore(viewDate), u = S().unit, w = day.weight, d = w && prev ? w - prev.weight : null, ed = npOn("weight");
+    const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight");
     const row = { id: "weight", done: !!w, seen: true, html: '<button class="nr-w' + (ed ? " editing" : "") + '" id="weight-box" data-action="np-food" data-k="weight" aria-label="Body weight' + (w ? ": " + w + " " + u : "") + '"><span class="habit-name">' + (w || !isToday ? "Weight" : "Weigh in") +
       (d != null ? '<small class="habit-under num">' + (Math.abs(d) < 0.05 ? "same as " : signed(d, 1, "") + " since ") + dayRef(prev.date) + "</small>" : "") + "</span>" +
       '<span class="habit-sub num' + (w || ed ? "" : " dim") + '" id="weight">' + (ed ? npShow("weight", w ?? (prev ? prev.weight : "")) : w ? w : prev ? (isToday ? "last " : "") + prev.weight : isToday ? "" : "–") + "</span>" + (w || prev || ed ? '<span class="u">' + u + "</span>" : "") + "</button>" };
@@ -5168,7 +5186,7 @@ body.on-today #main { gap: 16px; }
     // Food and steps leave today out, since it's still being logged (as the Stats tab does)
     const avg = (f, past) => { const v = range.filter((d) => !past || d < todayISO()).map((d) => f(peekDay(d))).filter((x) => x != null && x > 0); return v.length ? avgOf(v) : null; };
     const vo = steadyVo2(range.filter((d) => hOf(peekDay(d)).vo2 > 0).map((d) => ({ d, v: +hOf(peekDay(d)).vo2 })));
-    return { range, crossed, best, byType, w0: ws.length ? state.days[ws[0]].weight : null, w1: ws.length > 1 ? state.days[ws[ws.length - 1]].weight : null,
+    return { range, crossed, best, byType, w0: ws.length ? weightOf(state.days[ws[0]]) : null, w1: ws.length > 1 ? weightOf(state.days[ws[ws.length - 1]]) : null,
       gains, str: gains.length ? avgOf(gains.map((x) => x.g)) : null, kcal: avg((d) => d.kcal, true), protein: avg((d) => d.protein, true), sleep: avg((d) => hOf(d).sleepMin), steps: avg((d) => hOf(d).steps, true),
       vo2: vo.length > 1 ? [vo[0].v, vo[vo.length - 1].v] : null };
   }
@@ -5236,7 +5254,7 @@ body.on-today #main { gap: 16px; }
   function lastWeightBefore(d) {
     const keys = Object.keys(state.days).filter((k) => k < d && state.days[k].weight).sort();
     const k = keys[keys.length - 1];
-    return k ? { date: k, weight: state.days[k].weight } : null;
+    return k ? { date: k, weight: weightOf(state.days[k]) } : null;
   }
 
   // ---------- History: everything that's been ----------
@@ -5433,7 +5451,7 @@ body.on-today #main { gap: 16px; }
   function weightWin(from, to) {
     const aim = S().calorieAim || (foodOn() ? "lose" : null), ws = Object.keys(state.days).sort().filter((d) => d >= S().startDate && d <= to && state.days[d].weight > 0);
     if (!aim || ws.length < 2) return null;
-    const w = (d) => state.days[d].weight, first = ws[0], last = ws[ws.length - 1], dir = aim === "lose" ? -1 : 1, gone = (d) => (w(d) - w(first)) * dir;
+    const w = (d) => weightOf(state.days[d]), first = ws[0], last = ws[ws.length - 1], dir = aim === "lose" ? -1 : 1, gone = (d) => (w(d) - w(first)) * dir;
     if (last < from) return null;
     if (dir < 0) {
       const fast = (a, b) => { const wk = diffDays(a, b) / 7; return (w(a) - w(b)) / w(a) / Math.max(1, wk) > 0.015; }, back = ws.filter((d) => d <= addDays(last, -14)).pop() || first;
@@ -7354,7 +7372,7 @@ body.on-today #main { gap: 16px; }
   // Latest weight (kg) and body fat; resting burn is the watch's latest, else estimated (Katch-McArdle with body fat, else roughly 10 × kg + 900).
   function burnSetup() {
     const latest = (f) => { const ds = Object.keys(state.days).sort().reverse(); for (const d of ds) { const v = f(state.days[d]); if (v) return v; } return null; };
-    const w = latest((d) => d.weight), bf = latest((d) => hOf(d).bodyFat);
+    const w = latest(weightOf), bf = latest((d) => hOf(d).bodyFat);
     kgKnown = w ? (S().unit === "kg" ? w : w / KG_TO_LB) : null;
     bmrKnown = latest((d) => hOf(d).bmr);
     bmrGuess = !bmrKnown && !!kgKnown;
@@ -7404,7 +7422,7 @@ body.on-today #main { gap: 16px; }
     axis: (v) => (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k" : String(+v.toFixed(2))),
   });
   const STATS = [
-    { k: "weight", cat: "body", name: "Body weight", kind: "line", val: (d) => d.weight, unit: () => " " + S().unit, dec: 1, better: () => (calAim() === "build" ? 1 : -1) },
+    { k: "weight", cat: "body", name: "Body weight", kind: "line", val: weightOf, unit: () => " " + S().unit, dec: 1, better: () => (calAim() === "build" ? 1 : -1) },
     { k: "bodyFat", cat: "body", name: "Body fat", kind: "line", val: (d) => hOf(d).bodyFat, unit: () => "%", dec: 1, better: () => -1 },
     // Resting burn falls as you lose fat and rises as you build muscle, so the trend that matches your aim is the green one
     { k: "bmr", cat: "body", name: "Resting burn (BMR)", kind: "line", val: (d) => hOf(d).bmr, unit: () => " kcal", dec: 0, comma: true, better: () => (calAim() === "build" ? 1 : -1) },
@@ -8018,6 +8036,7 @@ body.on-today #main { gap: 16px; }
       apk && stRow("notifs", "Tell me when I hit a goal", on && !allowed ? "Blocked by Android" : "",
         on && !allowed ? '<div class="btn-row"><button class="btn" data-action="notify-allow">Allow notifications</button></div>' : "",
         { sw: { action: "goal-notifs", v: on ? "0" : "1", on }, warn: on && !allowed }),
+      apk && stRow("evening", "Evening reminder", "", stDesc("What's left of your tasks, once, about 3 hours before bed."), { sw: { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false } }),
       apk && stRow("widget", "Home-screen widget", bg && hasHealth ? "Only when the app opens" : "",
         stDesc("Hold the home screen, tap <b>Widgets</b>, then <b>100 Days Hard</b>.") +
         (bg && hasHealth ? '<div class="btn-row"><button class="btn secondary" data-action="health-connect">Update it in the background</button></div>' : "")),
@@ -8274,7 +8293,7 @@ body.on-today #main { gap: 16px; }
       if (!ks.length) return S().unit === "kg" ? 82 : 180;
       let lo = 0, hi = ks.length - 1; // the last weigh-in on or before that day, halving the list each time
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ks[mid] <= date) lo = mid; else hi = mid - 1; }
-      return state.days[ks[lo]].weight;
+      return weightOf(state.days[ks[lo]]);
     };
   }
   function syncEx(e, bwIn) {
@@ -9084,8 +9103,8 @@ body.on-today #main { gap: 16px; }
       syncEx(c.e); save(viewDate);
     } else if (np.t === "weight") {
       const d = getDay(viewDate), w = v > 0 ? Math.round(v * 10) / 10 : null;
-      if (d.weight === w) return;
-      d.weight = w; save(viewDate); toast(w ? "Weight saved" : "Weight cleared");
+      if (weightOf(d) === w) return;
+      setWeight(d, w); save(viewDate); toast(w ? "Weight saved" : "Weight cleared");
     } else {
       const d = getDay(viewDate), n = Math.round(v), key = np.t;
       if (d[key] === n) return;
@@ -9140,7 +9159,7 @@ body.on-today #main { gap: 16px; }
   function npPaint() {
     if (!np) return;
     if (np.t === "set") { const c = npSetOf(); if (c) paintSet(c.e); return; }
-    const d = peekDay(viewDate), was = np.t === "weight" && !d.weight ? lastWeightBefore(viewDate) : null, old = np.t === "weight" ? d.weight ?? (was ? was.weight : "") : d[np.t] ?? "";
+    const d = peekDay(viewDate), was = np.t === "weight" && !d.weight ? lastWeightBefore(viewDate) : null, old = np.t === "weight" ? weightOf(d) ?? (was ? was.weight : "") : d[np.t] ?? "";
     const el = np.t === "weight" ? document.getElementById("weight") : document.querySelector("#" + np.t + "-box .tot-edit");
     if (el) el.innerHTML = npShow(np.t, old);
   }
@@ -10020,6 +10039,21 @@ body.on-today #main { gap: 16px; }
   sheet.addEventListener("pointermove", (ev) => { if (rowHold && Math.hypot(ev.clientX - rowHold.x0, ev.clientY - rowHold.y0) > 10) rowHoldCancel(); });
   ["pointerup", "pointercancel"].forEach((t) => sheet.addEventListener(t, rowHoldCancel));
   sheet.addEventListener("click", (ev) => { if (rowSwallow) { rowSwallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // the release isn't a tap
+  // Finish workout is held the same way. Not while the sheet is still settling after the keyboard closed.
+  let finHold = null, finTouch = 0;
+  function finCancel() { if (!finHold) return; clearTimeout(finHold.t); finHold.el.classList.remove("holding"); finHold = null; }
+  sheet.addEventListener("pointerdown", (ev) => {
+    const el = ev.target.closest && ev.target.closest(".wl-key.hold");
+    finCancel(); if (!el || ev.button > 0) return;
+    finTouch = Date.now(); if (finTouch - sheetJump < 450) return;
+    buzz("tick"); el.classList.add("holding");
+    finHold = { el, x0: ev.clientX, y0: ev.clientY, t: setTimeout(() => {
+      finHold = null; finTouch = Date.now();
+      el.dataset.action = "w-save"; el.click(); rowSwallow = true; // what's under the finger as it lifts isn't tapped
+    }, 700) };
+  });
+  sheet.addEventListener("pointermove", (ev) => { if (finHold && Math.hypot(ev.clientX - finHold.x0, ev.clientY - finHold.y0) > 24) finCancel(); });
+  ["pointerup", "pointercancel"].forEach((t) => sheet.addEventListener(t, () => { if (finHold) finTouch = Date.now(); finCancel(); }));
   function removeSetAt(e, k) {
     const l = ensureSets(e), gone = l[k];
     if (!gone) return;
@@ -10149,19 +10183,26 @@ body.on-today #main { gap: 16px; }
           '<button class="wl5-key log" data-action="wl-log" data-id="' + e.id + '">' + WL_IC.check + (isDone(cs) ? "Save set" : "Log set") + "</button>" +
           npK("hide", WL_IC.kb, "fn hide", ' aria-label="Put the pad away"') + npK("0") + (npDec() ? npK(".") : '<span></span>') + "</div></div>";
       }
-    } else if (allDone) foot = '<div class="wl-btns one"><button class="wl-key red" data-action="wl-finish">' + WL_IC.flag + (w.saved ? "Save changes" : "Finish workout") + "</button></div>";
-    else if (!open || exFinished(open)) { // done here: the next exercise in the group, else the next group, once you tap it
+    } else {
+      // Finish is always here once there's a set to save, and it takes a hold, so a stray tap never ends a workout (v1.11)
+      const some = w.exercises.some((x) => exState(x) === "done"), end = w.saved ? '<button class="wl-key tone" data-action="w-save">Save changes</button>' : some ? holdKeyHTML(allDone) : "";
+      let next = "";
+      if (!allDone && (!open || exFinished(open))) { // done here: the next exercise in the group, else the next group, once you tap it
       const at = open ? list.indexOf(open) : -1, nx = open && list.slice(at + 1).concat(list).find((x) => !exFinished(x)), ng = groups.slice(groups.indexOf(g) + 1).concat(groups).find((x) => !fin(x));
       const to = nx ? ["focus-ex", 'data-id="' + nx.id + '"', nx.name] : ng ? ["wl-group", 'data-g="' + esc(ng) + '"', sheetLabel(ng, w.type) || typeName(w.type)] : null;
-      if (to) foot = '<div class="wl-btns one"><button class="wl-key ink" data-action="' + to[0] + '" ' + to[1] + '><span class="wl-kt">Next: ' + esc(to[2]) + "</span>" + WL_IC.arrow + "</button></div>";
+        if (to) next = '<button class="wl-key ink" data-action="' + to[0] + '" ' + to[1] + '><span class="wl-kt">Next: ' + esc(to[2]) + "</span>" + WL_IC.arrow + "</button>";
+      }
+      if (end || next) foot = '<div class="wl-btns' + (end && next ? " fin" : " one") + '">' + end + next + "</div>";
     }
-    // Finishing with exercises not started asks once
+    // Asked only when Finish is pressed without a hold it could feel (a screen reader, a keyboard)
     const notStarted = w.exercises.filter((x) => exState(x) !== "done");
     const ask = wFinishAsk ? '<div class="wl5-ask-bg" data-action="wl-finish-no"></div><div class="wl5-ask" role="dialog" aria-label="Finish now?"><h3 class="wl5-t">Finish now?</h3><p>' +
       (notStarted.length ? "You've done " + (w.exercises.length - notStarted.length) + " of " + w.exercises.length + ". " + esc(andJoin(notStarted.map((x) => x.name))) + (notStarted.length === 1 ? " wasn't" : " weren't") + " started, so " + (notStarted.length === 1 ? "it won't" : "they won't") + " be saved today." : "Everything you logged is saved.") +
       '</p><div class="wl-btns"><button class="wl-key tone" data-action="wl-finish-no">Keep going</button><button class="wl-key red" data-action="w-save">' + WL_IC.flag + "Finish</button></div></div>" : "";
     return { boxes, body, foot, ask };
   }
+  // Finish workout: hold it and the red runs across, 700 ms, then it's finished. Letting go lets it run back.
+  const holdKeyHTML = (all) => '<button class="wl-key hold ' + (all ? "red" : "tone") + '" data-action="wl-hold" aria-label="Finish workout">Hold to finish<i class="wl-fill" aria-hidden="true">Hold to finish</i></button>';
   const npK = (v, lab, cls, x) => '<button class="wl5-key' + (cls ? " " + cls : "") + '" data-action="np-key" data-k="' + v + '"' + (x || "") + ">" + (lab != null ? lab : v) + "</button>";
   // Swipe across a group to move to the next group or the one before
   let wlSw = null;
@@ -10192,7 +10233,7 @@ body.on-today #main { gap: 16px; }
     if (!wEdit && wAddGroup == null && shown.length) { // v1.5 round 5: by muscle group
       const G = groupHTML(w, shown, gs, own), nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), gl = document.getElementById("wl5-groups"), gLeft = gl ? gl.scrollLeft : 0;
       const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button><button data-action="w-edit" role="menuitem">Reorder or remove</button>' +
-        (nLogged ? '<button data-action="wl-finish" role="menuitem">' + (w.saved ? "Save changes" : "Finish workout") + "</button>" : !w.saved ? '<button data-action="w-discard" role="menuitem">' + "Discard this workout" + "</button>" : "") + "</div>";
+        (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard this workout</button>' : "") + "</div>";
       const right = wRest && !w.saved && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
       sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
@@ -10259,7 +10300,8 @@ body.on-today #main { gap: 16px; }
       '<div class="sheet-foot">' + (open ? dockHTML(open)
         : up && !nSets ? '<button class="btn wide go" data-action="ex-open" data-id="' + up.id + '">Start ' + esc(up.name) + "</button>"
         : up ? '<div class="foot-row"><button class="btn secondary up" data-action="ex-open" data-id="' + up.id + '"><small>Up next</small><span>' + esc(up.name) + '</span></button><button class="btn done" data-action="w-save">Finish workout</button></div>'
-        : '<button class="btn wide' + (nSets ? " done" : "") + '" data-action="w-save"' + (nSets ? "" : " disabled") + ">" + (w.saved ? "Save changes" : nSets ? "Finish workout" : "Add an exercise to start") + "</button>") + "</div>" +
+        : nSets && !w.saved ? holdKeyHTML(false)
+        : '<button class="btn wide' + (nSets ? " done" : "") + '" data-action="w-save"' + (nSets ? "" : " disabled") + ">" + (w.saved ? "Save changes" : "Add an exercise to start") + "</button>") + "</div>" +
       "</div>";
     sheet.scrollTop = scroll;
   }
@@ -10462,7 +10504,7 @@ body.on-today #main { gap: 16px; }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-finish", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -10716,12 +10758,7 @@ body.on-today #main { gap: 16px; }
       case "wl-add-pick": wlAddName(el.dataset.n); break;
       case "pl-add-pick": plAddName(el.dataset.n); break;
       case "wl-add-open": wAdding = true; wAddQ = ""; wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wl5-add-in"); if (f) { f.focus(); fitTyping(); } }, 30); break;
-      case "wl-finish": {
-        const w = day().workout; if (!w) break;
-        wMenu = false;
-        if (w.exercises.some((x) => exState(x) !== "done") && !w.saved) { wFinishAsk = true; drawWorkout(); break; }
-        el.dataset.action = "w-save"; el.click(); el.dataset.action = "wl-finish"; break;
-      }
+      case "wl-hold": if (Date.now() - finTouch > 1500) { wFinishAsk = true; drawWorkout(); } break; // pressed by something that can't hold; a tap does nothing
       case "wl-finish-no": wFinishAsk = false; drawWorkout(); break;
       case "wl-menu": wMenu = !wMenu; { const m = document.querySelector(".wl-menu"); if (m) m.classList.toggle("open", wMenu); el.setAttribute("aria-expanded", String(wMenu)); } break;
       case "set-more-back": { const e = findEx(el.dataset.id); if (!e) break; wMoved = null; wFocus = e.id; ensureSets(e).push({ ...nextSet(e), done: false }); delete curSet[e.id]; drawWorkout(); showStripCard(); break; }
@@ -10882,7 +10919,7 @@ body.on-today #main { gap: 16px; }
       case "open-breakdown": showBreakdown(viewDate); break;
       case "str-sel": strSel = strSel === el.dataset.k ? null : el.dataset.k; render(true); break;
       case "close-sheet": closeSheet(); break;
-      case "unit": S().unit = el.dataset.unit; save("settings"); render(true); break;
+      case "unit": setUnit(el.dataset.unit); save("settings"); render(true); break;
       case "del-habit": { // past days keep counting it
         const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === el.dataset.id);
         removeTask(el.dataset.id); save("settings"); render(true);
@@ -11055,6 +11092,10 @@ body.on-today #main { gap: 16px; }
         break;
       }
       case "coach-setup": if (bridge && bridge.aiDownload) { aiState = "downloading"; bridge.aiDownload(); render(true); } break;
+      case "evening-notif":
+        S().evening = el.dataset.v === "1"; save("settings"); render(true);
+        if (S().evening && bridge && bridge.notifyStatus && bridge.notifyStatus() !== "granted") bridge.notifyPermission();
+        break;
       case "goal-notifs": {
         S().goalNotifs = el.dataset.v === "1"; save("settings"); render(true);
         if (S().goalNotifs && bridge && bridge.notifyStatus && bridge.notifyStatus() !== "granted") bridge.notifyPermission();

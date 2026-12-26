@@ -60,6 +60,8 @@ final class Today {
                 NotificationManager nm = c.getSystemService(NotificationManager.class);
                 if (nm != null) nm.cancel(Note.DAY);
             }
+            Note.eveningAgain(c, true); // the app is open: what's left is on screen
+            if (s.optInt("eve", 0) > 0) SyncJob.schedule(c); // the hourly check that posts it
             Widget.refresh(c);
         } catch (Exception ignored) { }
     }
@@ -101,7 +103,31 @@ final class Today {
             if (overNow) markSent(c, "over");
             if (dayNow) markSent(c, "day");
             Note.day(c, s, fresh, overNow, dayNow, false);
+            posted = System.currentTimeMillis();
         } catch (Exception ignored) { }
+    }
+
+    private static long posted = 0; // when this process last said something: the evening's reminder waits for the next check
+
+    /** Once in the evening, 3 hours before the usual bedtime (the page works out when: "eve"): the tasks still to do. Not
+     *  with the app on screen, not when nothing's left, and not to someone who hasn't opened the app for three days. */
+    static void evening(Context c) {
+        try {
+            JSONObject s = read(c);
+            if (MainActivity.visible || wasSent(c, "evening") || !eveningNow(s, java.time.LocalTime.now().toSecondOfDay() / 60, System.currentTimeMillis())) return;
+            if (System.currentTimeMillis() - posted < 10 * 60000L) return;
+            roll(s);
+            if (Left.tasks(s).isEmpty()) return;
+            markSent(c, "evening");
+            write(c, s);
+            Note.evening(c, s, false);
+        } catch (Exception ignored) { }
+    }
+
+    /** Is it time for it, going by the snapshot? For two and a half hours from then; after that the day is let go. */
+    static boolean eveningNow(JSONObject s, int minute, long now) {
+        int at = s.optInt("eve", 0), day = dayNumber(s);
+        return at > 0 && minute >= at && minute < at + 150 && day >= 1 && day <= s.optInt("total", 100) && now - s.optLong("seen", 0) < 3 * 86400000L;
     }
 
     /** Which of today's goals are met: protein, calories (in the range, or the goal reached when building), steps, sleep. */

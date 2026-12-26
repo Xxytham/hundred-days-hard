@@ -19,9 +19,9 @@ public class SyncJob extends JobService {
     private static final int ID = 100;
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
-    /** Is there anything to do while the app is closed? Not without shared health data or a widget. */
+    /** Is there anything to do while the app is closed? Not without shared health data, a widget or the evening's reminder. */
     private static boolean needed(Context c) {
-        return HealthReader.inBackground(c) || Widget.on(c);
+        return HealthReader.inBackground(c) || Widget.on(c) || Today.read(c).optInt("eve", 0) > 0;
     }
 
     /** Starts the hourly job, or stops it when there's nothing for it to do. Called whenever that may have changed. */
@@ -56,6 +56,8 @@ public class SyncJob extends JobService {
     private void finish(JobParameters params) {
         try {
             Widget.refresh(this);
+            Note.eveningAgain(this, false);
+            Today.evening(this);
         } catch (Throwable ignored) {
         } finally {
             jobFinished(params, false);

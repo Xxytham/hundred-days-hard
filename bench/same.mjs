@@ -62,7 +62,9 @@ async function walk(browser, url, opt) {
     await tap(at); await tap(`.wl5-pad [data-action="np-key"][data-k="${(i % 8) + 1}"]`, 20); await tap('.wl5-pad [data-action="np-key"][data-k="2"]', 20); if (i % 3 === 0) await tap('.wl5-pad [data-action="ex-step"][data-d="1"]', 20); await tap('[data-action="wl-log"]', 380);
   }
   await tap('[data-action="wl-add-open"]'); await p.page.evaluate(() => { const i = document.getElementById("wl5-add-in"); if (i) { i.value = "pull"; i.dispatchEvent(new Event("input", { bubbles: true })); } }); await wait(50); await look("search"); await tap('[data-action="wl-add-pick"]', 400);
-  await tap('[data-action="wl-menu"]'); await tap('[data-action="wl-finish"]', 300); await tap('.wl5-ask [data-action="wl-finish"], [data-action="w-save"]', 6000); await tap('[data-action="close-sheet"]', 2500);
+  // Finish is held since v1.11, in the menu before
+  if (await p.page.$(".wl-key.hold")) { await p.page.evaluate(() => document.querySelector(".wl-key.hold").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); await wait(6700); }
+  else { await tap('[data-action="wl-menu"]'); await tap('[data-action="wl-finish"]', 300); await tap('.wl5-ask [data-action="wl-finish"], [data-action="w-save"]', 6000); } await tap('[data-action="close-sheet"]', 2500);
   await tap('[data-action="now-done"]'); await tap('[data-action="open-workout"]', 200); await tap('[data-action="set-tick"]', 200); await tap('[data-action="close-sheet"]', 600);
   for (let i = 1; i < 5; i++) { await day(i); if (await p.page.$('[data-action="open-workout"]')) break; } await tap('[data-action="open-workout"]', 200); await tap('[data-action="close-sheet"]', 500); await tap('[data-action="open-breakdown"]', 400); await tap('[data-action="close-sheet"]', 500);
   await tab("today"); await tap('[data-action="np-food"][data-k="weight"]'); for (const k of ["1", "9", "9"]) await tap(`#numpad [data-k="${k}"]`, 20); await tap('#numpad [data-k="hide"], #numpad [data-k="next"]', 200);
