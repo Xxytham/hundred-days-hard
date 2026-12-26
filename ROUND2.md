@@ -16,6 +16,8 @@ Push each app change as its own tested beta, so a problem in one never holds up 
 - [ ] **4. Draw the redesign, don't build it into the app.** Three completely different directions, at least one in real 3D. Each shows Today, logging a set, the head to head and crossing off a day, to tap through on a phone. Keep the features people recognize; the calendar look, fonts and layout can all change. The most used things within thumb reach, fewer buttons. Judge them hard, redo the weak ones, say which one to pick.
 - [ ] **5. Surprise the owner.** Five features they haven't thought of that would keep people coming back, and a working demo of the best one, separate from the app, easy to open.
 
+Unfinished work is on the branch `backup/night`: its parents are `main`, the head to head and each helper's work, and its files hold `night-drafts/` (designs, the flipbook, the bug hunters' notes, and `backup.sh`, which updates it). It never goes into `main`; delete it once everything has shipped.
+
 In the morning, one short message: what got faster with real numbers, what's new, the links to tap through, what couldn't be tested, what the owner needs to decide, and a short text to send their dad to get set up.
 
 ## Part 1: fast, ultra-ergonomic, full of features (first)
