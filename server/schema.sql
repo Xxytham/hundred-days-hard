@@ -1,4 +1,18 @@
--- The leaderboard's database (Cloudflare D1). Only what the board shows, plus what proves an entry is yours.
+-- The server's database (Cloudflare D1). Tables are only ever added.
+-- Head to head: two phones finding each other (rows live a few minutes), and each pair's two locked boxes.
+CREATE TABLE IF NOT EXISTS waits (
+  id TEXT PRIMARY KEY, net TEXT NOT NULL,   -- random, and a hash of the network it's asking from
+  c TEXT NOT NULL, show TEXT, ok TEXT,      -- the promise of its key, the key, and its yes
+  peer TEXT, gone INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS waits_net ON waits (net, at);
+CREATE TABLE IF NOT EXISTS pairs (
+  id TEXT PRIMARY KEY, key_hash TEXT NOT NULL,  -- both worked out from the key only the two phones have
+  box0 TEXT, box1 TEXT, at0 INTEGER, at1 INTEGER,  -- what each phone shares, unreadable here
+  at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0  -- 1 = one of them left
+);
+
+-- The public board (up to v1.9-beta.5) is off. Its tables stay until everyone in them has updated: that deletes their rows.
 CREATE TABLE IF NOT EXISTS players (
   id TEXT PRIMARY KEY,          -- random, made by the app
   key_hash TEXT NOT NULL,       -- SHA-256 of the app's secret key, so only that app can change or delete the entry
@@ -15,9 +29,7 @@ CREATE TABLE IF NOT EXISTS players (
   strong0 REAL,
   hidden INTEGER NOT NULL DEFAULT 0  -- 1 = the name was taken off the board; a new name brings the entry back
 );
-CREATE INDEX IF NOT EXISTS by_climb ON players (climb DESC);
-CREATE INDEX IF NOT EXISTS by_strong ON players (strong DESC);
--- How many people joined from one connection today (a hash that changes daily, cleared the next day)
+-- How many pairs were made from one connection today (a hash that changes daily, cleared the next day)
 CREATE TABLE IF NOT EXISTS joins (who TEXT PRIMARY KEY, day INTEGER NOT NULL, n INTEGER NOT NULL);
 
 -- The weekly board (v1.9-beta.5). players still holds who someone is; everything here goes with them when they leave.
