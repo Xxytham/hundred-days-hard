@@ -41,7 +41,15 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false // the page calls Java methods by name through AndroidBridge
+            minifyEnabled true // leaves unused library code out, nothing more (see proguard.pro)
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard.pro'
+            // ML Kit asks for these but nothing uses them; their own rules would keep them in anyway
+            optimization {
+                keepRules {
+                    ignoreFrom 'androidx.appcompat:appcompat', 'androidx.startup:startup-runtime'
+                }
+            }
             signingConfig project.hasProperty('testSign') ? signingConfigs.debug : signingConfigs.release
         }
     }
