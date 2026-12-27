@@ -1781,8 +1781,12 @@ div.st-main { cursor: default; }
 .rep-top > span { min-width: 0; overflow-wrap: anywhere; } .rep-top small { margin-left: 8px; font-size: 16px; font-weight: 500; color: var(--dim); white-space: nowrap; }
 .rep-x { flex: none; width: 48px; height: 48px; margin-right: -12px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
 .rep-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.rep-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; } .rep-in { display: contents; }
 .rep-room { overflow: clip; flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
-.rep-st { position: absolute; inset: 0; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
+/* The celebrations past your best draw here, over the room and under its buttons */
+.rep-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; visibility: hidden; } .rep-fx.on { visibility: visible; } .rep-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.repx.fx .rep-n, .repx.fx .rep-won, .repx.fx .rep-mark, .repx.fx.ph-done .rep-foot { visibility: hidden; }
+.rep-st { position: absolute; inset: 0; transform-origin: 50% 100%; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
 .rep-st i { flex: none; height: calc(100% / var(--of)); border-top: 2px solid #121212; border-radius: 5px; background: linear-gradient(180deg, #F2525C, #DA222E 16%, #C41824 78%, #940F19) padding-box; }
 .rep-st.wait i { background: linear-gradient(180deg, #3D3D3D, #2C2C2C 20%, #252525) padding-box; }
 /* Past your best: gold, black print, and a line where the old best was */
@@ -1792,14 +1796,14 @@ div.st-main { cursor: default; }
 .rep-edge { position: absolute; left: 0; right: 0; top: -5px; z-index: 2; height: 10px; background: #FFFDF2; pointer-events: none; }
 .rep-glint { position: absolute; z-index: 2; left: 0; top: -20%; width: 46%; height: 140%; opacity: 0.55; mix-blend-mode: plus-lighter; pointer-events: none; will-change: transform; }
 .rep-mark { position: relative; display: flex; align-items: baseline; justify-content: space-between; min-height: 30px; padding: 10px max(16px, var(--sar)) 0 max(16px, var(--sal)); font-size: 24px; font-weight: 800; line-height: 1.25; }
-.rep-won { display: flex; justify-content: center; gap: 0.35em; margin-top: 30px; font-size: min(44px, 11.5vw / var(--tz)); font-weight: 900; letter-spacing: -0.035em; line-height: 1; } .rep-won:empty { display: none; } .rep-won em { font-style: normal; }
+.rep-won { display: flex; justify-content: center; gap: 0.35em; margin-top: 30px; font-size: min(44px, 11.5vw / var(--tz)); font-weight: 900; letter-spacing: -0.035em; line-height: 1; } .rep-won:empty { display: none; } .rep-won em { font-style: normal; } .rep-won span { padding: 0 12px; text-align: center; text-wrap: balance; }
 .rep-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .rep-n { font-family: var(--font-body); font-weight: 900; line-height: 0.76; letter-spacing: -0.06em; text-indent: -0.06em; text-align: center; font-size: min(82vw, 50vh); }
 .rep-n.w1 { font-size: min(116vw, 56vh); } .rep-n.w3 { font-size: min(55vw, 50vh); } .rep-n.w4 { font-size: min(49vw, 50vh); }
 .repx.ph-done .rep-n { font-size: min(72vw, 36vh); } .repx.ph-done .rep-n.w3 { font-size: min(52vw, 36vh); } .repx.ph-done .rep-n.w4 { font-size: min(46vw, 36vh); }
 .repx.ph-done .rep-no { background: #121212; color: #FFFFFF; }
 .rep-say { margin: 34px 16px 0; text-align: center; font-size: 26px; line-height: 1.25; font-weight: 700; }
-.rep-foot { position: relative; flex: none; display: grid; gap: 8px; min-height: 66px; padding: 12px max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); }
+.rep-foot { position: relative; z-index: 3; flex: none; display: grid; gap: 8px; min-height: 66px; padding: 12px max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); }
 .rep-foot:empty { visibility: hidden; }
 .rep-k { min-height: 62px; border: 0; padding: 0 14px; background: #FFFFFF; color: #121212; font-size: 18px; font-weight: 700; transition: transform 90ms ease; }
 .rep-k { box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.16); } .rep-k.dk { box-shadow: inset 0 -4px 0 rgba(255, 255, 255, 0.12); }
@@ -5465,9 +5469,9 @@ body.on-today #main { gap: 16px; }
   // Every day with push-ups: quick = the sets on the fly, best = the best plain set, sum = all of them, workouts included
   function pushDays() {
     return Object.keys(state.days).filter((d) => d !== PRACTICE_DATE).sort().map((d) => {
-      const x = state.days[d], quick = x.pushups || [], o = { d, quick, best: 0, sum: 0 };
+      const x = state.days[d], quick = x.pushups || [], o = { d, quick, best: 0, sum: 0, all: quick.map((s) => s.n) };
       quick.forEach((s) => { o.sum += s.n; o.best = Math.max(o.best, s.n); });
-      if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (isPushup(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); o.sum += r; if (plainPush(e.name)) o.best = Math.max(o.best, r); }); });
+      if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (isPushup(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); o.sum += r; if (r > 0) o.all.push(r); if (plainPush(e.name)) o.best = Math.max(o.best, r); }); });
       return o;
     }).filter((o) => o.sum > 0);
   }
@@ -9866,21 +9870,30 @@ body.on-today #main { gap: 16px; }
   // sensor counts a dip and its recovery, by ratio, so it works in any room that isn't dark; a dip that had a near in it
   // was counted already. Coming down over the phone at the start only darkens it, and getting up only brightens it, so
   // neither is a rep.
+  // A celebration (repFx()) lights the room up by itself, so play(t, ms) says when one runs. Until its light has settled a
+  // dip has to be one of yours: at least 60% as deep as the ones you've made so far in this set (kept in deep), and never
+  // under 2.2x. If proximity has seen every rep so far, light just waits. A phone that goes by the light (needsLight())
+  // gets the calm scenes, whose own light stays within a quarter.
   function repSense(onRep) {
     const STEP = Math.log(1.6), GAP = 450, SETTLE = 200; // away for SETTLE ms before a near is over: the sensor flickers at its edge
-    let near = false, off = 0, up = true, ext = null, nearIn = false, last = -1e9;
-    const hit = (t, by) => { if (t - last < GAP) return; last = t; onRep(t, by); };
-    return (t, isNear, lux) => {
+    let near = false, off = 0, up = true, ext = null, nearIn = false, last = -1e9, until = 0, top = 0;
+    const by = { near: 0, light: 0 }, deep = [], needsLight = () => by.light * 4 >= by.near;
+    const hit = (t, how) => { if (t - last < GAP) return; last = t; by[how]++; onRep(t, how); };
+    const mine = () => { const l = deep.slice(-7).sort((a, b) => a - b); return by.light && (l.length > 2 || needsLight()) ? Math.max(STEP * 1.7, l.length ? l[l.length >> 1] * 0.6 : 0) : 0; };
+    const feed = (t, isNear, lux) => {
       if (isNear) nearIn = true;
       if (isNear) { near = true; off = 0; }
       else if (near) { if (!off) off = t; else if (t - off >= SETTLE) { near = false; off = 0; hit(t, "near"); } }
       if (lux < 0) return;
-      const x = Math.log(lux + 2);
+      const x = Math.log(lux + 2), lit = t < until, S = lit ? mine() : STEP;
       if (ext == null) ext = x;
-      if (up) { if (x > ext) ext = x; else if (x < ext - STEP) { up = false; ext = x; nearIn = near || t - last < 300; } }
+      if (!S) { up = true; ext = x; return; }
+      if (up) { if (x > ext) ext = x; else if (x < ext - S) { up = false; top = ext; ext = x; nearIn = near || t - last < 300; } }
       else if (x < ext) ext = x;
-      else if (x > ext + STEP) { up = true; ext = x; if (!nearIn) hit(t, "light"); }
+      else if (x > ext + S) { up = true; if (!lit) deep.push(top - ext); ext = x; if (!nearIn) hit(t, "light"); }
     };
+    feed.play = (t, ms) => (until = t + ms + 400); feed.needsLight = needsLight;
+    return feed;
   }
   // The most reps (or seconds) ever in one set of an exercise: what the counter fills up to
   function bestOf(e) {
@@ -9916,7 +9929,7 @@ body.on-today #main { gap: 16px; }
     if (!rep) return;
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
-      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
+      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); if (rep.best) fxDo("warm"); return;
     }
     // The first time, the page stays up long enough to read before it starts by itself
     let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
@@ -9931,12 +9944,12 @@ body.on-today #main { gap: 16px; }
     const now = Date.now();
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
-      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
+      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); if (rep.best) fxDo("warm"); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
     } else if (rep.ph === "count") {
-      if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now - rep.up > 350) repLifted(rep.up); }
+      if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now - rep.up > (now < rep.shake ? 900 : 350)) repLifted(rep.up); } // a celebration's blow shakes the phone: then it takes longer to be sure
       else rep.up = 0;
       if (rep && rep.ph === "count" && !rep.n && !rep.hint && now - rep.t0 > 12000) { rep.hint = true; repDraw(); }
       if (rep && rep.ph === "count" && now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); } // forgotten on the floor
@@ -9980,6 +9993,7 @@ body.on-today #main { gap: 16px; }
   // One more: the number changes and its band slides in
   function repPaint() {
     const hint = rep.hint, b = document.querySelector("#rep .rep-n"); rep.hint = false;
+    if (rep.ph === "count" && isBest() && repFx()) { rep.beat = true; return; }
     if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; repBeat(); return; }
     if (hint || (rep.ph === "count" && rep.n === 1) || !b) { repDraw(); return; }
     const was = document.querySelectorAll("#rep .rep-st i").length;
@@ -9997,6 +10011,57 @@ body.on-today #main { gap: 16px; }
     b.textContent = v; b.className = "rep-n num w" + v.length; o.classList.toggle("gold", rep.ph !== "ready" && isBest());
     o.querySelector(".rep-st").outerHTML = repStack(); o.querySelector(".rep-mark").innerHTML = repMark(); o.querySelector(".rep-won").innerHTML = repWon();
     if (sv) { sv.textContent = "Save " + repTxt(rep); sv.disabled = !rep.n; }
+  }
+  // ---- past your best: every rep plays a celebration of its own (window.FX, a script of its own above this one), over the
+  // room. The page's number is hidden meanwhile and comes back as it ends; the next rep cuts it off. Without WebGL or
+  // under reduced motion FX says no, and the room just turns gold (repBeat()).
+  const GOLD = [0.965, 0.769, 0.11], fxOk = () => !reduceMotion && !!(window.FX && window.FX.ok), fxHost = () => document.querySelector("#rep .rep-fx");
+  function fxDo(how, x) { // "warm", "play" or "finale"
+    try { const h = fxHost(); if (!fxOk() || !h) return null; if (how === "warm") { window.FX.warm(h); return null; } const r = window.FX[how](x); return !r ? null : r.ms ? r : { ms: +r, hits: [] }; } catch (e) { return null; }
+  }
+  const thud = (p) => { try { if (bridge && bridge.boomPower) bridge.boomPower(p); else buzz("confirm"); } catch (e) { /* ignore */ } };
+  // Shows a scene: its blows go into the hand as they land, and when it's over the room is back. A blow shakes the phone,
+  // so for a moment after one it can't be taken for being picked up (repTick()).
+  function fxShow(r, then) {
+    const o = document.getElementById("rep"), h = fxHost(), x = rep; if (!r) return false;
+    fxCut(); h.getAnimations().forEach((a) => a.cancel()); o.classList.add("fx"); h.classList.add("on");
+    x.fx = (r.hits || []).map(([at, p]) => setTimeout(() => { if (rep === x) { x.shake = Date.now() + 350 + p * 700; thud(p); } }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
+    x.fxEnd = () => fxEnd(then); return true;
+  }
+  function fxCut() { if (rep && rep.fx) rep.fx.forEach(clearTimeout); if (rep) rep.fx = rep.fxEnd = null; }
+  function fxEnd(then) {
+    fxCut(); const o = document.getElementById("rep"), h = fxHost(); if (!h) return;
+    o.classList.remove("fx");
+    const off = () => { if (!o.classList.contains("fx")) { h.classList.remove("on"); try { window.FX.stop(); } catch (e) { /* ignore */ } } };
+    if (h.animate && !document.hidden) h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out" }).onfinish = off; else off();
+    if (then) then();
+  }
+  // Each second of a hold is too often: one as you pass your best, then every 5 seconds
+  function repFx() {
+    const by = rep.n - rep.best, over = rep.hold ? (by === 1 ? 1 : by % 5 ? 0 : 1 + by / 5) : by; if (!over || !fxOk() || document.hidden) return false;
+    if (document.querySelector("#rep .rep-n")) repNums(); else repDraw();
+    const r = fxDo("play", { over, text: repShow(rep.n), color: GOLD, calm: !!rep.sense && rep.sense.needsLight(), big: !rep.hold && rep.n % 10 === 0 }); if (!r) return false;
+    if (rep.sense) rep.sense.play(Date.now(), r.ms);
+    return fxShow(r);
+  }
+  // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
+  function repFinale() {
+    if (!fxOk() || document.hidden) return false; repDraw();
+    return fxShow(fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }), repLand);
+  }
+  // The done page arrives: what it says lands under the number, with weight
+  function repLand() {
+    const w = document.querySelector("#rep .rep-won"), n = document.querySelector("#rep .rep-n"); if (!w || reduceMotion || !w.animate) return;
+    const best = isBest();
+    w.animate([{ transform: "scale(" + (best ? 2.1 : 1.25) + ")", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: best ? 300 : 220, delay: best ? 90 : 260, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => {
+      if (!best || !rep) return; thud(0.5);
+      n.animate([{ transform: "translateY(7px)" }, { transform: "translateY(-3px)", offset: 0.4 }, { transform: "none" }], { duration: 240, easing: "ease-out" }); w.animate([{ transform: "scale(0.96)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+    };
+  }
+  // The red rises to the top of the screen: a finished set is a full one
+  function repRise(from) {
+    const s = document.querySelector("#rep .rep-st"); if (!s || reduceMotion || !s.animate) return;
+    s.animate([{ transform: "scaleY(" + from + ")" }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(0.3, 0.7, 0.1, 1)" }); repLand();
   }
   // Past your best: the red is wiped off from the floor up and everything is gold, with a long rumble
   function repBeat() {
@@ -10045,15 +10110,42 @@ body.on-today #main { gap: 16px; }
   // One red band per rep, stacked from the floor. The top of the screen is your best ever; past it everything is gold, the
   // bands get thinner so they still fit, and a black line stays where the old best was. The countdown is the same stack in
   // grey, running down.
-  const repTo = () => Math.max(rep.best || rep.last || (rep.hold ? 30 : 10), repNow());
+  const repTo = () => (rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : 10), repNow())); // a finished set always fills the screen
   const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
     const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
     return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (!wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + "</div>";
   }
-  const repMark = () => (!isBest() && rep.best ? "Best " + repShow(rep.best) : "");
-  const repWon = () => (isBest() ? "New best<em>+" + repShow(repNow() - rep.best) + "</em>" : "");
+  const repMark = () => (!isBest() && rep.best && rep.ph !== "done" ? "Best " + repShow(rep.best) : "");
+  const repWon = () => (isBest() ? "New best<em>+" + repShow(repNow() - rep.best) + "</em>" : rep.ph === "done" && rep.n ? "<span>" + esc(repGood(rep, rep.n)) + "</span>" : "");
+  // Every set ends on something good, and true: how far it is from your best is never the first thing you read. All sets
+  // of this exercise before it: [{ d, l: [reps of each set] }], oldest first, today's with the ones from a workout still going.
+  function repPast(x) {
+    const key = exKey(x.name), t = todayISO();
+    if (x.quick || plainPush(x.name)) {
+      const l = pushDays().map((y) => ({ d: y.d, l: y.all.slice() })), w = peekDay(t).workout, more = w && !w.saved ? w.exercises.filter((e) => isPushup(e.name)).flatMap((e) => doneSets(e).map((s) => Math.round(+s.r || 0))).filter((r) => r > 0) : [];
+      if (more.length) { if (!l.length || l[l.length - 1].d !== t) l.push({ d: t, l: [] }); l[l.length - 1].l.push(...more); }
+      return l;
+    }
+    return Object.keys(state.days).filter((d) => d !== PRACTICE_DATE && state.days[d].workout && (state.days[d].workout.saved || d === t)).sort()
+      .map((d) => ({ d, l: state.days[d].workout.exercises.filter((e) => exKey(e.name) === key).flatMap((e) => doneSets(e).map((s) => Math.round(+s.r || 0))).filter((r) => r > 0) })).filter((y) => y.l.length);
+  }
+  function repGood(x, n) {
+    const l = x.past || (x.past = repPast(x)), t = todayISO(), U = (v) => (x.hold ? fmtSec(v) : fmt(v)), top = (y) => Math.max(...y.l), sum = (a) => a.reduce((s, y) => s + y.l.reduce((p, v) => p + v, 0), 0);
+    if (!l.length) return "Your first set";
+    if (n === x.best) return "Level with your best";
+    const as = l.filter((y) => top(y) >= n).pop(), since = as ? l.filter((y) => y.d > as.d).length : 0, gap = as ? diffDays(as.d, t) : 0; // when you last did this many
+    if (since > 1 && gap >= 14) return gap >= 60 ? "Best in " + Math.floor(gap / 30) + " months" : "Best in " + Math.floor(gap / 7) + " weeks";
+    const days = new Set(l.map((y) => y.d).concat([t])); let run = 0; while (days.has(addDays(t, -run))) run++;
+    if (run > 2) return run + " days in a row";
+    const all = sum(l), step = all + n < 1000 ? 100 : all + n < 5000 ? 500 : 1000, mark = Math.floor((all + n) / step) * step;
+    if (!x.hold && mark > all) return "Past " + fmt(mark) + " in all";
+    const today = sum(l.filter((y) => y.d === t)); if (today) return U(today + n) + " today";
+    const last = l[l.length - 1].l, was = last[last.length - 1]; if (n > was) return U(n - was) + " more than last time";
+    const wk = sum(l.filter((y) => y.d >= addDays(t, -((parseISO(t).getDay() + 6) % 7)))); if (wk) return U(wk + n) + " this week";
+    return U(all + n) + " in all";
+  }
   // From the side: you over the phone, which lies under your chest. It shows two push-ups when the page opens, then holds still.
   const REP_PIC = '<svg class="rep-pic" viewBox="0 0 340 150" role="img" aria-label="The phone lies on the floor under your chest"><path class="fl" d="M6 133H334"/><rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/><g class="me"></g></svg>';
   function repPose(t) { // t: 0 = up, 1 = down
@@ -10078,7 +10170,8 @@ body.on-today #main { gap: 16px; }
     if (!rep) return;
     let o = document.getElementById("rep");
     if (!o) {
-      o = document.createElement("div"); o.id = "rep"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Push-up counter");
+      o = document.createElement("div"); o.id = "rep"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Counter");
+      o.innerHTML = '<div class="rep-top"></div><div class="rep-body"><div class="rep-in"></div><div class="rep-fx" aria-hidden="true"></div></div>'; // .rep-fx: the celebrations' canvas, over the room
       document.body.appendChild(o);
       // Touching the screen counts too (chest, or a hand when the sensors can't see you): down is near, up is a rep
       const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
@@ -10092,10 +10185,12 @@ body.on-today #main { gap: 16px; }
       });
       ["pointerup", "pointercancel", "pointerleave"].forEach((x) => o.addEventListener(x, stop));
       o.addEventListener("click", (ev) => { if (held && ev.target.closest('[data-action="rep-step"]')) { ev.stopPropagation(); ev.preventDefault(); } held = false; }, true);
+      // A tap while the last celebration runs skips it, and presses nothing
+      o.addEventListener("click", (ev) => { if (rep && rep.ph === "done" && rep.fxEnd) { ev.stopPropagation(); ev.preventDefault(); rep.fxEnd(); } }, true);
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
-    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() ? " gold" : "");
+    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "");
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
     if (P === "ready" && !rep.from) {
@@ -10111,8 +10206,8 @@ body.on-today #main { gap: 16px; }
       foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canCount ? "" : '<button class="rep-no" data-action="rep-go">' + (H ? "Start over" : rep.typed ? "Count them instead" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.innerHTML = '<div class="rep-top"><span>' + esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>' +
-      '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + '</div></div><div class="rep-foot">' + foot + "</div></div>";
+    o.querySelector(".rep-top").innerHTML = "<span>" + esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + '</div></div><div class="rep-foot">' + foot + "</div></div>";
     repMove();
   }
   function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(999, rep.n + d)); repNums(); }
@@ -10133,11 +10228,16 @@ body.on-today #main { gap: 16px; }
     x.onfinish = () => (open ? skin : o).remove();
   }
   function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.hold) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
-  function repDone() { if (!rep) return; repQuiet(); if (!rep.n) { repClose(); return; } rep.ph = "done"; rep.count = rep.n; buzz("end"); if (isBest()) { repShowOff(true); if (rep.sh != null) return; } repDraw(); }
+  function repDone() {
+    if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
+    if (rep.fx) fxEnd(); rep.ph = "done"; rep.count = rep.n; buzz("end");
+    if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
+    repDraw(); if (from < 1) repRise(from);
+  }
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
     const x = rep; if (!x) return;
-    repQuiet(); repShowOff(); rep = null;
+    repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off) window.FX.off(); rep = null;
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
   }
