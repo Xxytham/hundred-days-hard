@@ -309,14 +309,14 @@ final class Paper {
     static Bitmap leftBig(Context c, int left, int total, String says) {
         Paper p = new Paper(c);
         String[] fig = {String.valueOf(left)};
-        float W = 320, x = 5, y = 5, w = W - 10, h = 74, pad = 14, zero = 46, n = p.figure(null, fig, 0, 0, zero);
+        float W = 320, x = 5, y = 5, w = W - 10, h = 70, pad = 14, zero = 46, n = p.figure(null, fig, 0, 0, zero);
         p.open(W, y + h + 7);
         p.cv.rotate(-0.7f, x + w / 2, y + h / 2);
         p.paper(p.torn(x, y, w, h, 2.1f), y, y + h, 2);
-        p.figure(p.cv, fig, x + pad, y + 15 + zero, zero);
+        p.figure(p.cv, fig, x + pad, y + 12.5f + zero, zero);
         float sx = x + pad + n + 14;
-        p.cv.drawText(says, sx, y + 28, p.sans(16, true, INK));
-        p.boxes(sx, y + 38 + Math.max(0, 23 - (x + w - pad - sx) / (Math.min(12, total) * 1.42f)) / 2, x + w - pad - sx, total - left, total, 23);
+        p.cv.drawText(says, sx, y + 25.5f, p.sans(16, true, INK));
+        p.boxes(sx, y + 35.5f + Math.max(0, 23 - (x + w - pad - sx) / (Math.min(12, total) * 1.42f)) / 2, x + w - pad - sx, total - left, total, 23);
         return p.bm;
     }
 
