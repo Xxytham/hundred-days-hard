@@ -99,8 +99,9 @@ public class Live extends BroadcastReceiver {
         String what = i.getAction() == null ? "" : i.getAction();
         if (what.startsWith("log:")) tick(c, i.getLongExtra("id", 0), i.getIntExtra("i", -1));
         else if (what.equals("ready")) buzzReady(c);
-        else if (what.equals("off")) { // not again for this workout
-            prefs(c).edit().putLong(OFF, i.getLongExtra("id", 0)).apply();
+        else if (what.equals("off")) { // swiped away: not again for this workout. After 90 minutes without a set Android says the same, and then it may
+            JSONObject s = read(c);
+            if (s == null || s.optLong("till") > System.currentTimeMillis()) prefs(c).edit().putLong(OFF, i.getLongExtra("id", 0)).apply();
             away(c);
         } else if (what.equals("look")) c.getSystemService(NotificationManager.class).cancel(LOOK);
     }
