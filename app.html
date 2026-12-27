@@ -153,6 +153,12 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-row small { flex: none; font-size: 15px; font-weight: 600; color: var(--dim); } .tr-row.go small, .tr-row.due small { color: var(--ink); font-weight: 750; }
 .tr-row.go b, .tr-row.due b { display: flex; align-items: center; gap: 12px; } .tr-row.go b::before, .tr-row.due b::before { content: ""; width: 5px; height: 0.8em; background: var(--red); } .tr-row.due b::before { background: var(--blue); }
 .set-home { display: grid; margin-top: -6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); } .set-home .tr-row { min-height: clamp(50px, 7.9vh, 64px); } .set-home .tr-row:first-child { border-top: 0; } .tr-row .st-u { margin-left: 4px; }
+/* What the phone counts: small windows into the counter's black room */
+.tr-cs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 0 14px; }
+.tr-c { position: relative; min-width: 0; height: 104px; padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
+.tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 7px; font-size: min(14px, 3.5vw); font-weight: 750; } .tr-c em { position: absolute; right: 9px; top: 6px; font-style: normal; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tr-c .rep-pic { position: absolute; left: 8px; right: 8px; bottom: 30px; width: auto; height: 56px; }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
 @media (prefers-reduced-motion: reduce) { .tray, .tray-wrap.open .tray, .tray-scrim, .tr-row b { transition: none; } }
 .w-status { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1814,10 +1820,13 @@ div.st-main { cursor: default; }
 .rep-how { padding: 0 max(16px, var(--sar)) 0 max(16px, var(--sal)); }
 .rep-how h2 { margin-top: 30px; font-family: var(--font-body); font-size: min(38px, 9.6vw); line-height: 1.02; font-weight: 900; letter-spacing: -0.035em; }
 .rep-how p { margin: 12px 0 0; font-size: 21px; line-height: 1.35; font-weight: 600; color: #D9D7D2; } .rep-how p b { color: #F5C518; font-weight: 900; } .rep-how h2 + p { margin-top: 16px; }
-.rep-pic { display: block; width: 100%; max-width: 440px; margin: 0 auto; fill: none; stroke: #FFFFFF; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
-.rep-pic .fl { stroke: #4A4A4A; stroke-width: 2; stroke-linecap: butt; } .rep-pic .lg { stroke-width: 13; } .rep-pic .ft { stroke-width: 8; } .rep-pic .bd { stroke-width: 23; } .rep-pic .am { stroke-width: 9; } .rep-pic .am.o { stroke: #121212; stroke-width: 15; } .rep-pic circle { fill: #FFFFFF; stroke: none; }
+.rep-pic { display: block; width: 100%; max-width: 440px; max-height: 32vh; margin: 0 auto; fill: none; stroke: #FFFFFF; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.rep-pic .fl { stroke: #4A4A4A; stroke-width: 2; stroke-linecap: butt; } .rep-pic .lg { stroke-width: 13; } .rep-pic .ft { stroke-width: 8; } .rep-pic .bd { stroke-width: 23; } .rep-pic .am { stroke-width: 9; } .rep-pic .am.o { stroke: var(--pb, #121212); stroke-width: 15; } .rep-pic circle { fill: #FFFFFF; stroke: none; }
 .rep-pic .ph { fill: #5A5D62; stroke: none; } .rep-pic .sc { fill: #FF3B47; stroke: none; transform-box: fill-box; transform-origin: 50% 100%; }
 @media (max-height: 640px) { .rep-how h2 { margin-top: 16px; font-size: 30px; } .rep-how p { font-size: 17px; margin-top: 8px; } .rep-pic { max-width: 260px; } .repx.ph-done .rep-n { font-size: 28vh; } .rep-say { margin-top: 20px; } .rep-k { min-height: 54px; } }
+/* A squat's or sit-up's own band: it fills as you go down and lights up when you're back */
+.rep-nx { position: absolute; left: 0; right: 0; height: calc(100% / var(--of)); background: #6E1118; border-top: 2px solid transparent; background-clip: padding-box; transform: scaleX(0); transition: transform 60ms linear; } .gold .rep-nx { display: none; }
+.repx.flip .rep-main > *, .repx.flip .rep-fx { rotate: 180deg; } .rep-k.lg { min-height: 88px; font-size: 24px; }
 /* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
 .rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
 .rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -2017,7 +2026,7 @@ div.st-main { cursor: default; }
 }
 @media (prefers-reduced-motion: reduce) { .wl5-menu, .wl5-ask { animation: none; } }
 /* Onyx: what tokens alone don't reach */
-:root[data-onyx] .repx, :root[data-onyx] .rep-old { background: #000000; } :root[data-onyx] .rep-st i { border-top-color: #000000; } :root[data-onyx] .rep-pic .am.o { stroke: #000000; } :root[data-onyx] .rep-skin { background: #000000; } :root[data-onyx] .rep-skin span { color: #ECEAE5; }
+:root[data-onyx] .repx, :root[data-onyx] .rep-old { background: #000000; } :root[data-onyx] .rep-st i { border-top-color: #000000; } :root[data-onyx] .repx { --pb: #000000; } :root[data-onyx] .rep-skin { background: #000000; } :root[data-onyx] .rep-skin span { color: #ECEAE5; }
 :root[data-onyx] .xmark .x1 { mix-blend-mode: normal; opacity: 0.72; } :root[data-onyx] .xmark .xh { opacity: 0.3; } /* multiplied red would vanish into black */
 :root[data-onyx] .bd-rec b.hl { background: var(--yellow); color: #000000; }
 .pl-tabs { display: flex; gap: 10px; margin-top: 12px; }
@@ -2543,6 +2552,9 @@ body.on-today #main { gap: 16px; }
     // Push-up sets logged on the fly, outside a workout (v1.9)
     day.pushups = (Array.isArray(day.pushups) ? day.pushups : []).filter((x) => x && +x.n > 0).map((x) => Object.assign({ id: String(x.id || Math.random().toString(36).slice(2, 10)), n: Math.round(+x.n), at: +x.at || 0 }, x.auto ? { auto: true } : {}));
     if (!day.pushups.length) delete day.pushups;
+    // Squats, sit-ups and planks the same way. A kind this version doesn't know is kept as it is.
+    day.moves = (Array.isArray(day.moves) ? day.moves : []).filter((x) => x && x.k && +x.n > 0).map((x) => Object.assign({}, x, { id: String(x.id || Math.random().toString(36).slice(2, 10)), k: String(x.k), n: Math.round(+x.n), at: +x.at || 0 }));
+    if (!day.moves.length) delete day.moves;
     return day;
   }
 
@@ -5436,8 +5448,9 @@ body.on-today #main { gap: 16px; }
       const b = data[k][0], h = statHero(b), vals = b.m.kind === "line" ? b.pts.map((x) => x.v) : (b.m.past ? b.vals.slice(0, b.dates[b.dates.length - 1] === todayISO() ? -1 : undefined) : b.vals).filter((v) => v != null);
       out.push([k, name, h.v === "–" ? "" : num(h.v), spark(vals, h.tone)]);
     });
-    const pu = pushDays();
-    if (pu.some((x) => x.quick.length)) out.push(["pushups", "Push-ups", num(String(pushBest())) + "<small> best</small>", spark(pu.map((x) => x.sum), "")]);
+    const ck = countedKinds();
+    if (ck.length === 1) { const pu = kindDays(ck[0]); out.push(["pushups", KIND[ck[0]].name, num(kindTxt(ck[0], kindBest(ck[0]))) + "<small> best</small>", spark(pu.map((x) => x.sum), "")]); }
+    else if (ck.length) { const by = {}; ck.filter((k) => !KIND[k].hold).forEach((k) => kindDays(k).forEach((x) => (by[x.d] = (by[x.d] || 0) + x.sum))); const wk = addDays(todayISO(), -((parseISO(todayISO()).getDay() + 6) % 7)), ds = Object.keys(by).sort(), n = ds.filter((d) => d >= wk).reduce((a, d) => a + by[d], 0); out.push(["pushups", "Counter", ds.length ? num(fmt(n || ds.reduce((a, d) => a + by[d], 0))) + "<small> " + (n ? "this week" : "in all") + "</small>" : "", spark(ds.map((d) => by[d]), "")]); }
     const steps = state.goals.list.flatMap((g) => g.steps);
     out.push(["goals", "Goals", steps.length ? num(steps.filter((x) => x.done).length + " of " + steps.length) : "", ""]);
     if (rowOn()) {
@@ -5451,42 +5464,59 @@ body.on-today #main { gap: 16px; }
   const hasFuel = () => foodOn() && Object.keys(state.days).some((d) => d >= S().startDate && state.days[d].kcal > 0);
   function renderHistory() {
     const data = statSections(), k = histOpen;
-    if (k && !(["days", "strength", "goals"].includes(k) || (k === "rowing" && rowOn()) || (k === "pushups" && pushDays().some((x) => x.quick.length)) || (k === "rounds" && pastRounds().length) || data[k])) histOpen = null;
+    if (k && !(["days", "strength", "goals"].includes(k) || (k === "rowing" && rowOn()) || (k === "pushups" && countedKinds().length) || (k === "rounds" && pastRounds().length) || data[k])) histOpen = null;
     if (!histOpen) return hundredSmall() + '<div class="hgrid">' + histLines(data).map(([k, name, v, sp]) => '<button class="hg" data-action="hist" data-k="' + k + '"><b>' + name + "</b>" + (sp || "") + '<span class="hg-v num">' + v + "</span></button>").join("") + "</div>" + watchOffer();
-    const name = k === "days" ? "The " + TOTAL() : ({ goals: "Goals", pushups: "Push-ups", rowing: "Rowing", rounds: "Rounds" })[k] || STAT_TABS.find(([x]) => x === k)[1];
-    const parts = k === "strength" ? [["", "Overall"]].concat(dayTypes().map((t) => [t.id, t.name]), [["cmp", "Compare"]]) : k === "rowing" ? [["", "Overall"], ["rows", "Your rows"], ["cmp", "Compare"]] : k === "energy" && hasFuel() ? [["", "Burned"], ["fuel", "All that fuel"]] : null;
+    const ck = k === "pushups" ? countedKinds() : [];
+    const name = k === "days" ? "The " + TOTAL() : ({ goals: "Goals", pushups: ck.length > 1 ? "Counter" : ck.length ? KIND[ck[0]].name : "", rowing: "Rowing", rounds: "Rounds" })[k] || STAT_TABS.find(([x]) => x === k)[1];
+    const parts = k === "strength" ? [["", "Overall"]].concat(dayTypes().map((t) => [t.id, t.name]), [["cmp", "Compare"]]) : k === "rowing" ? [["", "Overall"], ["rows", "Your rows"], ["cmp", "Compare"]] : k === "energy" && hasFuel() ? [["", "Burned"], ["fuel", "All that fuel"]] : ck.length > 1 ? ck.map((x, i) => [i ? x : "", KIND[x].name]) : null;
     if (!parts || !parts.some(([x]) => x === histPart)) histPart = "";
     if (k === "strength" && histPart && histPart !== "cmp") strType = histPart;
-    const body = k === "days" ? hundredHTML() : k === "strength" ? (!histPart ? strengthStats() + scoachHTML("strength", null) : histPart === "cmp" ? compareStats() : renderStrength()) : k === "goals" ? renderGoals() : k === "pushups" ? renderPushups() : k === "rowing" ? renderRowing() : k === "rounds" ? roundsHTML() : histPart === "fuel" ? tntHTML() : statBody(k, data[k]);
+    const body = k === "days" ? hundredHTML() : k === "strength" ? (!histPart ? strengthStats() + scoachHTML("strength", null) : histPart === "cmp" ? compareStats() : renderStrength()) : k === "goals" ? renderGoals() : k === "pushups" ? renderCounted(histPart || ck[0]) : k === "rowing" ? renderRowing() : k === "rounds" ? roundsHTML() : histPart === "fuel" ? tntHTML() : statBody(k, data[k]);
     return '<header class="hp-top"><button class="hp-back" data-action="hist" data-k="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + name + "</h1></header>" +
       (parts ? '<nav class="secs types parts" style="--c:' + parts.reduce((a, [, n]) => a + n.length, 0) + ";--g:" + (parts.length - 1) + '" aria-label="Parts">' + parts.map(([x, n]) => '<button data-action="hist-part" data-p="' + x + '" aria-pressed="' + (histPart === x) + '">' + n + "</button>").join("") + "</nav>" : "") + body;
   }
-  // ---------- push-ups on the fly (v1.9) ----------
-  // A set done any time, without a workout: day.pushups = [{ id, n, at, auto? (the app counted it) }]. It's logged with the
-  // counter (repQuick(), from the Workout menu or the home-screen shortcut) and kept out of workouts, plans and the Strength charts.
-  // It counts for your best set, the week's contest and new bests.
+  // ---------- sets on the fly: push-ups (v1.9), squats, sit-ups and planks ----------
+  // A set done any time, without a workout, with the counter (repQuick(), from the training sheet or the home-screen
+  // shortcut): day.pushups = [{ id, n, at, auto? (the app counted it) }] and day.moves = [{ id, k: "squat" | "situp" |
+  // "plank" (n in seconds), n, at, auto? }]. Kept out of workouts, plans and the Strength charts; it counts for your best
+  // set. Only push-ups count for the week's contest and new bests.
   function plainPush(n) { return /^\s*(push|press)[- ]?ups?\s*$/i.test(String(n)); }
-  // Every day with push-ups: quick = the sets on the fly, best = the best plain set, sum = all of them, workouts included
-  function pushDays() {
+  // is = an exercise the counter can count, plain = the one it's the same as on the fly
+  const isCounted = { squat: (n) => /\bsquats?\b/i.test(n) && !/split|jump|pistol|sissy|goblet|front|back|bar|hack|smith|zercher|overhead|box|belt|machine|bulgarian|dumb|db\b|kettle|kb\b|wall|hold/i.test(n) && !isIso(n), situp: (n) => /\b(sit[- ]?ups?|crunch(es)?)\b/i.test(n) && !/cable|machine|reverse|bicycle|side|oblique|rope|kneel|stand|hang/i.test(n) && !isIso(n) };
+  const COUNTS = ["push", "squat", "situp", "plank"], KIND = {
+    push: { name: "Push-ups", one: "push-up", plain: plainPush, all: isPushup },
+    squat: { name: "Squats", one: "squat", plain: (n) => /^\s*((body[- ]?weight|air|bw|free)\s+)?squats?\s*$/i.test(n) },
+    situp: { name: "Sit-ups", one: "sit-up", plain: (n) => /^\s*((body[- ]?weight|bw)\s+)?sit[- ]?ups?\s*$/i.test(n) },
+    plank: { name: "Plank", one: "plank", hold: true, plain: (n) => /^\s*((front|elbow|forearm|low|high)\s+)?planks?(\s+holds?)?\s*$/i.test(n) },
+  };
+  const quickOf = (x, k) => (k === "push" ? x.pushups || [] : (x.moves || []).filter((m) => m.k === k));
+  // The kind an exercise in a workout is counted as: squats and sit-ups only with body weight
+  function kindOf(e) { const n = String(e.name); if (isIso(n)) return "plank"; if (isPushup(n)) return "push"; const k = ["squat", "situp"].find((x) => isCounted[x](n)); return k && !everWeighted(n) && !ensureSets(e).some((s) => +s.w > 0) ? k : ""; }
+  // Every day with some: quick = the sets on the fly, best = the best plain set, sum = all of them, workouts included, all = each set
+  function kindDays(k) {
+    const K = KIND[k], any = K.all || K.plain;
     return Object.keys(state.days).filter((d) => d !== PRACTICE_DATE).sort().map((d) => {
-      const x = state.days[d], quick = x.pushups || [], o = { d, quick, best: 0, sum: 0, all: quick.map((s) => s.n) };
+      const x = state.days[d], quick = quickOf(x, k), o = { d, quick, best: 0, sum: 0, all: quick.map((s) => s.n) };
       quick.forEach((s) => { o.sum += s.n; o.best = Math.max(o.best, s.n); });
-      if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (isPushup(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); o.sum += r; if (r > 0) o.all.push(r); if (plainPush(e.name)) o.best = Math.max(o.best, r); }); });
+      if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (any(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); if (k !== "push" && +s.w > 0) return; o.sum += r; if (r > 0) o.all.push(r); if (K.plain(e.name)) o.best = Math.max(o.best, r); }); });
       return o;
     }).filter((o) => o.sum > 0);
   }
-  const pushBest = () => {
+  const pushDays = () => kindDays("push"), pushBest = () => kindBest("push");
+  function kindBest(k) {
     const w = peekDay(todayISO()).workout; // one still going on today counts too
-    return pushDays().reduce((a, x) => Math.max(a, x.best), w && !w.saved ? Math.max(0, ...w.exercises.filter((e) => plainPush(e.name)).flatMap((e) => doneSets(e).map((y) => Math.round(+y.r || 0)))) : 0);
-  };
-  function renderPushups() {
-    const l = pushDays(), by = {}, today = todayISO(), sets = l.flatMap((x) => x.quick.map((s) => ({ ...s, d: x.d }))).sort((a, b) => (b.d === a.d ? b.at - a.at : b.d < a.d ? -1 : 1));
+    return kindDays(k).reduce((a, x) => Math.max(a, x.best), w && !w.saved ? Math.max(0, ...w.exercises.filter((e) => KIND[k].plain(e.name)).flatMap((e) => doneSets(e).filter((y) => k === "push" || !(+y.w > 0)).map((y) => Math.round(+y.r || 0)))) : 0);
+  }
+  const kindSum = (k, d) => quickOf(peekDay(d), k).reduce((a, x) => a + x.n, 0), kindTxt = (k, n) => (KIND[k].hold ? fmtSec(n) : fmt(n)), kindN = (k, n) => (KIND[k].hold ? fmtSec(n) + " " + KIND[k].one : fmt(n) + " " + KIND[k].one + (n === 1 ? "" : "s"));
+  const countedKinds = () => COUNTS.filter((k) => Object.keys(state.days).some((d) => quickOf(state.days[d], k).length));
+  function renderCounted(k) {
+    const l = kindDays(k), K = KIND[k], by = {}, today = todayISO(), sets = l.flatMap((x) => x.quick.map((s) => ({ ...s, d: x.d }))).sort((a, b) => (b.d === a.d ? b.at - a.at : b.d < a.d ? -1 : 1));
     l.forEach((x) => (by[x.d] = x.sum));
     const dates = challengeDates().filter((d) => d >= (l[0].d > S().startDate ? l[0].d : S().startDate)), vals = dates.map((d) => (by[d] == null ? null : by[d])), top = Math.max(1, ...vals.map((v) => v || 0));
     const shown = rowAll ? sets : sets.slice(0, 8);
-    return '<div class="s-hero"><b class="num">' + pushBest() + "</b><span>best set</span></div>" +
-      (vals.some((v) => v != null) && dates.length > 1 ? '<div class="s-detail"><div class="body-detail tick-focus"><div class="panel-head"><span class="body-name">Push-ups a day</span></div>' + barChart({ name: "Push-ups", kind: "bar", show: (v) => fmt(Math.round(v)), step: top <= 20 ? 5 : top <= 50 ? 10 : top <= 120 ? 20 : top <= 300 ? 50 : 100 }, { vals, dates }) + "</div></div>" : "") +
-      '<section class="panel" aria-label="Your sets"><ul class="row-list row-all">' + shown.map((s) => '<li class="row-t pu"><span class="row-d num">' + s.n + "</span><small>" + esc((s.d === today ? "Today" : fmtDate(s.d, { weekday: "short", month: "short", day: "numeric" })) + (s.at ? ", " + clockTxt(minOf(s.at)) : "")) + '</small><button class="del" data-action="push-del" data-d="' + s.d + '" data-id="' + esc(s.id) + '" aria-label="Remove this set">×</button></li>').join("") + "</ul>" +
+    return '<div class="s-hero"><b class="num">' + unitSmall(kindTxt(k, kindBest(k))) + "</b><span>" + (K.hold ? "longest" : "best set") + "</span></div>" +
+      (vals.some((v) => v != null) && dates.length > 1 ? '<div class="s-detail"><div class="body-detail tick-focus"><div class="panel-head"><span class="body-name">' + (K.hold ? "Time" : K.name) + ' a day</span></div>' + barChart({ name: K.name, kind: "bar", show: (v) => (K.hold ? fmtSec(Math.round(v)) : fmt(Math.round(v))), step: K.hold ? (top <= 60 ? 15 : top <= 180 ? 60 : top <= 600 ? 120 : 300) : top <= 20 ? 5 : top <= 50 ? 10 : top <= 120 ? 20 : top <= 300 ? 50 : 100 }, { vals, dates }) + "</div></div>" : "") +
+      '<section class="panel" aria-label="Your sets"><ul class="row-list row-all">' + shown.map((s) => '<li class="row-t pu"><span class="row-d num">' + kindTxt(k, s.n) + "</span><small>" + esc((s.d === today ? "Today" : fmtDate(s.d, { weekday: "short", month: "short", day: "numeric" })) + (s.at ? ", " + clockTxt(minOf(s.at)) : "")) + '</small><button class="del" data-action="push-del" data-k="' + k + '" data-d="' + s.d + '" data-id="' + esc(s.id) + '" aria-label="Remove this set">×</button></li>').join("") + "</ul>" +
       (sets.length > 8 ? '<button class="linkbtn" data-action="row-all">' + (rowAll ? "Show fewer" : "Show all " + sets.length) + "</button>" : "") + "</section>";
   }
   // Opens a subject's page (null = home). It starts fresh each time: its first part and number, nothing unfolded.
@@ -8821,16 +8851,20 @@ body.on-today #main { gap: 16px; }
   const canTrain = () => document.body.classList.contains("can-train");
   nowTab.addEventListener("pointerdown", () => { trayHeld = false; clearTimeout(trayHoldT); if (canTrain() && !trayOpen()) trayHoldT = setTimeout(() => { trayHeld = true; buzz("confirm"); trayGo(true, true); }, 550); });
   ["pointerup", "pointercancel", "pointerleave"].forEach((t) => nowTab.addEventListener(t, () => clearTimeout(trayHoldT)));
+  // What the phone counts, in a square each: its figure and today's number. Red once there's one today.
+  function trayTiles() {
+    const t = todayISO();
+    return '<div class="tr-cs">' + COUNTS.map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + "</div>";
+  }
   function trayHTML(prac) {
     const now = viewDate === todayISO(), w = prac ? null : peekDay(viewDate).workout, plan = plannedFor(viewDate), note = (t) => '<p class="tr-note">' + t + "</p>";
     const row = (act, name, small, cls, type) => '<button class="tr-row' + (cls ? " " + cls : "") + '" data-action="' + act + '"' + (type ? ' data-type="' + type + '"' : "") + "><b>" + name + "</b><small>" + small + "</small></button>";
-    let h = prac ? note("Practice run: try the workout log. Nothing you do is saved.") : "";
+    let h = prac ? note("Practice run: try the workout log. Nothing you do is saved.") : now ? trayTiles() : "";
     if (w) h += row("now-lift", w.type === "other" ? "Workout" : typeName(w.type) + " day", w.saved ? "Done" : w.exercises.filter(exFinished).length + " of " + w.exercises.length, w.saved ? "" : "go");
     else if (plan === "rest" && !prac) {
       const nx = plannedFor(addDays(viewDate, 1)), wt = tasksFor(viewDate).some((x) => x.id === "workout");
       h += note("Rest day." + (wt ? " A walk of a mile or more, or any cardio, ticks your workout task." : "") + (nx && nx !== "rest" ? " Tomorrow is " + typeName(nx) + " day." : ""));
     }
-    if (now && !prac) { const n = (peekDay(viewDate).pushups || []).reduce((a, x) => a + x.n, 0), top = pushBest(); h += row("push-open", "Push-ups", n ? n + " today" : top ? "Best " + top : "", "fab-pu"); }
     if (!w) dayTypes().forEach((t) => { const last = lastSession(t.id, viewDate), mine = plan === t.id && !prac; h += row(prac ? "practice-start" : "start-workout", t.name, prac ? "Practice" : mine ? (now ? "Today" : "That day's plan") : last ? agoTxt(last.date) : "First time", mine ? "due" : "", t.id); });
     if (rowOn() && !prac) h += row("row-open", "Rowing", "", "fab-row");
     return '<div class="tr-in">' + h + "</div>";
@@ -9862,10 +9896,11 @@ body.on-today #main { gap: 16px; }
   // The phone lies flat under your chest and the whole screen counts. It's started from a push-up exercise in the workout
   // log only, and the count goes into that exercise's set. The installed app reads the sensors (RepSensor.java) and calls
   // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission.
-  const canCount = !!(bridge && bridge.repStart);
+  // Squats and sit-ups are counted by movement (window.MOVE, a script of its own above this one), on any phone that has it.
+  const canCount = !!(bridge && bridge.repStart), canKind = (k) => (k === "push" ? canCount : k === "plank" || !!(window.MOVE && window.MOVE.can));
   const REP_STACK = '<i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>'; // the counter's own mark: a small stack with a best on top
   function isPushup(name) { const n = String(name); return /\b(push|press)[- ]?ups?\b/i.test(n) && !/hand.?stand|pike|wall|plank/i.test(n) && !isIso(n); }
-  const repBtn = (e) => (canCount && isPushup(e.name) ? '<button class="iso-btn rb" data-action="rep-open" data-id="' + e.id + '">' + REP_STACK + "<span>Count reps</span>" + toBeat(e) + "</button>" : "");
+  const repBtn = (e) => (!isIso(e.name) && kindOf(e) && canKind(kindOf(e)) ? '<button class="iso-btn rb" data-action="rep-open" data-id="' + e.id + '">' + REP_STACK + "<span>Count reps</span>" + toBeat(e) + "</button>" : "");
   // One rep = down and back up. "Near" (the proximity sensor, or a touch on the screen) counts as it ends. The light
   // sensor counts a dip and its recovery, by ratio, so it works in any room that isn't dark; a dip that had a near in it
   // was counted already. Coming down over the phone at the start only darkens it, and getting up only brightens it, so
@@ -9898,7 +9933,7 @@ body.on-today #main { gap: 16px; }
   // The most reps (or seconds) ever in one set of an exercise: what the counter fills up to
   function bestOf(e) {
     let best = Math.max(0, ...doneSets(e).map((y) => +y.r || 0)); // today's sets so far
-    if (plainPush(e.name)) return Math.max(best, pushBest()); // sets on the fly count too
+    const k = kindOf(e); if (k && KIND[k].plain(e.name)) best = Math.max(best, kindBest(k)); // sets on the fly count too
     Object.keys(state.days).forEach((d) => { const w = d !== viewDate && state.days[d].workout; if (w && w.saved) w.exercises.forEach((x) => { if (exKey(x.name) === exKey(e.name)) doneSets(x).forEach((y) => { best = Math.max(best, +y.r || 0); }); }); });
     return best;
   }
@@ -9906,29 +9941,31 @@ body.on-today #main { gap: 16px; }
   let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "ready"|"count"|"done", at: [times of reps], … }. quick = push-ups on the fly, typed = the number is put in by hand, sh = the number on the screen while it counts up
   const unitWas = new WeakMap(); // a set's weight before its lb/kg was switched
   function repOpen(id, btn) {
-    const e = takeEx(id), hold = !!e && isIso(e.name); if (!e || rep || (!hold && !canCount)) return;
+    const e = takeEx(id), hold = !!e && isIso(e.name), kind = e ? kindOf(e) : ""; if (!e || rep || !kind || !canKind(kind)) return;
     const typing = np && np.t === "set" && np.id === id;
     if (!typing) fillPlanned(e);
     const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
-    rep = { id, k, hold, name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp", name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     repReady(); repGrow(btn, true);
   }
-  // A set of push-ups on the fly (from the Workout menu, or the home-screen shortcut): the same counter, without a workout. A phone that
-  // can't count (iPhone, a browser) goes straight to the number.
-  function repQuick(btn) {
-    if (rep || !S().setupDone) return;
-    const l = pushDays().flatMap((x) => x.quick), best = pushBest();
-    rep = { quick: true, id: "", k: -1, hold: false, name: "Push-ups", set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    if (canCount) repReady(); else repType();
+  // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
+  // workout. A phone that can't count it goes straight to the number.
+  function repQuick(btn, kind) {
+    const K = KIND[kind = kind || "push"]; if (rep || !S().setupDone || !K) return;
+    const l = kindDays(kind).flatMap((x) => x.quick), best = kindBest(kind);
+    rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind === "squat" || kind === "situp", name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    if (canKind(kind)) repReady(); else repType();
     repGrow(btn, true);
   }
-  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || 10, 10); repDraw(); }
+  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   function repReady() {
     if (!rep) return;
+    if (rep.typed && (rep.mv || rep.hold)) rep.typed = false;
+    if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, n: rep.hold ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
-      rep.ph = "ready"; rep.n = 0; rep.left = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
+      rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
       repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); if (rep.best) fxDo("warm"); return;
     }
     // The first time, the page stays up long enough to read before it starts by itself
@@ -9955,14 +9992,68 @@ body.on-today #main { gap: 16px; }
       if (rep && rep.ph === "count" && now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); } // forgotten on the floor
     }
   }
+  // Start, on the page of a kind that has one. The tap is also what an iPhone needs before it lets the app feel movement.
+  function repStart() {
+    const x = rep; if (!x || x.ph !== "ready" || x.on) return;
+    x.on = true;
+    if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); if (x.best) fxDo("warm"); return; }
+    const M = window.MOVE; Promise.resolve(M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok) moveOn(); else { x.on = false; repType(); } });
+  }
+  // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
+  // when MOVE says it's gone still or the phone's been taken away.
+  function moveOn() {
+    Object.assign(rep, { from: rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, mx: 0, still: 0, info: [], move: null });
+    repAwake(true); try { window.MOVE.listen(moved); } catch (e) { /* no sensors: a tap counts */ } clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
+    repDraw(); if (rep.best) fxDo("warm");
+  }
+  function moved(t, gx, gy, gz, ax, ay, az) {
+    if (!rep || !rep.mv) return;
+    const g = rep.g, G = Math.hypot(gx, gy, gz) || 1, u = [gx / G, gy / G, gz / G];
+    if (!g || u[0] * g[0] + u[1] * g[1] + u[2] * g[2] < 0.997 || Math.hypot(ax, ay, az) > 1.6) { rep.stir = Date.now(); rep.g = u; } // still = within 4 degrees and no push
+    rep.gy = u[1]; rep.gz = u[2]; rep.felt = true;
+    if (rep.ph === "count" && rep.move) rep.move(t, gx, gy, gz, ax, ay, az);
+  }
+  function moveTick() {
+    const now = Date.now(); if (!rep) return;
+    if (rep.ph === "ready") {
+      if (rep.kind === "situp") {
+        const flat = Math.abs(rep.gz || 0), t = now - rep.t0;
+        if (!rep.from && ((t > 1500 && flat > 0.7 && now - rep.stir > 700) || t > 15000)) { rep.from = now; rep.left = 3; repDraw(); buzz("tick"); }
+        else if (rep.from && flat < 0.45 && t < 15000) { rep.from = 0; repDraw(); }
+      }
+      if (!rep.from) return;
+      const left = 3 - Math.floor((now - rep.from) / 1000);
+      if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
+      rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(Date.now(), x), depth: repDepth, note: repNote });
+      repBuzz(); repDraw(); return;
+    }
+    if (rep.ph !== "count") return;
+    if (rep.still && now - rep.still > 3500 && rep.n) { repDone(); return; }
+    if (now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); }
+  }
+  function repNote(what) {
+    if (!rep || rep.ph !== "count" || !rep.n) return;
+    if (what === "still") rep.still = Date.now(); else if (what === "away") { repWobble(); if (rep.n) repDone(); }
+  }
+  // Putting the phone away can look like one more: a last one just before it, much shorter or shallower than the others, goes
+  function repWobble() {
+    const l = rep.info, i = l.length - 1, x = l[i], mid = (k) => l.slice(0, i).map((y) => +y[k] || 0).sort((a, b) => a - b)[i >> 1]; if (i < 3 || !x || Date.now() - rep.at[rep.at.length - 1] > 1500) return;
+    if (x.ms < mid("ms") * 0.5 || x.deep < mid("deep") * 0.6) { rep.n--; rep.at.pop(); l.pop(); }
+  }
+  // The band you're earning fills as you go down (or up), and waits there until you're back
+  function repDepth(p) {
+    if (!rep) return; rep.dp = p; if (p > 0.12) rep.still = 0; if (p > rep.mx) rep.mx = p; else if (p < 0.05) rep.mx = 0;
+    if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
+    if (!rep.raf) rep.raf = requestAnimationFrame(() => { if (!rep) return; rep.raf = 0; const b = document.querySelector("#rep .rep-nx"); if (b) { b.style.transitionDuration = rep.mx ? "60ms" : "240ms"; b.style.transform = "scaleX(" + Math.min(1, rep.mx).toFixed(3) + ")"; } });
+  }
   // A hold: a band a second (every 5 s past a minute, every 10 past five)
   function repTime() {
     if (!rep) return;
     const now = Date.now();
     if (rep.ph === "ready") {
-      const left = 3 - Math.floor((now - rep.from) / 1000);
+      const left = rep.in - Math.floor((now - rep.from) / 1000);
       if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
-      rep.ph = "count"; rep.t0 = rep.from + 3000; rep.from = 0; buzz("start"); repBuzz(); repDraw();
+      rep.ph = "count"; rep.t0 = rep.from + rep.in * 1000; rep.from = 0; buzz("start"); repBuzz(); repDraw();
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
@@ -9984,9 +10075,13 @@ body.on-today #main { gap: 16px; }
     if (rep.n > 0) repDone(); else repReady();
   }
   const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
-  function repHit(t) {
-    if (!rep || rep.ph !== "count" || rep.up) return;
-    rep.n++; rep.at.push(t); repBuzz(); repPaint();
+  // Every tenth, and the one that draws level with your best, knock twice
+  function repHit(t, info) {
+    const x = rep; if (!x || x.ph !== "count" || x.up) return;
+    x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
+    if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
+    repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count") repBuzz(); }, 140);
+    repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : String(n));
   const repNow = () => (rep.sh != null ? rep.sh : rep.n);
@@ -10001,7 +10096,7 @@ body.on-today #main { gap: 16px; }
     const top = document.querySelector("#rep .rep-st i:last-of-type");
     if (!reduceMotion && b.animate) {
       if (!rep.hold) b.animate([{ transform: "scale(" + (isBest() ? 0.9 : 0.96) + ")" }, { transform: "none" }], { duration: 160, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-      if (top && document.querySelectorAll("#rep .rep-st i").length > was) top.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+      if (top && !rep.mv && document.querySelectorAll("#rep .rep-st i").length > was) top.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 180, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
     }
   }
   // Everything the number changes, in place
@@ -10115,7 +10210,7 @@ body.on-today #main { gap: 16px; }
   function repStack() {
     const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
-    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (!wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + "</div>";
+    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (!wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
   }
   const repMark = () => (!isBest() && rep.best && rep.ph !== "done" ? "Best " + repShow(rep.best) : "");
   const repWon = () => (isBest() ? "New best<em>+" + repShow(repNow() - rep.best) + "</em>" : rep.ph === "done" && rep.n ? "<span>" + esc(repGood(rep, rep.n)) + "</span>" : "");
@@ -10123,8 +10218,8 @@ body.on-today #main { gap: 16px; }
   // of this exercise before it: [{ d, l: [reps of each set] }], oldest first, today's with the ones from a workout still going.
   function repPast(x) {
     const key = exKey(x.name), t = todayISO();
-    if (x.quick || plainPush(x.name)) {
-      const l = pushDays().map((y) => ({ d: y.d, l: y.all.slice() })), w = peekDay(t).workout, more = w && !w.saved ? w.exercises.filter((e) => isPushup(e.name)).flatMap((e) => doneSets(e).map((s) => Math.round(+s.r || 0))).filter((r) => r > 0) : [];
+    if (x.quick || (x.kind && KIND[x.kind].plain(x.name))) {
+      const K = KIND[x.kind], l = kindDays(x.kind).map((y) => ({ d: y.d, l: y.all.slice() })), w = peekDay(t).workout, more = w && !w.saved ? w.exercises.filter((e) => (K.all || K.plain)(e.name)).flatMap((e) => doneSets(e).map((s) => Math.round(+s.r || 0))).filter((r) => r > 0) : [];
       if (more.length) { if (!l.length || l[l.length - 1].d !== t) l.push({ d: t, l: [] }); l[l.length - 1].l.push(...more); }
       return l;
     }
@@ -10146,22 +10241,41 @@ body.on-today #main { gap: 16px; }
     const wk = sum(l.filter((y) => y.d >= addDays(t, -((parseISO(t).getDay() + 6) % 7)))); if (wk) return U(wk + n) + " this week";
     return U(all + n) + " in all";
   }
-  // From the side: you over the phone, which lies under your chest. It shows two push-ups when the page opens, then holds still.
-  const REP_PIC = '<svg class="rep-pic" viewBox="0 0 340 150" role="img" aria-label="The phone lies on the floor under your chest"><path class="fl" d="M6 133H334"/><rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/><g class="me"></g></svg>';
-  function repPose(t) { // t: 0 = up, 1 = down
-    const a = (17 - 11.4 * t) * Math.PI / 180, X = 32, Y = 124, at = (l) => [X + l * Math.cos(a), Y - l * Math.sin(a)], S = at(206), H = at(106), hd = at(238), hand = [232, 129], n = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1);
-    const dx = hand[0] - S[0], dy = hand[1] - S[1], d = Math.min(62.9, Math.hypot(dx, dy)), k = Math.sqrt(31.5 * 31.5 - (d * d) / 4), E = [(S[0] + hand[0]) / 2 - (dy / d) * k, (S[1] + hand[1]) / 2 + (dx / d) * k];
-    return '<path class="lg" d="M' + n([X, Y]) + "L" + n(H) + '"/><path class="ft" d="M' + n([X, Y]) + "L" + (X - 2) + ' 130"/><path class="bd" d="M' + n(H) + "L" + n(S) + '"/><circle cx="' + hd[0].toFixed(1) + '" cy="' + (hd[1] - 3).toFixed(1) + '" r="15"/><path class="am o" d="M' + n(S) + "L" + n(E) + "L" + n(hand) + '"/><path class="am" d="M' + n(S) + "L" + n(E) + "L" + n(hand) + '"/>';
+  // The figures, all the same person seen from the side: on the page before a set (it moves twice, then holds still) and on
+  // the training sheet's squares. repPose(k, t): t = 0 where a rep begins, 1 at its other end.
+  const PIC = { // box = the page's picture, tile = the same figure cut out for a square, at t, say = what it shows
+    push: { box: "0 0 340 150", tile: "8 6 262 134", at: 0, ms: 1250, say: "The phone lies on the floor under your chest", under: '<rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/>' },
+    squat: { box: "0 0 340 262", tile: "38 74 262 186", at: 1, ms: 1500, say: "You hold the phone against your chest" },
+    situp: { box: "0 0 340 150", tile: "34 10 262 134", at: 0.72, ms: 1700, say: "You lie on your back with the phone on your chest" },
+    plank: { box: "0 0 340 150", tile: "8 20 296 120", at: 0, ms: 0, say: "The phone lies on the floor in front of you", under: '<rect class="ph" x="268" y="126" width="62" height="6" rx="2"/><rect class="sc" x="272" y="124.5" width="54" height="2.5" rx="1"/>' },
+  };
+  const knee = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy)), m = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * side; return [a[0] + (dx * m - dy * h) / d, a[1] + (dy * m + dx * h) / d]; }; // where two bones of those lengths meet
+  function repPose(k, t) {
+    const n = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1), line = (c, ...p) => '<path class="' + c + '" d="M' + p.map(n).join("L") + '"/>', head = (p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="15"/>', arm = (...p) => line("am o", ...p) + line("am", ...p);
+    const phone = (c, a, w) => '<g transform="translate(' + n(c) + ") rotate(" + a.toFixed(1) + ')"><rect class="ph" x="' + -w / 2 + '" y="-3" width="' + w + '" height="6" rx="2"/><rect class="sc" x="' + (4 - w / 2) + '" y="-5" width="' + (w - 8) + '" height="2.6" rx="1"/></g>';
+    if (k === "squat") {
+      const F = 246, A = [158, F - 9], H = [158 - 40 * t, F - 118 + 60 * t], a = (6 + 30 * t) * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], S = [H[0] + 88 * u[0], H[1] + 88 * u[1]], K = knee(A, H, 56, 56, 1), b = a * 0.45;
+      const P = [S[0] - 24 * u[0] - 25 * u[1], S[1] - 24 * u[1] + 25 * u[0]], hd = [S[0] + 33 * Math.sin(b), S[1] - 33 * Math.cos(b)], hand = [P[0] - 6 * u[0], P[1] - 6 * u[1]];
+      return line("lg", A, K, H) + line("ft", A, [A[0] + 24, F - 5]) + line("bd", H, S) + head(hd) + phone(P, 90 + a * 180 / Math.PI, 44) + arm(S, knee(S, hand, 30, 30, 1), hand);
+    }
+    if (k === "situp") {
+      const H = [186, 119], a = (3 + 57 * t) * Math.PI / 180, u = [-Math.cos(a), -Math.sin(a)], v = [Math.sin(a), -Math.cos(a)], S = [H[0] + 92 * u[0], H[1] + 92 * u[1]], A = [262, 124], b = a + 0.16 + 0.2 * t, P = [H[0] + 60 * u[0] + 17 * v[0], H[1] + 60 * u[1] + 17 * v[1]], hand = [P[0] - 10 * u[0] + 3 * v[0], P[1] - 10 * u[1] + 3 * v[1]];
+      return line("lg", A, knee(A, H, 56, 56, 1), H) + line("ft", A, [A[0] + 22, 128]) + line("bd", H, S) + head([S[0] - 31 * Math.cos(b), S[1] - 31 * Math.sin(b)]) + phone(P, a * 180 / Math.PI + 0, 50) + arm(S, knee(S, hand, 32, 32, 1), hand);
+    }
+    const pl = k === "plank", g = (pl ? 7.5 : 17 - 11.4 * t) * Math.PI / 180, X = 32, Y = 124, at = (l) => [X + l * Math.cos(g), Y - l * Math.sin(g)], S = at(206), H = at(106), hd = at(238);
+    const limb = pl ? [S, [S[0] - 2, 127], [S[0] + 40, 128]] : [S, knee(S, [232, 129], 31.5, 31.5, 1), [232, 129]];
+    return line("lg", [X, Y], H) + line("ft", [X, Y], [X - 2, 130]) + line("bd", H, S) + head([hd[0], hd[1] - 3]) + arm(...limb);
   }
+  const repPic = (k, tile) => { const p = PIC[k]; return '<svg class="rep-pic' + (tile ? " tile" : "") + '" viewBox="' + (tile ? p.tile : p.box) + '"' + (tile ? ' aria-hidden="true"' : ' role="img" aria-label="' + p.say + '"') + '><path class="fl" d="M6 ' + (k === "squat" ? 246 : 133) + "H334" + '"/>' + (p.under || "") + '<g class="me">' + repPose(k, tile ? p.at : 0) + "</g></svg>"; };
   function repMove() {
-    const g = document.querySelector("#rep .rep-pic .me"), sc = document.querySelector("#rep .rep-pic .sc"); if (!g) return;
-    g.innerHTML = repPose(0); if (reduceMotion || !sc.animate) return;
+    const g = document.querySelector("#rep .rep-pic .me"), k = rep.kind, ms = PIC[k] ? PIC[k].ms : 0; if (!g) return;
+    g.innerHTML = repPose(k, 0); if (reduceMotion || !g.animate || !ms) return;
     let t0 = 0, n = 0; const step = (t) => {
       if (!g.isConnected) return;
       if (!t0) t0 = t + 500;
-      const p = Math.max(0, t - t0) / 1250; if (p >= 2) { g.innerHTML = repPose(0); return; }
-      g.innerHTML = repPose((1 - Math.cos(2 * Math.PI * p)) / 2);
-      if (Math.floor(p + 0.05) > n) { n++; sc.animate([{ transform: "scaleY(3)" }, { transform: "none" }], { duration: 260 }); }
+      const p = Math.max(0, t - t0) / ms; if (p >= 2) { g.innerHTML = repPose(k, 0); return; }
+      g.innerHTML = repPose(k, (1 - Math.cos(2 * Math.PI * p)) / 2);
+      if (k === "push" && Math.floor(p + 0.05) > n) { n++; document.querySelector("#rep .rep-pic .sc").animate([{ transform: "scaleY(3)" }, { transform: "none" }], { duration: 260 }); }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -10174,7 +10288,7 @@ body.on-today #main { gap: 16px; }
       o.innerHTML = '<div class="rep-top"></div><div class="rep-body"><div class="rep-in"></div><div class="rep-fx" aria-hidden="true"></div></div>'; // .rep-fx: the celebrations' canvas, over the room
       document.body.appendChild(o);
       // Touching the screen counts too (chest, or a hand when the sensors can't see you): down is near, up is a rep
-      const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
+      const t = (ev) => { if (!rep) return; if (rep.tap && rep.ph === "count" && ev.type === "touchstart" && !ev.target.closest("button") && Date.now() - (rep.at[rep.at.length - 1] || 0) > 250) { repHit(Date.now()); return; } rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
       ["touchstart", "touchend", "touchcancel"].forEach((x) => o.addEventListener(x, t, { passive: true }));
       o.addEventListener("touchmove", (ev) => { if (rep) ev.preventDefault(); }, { passive: false });
       // Holding − or + repeats, getting quicker
@@ -10193,24 +10307,28 @@ body.on-today #main { gap: 16px; }
     o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "");
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
-    if (P === "ready" && !rep.from) {
-      main = '<div class="rep-how">' + REP_PIC + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
+    if (P === "ready" && !rep.from && (rep.mv || H)) {
+      const T = { squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."] }[rep.kind];
+      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
+      foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n ? '<button class="rep-no" data-action="rep-type">Type it in instead</button>' : "");
+    } else if (P === "ready" && !rep.from) {
+      main = '<div class="rep-how">' + repPic("push") + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
       if (rep.quick && !rep.n) foot = '<button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
     } else if (P === "count") {
-      stack = repStack(); mark = repMark(); main = big(rep.n) + (rep.blind || rep.hint ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
-      foot = H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
+      stack = repStack(); mark = repMark(); main = big(rep.n) + (rep.blind || rep.hint || rep.tap ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
+      foot = rep.mv ? '<button class="rep-k lg" data-action="rep-done">Done</button>' : H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
     } else {
       stack = repStack(); mark = repMark(); main = big(repNow());
-      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canCount ? "" : '<button class="rep-no" data-action="rep-go">' + (H ? "Start over" : rep.typed ? "Count them instead" : "Keep counting") + "</button>");
+      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Time it instead" : "Count them instead") : H ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
     o.querySelector(".rep-top").innerHTML = "<span>" + esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + '</div></div><div class="rep-foot">' + foot + "</div></div>";
     repMove();
   }
-  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(999, rep.n + d)); repNums(); }
+  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repNums(); }
   const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
   // It grows out of the button that opened it, and shrinks back into it
   function repGrow(btn, open) {
@@ -10227,7 +10345,7 @@ body.on-today #main { gap: 16px; }
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.hold) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); rep.ph = "done"; rep.count = rep.n; buzz("end");
@@ -10245,10 +10363,10 @@ body.on-today #main { gap: 16px; }
   // Into the set it was started for (or a new one), ticked
   function repKeep(x) {
     if (x.quick) {
-      const d = todayISO(), id = uid(), day = getDay(d); if (!(x.n > 0)) return;
-      day.pushups = (day.pushups || []).concat([Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && x.n === x.count ? { auto: true } : {})]);
+      const d = todayISO(), id = uid(); if (!(x.n > 0)) return;
+      quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && x.n === x.count ? { auto: true } : {}));
       save(d); render(true); buzz("confirm");
-      toast((x.best > 0 && x.n > x.best ? "New best: " : "") + x.n + (x.n === 1 ? " push-up" : " push-ups"), () => pushDel(d, id));
+      toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
       return;
     }
     const e = findEx(x.id); let k = x.k; if (!e) return;
@@ -10257,9 +10375,10 @@ body.on-today #main { gap: 16px; }
     l[k].r = x.n; if (x.n > 0 && x.n === x.count) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
     tickSet(e, k, true);
   }
-  function pushDel(d, id) {
-    const day = state.days[d], i = day && day.pushups ? day.pushups.findIndex((x) => x.id === id) : -1; if (i < 0) return null;
-    const [x] = day.pushups.splice(i, 1); if (!day.pushups.length) delete day.pushups;
+  function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); }
+  function quickDel(d, id) {
+    const day = state.days[d], f = day && ["pushups", "moves"].find((k) => (day[k] || []).some((x) => x.id === id)); if (!f) return null;
+    const [x] = day[f].splice(day[f].findIndex((y) => y.id === id), 1); if (!day[f].length) delete day[f];
     save(d); render(true); return x;
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
@@ -10750,7 +10869,7 @@ body.on-today #main { gap: 16px; }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -11229,11 +11348,12 @@ body.on-today #main { gap: 16px; }
       }
       case "theme": S().theme = el.dataset.v || undefined; save("settings"); applyTheme(); buzz("tick"); render(true); break;
       case "rep-open": repOpen(el.dataset.id, el); break;
-      case "push-open": repQuick(el); trayGo(false); break; // it grows out of the button
-      case "push-del": { const d = el.dataset.d, x = pushDel(d, el.dataset.id); if (x) toast(x.n + (x.n === 1 ? " push-up" : " push-ups") + " removed", () => { const day = getDay(d); day.pushups = (day.pushups || []).concat([x]); save(d); render(true); }); break; }
+      case "push-open": repQuick(el, el.dataset.k); trayGo(false); break; // it grows out of the button
+      case "push-del": { const d = el.dataset.d, k = el.dataset.k || "push", x = quickDel(d, el.dataset.id); if (x) toast(kindN(k, x.n) + " removed", () => { quickAdd(d, k, x); save(d); render(true); }); break; }
       case "rep-type": repType(); break;
       case "rep-go": repReady(); break;
-      case "rep-done": repDone(); break;
+      case "rep-start": repStart(); break;
+      case "rep-done": if (rep && rep.mv && rep.dp > 0.25) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;
