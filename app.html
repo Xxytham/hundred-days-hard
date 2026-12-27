@@ -3345,7 +3345,7 @@ window.FX = (function () {
   const PX = 500000, REST = 300, FONT = '"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif';
   const BASE = ["final", "meter", "down", "up"];
   let gl = null, cv = null, dead = false, lost = false, src = null, progs = {}, jobs = [], jobT = 0, glyphs = [], tg = null, noise = null, sheet = null, corner = null;
-  let cur = null, raf = 0, q = 1, gap = 0, fast = 16.7, last = 0, seen = null, plan = [], fade = null, slow = false, busy = null, most1 = 1;
+  let cur = null, raf = 0, q = 1, gap = 0, fast = 16.7, last = 0, seen = null, plan = [], fade = null, slow = false, busy = null, most1 = 1, hard = 0;
 
   // ---------- programs ----------
   function parse() {
@@ -3377,7 +3377,7 @@ window.FX = (function () {
   const need = (n) => [n].concat(SC[n].vol ? [SC[n].vol] : [], SC[n].parts.map((a) => a[0]));
   const has = (k) => !!(progs[k] && progs[k].u && progs[k].ok), set = (n) => need(n).every(has); // a scene can play: all its programs are through
   // One program at a time, between frames: begun, looked at again until the phone has compiled it, then used on a few pixels so its first real frame isn't late.
-  // Asking a program how it went waits for whatever the phone still has to do, so before that a fence says it's through; and while a scene plays that only happens in its last part
+  // Asking a program how it went waits for whatever the phone still has to do, so before that a fence says it's through; and while a scene plays, all of this only happens in its last part
   function queue(names, first) {
     names = names.filter((n) => src[n] && !(progs[n] && progs[n].u) && (first || jobs.indexOf(n) < 0));
     jobs = first ? names.concat(jobs.filter((n) => names.indexOf(n) < 0)) : jobs.concat(names); if (jobs.length && !jobT) jobT = setTimeout(job, 0);
@@ -3386,12 +3386,13 @@ window.FX = (function () {
   const through = (f) => { if (!f || gl.getSyncParameter(f, gl.SYNC_STATUS) === gl.SIGNALED) { if (f) gl.deleteSync(f); return true; } return false; };
   function job() {
     jobT = 0; if (!gl || lost || !jobs.length) return;
-    const again = (ms) => { jobT = setTimeout(job, ms); }; if (busy) { if (!through(busy)) { again(16); return; } busy = null; }
+    const again = (ms) => { jobT = setTimeout(job, ms); }; if (raf && cur && cur.at < cur.ms * 0.55) { again(50); return; } // the blow comes first
+    if (busy) { if (!through(busy)) { again(16); return; } busy = null; }
     const n = jobs[0], par = gl.getExtension("KHR_parallel_shader_compile"), x = progs[n];
     if (!x) { begin(n).f = fence(); again(16); return; }
     if (!x.u) {
       if (x.f) { if (!through(x.f)) { again(16); return; } x.f = null; }
-      if ((par && !gl.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR)) || (raf && cur && cur.at < cur.ms * 0.55)) { again(24); return; }
+      if ((par && !gl.getProgramParameter(x.p, par.COMPLETION_STATUS_KHR))) { again(24); return; }
       if (ready(x) && tg) { gl.useProgram(x.p); gl.bindFramebuffer(gl.FRAMEBUFFER, tg.warm.f); gl.viewport(0, 0, 4, 4); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.bindVertexArray(corner); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 1); busy = fence(); }
     }
     jobs.shift(); if (jobs.length) again(raf ? 60 : 16);
@@ -3438,8 +3439,9 @@ window.FX = (function () {
       cv.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;visibility:hidden;will-change:opacity";
       gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
       if (!gl) { dead = true; cv = null; return false; }
-      cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; clearTimeout(jobT); jobT = 0; cur = null; hide(); });
-      cv.addEventListener("webglcontextrestored", () => { if (!gl) return; lost = false; jobs = []; if (!init()) { dead = true; return; } queue(BASE); });
+      const own = cv; // off() lets go of a canvas by losing its context, and is told so later: by then there may be a new one
+      cv.addEventListener("webglcontextlost", (e) => { if (own !== cv) return; e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; clearTimeout(jobT); jobT = 0; cur = null; hide(); });
+      cv.addEventListener("webglcontextrestored", () => { if (own !== cv) return; lost = false; jobs = []; if (!init()) { dead = true; return; } queue(BASE); });
     }
     if (h && cv.parentNode !== h) { h.appendChild(cv); if (cur && !raf && tg && !lost) draw(cur, cur.at); } // put somewhere else while it holds its last picture: drawn again there
     if (lost || !cv.parentNode) return !lost && !h;
@@ -3556,11 +3558,11 @@ window.FX = (function () {
     raf = 0; const c = cur; if (!c || lost) return;
     // Its last moments run slower and slower, so it comes to rest instead of stopping dead
     const r = Math.max(0, now - c.t0), a = c.ms - REST / 2, x = Math.min(1, Math.max(0, (r - a) / REST)), t = x ? a + REST * (x - x * x / 2) : r; if (!draw(c, t)) { hide(); cur = null; return; }
-    // Can the phone keep up? A few late frames on average, and the picture gets coarser, by as much as it's late. Hopeless even then: no more scenes this time
+    // Can the phone keep up? A few late frames on average, and the picture gets coarser, by as much as it's late. Hopeless even then, twice: no more scenes this time
     const d = now - last; last = now;
-    if (d > 2 && d < 600) {
+    if (d > 2 && d < 600 && (!jobs.length || t < c.ms * 0.5)) { // not while it's also compiling: that says nothing about the drawing
       gap = gap ? gap * 0.6 + d * 0.4 : d; c.n++; if (c.n > 3) fast = Math.min(fast, Math.max(8, gap)); const most = Math.max(14, fast * 1.35);
-      const bad = Math.min(d, c.d || 0) > most * 2.2; c.d = d; if ((c.n > 4 && gap > most) || bad) { if (q > 0.36) { most1 = Math.min(most1, q * 0.92); c.low = true; q = Math.max(0.36, q * Math.max(0.5, Math.min(0.85, Math.sqrt(most / (bad ? d : gap))))); gap = 0; c.n = 0; keep(); size(); } else if (gap > 110 && c.n > 6) slow = true; }
+      const bad = c.n > 2 && Math.min(d, c.d || 0) > most * 2.2; c.d = d; if ((c.n > 4 && gap > most) || bad) { if (q > 0.36) { most1 = Math.min(most1, q * 0.92); c.low = true; q = Math.max(0.36, q * Math.max(0.5, Math.min(0.85, Math.sqrt(most / (bad ? d : gap))))); gap = 0; c.n = 0; keep(); size(); } else if (gap > 110 && c.n > 6 && !c.hard) { c.hard = true; hard++; slow = hard > 1; } }
     }
     if (x < 1) raf = requestAnimationFrame(frame); // then the last picture stays
     else if (!c.low && c.n > 20 && q < most1) { q = Math.min(most1, q * 1.2); keep(); } // it kept up easily: a step finer next time, short of what was too much before
@@ -3630,7 +3632,7 @@ window.FX = (function () {
     off() {
       cancelAnimationFrame(raf); raf = 0; clearTimeout(jobT); jobT = 0; jobs = []; cur = null; plan = []; if (fade) { fade.cancel(); fade = null; } if (!gl) return;
       cv.remove(); if (!lost) { dropAll(); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
-      gl = null; cv = null; lost = false; progs = {}; glyphs = []; tg = noise = sheet = corner = busy = null;
+      gl = null; cv = null; lost = false; progs = {}; glyphs = []; tg = noise = sheet = corner = busy = null; hard = 0; slow = false;
     },
     // One moment of a scene, held still: for the tests and their pictures
     still(o, ms) { const c = start(o, o.scene); if (!c) return null; cancelAnimationFrame(raf); raf = 0; cur = c; cv.style.visibility = "visible"; return draw(c, Math.min(c.ms, ms)) ? cv : null; },
