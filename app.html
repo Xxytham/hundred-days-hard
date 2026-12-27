@@ -1787,7 +1787,7 @@ div.st-main { cursor: default; }
 .rep-top { flex: none; display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: calc(var(--sat) + 8px) max(16px, var(--sar)) 8px max(16px, var(--sal)); font-size: 18px; font-weight: 700; } /* stays black: the light sensor sits under here on many phones */
 .rep-top > span { min-width: 0; overflow-wrap: anywhere; } .rep-top small { margin-left: 8px; font-size: 16px; font-weight: 500; color: var(--dim); white-space: nowrap; }
 .rep-x { flex: none; width: 48px; height: 48px; margin-right: -12px; border: 0; background: none; color: inherit; display: grid; place-items: center; }
-.rep-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.rep-v { margin-right: 0; } .rep-x svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; }
 .rep-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; } .rep-in { display: contents; }
 .rep-room { overflow: clip; flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 /* The celebrations past your best draw here, over the room and under its buttons */
@@ -5139,6 +5139,12 @@ window.FX = (function () {
       out.push("Push-ups today outside a workout: " + pq.length + (pq.length === 1 ? " set of " + top : " sets, " + pq.reduce((a, x) => a + x.n, 0) + " push-ups in all, the best set " + top) + (before && top > before ? ", a new best (it was " + before + ")" : "") + ".");
       if (before && top > before) wins.push([0.96, "a new best of " + top + " push-ups in one set today", "lift"]);
     }
+    COUNTS.filter((k) => k !== "push").forEach((k) => { // squats, sit-ups, planks and jumps the same way
+      const l = quickOf(day, k); if (!l.length) return;
+      const top = Math.max(...l.map((x) => x.n)), before = kindDays(k).filter((x) => x.d < t).reduce((a, x) => Math.max(a, x.best), 0), K = KIND[k];
+      out.push(K.name + " today outside a workout: " + l.length + (l.length === 1 ? " set" : " sets") + ", the best " + kindTxt(k, top) + (before && top > before ? ", a new best (it was " + kindTxt(k, before) + ")" : "") + ".");
+      if (before && top > before) wins.push([0.95, "a new best at " + K.name.toLowerCase() + " today, " + kindTxt(k, top), "lift"]);
+    });
     // Training today, or the one that's due
     const w = day.workout, hasWorkoutTask = tasksFor(t).some((x) => x.id === "workout");
     const since = dayTypes().map((x) => { const l = lastSession(x.id, t); return { x, d: l ? diffDays(l.date, t) : null }; });
@@ -6596,7 +6602,7 @@ window.FX = (function () {
     });
     const ck = countedKinds();
     if (ck.length === 1) { const pu = kindDays(ck[0]); out.push(["pushups", KIND[ck[0]].name, num(kindTxt(ck[0], kindBest(ck[0]))) + "<small> best</small>", spark(pu.map((x) => x.sum), "")]); }
-    else if (ck.length) { const by = {}; ck.filter((k) => !KIND[k].hold).forEach((k) => kindDays(k).forEach((x) => (by[x.d] = (by[x.d] || 0) + x.sum))); const wk = addDays(todayISO(), -((parseISO(todayISO()).getDay() + 6) % 7)), ds = Object.keys(by).sort(), n = ds.filter((d) => d >= wk).reduce((a, d) => a + by[d], 0); out.push(["pushups", "Counter", ds.length ? num(fmt(n || ds.reduce((a, d) => a + by[d], 0))) + "<small> " + (n ? "this week" : "in all") + "</small>" : "", spark(ds.map((d) => by[d]), "")]); }
+    else if (ck.length) { const by = {}; ck.filter((k) => !KIND[k].hold && !KIND[k].max).forEach((k) => kindDays(k).forEach((x) => (by[x.d] = (by[x.d] || 0) + x.sum))); const wk = addDays(todayISO(), -((parseISO(todayISO()).getDay() + 6) % 7)), ds = Object.keys(by).sort(), n = ds.filter((d) => d >= wk).reduce((a, d) => a + by[d], 0); out.push(["pushups", "Counter", ds.length ? num(fmt(n || ds.reduce((a, d) => a + by[d], 0))) + "<small> " + (n ? "this week" : "in all") + "</small>" : "", spark(ds.map((d) => by[d]), "")]); }
     const steps = state.goals.list.flatMap((g) => g.steps);
     out.push(["goals", "Goals", steps.length ? num(steps.filter((x) => x.done).length + " of " + steps.length) : "", ""]);
     if (rowOn()) {
@@ -6629,11 +6635,12 @@ window.FX = (function () {
   function plainPush(n) { return /^\s*(push|press)[- ]?ups?\s*$/i.test(String(n)); }
   // is = an exercise the counter can count, plain = the one it's the same as on the fly
   const isCounted = { squat: (n) => /\bsquats?\b/i.test(n) && !/split|jump|pistol|sissy|goblet|front|back|bar|hack|smith|zercher|overhead|box|belt|machine|bulgarian|dumb|db\b|kettle|kb\b|wall|hold/i.test(n) && !isIso(n), situp: (n) => /\b(sit[- ]?ups?|crunch(es)?)\b/i.test(n) && !/cable|machine|reverse|bicycle|side|oblique|rope|kneel|stand|hang/i.test(n) && !isIso(n) };
-  const COUNTS = ["push", "squat", "situp", "plank"], KIND = {
+  const COUNTS = ["push", "squat", "situp", "plank", "jump"], KIND = { // a jump is a height in cm, and only the highest counts
     push: { name: "Push-ups", one: "push-up", plain: plainPush, all: isPushup },
     squat: { name: "Squats", one: "squat", plain: (n) => /^\s*((body[- ]?weight|air|bw|free)\s+)?squats?\s*$/i.test(n) },
     situp: { name: "Sit-ups", one: "sit-up", plain: (n) => /^\s*((body[- ]?weight|bw)\s+)?sit[- ]?ups?\s*$/i.test(n) },
     plank: { name: "Plank", one: "plank", hold: true, plain: (n) => /^\s*((front|elbow|forearm|low|high)\s+)?planks?(\s+holds?)?\s*$/i.test(n) },
+    jump: { name: "Jump", one: "jump", max: true, plain: () => false },
   };
   const quickOf = (x, k) => (k === "push" ? x.pushups || [] : (x.moves || []).filter((m) => m.k === k));
   // The kind an exercise in a workout is counted as: squats and sit-ups only with body weight
@@ -6645,7 +6652,7 @@ window.FX = (function () {
       const x = state.days[d], quick = quickOf(x, k), o = { d, quick, best: 0, sum: 0, all: quick.map((s) => s.n) };
       quick.forEach((s) => { o.sum += s.n; o.best = Math.max(o.best, s.n); });
       if (x.workout && x.workout.saved) x.workout.exercises.forEach((e) => { if (any(e.name)) doneSets(e).forEach((s) => { const r = Math.round(+s.r || 0); if (k !== "push" && +s.w > 0) return; o.sum += r; if (r > 0) o.all.push(r); if (K.plain(e.name)) o.best = Math.max(o.best, r); }); });
-      return o;
+      if (K.max) o.sum = o.best; return o;
     }).filter((o) => o.sum > 0);
   }
   const pushDays = () => kindDays("push"), pushBest = () => kindBest("push");
@@ -6653,15 +6660,16 @@ window.FX = (function () {
     const w = peekDay(todayISO()).workout; // one still going on today counts too
     return kindDays(k).reduce((a, x) => Math.max(a, x.best), w && !w.saved ? Math.max(0, ...w.exercises.filter((e) => KIND[k].plain(e.name)).flatMap((e) => doneSets(e).filter((y) => k === "push" || !(+y.w > 0)).map((y) => Math.round(+y.r || 0)))) : 0);
   }
-  const kindSum = (k, d) => quickOf(peekDay(d), k).reduce((a, x) => a + x.n, 0), kindTxt = (k, n) => (KIND[k].hold ? fmtSec(n) : fmt(n)), kindN = (k, n) => (KIND[k].hold ? fmtSec(n) + " " + KIND[k].one : fmt(n) + " " + KIND[k].one + (n === 1 ? "" : "s"));
+  const kindSum = (k, d) => quickOf(peekDay(d), k).reduce((a, x) => (KIND[k].max ? Math.max(a, x.n) : a + x.n), 0), cmTxt = (n) => (S().unit === "kg" ? n : Math.round(n / 2.54)), cmUnit = () => (S().unit === "kg" ? " cm" : " in");
+  const kindTxt = (k, n) => (KIND[k].hold ? fmtSec(n) : KIND[k].max ? cmTxt(n) + cmUnit() : fmt(n)), kindN = (k, n) => (KIND[k].hold || KIND[k].max ? kindTxt(k, n) + " " + KIND[k].one : fmt(n) + " " + KIND[k].one + (n === 1 ? "" : "s"));
   const countedKinds = () => COUNTS.filter((k) => Object.keys(state.days).some((d) => quickOf(state.days[d], k).length));
   function renderCounted(k) {
     const l = kindDays(k), K = KIND[k], by = {}, today = todayISO(), sets = l.flatMap((x) => x.quick.map((s) => ({ ...s, d: x.d }))).sort((a, b) => (b.d === a.d ? b.at - a.at : b.d < a.d ? -1 : 1));
     l.forEach((x) => (by[x.d] = x.sum));
     const dates = challengeDates().filter((d) => d >= (l[0].d > S().startDate ? l[0].d : S().startDate)), vals = dates.map((d) => (by[d] == null ? null : by[d])), top = Math.max(1, ...vals.map((v) => v || 0));
     const shown = rowAll ? sets : sets.slice(0, 8);
-    return '<div class="s-hero"><b class="num">' + unitSmall(kindTxt(k, kindBest(k))) + "</b><span>" + (K.hold ? "longest" : "best set") + "</span></div>" +
-      (vals.some((v) => v != null) && dates.length > 1 ? '<div class="s-detail"><div class="body-detail tick-focus"><div class="panel-head"><span class="body-name">' + (K.hold ? "Time" : K.name) + ' a day</span></div>' + barChart({ name: K.name, kind: "bar", show: (v) => (K.hold ? fmtSec(Math.round(v)) : fmt(Math.round(v))), step: K.hold ? (top <= 60 ? 15 : top <= 180 ? 60 : top <= 600 ? 120 : 300) : top <= 20 ? 5 : top <= 50 ? 10 : top <= 120 ? 20 : top <= 300 ? 50 : 100 }, { vals, dates }) + "</div></div>" : "") +
+    return '<div class="s-hero"><b class="num">' + unitSmall(kindTxt(k, kindBest(k))) + "</b><span>" + (K.hold ? "longest" : K.max ? "highest" : "best set") + "</span></div>" +
+      (vals.some((v) => v != null) && dates.length > 1 ? '<div class="s-detail"><div class="body-detail tick-focus"><div class="panel-head"><span class="body-name">' + (K.max ? "Highest, by day" : (K.hold ? "Time" : K.name) + " a day") + '</span></div>' + barChart({ name: K.name, kind: "bar", show: (v) => (K.hold ? fmtSec(Math.round(v)) : K.max ? kindTxt(k, Math.round(v)) : fmt(Math.round(v))), step: K.hold ? (top <= 60 ? 15 : top <= 180 ? 60 : top <= 600 ? 120 : 300) : top <= 20 ? 5 : top <= 50 ? 10 : top <= 120 ? 20 : top <= 300 ? 50 : 100 }, { vals, dates }) + "</div></div>" : "") +
       '<section class="panel" aria-label="Your sets"><ul class="row-list row-all">' + shown.map((s) => '<li class="row-t pu"><span class="row-d num">' + kindTxt(k, s.n) + "</span><small>" + esc((s.d === today ? "Today" : fmtDate(s.d, { weekday: "short", month: "short", day: "numeric" })) + (s.at ? ", " + clockTxt(minOf(s.at)) : "")) + '</small><button class="del" data-action="push-del" data-k="' + k + '" data-d="' + s.d + '" data-id="' + esc(s.id) + '" aria-label="Remove this set">×</button></li>').join("") + "</ul>" +
       (sets.length > 8 ? '<button class="linkbtn" data-action="row-all">' + (rowAll ? "Show fewer" : "Show all " + sets.length) + "</button>" : "") + "</section>";
   }
@@ -11112,7 +11120,7 @@ window.FX = (function () {
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, n: rep.hold ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
-      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); if (rep.best) fxDo("warm"); return;
+      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
     }
     // The first time, the page stays up long enough to read before it starts by itself
     let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
@@ -11127,7 +11135,7 @@ window.FX = (function () {
     const now = Date.now();
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
-      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); if (rep.best) fxDo("warm"); }
+      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
@@ -11142,7 +11150,7 @@ window.FX = (function () {
   function repStart() {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     x.on = true;
-    if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); if (x.best) fxDo("warm"); return; }
+    if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); return; }
     const M = x.kind === "push" ? null : window.MOVE; Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.party) moveOn(); else { x.on = false; repType(); } });
   }
   // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
@@ -11150,7 +11158,7 @@ window.FX = (function () {
   function moveOn() {
     Object.assign(rep, { from: rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, mx: 0, still: 0, info: [], move: null });
     repAwake(true); if (rep.kind !== "push") try { window.MOVE.listen(moved); } catch (e) { /* no sensors: a tap counts */ } clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
-    repDraw(); if (rep.best) fxDo("warm");
+    repDraw();
   }
   function moved(t, gx, gy, gz, ax, ay, az) {
     if (!rep || !rep.mv) return;
@@ -11203,7 +11211,7 @@ window.FX = (function () {
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n;
+    rep.n = n; if (n % 10 === 0) say(sayN(n));
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -11227,7 +11235,7 @@ window.FX = (function () {
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
-    repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count") repBuzz(); }, 140);
+    say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count") repBuzz(); }, 140);
     repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : String(n));
@@ -11262,6 +11270,13 @@ window.FX = (function () {
   function fxDo(how, x) { // "warm", "play" or "finale"
     try { const h = fxHost(); if (!fxOk() || !h) return null; if (how === "warm") { window.FX.warm(h); return null; } const r = window.FX[how](x); return !r ? null : r.ms ? r : { ms: +r, hits: [] }; } catch (e) { return null; }
   }
+  // The phone counts out loud (MOVE.say) where the screen can't be seen: on by itself for those, off for push-ups; the
+  // speaker button on the counter is remembered for each kind. In Party it also says whose turn it is ("party").
+  const VOICE_KEY = "hundred-days-hard.voice", canSay = () => !!(window.MOVE && window.MOVE.canSay);
+  const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? k !== "push" : !!v; };
+  function say(t, k) { if (canSay() && voiceOn(k || rep.kind)) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
+  const sayN = (n) => (!rep.hold ? (KIND[rep.kind].max ? cmTxt(n) : n) : n < 60 ? n : Math.floor(n / 60) + (n < 120 ? " minute" : " minutes") + (n % 60 ? " " + (n % 60) : ""));
+  const voiceBtn = (k) => (canSay() ? '<button class="rep-x rep-v" data-action="rep-voice" data-k="' + k + '" aria-pressed="' + voiceOn(k) + '" aria-label="Count out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (voiceOn(k) ? '<path d="M15.500 9.200a4 4 0 010 5.600M18 6.700a7.500 7.500 0 010 10.600"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg></button>" : "");
   const thud = (p) => { try { if (bridge && bridge.boomPower) bridge.boomPower(p); else buzz("confirm"); } catch (e) { /* ignore */ } };
   // Shows a scene: its blows go into the hand as they land, and when it's over the room is back. A blow shakes the phone,
   // so for a moment after one it can't be taken for being picked up (repTick()).
@@ -11290,14 +11305,15 @@ window.FX = (function () {
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
   function repFinale() {
     if (!fxOk() || document.hidden) return false; repDraw();
-    return fxShow(fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }), repLand);
+    const r = fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }); say("New best. " + sayN(rep.n)); return fxShow(r, repLand);
   }
   // The done page arrives: what it says lands under the number, with weight
   function repLand() {
     const w = document.querySelector("#rep .rep-won"), n = document.querySelector("#rep .rep-n"); if (!w || reduceMotion || !w.animate) return;
-    const best = isBest();
-    w.animate([{ transform: "scale(" + (best ? 2.1 : 1.25) + ")", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: best ? 300 : 220, delay: best ? 90 : 260, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => {
-      if (!best || !rep) return; thud(0.5);
+    const best = isBest(), bands = best && !rep.party ? [...document.querySelectorAll("#rep .rep-st i")].slice(0, 60) : [], gap = Math.min(28, 420 / Math.max(1, bands.length)), late = best ? 120 + gap * bands.length : 260;
+    bands.forEach((b, k) => b.animate([{ transform: "translateX(" + (k % 2 ? 100 : -100) + "%)" }, { transform: "none" }], { duration: 260, delay: gap * k, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+    w.animate([{ transform: "scale(" + (best ? 2.1 : 1.25) + ")", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: best ? 300 : 220, delay: late, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => {
+      if (!best || !rep) return; thud(0.6);
       n.animate([{ transform: "translateY(7px)" }, { transform: "translateY(-3px)", offset: 0.4 }, { transform: "none" }], { duration: 240, easing: "ease-out" }); w.animate([{ transform: "scale(0.96)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
     };
   }
@@ -11396,16 +11412,17 @@ window.FX = (function () {
     push: { box: "0 0 340 150", tile: "8 6 262 134", at: 0, ms: 1250, say: "The phone lies on the floor under your chest", under: '<rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/>' },
     squat: { box: "0 0 340 262", tile: "38 74 262 186", at: 1, ms: 1500, say: "You hold the phone against your chest" },
     situp: { box: "0 0 340 150", tile: "34 10 262 134", at: 0.72, ms: 1700, say: "You lie on your back with the phone on your chest" },
+    jump: { box: "0 0 340 300", tile: "28 12 284 252", at: 1, ms: 1100, say: "You jump with the phone held to your chest" },
     plank: { box: "0 0 340 150", tile: "8 20 296 120", at: 0, ms: 0, say: "The phone lies on the floor in front of you", under: '<rect class="ph" x="268" y="126" width="62" height="6" rx="2"/><rect class="sc" x="272" y="124.5" width="54" height="2.5" rx="1"/>' },
   };
   const knee = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy)), m = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * side; return [a[0] + (dx * m - dy * h) / d, a[1] + (dy * m + dx * h) / d]; }; // where two bones of those lengths meet
   function repPose(k, t) {
     const n = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1), line = (c, ...p) => '<path class="' + c + '" d="M' + p.map(n).join("L") + '"/>', head = (p) => '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="15"/>', arm = (...p) => line("am o", ...p) + line("am", ...p);
     const phone = (c, a, w) => '<g transform="translate(' + n(c) + ") rotate(" + a.toFixed(1) + ')"><rect class="ph" x="' + -w / 2 + '" y="-3" width="' + w + '" height="6" rx="2"/><rect class="sc" x="' + (4 - w / 2) + '" y="-5" width="' + (w - 8) + '" height="2.6" rx="1"/></g>';
-    if (k === "squat") {
-      const F = 246, A = [158, F - 9], H = [158 - 40 * t, F - 118 + 60 * t], a = (6 + 30 * t) * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], S = [H[0] + 88 * u[0], H[1] + 88 * u[1]], K = knee(A, H, 56, 56, 1), b = a * 0.45;
+    if (k === "squat" || k === "jump") {
+      const j = k === "jump", s = j ? 0.62 * (1 - Math.min(1, t * 1.6)) : t, F = j ? 284 : 246, up = j ? 58 * Math.max(0, t * 1.6 - 0.6) : 0, A = [158 - up * 0.42, F - 9 - up], H = [158 - 40 * s, F - 118 + 60 * s - up * 0.72], a = (6 + 30 * s) * Math.PI / 180, u = [Math.sin(a), -Math.cos(a)], S = [H[0] + 88 * u[0], H[1] + 88 * u[1]], K = knee(A, H, 56, 56, 1), b = a * 0.45;
       const P = [S[0] - 24 * u[0] - 25 * u[1], S[1] - 24 * u[1] + 25 * u[0]], hd = [S[0] + 33 * Math.sin(b), S[1] - 33 * Math.cos(b)], hand = [P[0] - 6 * u[0], P[1] - 6 * u[1]];
-      return line("lg", A, K, H) + line("ft", A, [A[0] + 24, F - 5]) + line("bd", H, S) + head(hd) + phone(P, 90 + a * 180 / Math.PI, 44) + arm(S, knee(S, hand, 30, 30, 1), hand);
+      return line("lg", A, K, H) + line("ft", A, [A[0] + 24 - up * 0.12, A[1] + 4 + up * 0.24]) + line("bd", H, S) + head(hd) + phone(P, 90 + a * 180 / Math.PI, 44) + arm(S, knee(S, hand, 30, 30, 1), hand);
     }
     if (k === "situp") {
       const H = [186, 119], a = (3 + 57 * t) * Math.PI / 180, u = [-Math.cos(a), -Math.sin(a)], v = [Math.sin(a), -Math.cos(a)], S = [H[0] + 92 * u[0], H[1] + 92 * u[1]], A = [262, 124], b = a + 0.16 + 0.2 * t, P = [H[0] + 60 * u[0] + 17 * v[0], H[1] + 60 * u[1] + 17 * v[1]], hand = [P[0] - 10 * u[0] + 3 * v[0], P[1] - 10 * u[1] + 3 * v[1]];
@@ -11415,7 +11432,7 @@ window.FX = (function () {
     const limb = pl ? [S, [S[0] - 2, 127], [S[0] + 40, 128]] : [S, knee(S, [232, 129], 31.5, 31.5, 1), [232, 129]];
     return line("lg", [X, Y], H) + line("ft", [X, Y], [X - 2, 130]) + line("bd", H, S) + head([hd[0], hd[1] - 3]) + arm(...limb);
   }
-  const repPic = (k, tile) => { const p = PIC[k]; return '<svg class="rep-pic' + (tile ? " tile" : "") + '" viewBox="' + (tile ? p.tile : p.box) + '"' + (tile ? ' aria-hidden="true"' : ' role="img" aria-label="' + p.say + '"') + '><path class="fl" d="M6 ' + (k === "squat" ? 246 : 133) + "H334" + '"/>' + (p.under || "") + '<g class="me">' + repPose(k, tile ? p.at : 0) + "</g></svg>"; };
+  const repPic = (k, tile) => { const p = PIC[k]; return '<svg class="rep-pic' + (tile ? " tile" : "") + '" viewBox="' + (tile ? p.tile : p.box) + '"' + (tile ? ' aria-hidden="true"' : ' role="img" aria-label="' + p.say + '"') + '><path class="fl" d="M6 ' + (k === "squat" ? 246 : k === "jump" ? 284 : 133) + "H334" + '"/>' + (p.under || "") + '<g class="me">' + repPose(k, tile ? p.at : 0) + "</g></svg>"; };
   function repMove() {
     const g = document.querySelector("#rep .rep-pic .me"), k = rep.kind, ms = PIC[k] ? PIC[k].ms : 0; if (!g) return;
     g.innerHTML = repPose(k, 0); if (reduceMotion || !g.animate || !ms) return;
@@ -11476,9 +11493,10 @@ window.FX = (function () {
       foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Time it instead" : "Count them instead") : H ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>")) + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>")) + "</span>" + (rep.ph === "done" ? "" : voiceBtn(rep.kind)) + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + "</div></div>" + (rep.party && P === "count" ? '<div class="p-tabs" aria-hidden="true">' + pLines(true) + "</div>" : "") + '<div class="rep-foot">' + foot + "</div></div>";
     if (rep.party) { repInk(); pFit(o); }
+    if (P === "ready" && !rep.warm && (rep.best || rep.party)) { rep.warm = true; const x = rep; setTimeout(() => { if (rep === x) fxDo("warm"); }, reduceMotion ? 0 : 450); } // while its page is up, once it has grown open: the first ones take a phone a moment to make ready
     repMove();
   }
   function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repNums(); }
@@ -11511,7 +11529,7 @@ window.FX = (function () {
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
     const x = rep; if (!x) return;
-    repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off) window.FX.off(); rep = null;
+    repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off && !x.party) window.FX.off(); if (window.MOVE && window.MOVE.quiet) window.MOVE.quiet(); rep = null;
     if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
@@ -11585,7 +11603,7 @@ window.FX = (function () {
     party = null; pAdd = null; repGrow(nowTab, false, o); render(true);
   }
   let pT = 0, pRaf = 0;
-  const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + '</span><button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
+  const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + "</span>" + (party.ph === "stand" && !act ? voiceBtn("party") : "") + '<button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
   function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
   // A name as big as it goes: every .pfit is set as wide as its box (and no taller than its data-h share of it)
   function pFit(o) {
@@ -11646,7 +11664,7 @@ window.FX = (function () {
     const i = nx.p, x = party.who[i], K = KIND[party.k], M = pMarks(i), lead = M.length ? M[M.length - 1].v : Math.max(0, ...party.turns.filter((t) => t.p === i).map((t) => t.n)); // already ahead: their own best turn is the one to beat
     const hand = party.k === "push" ? !canCount : !K.hold; // started with a tap: by movement, or a tap on the screen for each one where the phone can't count
     rep = { party: true, p: i, r: nx.r, quick: true, id: "", k: -1, hold: !!K.hold, kind: party.k, mv: hand, name: x.n, c: x.c, marks: M, set: 0, last: 0, best: lead, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    repReady(); repGrow(btn, true);
+    repReady(); repGrow(btn, true); say(x.n, "party");
   }
   // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
   function pPassHTML() {
@@ -11709,7 +11727,7 @@ window.FX = (function () {
   // The winner's band grows over everything, then the biggest celebration there is, with their name
   function pFlood(o, bands, W) {
     if (pEl() !== o) return; const room = o.querySelector(".rep-room"), R = room.getBoundingClientRect(), names = W.map((i) => party.who[i].n), c = party.who[W[0]].c, f = document.createElement("div");
-    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7);
+    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7); say(names.join(" and "), "party");
     [...f.children].forEach((e, k) => { const r = bands[k].getBoundingClientRect(), q = e.getBoundingClientRect(); e.animate([{ transform: "translateY(" + (r.top - q.top) + "px) scaleY(" + r.height / q.height + ")" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.6, 0, 0.1, 1)" }); e.firstChild.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 240, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
     const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
     pT = setTimeout(() => {
@@ -12235,7 +12253,7 @@ window.FX = (function () {
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-voice", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -12732,6 +12750,7 @@ window.FX = (function () {
       case "party-fix": partyFix(+el.dataset.d); break;
       case "party-end": if (pWinners().length) { party.ph = "end"; partySave(); partyDraw(); } else { party.turns = []; partyClose(); } break;
       case "party-again": partyAgain(el); break;
+      case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
       case "rep-start": repStart(); break;
       case "rep-done": if (rep && rep.mv && rep.dp > 0.25) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
