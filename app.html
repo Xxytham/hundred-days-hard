@@ -13358,7 +13358,7 @@ window.FX = (function () {
     const N = party.who.length, own = (i) => party.turns.filter((t) => t.p === i && t.n > 0), gaps = (t) => t.at.slice(1).map((v, k) => v - t.at[k]), mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, all = party.turns.reduce((a, t) => a + t.n, 0), out = {}, K = KIND[party.k];
     const G = party.who.map((x, i) => own(i).flatMap(gaps)), U = (n) => kindTxt(party.k, n);
     const best = (f, txt) => { let b = null; for (let i = 0; i < N; i++) { const v = own(i).length ? f(i) : null; if (v == null || !isFinite(v)) continue; if (!b || v > b.v) b = { i, v }; else if (v === b.v) b.tie = true; } if (b && !b.tie && !W.includes(b.i) && !out[b.i]) out[b.i] = txt(b.v, b.i); };
-    if (party.rounds > 1) best((i) => { const l = own(i), d = l.length > 1 ? l[l.length - 1].n - l[0].n : 0; return d > 0 ? d : null; }, (v) => "Up " + U(v) + " since the first turn");
+    if (party.rounds > 1) best((i) => { const l = own(i), d = l.length > 1 ? shownN(party.k, l[l.length - 1].n) - shownN(party.k, l[0].n) : 0; return d > 0 ? d : null; }, (v) => "Up " + (pMax() ? v + cmUnit() : U(v)) + " since the first turn");
     best((i) => (G[i].length > 3 ? -Math.sqrt(mean(G[i].map((g) => (g - mean(G[i])) ** 2))) / mean(G[i]) : null), () => "The steadiest pace");
     best((i) => (G[i].length > 3 ? -mean(G[i]) : null), (v) => "The fastest, one every " + (-v / 1000).toFixed(1) + " s");
     best((i) => { const l = own(i).filter((t) => t.at.length > 7).map((t) => mean(gaps(t)) / mean(gaps(t).slice(-3))); return l.length ? Math.max(...l) : null; }, () => "The strongest finish");
