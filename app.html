@@ -4686,6 +4686,17 @@ window.FX = (function () {
     try { return JSON.parse(bridge.backupInfo() || "{}"); } catch (e) { return {}; }
   }
 
+  // Something you did or typed that day, not just what the watch sent
+  const byHand = (d) => !!d && (!!d.workout || (d.kcal != null && d.kcalSrc !== "health") || [d.pushups, d.moves, d.rows].some((l) => Array.isArray(l) && l.length > 0) || Object.keys(d.habits || {}).some((k) => d.habits[k] && !(d.autoTicks || {})[k] && !METRICS[k] && k !== "protein"));
+  // A backup's day over one that only the watch has filled in here: a phone set up and synced before its backup was found
+  // has every day already, newer than the backup's, with nothing you did in it. The watch's numbers here stay.
+  function overWatch(mine, d) {
+    const on = {}; Object.keys(mine.habits || {}).forEach((k) => { if (mine.habits[k]) on[k] = true; });
+    if (mine.health) d.health = { ...(d.health || {}), ...mine.health };
+    d.habits = { ...(d.habits || {}), ...on }; d.autoTicks = { ...(mine.autoTicks || {}), ...(d.autoTicks || {}) };
+    if (mine.weight) { d.weight = mine.weight; if (mine.weightUnit) d.weightUnit = mine.weightUnit; else delete d.weightUnit; }
+    if (mine.kcal != null && (d.kcal == null || d.kcalSrc === "health")) { d.kcal = mine.kcal; d.protein = mine.protein; d.kcalSrc = mine.kcalSrc; }
+  }
   function restoreFrom(text) {
     let b;
     try { b = JSON.parse(text); } catch (e) { toast("That file isn't a 100 Days Hard backup"); return; }
@@ -4707,7 +4718,8 @@ window.FX = (function () {
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return;
       const incoming = readDay(b.days[d]), local = state.days[d];
       if (!incoming || (!isLogged(incoming) && (local || !incoming.health))) return; // only what the watch saw: when there's nothing here for that day
-      if (!local || !isLogged(local) || (incoming.updatedAt || 0) > (local.updatedAt || 0)) {
+      const watch = byHand(incoming) && isLogged(local) && !byHand(local); if (watch) overWatch(local, incoming);
+      if (!local || !isLogged(local) || watch || (incoming.updatedAt || 0) > (local.updatedAt || 0)) {
         state.days[d] = incoming;
         save(d, { keepStamp: true });
         restored++;
