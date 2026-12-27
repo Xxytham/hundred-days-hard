@@ -2382,6 +2382,8 @@ uvec4 pcg(uvec4 v) { v = v * 1664525u + 1013904223u; v.x += v.y * v.w; v.y += v.
 vec4 hash(uint a, uint b) { return vec4(pcg(uvec4(a, b, a ^ 7919u, uint(V * 977.))) >> 8u) / 16777215.; }
 float h1(float n) { return fract(sin(n * 127.1 + V) * 43758.5453); }
 vec4 n2(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return textureLod(Z, (i + f + .5) / 256., 0.); }
+// The same, worked out here. A phone's own texture filter only knows 256 steps between two points, which shows as soon as a slope is read from it
+float nx(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); ivec2 k = ivec2(i), e = ivec2(1, 0), m = ivec2(255); return mix(mix(texelFetch(Z, k & m, 0).x, texelFetch(Z, (k + e.xy) & m, 0).x, f.x), mix(texelFetch(Z, (k + e.yx) & m, 0).x, texelFetch(Z, (k + e.xx) & m, 0).x, f.x), f.y); }
 float n3(vec3 p) { vec3 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); vec2 g = textureLod(Z, (i.xy + vec2(37., 239.) * i.z + f.xy + .5) / 256., 0.).rg; return mix(g.x, g.y, f.z); }
 float fbm(vec3 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * n3(p); p = mat3(0., 1.63, 1.22, -1.63, .73, -.98, -1.22, -.98, 1.3) * p + vec3(1.7, 9.2, 3.1); a *= .5; } return s; } // every layer turned, so no grid shows
 float fbm2(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 5; i++) { s += a * n2(p).x; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; a *= .5; } return s; }
@@ -2686,11 +2688,11 @@ void main() {
 const float HIT = .24; float dt, TI, HH, RC;
 float tilt() { return 1.12 * (1. - ss(.30, .92, T)); }
 float wave(vec2 p) {
-  float r = length(p), h = (n2(p * 3.1 + T * .22).x - .5) * .012 + (n2(p * rot(.7) * 7.3 - T * .3).x - .5) * .003; if (dt < 0.) return h; float an = atan(p.y, p.x), l = 1. + .14 * (n2(vec2(cos(an), sin(an)) * 1.7 + V).x - .5);
+  float r = length(p), h = (nx(p * 3.1 + T * .22) - .5) * .012 + (nx(p * rot(.7) * 7.3 - T * .3) - .5) * .003; if (dt < 0.) return h; float an = atan(p.y, p.x), l = 1. + .14 * (nx(vec2(cos(an), sin(an)) * 1.7 + V) - .5);
   float c = (.10 + 1.05 * dt) * l, a = .052 * exp(-dt * 1.35) / (1. + r * 1.1), u = r - c, w = r - c * .66, x = r - c * .38; h += a * cos(u * 40.) * exp(-u * u * 45.) + a * .5 * cos(w * 60.) * exp(-w * w * 80.) + a * .3 * cos(x * 80.) * exp(-x * x * 140.); return h - .15 * exp(-r * r * 26. / (.3 + dt * 3.)) * exp(-dt * 8.);
 }
 float up() { return dt < 0. ? 0. : ss(.22, .58, dt) * (1. + .3 * exp(-max(dt - .22, 0.) * 6.) * sin(max(dt - .22, 0.) * 19.)); }
-float relief(vec2 p) { float d = sd(p) + .05 * exp(-max(dt - .2, 0.) * 6.) * (n2(p * 6. + T).x - .3), x = sat(-d / .034); return sqrt(1. - (1. - x) * (1. - x)); }
+float relief(vec2 p) { float d = sd(p) + .05 * exp(-max(dt - .2, 0.) * 6.) * (nx(p * 6. + T) - .3), x = sat(-d / .034); return sqrt(1. - (1. - x) * (1. - x)); }
 float hgt(vec2 p) { float u = up(), w = wave(p); if (u <= 0.) return w; float n = relief(p) * .062 * u; return w * (1. - .8 * ss(0., .05, n)) + n; }
 float mn(float a, float b, float k) { float h = max(k - abs(a - b), 0.) / k; return min(a, b) - h * h * k * .25; }
 // What stands up out of the pool: the drop before it lands, then the crown with a bead on every point, then the column that shoots up in the middle
@@ -2855,7 +2857,7 @@ void main() { float x = 1. - vq.x * vq.x; float hide = vz < -.05 ? 1. - MK * sat
 #use cam
 // The number is a hollow in black sand. Metal pours into it, boils up to the brim, and goes under steam as it sets
 float lev(float x) { float k = ss(.12, .74, T); return mix(-H.w - .05, H.w + .06, k) + .012 * sin(x * 26. + T * 21.) * (1. - k) + (n2(vec2(x * 9., T * 6.)).x - .5) * .05 * (1. - k * .8); }
-float sand(vec2 p) { return fbm2(p * 7.) * .010 + n2(p * rot(.5) * 170.).x * .0016 + n2(p * rot(1.1) * 330.).x * .0013; }
+float sand(vec2 p) { return nx(p * 9.) * .006 + nx(p * rot(.8) * 23.) * .003 + nx(p * rot(.5) * 170.) * .0016 + nx(p * rot(1.1) * 330.) * .0013; }
 float cav(float d) { return .06 * ss(.004, -.03, d); }
 void main() {
   vec2 p = at(), e = vec2(.0024, 0.); float d = sd(p), L0 = lev(p.x), set = ss(.98, 1.22, T), spill = ss(.68, .84, T) * (1. - ss(.98, 1.2, T)), x = 0.; for (int i = 0; i < 4; i++) x = max(x, exp(-sq((p.x - G[i]) * 7.)));
@@ -2940,7 +2942,7 @@ const float HIT = .22; float dt; uniform sampler2D VO;
 vec3 blast() { return dt < 0. ? heat(.8) * (.3 + .4 * T / HIT) : heat(1.25) * (.9 * exp(-dt * 2.) + .35); }
 float ridge(float x) { float a = abs(x); return -.45 - .016 * n2(vec2(x * 50., 1.)).x - .012 * ss(.1, .0, a) - .95 * pw(max(a - .07, 0.) + .0004, .82) + (n2(vec2(x * 11., 4.)).x - .5) * .07 * ss(.05, .3, a) + (n2(vec2(x * 31., 9.)).x - .5) * .025; }
 vec3 skin(vec3 q, vec3 n, vec3 w, vec3 v) {
-  vec3 c = polish(q, n, v, 1.05 - 1.2 * ss(1., 1.7, T)); float hot = dt < 0. ? 1. : exp(-dt * 1.7), f = fbm(vec3(q.xy * 8., 3. + T * .6)), cr = abs(n3(vec3(q.xy * 15. + n2(q.xy * 9.).xz, 4.)) - .5) * 2.; c *= mix(1., .16, sat(hot * 1.4)); c += heat(hot * (.18 + .55 * f * f + 1.15 * ss(.22, .0, cr))); c += gold() * lamp(w, n, v, vec3(0., -H.w - .15, .25), blast() * .45, .4) * (1. - .85 * sat(hot * 1.5)); return c;
+  vec3 c = polish(q, n, v, 1.05 - 1.2 * ss(1., 1.7, T)); float hot = dt < 0. ? 1. : exp(-dt * 1.7), f = fbm(vec3(q.xy * 8., 3. + T * .6)), cr = abs(n3(vec3(q.xy * 15. + n2(q.xy * 9.).xz, 4.)) - .5) * 2.; c *= mix(1., .04, sat(hot * 1.5)); c += heat(hot * (.18 + .55 * f * f + 1.15 * ss(.22, .0, cr))); c += gold() * lamp(w, n, v, vec3(0., -H.w - .15, .25), blast() * .45, .4) * (1. - .85 * sat(hot * 1.5)); return c;
 }
 vec3 sky(vec3 v, vec2 p) { float s = fbm(vec3(p * vec2(1.8, 2.6) + vec2(0., -T * .25), 7. + T * .2)); return vec3(.007, .005, .006) + blast() * (.05 * s * s + .02 * s) * exp(-length(p - vec2(0., -.3)) * 1.3); }
 vec3 ground(vec3 w, vec3 v, vec3 back, float d) { return vec3(0.); }
