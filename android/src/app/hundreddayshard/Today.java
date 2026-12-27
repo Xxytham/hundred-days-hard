@@ -93,7 +93,7 @@ final class Today {
             if (d.has("sleepMin")) s.put("sleepMin", d.getDouble("sleepMin"));
             if (d.has("sleepEnd")) s.put("sleepEnd", d.getLong("sleepEnd"));
             write(c, s);
-            if (!s.optBoolean("notify") || MainActivity.visible) return;
+            if (!s.optBoolean("notify") || MainActivity.visible || !Note.may(c)) return; // not allowed: nothing is marked as said either
             java.util.List<String> fresh = new java.util.ArrayList<>();
             for (String g : met(s)) if (!wasSent(c, g)) fresh.add(g);
             boolean overNow = over(s) && !wasSent(c, "over"), dayNow = dayDone(s) && !wasSent(c, "day");
@@ -114,7 +114,7 @@ final class Today {
     static void evening(Context c) {
         try {
             JSONObject s = read(c);
-            if (MainActivity.visible || wasSent(c, "evening") || !eveningNow(s, java.time.LocalTime.now().toSecondOfDay() / 60, System.currentTimeMillis())) return;
+            if (MainActivity.visible || !Note.may(c) || wasSent(c, "evening") || !eveningNow(s, java.time.LocalTime.now().toSecondOfDay() / 60, System.currentTimeMillis())) return;
             if (System.currentTimeMillis() - posted < 10 * 60000L) return;
             roll(s);
             if (Left.tasks(s).isEmpty()) return;

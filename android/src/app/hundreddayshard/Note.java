@@ -29,7 +29,7 @@ final class Note {
     static final int DAY = 7, UPDATE = 8, EVENING = 9;
     private static final String SHOWN = "noteShown";
 
-    private static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
+    static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
 
     /** The small one and the opened one, from the same parts. */
     static final class Parts {
@@ -43,15 +43,19 @@ final class Note {
     }
 
     /** Goals reached since the last check, or the range passed, or the whole day done. */
-    static void day(Context c, JSONObject s, List<String> goals, boolean over, boolean day, boolean quietly) {
+    static void day(Context c, JSONObject s, List<String> goals, boolean over, boolean day, boolean quietly) { day(c, s, goals, over, day, quietly, false); }
+
+    /** look: one to look at (Alerts.show()), so it isn't kept up to date afterwards. */
+    static void day(Context c, JSONObject s, List<String> goals, boolean over, boolean day, boolean quietly, boolean look) {
         if (!may(c)) return;
         Parts p = day ? dayParts(c, s) : goalParts(c, s, goals, over);
         String[] plain = Today.words(s, goals, over, day); // for a watch, or a phone that shows only text
         PendingIntent open = open(c, 3, "today");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "goals", "Goals and your day", "When you reach a goal, reach your calorie range or finish every task while the app is closed"));
+        Notification.Builder b = new Notification.Builder(c, channel(c, "goals"));
         b.setContentTitle(plain[0]).setContentText(plain[1]).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quietly);
         if (day) b.addAction(new Notification.Action.Builder(null, "Cross it off", open).build());
         send(c, DAY, b, p);
+        if (look) { c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().remove(SHOWN).apply(); return; }
         try {
             JSONArray g = new JSONArray();
             for (String x : goals) g.put(x);
@@ -85,7 +89,7 @@ final class Note {
         if (!may(c)) return;
         Parts p = eveningParts(s);
         PendingIntent open = open(c, 7, "today");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "evening", "Evening reminder", "What's left of your tasks, once in the evening"));
+        Notification.Builder b = new Notification.Builder(c, channel(c, "evening"));
         int n = p.rows.size();
         b.setContentTitle(n + (n == 1 ? " task" : " tasks") + " left today").setContentText(p.small).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quietly);
         java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
@@ -125,7 +129,7 @@ final class Note {
         p.title = "is ready";
         p.small = "Tap to install"; p.big = about.isEmpty() ? "Version " + version : about;
         PendingIntent open = open(c, 4, "update");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "updates", "Updates", "When there's a new version of the app"));
+        Notification.Builder b = new Notification.Builder(c, channel(c, "updates"));
         b.setContentTitle((name.isEmpty() ? "Version " + version : name) + " is ready").setContentText(about.isEmpty() ? "Tap to install" : about).setContentIntent(open).setAutoCancel(true);
         b.addAction(new Notification.Action.Builder(null, "Install", open).build());
         send(c, UPDATE, b, p);
@@ -229,9 +233,17 @@ final class Note {
         c.getSystemService(NotificationManager.class).notify(id, b.build());
     }
 
-    private static String channel(Context c, String id, String name, String about) {
-        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription(about);
+    /** The three kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
+    static final String[] KINDS = {"goals", "evening", "updates"};
+    private static final String[][] SAYS = {{"Goals and your day", "When you reach a goal, reach your calorie range or finish every task while the app is closed"},
+            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Updates", "When there's a new version of the app"}};
+
+    static void channels(Context c) { for (String id : KINDS) channel(c, id); }
+
+    private static String channel(Context c, String id) {
+        String[] says = SAYS[java.util.Arrays.asList(KINDS).indexOf(id)];
+        NotificationChannel ch = new NotificationChannel(id, says[0], NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription(says[1]);
         c.getSystemService(NotificationManager.class).createNotificationChannel(ch); // also renames one made by an older version
         return id;
     }

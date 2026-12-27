@@ -16,7 +16,7 @@
      the status and navigation bars), the bar sizes MainActivity sets on <html> as these same properties */
   --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px);
   --wall: #F4F4F2; --sheet: #FFFFFF; --sheet-ink: #121212; --sheet-dim: #6B6B6B; --sheet-edge: #E3E1DC;
-  --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
+  --note: #FFFFFF; --ink: #121212; --dim: #63666A; --hair: #DEDDD9; --sq: #EAE9E5; --bind: #1A1A1A;
   --red: #D4202C; --blue: #1D4FD8; --green: #12804A; --yellow: #F5C518;
   --press: rgba(0, 0, 0, 0.06);
   --rev: var(--ink); --rev-ink: var(--wall); /* for things printed in reverse */
@@ -41,14 +41,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
-    --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
+    --note: #26282E; --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
     --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --press: rgba(255, 255, 255, 0.06);
     --surface: #1C1D21; --on-color: #141518; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
   }
 }
 :root[data-theme="dark"] {
   --wall: #141518; --sheet: #DCD8CF; --sheet-ink: #141414; --sheet-dim: #5E5B55; --sheet-edge: #A9A49A;
-  --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
+  --note: #26282E; --ink: #ECEAE5; --dim: #9A9893; --hair: #2A2B2F; --sq: #22242A; --bind: #050505;
   --red: #FF4B4B; --blue: #6E95FF; --green: #3CC783; --yellow: #FFD23F; --press: rgba(255, 255, 255, 0.06);
   --surface: #1C1D21; --on-color: #141518; --backdrop: rgba(0, 0, 0, 0.6); color-scheme: dark; --fade-floor: 55%;
 }
@@ -65,7 +65,7 @@
    off, and the paper and the workout room gone black too, printed in light ink. Set with data-theme="dark" beside it. */
 :root[data-onyx] {
   --wall: #000000; --sheet: #0B0B0C; --sheet-ink: #ECEAE5; --sheet-dim: #9A9893; --sheet-edge: #2C2C2F;
-  --ink: #ECEAE5; --dim: #9A9893; --hair: #222225; --sq: #1A1A1C; --bind: #232326;
+  --note: #1E1E21; --ink: #ECEAE5; --dim: #9A9893; --hair: #222225; --sq: #1A1A1C; --bind: #232326;
   --red: #E8333F; --blue: #5B87FF; --green: #22A768; --yellow: #FFD23F;
   --surface: #0B0B0C; --on-color: #000000; --backdrop: rgba(0, 0, 0, 0.75); --rev: #121214; --rev-ink: #ECEAE5; --grain: none;
   --w0: #000000; --w1: #161618; --w2: #2A2A2D; --w3: #29292C; --w4: #343438; --w5: #4A4A4F; --w6: #7D7B77;
@@ -152,7 +152,7 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-row b { min-width: 0; font-family: var(--font-display); font-size: min(32px, 9vw / var(--tz)); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; transition: transform 120ms ease; } .tr-row:active b { transform: translateX(6px); }
 .tr-row small { flex: none; font-size: 15px; font-weight: 600; color: var(--dim); } .tr-row.go small, .tr-row.due small { color: var(--ink); font-weight: 750; }
 .tr-row.go b, .tr-row.due b { display: flex; align-items: center; gap: 12px; } .tr-row.go b::before, .tr-row.due b::before { content: ""; width: 5px; height: 0.8em; background: var(--red); } .tr-row.due b::before { background: var(--blue); }
-.set-home { display: grid; margin-top: -6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); } .set-home .tr-row:first-child { border-top: 0; } .tr-row .st-u { margin-left: 4px; }
+.set-home { display: grid; margin-top: -6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); } .set-home .tr-row { min-height: clamp(50px, 7.9vh, 64px); } .set-home .tr-row:first-child { border-top: 0; } .tr-row .st-u { margin-left: 4px; }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
 @media (prefers-reduced-motion: reduce) { .tray, .tray-wrap.open .tray, .tray-scrim, .tr-row b { transition: none; } }
 .w-status { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -432,7 +432,17 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* Update banner */
 /* An update, or a word about the app: one line on the wall */
-.update { display: grid; gap: 8px; } .update-line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 16px; font-weight: 600; } .update .linkbtn { flex: none; min-height: 0; padding: 4px 0; font-size: 16px; font-weight: 800; } .update-acts { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.update { display: grid; gap: 8px; } .update-line { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; font-size: 16px; font-weight: 600; } 
+/* The app's own notification (v1.12): it comes in from the top of Now for an update, or when notifications can't get through */
+.nt { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 68px; padding: 14px; background: var(--note); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 10px 28px rgba(0, 0, 0, 0.13); touch-action: pan-y; font-size: min(16px, 18px / var(--tz)); }
+.nt-i { flex: none; width: 40px; height: 40px; } .nt-i svg { display: block; width: 100%; height: 100%; }
+.nt-t { flex: 999 1 9.6em; min-width: 0; font-weight: 650; line-height: 1.3; } .nt-t em { font: 800 1.44em/1 var(--font-display); letter-spacing: -0.01em; margin-right: 1px; } .nt-t small { display: block; margin-top: 3px; font-size: max(13px, 0.88em); font-weight: 500; line-height: 1.35; color: var(--dim); }
+/* Beside the words when there's room, else a line of its own, as wide as the note */
+.nt-b { flex: 1 0 auto; display: flex; flex-wrap: wrap; gap: 10px; } .nt-b .btn { flex: 1 0 auto; min-height: 44px; padding: 0 16px; font-size: 1em; font-weight: 750; } .nt.low .nt-b { flex-basis: 100%; } .nt.low .btn { min-height: 48px; }
+.nt.x { padding-right: 46px; } .nt.x.low { padding-right: 14px; } .nt.x.low .nt-t { padding-right: 32px; }
+.nt-x { position: absolute; top: calc(50% - 23px); right: 0; width: 46px; height: 46px; border: 0; background: none; color: var(--dim); display: grid; place-items: center; } .nt.low .nt-x { top: 0; } .nt-x svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
+.nt .update-bar { flex: 1 0 100%; height: 4px; }
+.nt-why { display: grid; gap: 12px; justify-items: start; margin-bottom: 18px; padding: 16px; background: var(--note); font-size: 17px; font-weight: 650; line-height: 1.35; } .nt-why .btn { min-height: 48px; padding: 0 20px; font-size: 16px; }
 .update-bar { display: block; height: 3px; background: var(--sq); overflow: hidden; width: 100%; } .update-bar i { display: block; height: 100%; transform-origin: left center; transition: transform 200ms linear; }
 
 /* Share */
@@ -3139,16 +3149,18 @@ body.on-today #main { gap: 16px; }
     render();
   };
   // Goal notifications are on unless turned off; Android asks for permission once.
+  // Kept on the phone, not in the data: a backup restored on a new phone has to ask there too. A no is a no; an answer that
+  // comes at once is Android's own (it stops asking after two), and then the note on Now has the way to turn them on.
+  let notifT = 0;
   function askNotifyOnce() {
-    if (!bridge || !bridge.notifyStatus || !bridge.notifyPermission || !S().setupDone || (S().goalNotifs === false && S().evening === false) || S().notifAsked) return;
+    if (!bridge || !bridge.notifyStatus || !bridge.notifyPermission || !alertsWant() || localGet(ASKED_KEY)) return;
     try { if (bridge.notifyStatus() === "granted") return; } catch (e) { return; }
-    S().notifAsked = true; save("settings");
-    setTimeout(() => { try { bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
+    clearTimeout(notifT); notifT = setTimeout(() => { try { notifT = -Date.now(); bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
   }
   window.__onResume = function () {
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
-    updateBack();
+    updateBack(); alertsRead();
     coachCheck();
     askNotifyOnce();
     healthSync();
@@ -3235,7 +3247,7 @@ body.on-today #main { gap: 16px; }
     main.innerHTML = view === "today" ? renderToday() : view === "race" ? renderRace() : view === "history" ? renderHistory() : renderSettings();
     drawStrip();
     if (view === "race") { lbTick(); scoreSoon(); }
-    if (view === "today") { animateFood(); animateChecks(); settleRows(); runRed(); }
+    if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); }
     tickPop = "";
   }
 
@@ -4239,7 +4251,7 @@ body.on-today #main { gap: 16px; }
   const REPO = "Xxytham/hundred-days-hard";
   const APK_URL = "https://github.com/" + REPO + "/releases/latest/download/100-days-hard.apk";
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
-  let update = null, updateAbout = "", updateName = "", mineName = "", updateWant = false, updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
+  let update = null, updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
   // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
     const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
@@ -4270,7 +4282,7 @@ body.on-today #main { gap: 16px; }
       update = pick ? String(rel.tag_name).replace(/^v/, "") : null;
       updateUrl = pick ? apk : "";
       const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : "";
-      mineName = !pick && String(rel.tag_name).replace(/^v/, "") === bridge.appVersion() ? w.name : "";
+      const mine = !pick && String(rel.tag_name).replace(/^v/, "") === bridge.appVersion(); mineName = mine ? w.name : ""; mineAbout = mine ? w.about : "";
       if (bridge.updateSeen) bridge.updateSeen(update || bridge.appVersion()); // so the phone doesn't announce it as well
     } catch (e) { updateFailed = true; }
     render();
@@ -4280,15 +4292,90 @@ body.on-today #main { gap: 16px; }
   // The update itself happens inside the app: download with progress, then Android's "Update this app?" prompt.
   let upd = { state: "idle", pct: 0 };
   const updBusy = () => ["starting", "downloading", "installing", "confirm"].includes(upd.state);
-  function updateBannerInner() {
-    const what = updateName ? esc(updateName) : "Version " + esc(update), st = upd.state, line = (t, btn) => '<div class="update-line"><span>' + t + "</span>" + (btn ? '<button class="linkbtn" data-action="get-update">' + btn + "</button>" : "") + "</div>";
-    if (st === "starting" || st === "downloading") return line("Getting " + what) + '<span class="update-bar" role="progressbar" aria-valuenow="' + Math.max(0, upd.pct || 0) + '"><i style="transform:scaleX(' + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ')"></i></span>';
-    if (st === "blocked") return line(blockerTxt(upd)) + '<div class="update-acts"><button class="linkbtn" data-action="open-blocker">Open Auto Blocker</button>' + (upd.back ? '<button class="linkbtn" data-action="get-update">Try again</button>' : "") + "</div>";
-    if (st === "installing" || st === "confirm") return line(st === "installing" ? "Opening the installer" : "Tap Update on Android's prompt");
-    if (st === "permission") return line("Allow 100 Days Hard to install updates, then come back", "Try again");
-    if (st === "failed") return line(upd.error === "cancelled" ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", "Try again");
-    return line(what + " is ready", "Update");
+  // One note at a time, at the top of Now, drawn as a notification: an update, else Auto Blocker to turn back on, else
+  // whatever keeps the real notifications from coming. o = { k: which one, t: title, s: small line, b: [[action, label, second?]], bar, x: it can be put away for good }
+  const APP_ICON = '<svg viewBox="18 18 72 72"><path fill="#FFFFFF" d="M18 18h72v72H18z"/><path fill="#1A1A1A" d="M18 18h72v15H18z"/><path fill="#121212" d="M32.3 66.3V46H29.1V45.5H38.3V66.3ZM28.6 66.5V66H41.4V66.5ZM52 66.8Q50.1 66.8 48.5 66Q46.9 65.2 45.7 63.7Q44.6 62.3 43.9 60.3Q43.3 58.3 43.3 56Q43.3 53.7 44 51.7Q44.6 49.7 45.8 48.3Q47 46.8 48.6 46Q50.2 45.2 52 45.2Q53.8 45.2 55.4 46Q57 46.8 58.1 48.3Q59.3 49.7 60 51.7Q60.7 53.7 60.7 56Q60.7 58.3 60 60.3Q59.4 62.3 58.2 63.7Q57.1 65.2 55.5 66Q53.9 66.8 52 66.8ZM52 66.3Q52.8 66.3 53.2 65.6Q53.6 64.9 53.8 63.6Q54 62.2 54 60.3Q54.1 58.4 54.1 56Q54.1 53.6 54 51.7Q54 49.8 53.8 48.4Q53.6 47.1 53.2 46.4Q52.8 45.7 52 45.7Q51.3 45.7 50.9 46.4Q50.5 47.1 50.3 48.4Q50 49.8 50 51.7Q49.9 53.6 49.9 56Q49.9 58.4 49.9 60.3Q50 62.2 50.2 63.6Q50.3 64.9 50.8 65.6Q51.2 66.3 52 66.3ZM71 66.8Q69.1 66.8 67.5 66Q65.9 65.2 64.7 63.7Q63.6 62.3 62.9 60.3Q62.3 58.3 62.3 56Q62.3 53.7 63 51.7Q63.6 49.7 64.8 48.3Q66 46.8 67.6 46Q69.2 45.2 71 45.2Q72.8 45.2 74.4 46Q76 46.8 77.2 48.3Q78.3 49.7 79 51.7Q79.7 53.7 79.7 56Q79.7 58.3 79 60.3Q78.4 62.3 77.3 63.7Q76.1 65.2 74.5 66Q72.9 66.8 71 66.8ZM71 66.3Q71.8 66.3 72.2 65.6Q72.6 64.9 72.8 63.6Q73 62.2 73.1 60.3Q73.1 58.4 73.1 56Q73.1 53.6 73.1 51.7Q73 49.8 72.8 48.4Q72.6 47.1 72.2 46.4Q71.8 45.7 71 45.7Q70.3 45.7 69.9 46.4Q69.5 47.1 69.3 48.4Q69 49.8 69 51.7Q68.9 53.6 68.9 56Q68.9 58.4 68.9 60.3Q69 62.2 69.2 63.6Q69.4 64.9 69.8 65.6Q70.2 66.3 71 66.3Z"/><path fill="none" stroke="#D4202C" stroke-width="4.6" stroke-linecap="round" d="M34 63.5Q53.1 57 76 48"/><path stroke="#CFCCC5" stroke-width="1.2" d="M18 80h72M18 84h72M18 88h72"/></svg>'; // the app's icon, as in tools/make_icon.py
+  const noteHTML = (o) => '<div class="nt' + (o.low || (o.b || []).length > 1 ? " low" : "") + (o.x ? " x" : "") + '" id="update-banner" data-k="' + esc(o.k) + '" role="status"><span class="nt-i" aria-hidden="true">' + APP_ICON + '</span><div class="nt-t">' + o.t + (o.s ? "<small>" + o.s + "</small>" : "") + "</div>" +
+    ((o.b || []).length ? '<div class="nt-b">' + o.b.map((x) => '<button class="btn' + (x[2] ? " secondary" : "") + '" data-action="' + x[0] + '">' + x[1] + "</button>").join("") + "</div>" : "") +
+    (o.bar != null ? '<span class="update-bar" role="progressbar" aria-valuenow="' + o.bar + '"><i style="transform:scaleX(' + (o.bar / 100).toFixed(2) + ')"></i></span>' : "") +
+    (o.x ? '<button class="nt-x" data-action="note-x" aria-label="Put away"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>' : "") + "</div>";
+  function updateNote() {
+    const what = updateName ? "<em>" + esc(updateName) + "</em>" : "Version " + esc(update), st = upd.state, o = { k: "update " + update };
+    if (st === "starting" || st === "downloading") return { ...o, t: "Getting " + what, bar: Math.max(0, upd.pct || 0) };
+    if (st === "blocked") return { ...o, t: blockerTxt(upd), b: [["open-blocker", "Open Auto Blocker"]].concat(upd.back ? [["get-update", "Try again", 1]] : []), low: true };
+    if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" ? "Opening the installer" : "Tap Update on Android's prompt" };
+    if (st === "permission") return { ...o, t: "Allow 100 Days Hard to install updates, then come back", b: [["get-update", "Try again"]], low: true };
+    if (st === "failed") return { ...o, t: upd.error === "cancelled" ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", b: [["get-update", "Try again"]] };
+    return { ...o, t: what + " is ready", s: esc(updateAbout), b: [["get-update", "Update"]] };
   }
+  let noteAway = ""; // the one swiped away: back the next time the app starts
+  function topNote() {
+    let o = null; const why = alertsWant() && alertsWhy();
+    if (update && bridge) o = updateNote();
+    else if (blockerBack) o = { k: "blocker", t: "Turn Auto Blocker back on", b: [["open-blocker", "Open it"]], x: true };
+    else if (why && !(localGet(QUIET_KEY) || "").split(",").includes(why)) o = { k: "alerts " + why, t: ALERTS[why][0], b: [["alerts-fix", ALERTS[why][1]]], x: true, low: why !== "off" };
+    return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);
+  }
+  // It comes in from above and the page makes room; one that's already there is left alone. Taps wait until it has settled.
+  let noteShown = "", noteMoves = 0;
+  function noteIn() {
+    const el = document.getElementById("update-banner"), k = el ? el.dataset.k : "";
+    if (k === noteShown) return;
+    const was = noteShown; noteShown = k;
+    if (!el || was) return;
+    const h = el.offsetHeight + (parseFloat(getComputedStyle(main).rowGap) || 0);
+    if (window.scrollY > 40) { window.scrollBy(0, h); return; } // reading further down: nothing moves
+    if (reduceMotion || !el.animate) return;
+    noteMoves = Date.now() + 420;
+    const go = { duration: 420, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" };
+    [...main.children].forEach((x) => x.animate([{ transform: "translateY(" + (x === el ? -h - 30 : -h) + "px)" }, { transform: "none" }], go));
+    buzz("tick");
+  }
+  function noteOut(el, side) {
+    const k = el.dataset.k, h = el.offsetHeight + (parseFloat(getComputedStyle(main).rowGap) || 0), then = () => {
+      noteAway = k; if (k === "blocker") blockerBack = false;
+      if (/^alerts /.test(k)) localSet(QUIET_KEY, (localGet(QUIET_KEY) || "").split(",").filter(Boolean).concat(k.slice(7)).join(","));
+      noteShown = ""; render(true);
+      if (!reduceMotion && main.animate && window.scrollY < 40) { noteMoves = Date.now() + 260; [...main.children].forEach((x) => x.animate([{ transform: "translateY(" + h + "px)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
+    };
+    if (reduceMotion || !el.animate) { then(); return; }
+    el.animate([{ transform: el.style.transform || "none", opacity: 1 }, { transform: side ? "translateX(" + side * 110 + "%)" : "translateY(-30px)", opacity: 0 }], { duration: 160, easing: "ease-in", fill: "forwards" }).onfinish = then;
+  }
+
+  // ---------- can the real notifications get through? (installed app) ----------
+  // Android says (Alerts.java): not allowed, the phone stops the app in the background, or it can't read health data while
+  // closed. Each comes with the one button that puts it right.
+  const QUIET_KEY = "hundred-days-hard.noteQuiet", ASKED_KEY = "hundred-days-hard.notifAsked";
+  const ALERTS = {
+    off: ["Notifications are off", "Turn on"],
+    held: ["Your phone stops notifications while the app is closed", "Let it run"],
+    blind: ["Goals can't be checked while the app is closed", "Allow"],
+  };
+  let alertsNow = null;
+  const alertsWant = () => S().setupDone && (S().goalNotifs !== false || S().evening !== false);
+  function alertsRead() { try { alertsNow = bridge && bridge.alerts ? JSON.parse(bridge.alerts()) : null; } catch (e) { alertsNow = null; } }
+  function alertsWhy() {
+    const a = alertsNow; if (!a || a.ok == null) return "";
+    return !a.ok ? "off" : a.held ? "held" : S().goalNotifs !== false && health === "granted" && healthMissing().includes("background updates") ? "blind" : "";
+  }
+  function alertsCheck() { const was = alertsWhy(); alertsRead(); if (alertsWhy() !== was) render(); }
+  function alertsFix(k) {
+    const why = alertsWhy();
+    if (!k && why === "blind") { bridge.healthConnect(); return; }
+    if (bridge && bridge.alertsFix) bridge.alertsFix(k || why !== "held" ? "off" : "held", k || "");
+  }
+  function alertsPage() {
+    const a = alertsNow || {}, why = alertsWhy(), s = S(), off = a.off || [], last = a.last ? new Date(a.last) : null;
+    const body = (k, t) => stDesc(t) + '<div class="btn-row">' + (off.includes(k) ? '<button class="btn" data-action="alerts-fix" data-k="' + k + '">Turn on in Android</button>' : '<button class="btn secondary" data-action="alerts-show" data-k="' + k + '">Show me one</button>') + "</div>";
+    const row = (key, k, t, text, sw) => stRow(key, t, off.includes(k) && !(sw && !sw.on) ? "Off in Android" : "", body(k, text), { sw, warn: true });
+    return (why ? '<div class="nt-why"><span>' + ALERTS[why][0] + '</span><button class="btn" data-action="alerts-fix">' + ALERTS[why][1] + "</button></div>" : "") +
+      stGroup("Notifications", [
+        row("notifs", "goals", "Goals", "When you reach your steps" + (foodOn() ? ", protein, calories" : "") + " or sleep, and when every task is done.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
+        row("evening", "evening", "Evening reminder", "What's left of your tasks, once, about 3 hours before bed.", { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false }),
+        row("upnote", "updates", "Updates", "When there's a new version."),
+      ], last ? "Last checked while closed: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
+  }
+
   function startUpdate() {
     if (!bridge) return;
     const url = updateUrl || APK_URL;
@@ -4301,8 +4388,9 @@ body.on-today #main { gap: 16px; }
     bridge.updateApp(url);
   }
   function paintUpdate() {
-    const el = document.getElementById("update-banner");
-    if (el) el.innerHTML = updateBannerInner(); else if (view === "settings") render();
+    const el = document.getElementById("update-banner"), i = el && el.querySelector(".update-bar i");
+    if (i && upd.state === "downloading") { i.style.transform = "scaleX(" + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ")"; i.parentNode.setAttribute("aria-valuenow", Math.max(0, upd.pct || 0)); } // the same bar, so it glides
+    else if (el) el.outerHTML = topNote(); else if (view === "settings") render(); else if (view === "today" && update) render(true);
   }
   // Samsung's Auto Blocker stops updates from outside the app stores, and no app can switch it off, so this opens its
   // screen. Off when they come back = the update starts by itself. When the phone doesn't say whether it's on, the update is
@@ -4874,8 +4962,7 @@ body.on-today #main { gap: 16px; }
       ? '<div class="notice" data-l="Restore"><b>New here, or on a new phone?</b><span class="hint">If you\'ve tracked before, bring your history back from a backup file.</span><div class="btn-row"><button class="btn" data-action="restore">Restore from backup</button></div></div>'
       : "";
     return (
-      daySheetHTML(day, isToday, tasks) +
-      (isToday && update ? '<div class="update" id="update-banner">' + updateBannerInner() + "</div>" : isToday && blockerBack ? '<div class="update"><div class="update-line"><span>Turn Auto Blocker back on</span><button class="linkbtn" data-action="open-blocker">Open it</button></div></div>' : "") +
+      (isToday ? topNote() : "") + daySheetHTML(day, isToday, tasks) +
       (isToday && !update && !localGet(TRAY_KEY) ? '<div class="update" id="tray-hint"><div class="update-line"><span>Tap Now again to train</span></div></div>' : "") +
       (isToday ? finishHTML() : "") +
       (isToday ? movedHTML() || offerHTML() || workoutOfferHTML() || rowOfferHTML() : "") +
@@ -4998,7 +5085,9 @@ body.on-today #main { gap: 16px; }
   // distance. Smooth on a phone: the real scroll jumps at once and the page is moved back up there by a transform that
   // then runs to zero (the compositor animates it, not the page's main thread). A touch on the way finishes it.
   function cameraTo(el, done) {
-    const to = el ? Math.max(0, window.scrollY + el.getBoundingClientRect().top - 12) : 0, from = window.scrollY, dist = to - from;
+    const top = el ? el.getBoundingClientRect().top : 0;
+    if (el && window.scrollY < 40 && top >= 0 && top < 190) { setTimeout(done, 60); return; } // only a note above it: it's all on screen
+    const to = el ? Math.max(0, window.scrollY + top - 12) : 0, from = window.scrollY, dist = to - from;
     const m = document.getElementById("main");
     if (Math.abs(dist) < 24 || !m || !m.animate) { if (Math.abs(dist) >= 24) window.scrollTo(0, to); setTimeout(done, 60); return; }
     const dur = Math.min(1100, Math.max(650, 480 + Math.abs(dist) * 0.32));
@@ -7983,7 +8072,11 @@ body.on-today #main { gap: 16px; }
 
 
   // Goal notifications and the widget (installed app only).
-  window.__notifyPermission = function () { if (view === "settings") render(true); };
+  window.__notifyPermission = function (st) {
+    const own = notifT < 0, ms = Date.now() + notifT; notifT = 0;
+    if (own && st) { localSet(ASKED_KEY, "1"); S().notifAsked = true; save("settings"); if (st !== "granted" && ms > 600) localSet(QUIET_KEY, (localGet(QUIET_KEY) ? localGet(QUIET_KEY) + "," : "") + "off"); }
+    alertsRead(); render(true);
+  };
 
 
 
@@ -8064,7 +8157,7 @@ body.on-today #main { gap: 16px; }
       '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add a task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>';
     // How the app runs: food, units, coach, alerts, widget, Samsung Health
     const m = coachMode(), coachOk = apk && ["available", "downloadable", "downloading"].includes(aiState);
-    const on = s.goalNotifs !== false, allowed = apk && bridge.notifyStatus ? bridge.notifyStatus() === "granted" : false, bg = apk && healthMissing().includes("background updates");
+    const bg = apk && healthMissing().includes("background updates");
     const hOn = health === "granted", missing = apk ? healthMissing() : [];
     const tracking = stGroup("Tracking", [
       stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
@@ -8074,10 +8167,6 @@ body.on-today #main { gap: 16px; }
         aiState === "downloadable" ? '<div class="btn-row"><button class="btn" data-action="coach-setup">Download the coach</button></div>'
           : stSeg([["coach-mode", "data-v", "on", "In full", m === "on"], ["coach-mode", "data-v", "min", "One line", m === "min"], ["coach-mode", "data-v", "off", "Off", m === "off"]]),
         { sw: aiState === "downloadable" ? null : { action: "coach-mode", v: m === "off" ? "on" : "off", on: m !== "off" } }),
-      apk && stRow("notifs", "Tell me when I hit a goal", on && !allowed ? "Blocked by Android" : "",
-        on && !allowed ? '<div class="btn-row"><button class="btn" data-action="notify-allow">Allow notifications</button></div>' : "",
-        { sw: { action: "goal-notifs", v: on ? "0" : "1", on }, warn: on && !allowed }),
-      apk && stRow("evening", "Evening reminder", "", stDesc("What's left of your tasks, once, about 3 hours before bed."), { sw: { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false } }),
       apk && stRow("widget", "Home-screen widget", bg && hasHealth ? "Only when the app opens" : "",
         stDesc("Hold the home screen, tap <b>Widgets</b>, then <b>100 Days Hard</b>.") +
         (bg && hasHealth ? '<div class="btn-row"><button class="btn secondary" data-action="health-connect">Update it in the background</button></div>' : "")),
@@ -8110,6 +8199,7 @@ body.on-today #main { gap: 16px; }
       ["targets", "Targets", fo ? (lose ? fmt(calRange()[0]) + "–" + fmt(calRange()[1]) : fmt(s.calorieGoal) + "+") + U("kcal") : fmt(s.stepsTarget) + U("steps"), targets],
       ["tasks", "Daily tasks", String(tasks.length), taskList],
       ["tracking", "Tracking", "", tracking],
+      apk && bridge.alerts && ["notes", "Notifications", alertsWhy() ? "Blocked" : alertsWant() ? "" : "Off", alertsPage()],
       ["look", "Appearance", (THEMES.find(([k]) => k === (s.theme || "")) || THEMES[0])[1], look],
       ["you", "The challenge", "Day " + day, you],
       ["share", "Share", "", shareRow()],
@@ -8122,9 +8212,10 @@ body.on-today #main { gap: 16px; }
   // Which page a row is on (a link to a row opens its page with that row open). These three pages are one row, already open.
   const SET_ALONE = ["share", "backup", "updates"];
   function setPageOf(k) {
-    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
+    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
   }
   function setGo(page, row) {
+    if (page === "notes" || !page) alertsRead();
     setPage = page || null; setOpen = row || (SET_ALONE.includes(page) ? page : null); view = "settings"; render(true); window.scrollTo(0, 0);
   }
   function updateRow() {
@@ -10557,7 +10648,7 @@ body.on-today #main { gap: 16px; }
     if (wMenu && !ev.target.closest("[data-action=wl-menu]")) { wMenu = false; const m = document.querySelector(".wl-menu"); if (m) m.classList.remove("open"); }
     if (wExMenu && !ev.target.closest(".wl5-menu, [data-action=wl-exmenu], [data-action=wl-movemenu]")) { wExMenu = wMoveMenu = null; const m = document.querySelector(".wl5-menu"); if (m) m.remove(); }
     const el = ev.target.closest("[data-action]");
-    if (!el) return;
+    if (!el || (Date.now() < noteMoves && main.contains(el))) return; // the page is making room for a note: that tap was meant for something else
     const a = el.dataset.action;
     if (TAP_BUZZ.has(a)) buzz("tick");
     if (np && a !== "np-key" && a !== "np-set" && a !== "np-food" && a !== "ex-step") { if (np.t === "set") npCommit(); else npClose(); } // what you typed counts before anything else happens
@@ -11137,14 +11228,19 @@ body.on-today #main { gap: 16px; }
       case "coach-setup": if (bridge && bridge.aiDownload) { aiState = "downloading"; bridge.aiDownload(); render(true); } break;
       case "evening-notif":
         S().evening = el.dataset.v === "1"; save("settings"); render(true);
-        if (S().evening && bridge && bridge.notifyStatus && bridge.notifyStatus() !== "granted") bridge.notifyPermission();
+        if (S().evening && alertsWhy() === "off") alertsFix();
         break;
       case "goal-notifs": {
         S().goalNotifs = el.dataset.v === "1"; save("settings"); render(true);
-        if (S().goalNotifs && bridge && bridge.notifyStatus && bridge.notifyStatus() !== "granted") bridge.notifyPermission();
+        if (S().goalNotifs && alertsWhy() === "off") alertsFix();
         break;
       }
-      case "notify-allow": if (bridge && bridge.notifyPermission) bridge.notifyPermission(); break;
+      case "alerts-fix": alertsFix(el.dataset.k); break;
+      case "alerts-show":
+        if (alertsWhy() === "off") { alertsFix(); break; }
+        bridge.alertsShow(el.dataset.k, update || bridge.appVersion(), update ? updateName : mineName, update ? updateAbout : mineAbout);
+        toast("Swipe down to see it"); break;
+      case "note-x": noteOut(el.closest(".nt")); break;
       case "new-goal-toggle": newGoalOpen = !newGoalOpen; render(true); if (newGoalOpen) { const f = document.getElementById("new-goal"); if (f) f.focus(); } break;
       case "edit-goal": editingGoal = editingGoal === el.dataset.g ? null : el.dataset.g; openGoal = el.dataset.g; confirmDelete = null; render(true); break;
       case "open-goal": openGoal = openGoal === el.dataset.g ? null : el.dataset.g; if (editingGoal !== openGoal) editingGoal = null; confirmDelete = null; render(true); break;
@@ -11370,6 +11466,23 @@ body.on-today #main { gap: 16px; }
     const back = to < viewDate; if (np) npClose(); viewDate = to; doneOpen = false; buzz("tick"); render(true); turnSheet(back ? -1 : 1);
   }, { passive: true });
 
+  // Swipe the note at the top of Now to the side to put it away, as with a real one
+  let noteDrag = null;
+  main.addEventListener("touchstart", (ev) => { const e = ev.target.closest(".nt"); noteDrag = e && ev.touches.length === 1 && !updBusy() ? { e, x: ev.touches[0].clientX, y: ev.touches[0].clientY, d: 0 } : null; }, { passive: true });
+  main.addEventListener("touchmove", (ev) => {
+    const n = noteDrag; if (!n) return;
+    const dx = ev.touches[0].clientX - n.x, dy = ev.touches[0].clientY - n.y;
+    if (!n.d && Math.abs(dx) < 10) { if (Math.abs(dy) > 10) noteDrag = null; return; }
+    n.d = dx; n.e.style.transform = "translateX(" + dx.toFixed(1) + "px)"; n.e.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 360));
+  }, { passive: true });
+  const noteLet = () => {
+    const n = noteDrag; noteDrag = null; if (!n || !n.d) return;
+    if (Math.abs(n.d) > 90) { buzz("tick"); noteOut(n.e, Math.sign(n.d)); return; }
+    const from = n.e.style.transform; n.e.style.transform = n.e.style.opacity = "";
+    if (n.e.animate) n.e.animate([{ transform: from }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+  };
+  main.addEventListener("touchend", noteLet, { passive: true }); main.addEventListener("touchcancel", noteLet, { passive: true });
+
   // Pull down at the top of Today to refresh from Samsung Health (installed app, once connected).
   const ptrEl = document.getElementById("ptr");
   let ptr = null, ptrBusy = false, ptrT = null;
@@ -11466,6 +11579,7 @@ body.on-today #main { gap: 16px; }
   checkForUpdate();
   coachCheck();
   askNotifyOnce();
+  setTimeout(alertsCheck, 1200);
   setTimeout(takeTicks, 500); // once Now is drawn, so a day they finish is crossed off while you watch
   pushWidget();
   try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }

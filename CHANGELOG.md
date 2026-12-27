@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.12 · Cobalt: a Notifications page and a new update prompt
+- Updates come in from the top of Now like a notification, with a real button. Swipe it to the side to put it away.
+- If your phone is keeping notifications from you, the app now says why, with one button that fixes it.
+- Fixed: a goal reached while notifications were blocked counted as told, so it never came once they were allowed.
+- Settings has Notifications: turn each kind on or off, and tap Show me one to see how it looks.
+
 ## v1.11.1 · Platinum: updates on Samsung with Auto Blocker on
 - Samsung: when Auto Blocker stops an update, the app opens it for you. Turn it off for 30 minutes, come back, and the update starts by itself.
 - Android: when an update stops halfway, Try again works right away.

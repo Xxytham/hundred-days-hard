@@ -29,6 +29,7 @@ public class SyncJob extends JobService {
         JobScheduler js = c.getSystemService(JobScheduler.class);
         if (js == null) return;
         boolean needed = needed(c);
+        Alerts.since(c, needed);
         if (needed == (js.getPendingJob(ID) != null)) return;
         if (!needed) { js.cancel(ID); return; }
         js.schedule(new JobInfo.Builder(ID, new ComponentName(c, SyncJob.class))
@@ -39,6 +40,7 @@ public class SyncJob extends JobService {
 
     @Override
     public boolean onStartJob(JobParameters params) {
+        Alerts.ran(this);
         if (HealthReader.inBackground(this)) {
             String today = Today.today();
             try {

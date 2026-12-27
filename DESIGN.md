@@ -224,6 +224,10 @@ The widget, the notifications and the download page belong to the same world:
 - **Notifications:** the number that matters in Bodoni, its unit, three words. Opened: the bar with its goal, then what's left, to tick. Grays that hold on a light or dark shade, since the background is the phone's.
 - **Download page:** black, one screen, nothing to scroll. The name, a real picture of the app on a phone, one button. The steps come after the tap.
 
+## The note on top (v1.12)
+
+When the app has something to say that needs a tap (an update, notifications that can't get through), it says it as a notification of its own: a block a shade off the wall (`--note`), the app's icon, the thing's name in Bodoni, a short line under it, one solid button. It comes in from above the day sheet and the page makes room, so it covers nothing. One at a time, only on Now. It can be swiped to the side. No links for things that matter: a button.
+
 ## Held, not tapped (v1.11)
 
 What can't be undone with one tap, or would end something by accident, is held: the button says so ("Hold to finish"), and the red runs across it from the left for 700 ms with the label turning white as it passes. Letting go lets it run back. The same idea as holding a set to remove it (550 ms, a red line under the row). Use it for ending a workout and removing a set, and for nothing that's done often.

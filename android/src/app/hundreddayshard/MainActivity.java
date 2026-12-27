@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
                 pushInsets();
-                io.execute(() -> { SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
+                io.execute(() -> { Note.channels(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -316,7 +316,11 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQ_NOTIFY) {
-            js("window.__notifyPermission && window.__notifyPermission(" + JSONObject.quote(notifyStatus()) + ")");
+            boolean asked = results.length > 0; // empty: another question was up, so this one never showed
+            // Android stops asking after two refusals and answers no by itself, at once: then its own page is the way
+            if (asked && fixing && !Note.may(this) && SystemClock.uptimeMillis() - askedAt < 600) Alerts.fix(this, "off", null);
+            fixing = false;
+            js("window.__notifyPermission && window.__notifyPermission(" + JSONObject.quote(asked ? notifyStatus() : "") + ")");
             return;
         }
         if (requestCode != REQ_HEALTH) return;
@@ -414,6 +418,15 @@ public class MainActivity extends Activity {
         else updateState("failed", 0, status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? "blocked" : "install");
     }
 
+    private long askedAt = 0; // when Android's question about notifications was last asked for
+    private boolean fixing = false; // by a tap on Turn on
+
+    private void askNotify(boolean fix) {
+        askedAt = SystemClock.uptimeMillis();
+        fixing = fix;
+        requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY);
+    }
+
     private String notifyStatus() {
         return checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED ? "granted" : "not_granted";
     }
@@ -477,7 +490,28 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void notifyPermission() {
-            runOnUiThread(() -> requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFY));
+            runOnUiThread(() -> askNotify(false));
+        }
+
+        /** Can notifications get through, and if not, why (Alerts.state()). */
+        @JavascriptInterface
+        public String alerts() {
+            return Alerts.state(MainActivity.this);
+        }
+
+        /** Opens what puts it right: "off" (Android's question, or its page once it no longer asks; a kind = that kind's own page) or "held". */
+        @JavascriptInterface
+        public void alertsFix(String what, String kind) {
+            runOnUiThread(() -> {
+                if ("off".equals(what) && (kind == null || kind.isEmpty()) && !Note.may(MainActivity.this)) askNotify(true);
+                else Alerts.fix(MainActivity.this, what, kind);
+            });
+        }
+
+        /** Posts one to look at: "goals", "evening" or "updates". */
+        @JavascriptInterface
+        public void alertsShow(String kind, String version, String name, String about) {
+            io.execute(() -> Alerts.show(MainActivity.this, kind, version, name, about));
         }
 
         /** Downloads the newest release and asks Android to install it. Answers through window.__updateState. */
