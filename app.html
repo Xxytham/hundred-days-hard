@@ -2213,7 +2213,7 @@ body.setup .toast { bottom: calc(var(--sab) + 150px); }
 .score .lb-clk { display: flex; align-items: center; justify-content: center; min-width: 76px; padding: 0 8px; font-size: 15px; font-weight: 650; white-space: nowrap; color: rgba(244, 244, 242, 0.7); } .score .lb-clk i { color: inherit; }
 .sc-fly { position: fixed; z-index: 30; margin: -13px 0 0 -14px; pointer-events: none; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .sc-row > span > .sc-plus, .pad-b > .sc-plus { position: absolute; top: 50%; margin: -13px 0 0 -14px; z-index: 2; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.pad-b > .sc-plus { --y: 52px; font-size: 20px; }
+.pad-b > .sc-plus { --y: -2px; top: -15px; left: auto !important; right: 12px; margin: -13px 0 0; font-size: 18px; } /* beside the name, clear of the belt */
 @keyframes sc-plus { 0% { transform: translateY(8px); opacity: 0; } 16%, 72% { transform: translateY(var(--y, 32px)); opacity: 1; } 100% { transform: translateY(calc(var(--y, 32px) + 8px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sc-row > span:not(.lb-clk) { transition: none; } .sc-plus { display: none; } }
 body.no-top .top { display: none; }
@@ -5848,6 +5848,7 @@ body.on-today #main { gap: 16px; }
   }
   const scoreEl = document.createElement("div"); scoreEl.className = "score"; scoreEl.id = "score"; // one element, put back into each new day sheet, so a count that's running carries on
   function drawStrip() {
+    if (chOn && view !== "race") chEnd(); // left the leaderboard with a cheer still on screen
     const el = scoreEl, bind = view === "today" && main.querySelector("#day-sheet .bind");
     const can = boardCan() && S().setupDone && !roundSetup, on = can && duo && duo.them && bind;
     document.querySelector('.tab[data-tab="race"]').hidden = !(can && (duo || !S().boardNo));
@@ -5887,17 +5888,19 @@ body.on-today #main { gap: 16px; }
     if (!lbOn() || !duo.them || document.hidden || !sheet.hidden || chOn || (rep && rep.ph)) return; // not on screen: it runs the next time the strip is drawn
     const at = document.querySelector("[data-sc]"), box = at && at.getBoundingClientRect(); if (!box) return;
     if (box.bottom < 4 || box.top > innerHeight - 50) { scoreLater(scoreShown(), scoreNow()); return; }
+    const kept = view === "race" && raceKept && raceKept.key === raceKey(renderRace());
     scFly = 0; const was = scoreShown(), now = scoreNow(), led = Math.sign(was.me - was.them), lead = Math.sign(now.me - now.them);
     scSeen = { week: lbWeek().week, ...now }; try { localStorage.setItem(SC_KEY, JSON.stringify(scSeen)); } catch (e) { /* ignore */ }
     if (now.me > was.me) buzz(lead > 0 && led <= 0 ? "confirm" : "tick");
     document.querySelectorAll("[data-sc]").forEach((e) => {
       const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return;
-      if (reduceMotion || !e.animate) { e.textContent = b; raceKept = null; return; }
+      if (reduceMotion || !e.animate) { e.textContent = b; return; }
       if (b > a) { const p = document.createElement("i"); p.className = "sc-plus"; p.textContent = "+" + (b - a); e.parentNode.appendChild(p); p.style.left = e.offsetLeft + e.offsetWidth / 2 + "px"; setTimeout(() => p.remove(), 1500); }
-      if (e.classList.contains("pad-n")) { padFlip(e, b); raceKept = null; return; } // that page isn't as it was built any more
+      if (e.classList.contains("pad-n")) { padFlip(e, b); return; }
       e.dataset.run = 1; const t0 = performance.now(), step = (t) => { const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
     });
     [scoreEl, main.querySelector(".rc-sb")].forEach((el) => { if (el) scoreLead(el, now); });
+    if (view === "race") { const e = main.querySelector(".rc-tap"); if (e) e.setAttribute("aria-label", padSay(now)); if (kept) raceKept.key = raceKey(renderRace()); else raceKept = null; } // the pads are turned by hand: the page is now the one a new score would give
   }
   // A page of the scoreboard's pad turns up over its binding, with the new number on the page under it
   function padFlip(e, n) {
@@ -6124,6 +6127,7 @@ body.on-today #main { gap: 16px; }
     });
     if (swap) bar.tip = was.tip;
     else { const q = seen.d.map((x) => bitSum(weekBits(x)[N.sel])); bar.tip = tipOf(q[1] - q[0], 3.4); bar.mini = seen.d[0].map((x, i) => [i > N.today ? 0 : miniTip(seen.d, i), 0]); }
+    if (fresh && scT) { clearTimeout(scT); scT = 0; scoreSoon(); } // the pads turn after the plates
     bar.news = !swap; bar.ticked = 0; bar.last = now; barStep(now);
   }
   function barPaint() {
@@ -6203,7 +6207,8 @@ body.on-today #main { gap: 16px; }
   }
   const beltWait = () => { try { return !!duoData().last && localStorage.getItem("hundred-days-hard.weekSeen") !== addDays(lbWeek().week, -7); } catch (e) { return false; } }; // a week has ended and its result hasn't been shown yet
   const beltHTML = (B, tap) => (B.who ? "<" + (tap ? "button" : "span") + ' class="belt ' + B.who + '"' + (tap ? ' data-action="lb-belt" aria-label="' + (B.who === "me" ? "You have" : esc(duo.name || "They") + " has") + " the belt, " + B.held + (B.held === 1 ? " week" : " weeks") + '"' : "") + '><i class="strap"></i><i class="steel">' + tally(B.held) + "</i></" + (tap ? "button" : "span") + ">" : "");
-  const padsHTML = (v, old, at, B, tap) => '<div class="rc-pads' + (B.who ? " belted" : "") + '">' + (tap ? '<button class="rc-tap" data-action="lb-how" aria-label="You ' + v.me + ", " + esc(duo.name || "them") + " " + v.them + '. How points work"></button>' : "") + scorePads(v, old, at) + beltHTML(B, tap) + "</div>";
+  const padSay = (v) => "You " + v.me + ", " + (duo.name || "them") + " " + v.them + ". How points work";
+  const padsHTML = (v, old, at, B, tap) => '<div class="rc-pads' + (B.who ? " belted" : "") + '">' + (tap ? '<button class="rc-tap" data-action="lb-how" aria-label="' + esc(padSay(v)) + '"></button>' : "") + scorePads(v, old, at) + beltHTML(B, tap) + "</div>";
   // Close up: the belt hung from the top, a steel plate riveted on for each week, the newest first and the best one in brass
   function lbBelt() {
     const B = beltData(beltWait()), R = '<i class="rv a"></i><i class="rv b"></i><i class="rv c"></i><i class="rv d"></i>', num = (x, p) => '<em class="num' + (x.win && x.win !== p ? " lo" : "") + '">' + x[p] + "</em>";
@@ -6307,6 +6312,7 @@ body.on-today #main { gap: 16px; }
     const id = el.dataset.w, root = sheet.hidden ? main : sheet; if (!duo || duo.mine.cheers[id] || lb.clap) return;
     duo.mine.cheers[id] = lbNow(); duoKeep(); lb.clap = id; if (sheet.hidden) render(true); else lbDraw();
     const find = () => [...root.querySelectorAll("canvas.stamp")].find((c) => c.dataset.id === id);
+    setTimeout(() => { if (lb.clap === id) { lb.clap = ""; const c = find(); if (c) c.style.visibility = ""; } }, 1500); // whatever happens to the block, the print shows
     stampSlam(find, 1, () => {
       lb.clap = ""; const c = find(), slip = c && c.closest(".slip"), all = [...root.querySelectorAll(".slip")], i = all.indexOf(slip);
       if (sheet.hidden) jolt(main, 7); else jolt(sheet.querySelector(".lbp"), 9);
@@ -6315,15 +6321,15 @@ body.on-today #main { gap: 16px; }
     lbSoon(1200);
   }
   // Theirs on yours: the slip drops in front of you and their stamp comes down on it. Several: one on top of the other.
-  let chOn = false;
+  let chOn = false, chEnd = null;
   function cheerShow() {
     const ids = cheerList(); if (!ids.length || chOn) return;
     const D = duoData(), L = D.last, mine = D.wins.concat(L ? L.wins : []).filter((w) => w.p === "me"), them = duo.them.cheers, all = ids.map((id) => { const w = mine.find((x) => x.id === id); return w ? { id, f: winFig(w), t: winWhat(w), hl: w.k === "best" || w.k === "row" } : L && id === L.week + "|week" ? { id, f: "<b>" + L.rows.find((x) => x.p === "me").s + "</b>", t: "Week " + L.no } : null; }).filter(Boolean).slice(-4);
-    try { localStorage.setItem(CH_SEEN, String(Math.max(lbNow(), ...ids.map((k) => them[k])))); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(CH_SEEN, String(Math.max(...ids.map((k) => them[k])))); } catch (e) { /* ignore */ }
     if (!all.length) return;
     chOn = true; const o = document.createElement("div"); o.className = "ch-ov" + (reduceMotion ? " still" : ""); o.setAttribute("role", "status"); document.body.appendChild(o); const ts = [], later = (f, ms) => ts.push(setTimeout(f, ms));
     const end = () => { if (!chOn) return; chOn = false; ts.forEach(clearTimeout); document.querySelectorAll("body > .ch-tool").forEach((e) => e.remove()); o.classList.add("out"); if (!reduceMotion) o.querySelectorAll(".ch-slip").forEach((e, i) => e.animate && e.animate([{ transform: "none" }, { transform: "translateY(85vh) rotate(" + (i % 2 ? -9 : 7) + "deg)" }], { duration: 300, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)", fill: "forwards" })); setTimeout(() => o.remove(), reduceMotion ? 0 : 290); drawStrip(); if (view === "race") { raceDraw(); scoreSoon(); } };
-    o.onclick = (e) => { e.stopPropagation(); end(); };
+    chEnd = end; o.onclick = (e) => { e.stopPropagation(); end(); };
     all.forEach((x, i) => later(() => {
       const s = document.createElement("div"); s.className = "ch-slip paper"; s.style.setProperty("--r", [-2.2, 1.6, -0.8, 2.4][i % 4] + "deg"); s.innerHTML = '<b class="lb-fig' + (x.hl ? " hl" : "") + ' num">' + x.f + "</b><span>" + x.t + "</span>" + '<canvas class="stamp" data-k="1.7" style="visibility:hidden" data-id="' + esc(x.id) + '" data-by="' + esc(duo.name || "Them") + '" data-at="' + them[x.id] + '" role="img" aria-label="' + esc(duo.name || "Them") + ' cheered"></canvas>';
       o.appendChild(s); stampsDraw(s); const c = s.querySelector("canvas");
