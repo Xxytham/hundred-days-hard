@@ -1728,11 +1728,24 @@ div.st-main { cursor: default; }
 .wl5-aim small { font-size: 12px; color: var(--dim); }
 /* The bar: one end of it across the screen, loaded for the set you're on (barAttach()). While the pad is up it has the groups' place. */
 .wl5-barw { position: relative; margin: 12px -16px 0; }
-.wl5-bar { display: block; width: 100%; height: 94px; border: 0; padding: 0; background: none; overflow: hidden; }
+.wl5-bar { display: block; width: 100%; height: 94px; border: 0; padding: 0; background: none; }
 .wl5-bar canvas { display: block; pointer-events: none; }
 .wl5-barw .wl5-menu { right: 16px; }
 .wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
 .wl5-menu.bars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
+/* A new best: the highlighter runs through the row (winPlay()), and stays under "New best" */
+.wl5-best { font-weight: 700; color: var(--ink); padding: 0 4px; margin-left: -4px; background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 94%, transparent 94%); }
+:root[data-onyx] .wl5-best { background: var(--yellow); color: #000000; }
+.wl5-row.win { z-index: 1; }
+.wl5-hl { position: absolute; inset: -5px -16px; z-index: -1; overflow: hidden; animation: wl5-hlout 300ms 880ms ease-in forwards; }
+.wl5-hl i { position: absolute; inset: 3px 0 2px -6%; background: linear-gradient(180deg, #E9B400, var(--yellow) 9%, var(--yellow) 88%, #E3AC00); clip-path: polygon(0 0, 97.4% 2%, 98.6% 14%, 97.9% 28%, 99.4% 41%, 98.3% 57%, 100% 70%, 98.8% 84%, 99.3% 100%, 0 98%); transform: translateX(-101%); animation: wl5-hlin 270ms cubic-bezier(0.5, 0.05, 0.8, 0.55) forwards; }
+@keyframes wl5-hlin { to { transform: translateX(1.5%); } }
+@keyframes wl5-hlout { to { opacity: 0; } }
+.wl5-row.win .wl5-n { animation: wl5-hlink 930ms 90ms; } .wl5-row.win .wl5-c { animation: wl5-hlink 830ms 190ms; } .wl5-row.win .wl5-c + .wl5-c { animation: wl5-hlink 790ms 230ms; } .wl5-row.win .wl5-best { animation: wl5-hlbest 1040ms, wl5-hlink 1180ms 150ms; }
+.wl5-row.win .wl5-best { color: var(--ink); }
+@keyframes wl5-hlink { from, to { color: #121212; } }
+@keyframes wl5-hlbest { from, to { background: none; } }
+.wl5-fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 55; pointer-events: none; }
 .wl5-chips { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 16px; }
 .wl5-chip { min-height: 36px; border: 0; background: var(--w1); padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .wl5-chip svg { width: 16px; height: 16px; stroke-width: 2.2; }
@@ -8318,7 +8331,7 @@ body.on-today #main { gap: 16px; }
     if (!l.length) { d.workout = null; toast("Workout removed. It had no exercises left"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -9807,14 +9820,16 @@ body.on-today #main { gap: 16px; }
     kg: [[25, 1, 25, [196, 22, 32], "#FFFFFF"], [20, 0.95, 24, [22, 66, 196], "#FFFFFF"], [15, 0.84, 23, [240, 176, 8], "#16130A"], [10, 0.72, 22, [10, 112, 62], "#FFFFFF"], [5, 0.56, 18, null, "#121212"], [2.5, 0.46, 21, null, "#121212"], [1.25, 0.38, 25, null, "#121212"]],
   };
   const BAR_RX = 0.24; // how far round to its end you're looking: a plate's face is this wide for its height
+  const BAR_GOLD = [268, 200, 74]; // polished, for a new best
   function barShade(nx, ny, nz, col, x, y, grit, satin) { // light on one point: [r, g, b]. col null = steel, which mirrors a bright ceiling, a dark wall and a pale floor
     const g = grit ? (Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1) * grit : 0;
-    if (!col) {
+    if (!col || col === BAR_GOLD) {
       const ry = 2 * nz * ny, rx = 2 * nz * nx, up = -ry; // where it mirrors
       const s = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
       let v = 0.2 + 0.72 * s(0.02, 0.62, up) - 0.3 * s(0.8, 1, up) + 0.2 * s(0.25, 0.9, -up) - 0.12 * s(-0.3, 0.02, up) * (1 - s(0.02, 0.2, up)) + 0.16 * Math.max(0, rx);
       if (satin) v = 0.42 + 0.42 * Math.max(0, nz * 0.5 - ny * 0.85 + 0.25 * nx) + 0.22 * v; // brushed, so its number reads
       v = Math.max(0.05, v) * (1 + g);
+      if (col) { v = 0.3 + 0.8 * v; return [v * col[0], v * col[1] * (0.86 + 0.14 * v), v * col[2] * v]; }
       return [v * 226, v * 229, v * 234];
     }
     const d = Math.max(0, nx * 0.27 - ny * 0.77 + nz * 0.58), h = Math.max(0, nx * 0.15 - ny * 0.434 + nz * 0.888), lo = Math.max(0, ny * 0.75 + nz * 0.3);
@@ -9899,7 +9914,7 @@ body.on-today #main { gap: 16px; }
     // the sleeve from here on, in front of what's been laid so far
     const tube = (from) => { if (from >= xe) return; const sx = Math.round((from - x0) * d), w = Math.round((xe - from) * d), h = A.tube.height; if (sx >= 0) g.drawImage(A.tube, sx, 0, w, h, Math.round(from * d), Math.round((cy - A.rs - 1) * d), w, h); put(A.end, xe - A.erx - 1, cy - A.rs - 1); };
     tube(x0);
-    ps.forEach((q) => { const s = q.p, x = x0 + q.x; g.globalAlpha = q.a == null ? 1 : q.a; put(s.c, x - s.xi, cy - s.R - 1); g.globalAlpha = 1; tube(x + s.t); });
+    ps.forEach((q) => { const s = q.p, x = x0 + q.x; g.globalAlpha = q.a == null ? 1 : q.a; put(s.c, x - s.xi, cy - s.R - 1); if (q.g > 0 && q.gold) { g.globalAlpha = q.g; put(q.gold.c, x - s.xi, cy - s.R - 1); } g.globalAlpha = 1; tube(x + s.t); });
   }
   // Which lifts are done with a bar, by name; settings.bars[name] is the one you picked instead: its weight in lb (kg bars
   // by their pair), 0 = only plates (a sled, a landmine), -1 = not a barbell.
@@ -9968,7 +9983,7 @@ body.on-today #main { gap: 16px; }
   // The weight on screen changed. Typed numbers wait for you to stop; holding + changes the plates a few times a second.
   function barSync(e) {
     if (!bar || bar.id !== e.id || !bar.cv.isConnected) return;
-    const typed = np && np.t === "set" && np.f === "w" && np.buf != null, now = performance.now(), due = typed ? 420 : Math.max(0, bar.at + (hold && hold.n ? 200 : 60) - now);
+    const typed = np && np.t === "set" && np.f === "w" && np.buf != null, now = performance.now(), due = Math.max(typed ? 420 : bar.at + (hold && hold.n ? 200 : 60) - now, (bar.stay || 0) - now, 0);
     clearTimeout(bar.wait); bar.quiet = false;
     if (due) bar.wait = setTimeout(() => { if (bar && bar.id === e.id && bar.cv.isConnected) barGo(e, 0); }, due); else barGo(e, 0);
   }
@@ -9995,7 +10010,7 @@ body.on-today #main { gap: 16px; }
   const barX0 = () => Math.round(bar.W * 0.235);
   function barTick(now) {
     bar.raf = 0; if (!bar.cv.isConnected) { bar.ps = bar.ps.filter((q) => !q.out); bar.ps.forEach((q) => { q.x = q.to; q.fresh = false; }); return; }
-    let busy = now - bar.hit < 170, landed = false;
+    let busy = now - bar.hit < 170 || (bar.win && now < bar.win.t0 + 1300), landed = false;
     bar.ps = bar.ps.filter((q) => !(q.out && now >= q.t0 + q.dur));
     bar.ps.forEach((q) => {
       const k = q.dur ? Math.max(0, Math.min(1, (now - q.t0) / q.dur)) : 1; if (k < 1) busy = true;
@@ -10008,8 +10023,80 @@ body.on-today #main { gap: 16px; }
     if (busy) bar.raf = requestAnimationFrame(barTick);
   }
   function barDraw(now) {
+    const wn = bar.win && now - bar.win.t0, G = (i) => (wn == null || wn > 1300 ? 0 : Math.max(0, Math.min(1, (wn - WIN_T - i * 45) / 60, (1240 - wn - i * 30) / 320))); // a new best runs through the plates in gold
+    if (wn > 1300) bar.win = null;
     const s = now - bar.hit, knock = bar.hit && s < 170 ? -2.2 * Math.exp(-s / 45) * Math.cos(s / 16) : 0;
-    barPaint(bar.cv, bar.art, bar.W, bar.H, bar.ps.map((q) => ({ p: q.p, x: q.x + (q.fresh || q.out ? 0 : knock), a: q.a })), barX0());
+    barPaint(bar.cv, bar.art, bar.W, bar.H, bar.ps.map((q, i) => ({ p: q.p, x: q.x + (q.fresh || q.out ? 0 : knock), a: q.a, g: G(i), gold: q.gold })), barX0());
+  }
+  // ---------- a new best, the moment it's logged ----------
+  // The set's row is run through with the highlighter; as the stroke lands the bar comes down, its plates go gold, sparks fly
+  // and the phone thumps. Just over a second, in the way of nothing, and once for each lift in a workout. The better it is,
+  // the harder it lands. "New best" stays on the row.
+  const WIN_T = 280; // ms until it lands
+  let winHad = new Set(), bestSeen = {}; // the exercises that had theirs; the mark each had to beat, both until the log closes
+  // The best a lift has ever been (as setScore() counts, in your unit) before this workout, and in how many sessions
+  function bestWas(e) {
+    const key = exKey(e.name), at = viewDate + "|" + key + "|" + S().unit; if (bestSeen[at]) return bestSeen[at];
+    const bw = bodyFinder(), o = { n: 0, v: 0 };
+    savedSessions(null, viewDate).forEach((d) => { const x = state.days[d].workout.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) { o.n++; o.v = Math.max(o.v, sessionBest(x, bw(d)).score); } });
+    if (plainPush(e.name)) Object.keys(state.days).forEach((d) => { const l = d <= viewDate && state.days[d].pushups; if (l && l.length) { o.n++; l.forEach((x) => { o.v = Math.max(o.v, setScore(e.name, 0, x.n, bw(d))); }); } }); // the ones on the fly
+    return (bestSeen[at] = o);
+  }
+  const winBy = (e, x) => { const b = bestWas(e); if (b.n < 2 || !(b.v > 0) || x.kind === "warm" || !isDone(x) || !(+x.r > 0)) return 0; const v = setScore(e.name, toUnit(+x.w || 0, e.unit || S().unit, S().unit), +x.r, bodyFinder()(viewDate)); return v > b.v * 1.005 ? (v / b.v - 1) * 100 : 0; };
+  // The set that's the best ever, if one of today's is
+  function winSet(e) { let k = -1, top = 0; ensureSets(e).forEach((x, i) => { const v = winBy(e, x); if (v > top) { top = v; k = i; } }); return k; }
+  function winNow(e, k) {
+    const x = ensureSets(e)[k], by = x ? winBy(e, x) : 0;
+    if (!by || by > 60 || winHad.has(e.id) || (x.auto && x.auto === x.r) || ensureSets(e).some((y, i) => i !== k && winBy(e, y))) return false; // over 60% is a slip of the finger; one the app counted had its gold there
+    winHad.add(e.id); return Math.min(1, 0.35 + by / 12);
+  }
+  function winPlay(e, k, p) {
+    const row = sheet.querySelector('.wl5-row[data-k="' + k + '"][data-id="' + e.id + '"]'); if (!row) return;
+    if (reduceMotion || !row.animate) { boomBuzz(0.12 + 0.38 * p); return; }
+    row.classList.add("win"); const hl = document.createElement("span"); hl.className = "wl5-hl"; hl.innerHTML = "<i></i>"; row.prepend(hl);
+    setTimeout(() => { hl.remove(); row.classList.remove("win"); }, 1300);
+    setTimeout(() => boomBuzz(0.12 + 0.38 * p), WIN_T);
+    const at = { delay: WIN_T, easing: "ease-out" }, tick = row.querySelector(".wl5-tick");
+    if (tick) tick.animate([{ transform: "scale(1)" }, { transform: "scale(" + (1.35 + 0.35 * p) + ")", offset: 0.18 }, { transform: "scale(0.94)", offset: 0.6 }, { transform: "scale(1)" }], { ...at, duration: 330 });
+    sheet.querySelectorAll(".wl5-sec, .wl5-groups").forEach((el) => el.animate([{ transform: "none" }, { transform: "translateY(" + (2 + 5 * p) + "px)", offset: 0.14 }, { transform: "translateY(" + (-1 - 2 * p) + "px)", offset: 0.45 }, { transform: "translateY(" + p + "px)", offset: 0.7 }, { transform: "none" }], { ...at, duration: 340 }));
+    const r = row.getBoundingClientRect(), from = [];
+    if (tick) { const t = tick.getBoundingClientRect(); from.push({ x: t.left + t.width / 2, y: t.top + t.height / 2, w: 8, n: 16 + 26 * p, up: 1 }); }
+    if (bar && bar.id === e.id && bar.cv.isConnected && bar.cv.parentNode.closest(".wl5-ex")) {
+      const b = bar.cv.getBoundingClientRect(), up = 9 + 13 * p, wide = bar.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
+      bar.ps.forEach((q) => { const s = P.find((z) => z[0] === q.w); q.gold = bar.art.pl["g" + e.unit + q.w] || (bar.art.pl["g" + e.unit + q.w] = barPlate([s[0], s[1], s[2], BAR_GOLD, "#1A1204"], bar.art.u, bar.art.dpr, bar.art.font)); });
+      bar.win = { t0: performance.now(), p }; if (!bar.raf) bar.raf = requestAnimationFrame(barTick);
+      // Up off the rack, the plates a beat behind the bar, and down hard
+      bar.cv.style.transformOrigin = "0 50%";
+      bar.cv.animate([{ transform: "none", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(" + -up * 0.8 + "px) rotate(" + (0.5 + p) + "deg)", offset: 0.17, easing: "ease-in-out" }, { transform: "translateY(" + -up + "px) rotate(" + (-0.4 - 0.7 * p) + "deg)", offset: 0.3, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }, { transform: "translateY(3px) rotate(" + (0.4 + 0.5 * p) + "deg)", offset: WIN_T / 720, easing: "ease-out" }, { transform: "translateY(" + -up * 0.22 + "px) rotate(-0.4deg)", offset: 0.6, easing: "ease-in" }, { transform: "translateY(1px) rotate(0.15deg)", offset: 0.78 }, { transform: "none" }], { duration: 720 });
+      from.push({ x: b.left + barX0() + wide / 2, y: b.top + b.height / 2 + bar.art.u * 0.9, w: wide / 2 + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
+    } else from.push({ x: r.left + r.width / 2, y: r.bottom - 6, w: r.width / 2, n: 10 + 30 * p, up: 0.6 });
+    setTimeout(() => winSparks(from, p), WIN_T);
+  }
+  // Sparks off the steel, and chalk off the plates: on a canvas of their own that's gone when they are
+  function winSparks(from, p) {
+    const cv = document.createElement("canvas"), d = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext("2d"), dark = getComputedStyle(sheet).getPropertyValue("--w0").trim() !== "#FFFFFF", R = Math.random;
+    cv.className = "wl5-fx"; cv.width = W * d; cv.height = H * d; document.body.appendChild(cv);
+    const L = [], C = [];
+    from.forEach((f) => {
+      for (let i = 0; i < f.n; i++) { const a = -Math.PI / 2 + (R() - 0.5) * (f.up ? 2.6 : 3), v = (260 + R() * R() * 900) * (0.6 + 0.6 * p); L.push({ x: f.x + (R() * 2 - 1) * f.w, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * f.up, t: 0.28 + R() * 0.5, w: 0.8 + R() * 1.5 }); }
+      for (let i = 0; i < (f.dust || 0); i++) { const s = R() < 0.5 ? -1 : 1; C.push({ x: f.x + s * R() * f.w, y: f.y, vx: s * (30 + R() * 240) * (0.5 + p), vy: -10 - R() * 60, r: 10 + R() * 16, t: 0.6 + R() * 0.5, a: 0.05 + R() * 0.12 }); }
+    });
+    const puff = document.createElement("canvas"); puff.width = puff.height = 64; { const q = puff.getContext("2d"), z = q.createRadialGradient(32, 32, 0, 32, 32, 32), c = dark ? "232,228,220" : "140,132,118"; z.addColorStop(0, "rgba(" + c + ",1)"); z.addColorStop(0.45, "rgba(" + c + ",0.45)"); z.addColorStop(1, "rgba(" + c + ",0)"); q.fillStyle = z; q.fillRect(0, 0, 64, 64); }
+    const t0 = performance.now(); let last = t0; g.lineCap = "round";
+    const step = (now) => {
+      const T = (now - t0) / 1000, dt = Math.min(0.04, (now - last) / 1000); last = now; let live = false;
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      C.forEach((c) => { const k = T / c.t; if (k >= 1) return; live = true; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 1 - 3.2 * dt; c.vy *= 1 - 2.4 * dt; const r = c.r * (1 + 2.6 * Math.sqrt(k)); g.globalAlpha = c.a * (1 - k) * Math.min(1, T * 20); g.drawImage(puff, c.x - r, c.y - r * 0.7, r * 2, r * 1.4); });
+      L.forEach((s) => {
+        const k = T / s.t; if (k >= 1) return; live = true;
+        const x = s.x, y = s.y; s.vy += 1500 * dt; s.vx *= 1 - 1.6 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        const q = 0.022, hot = 1 - k; g.globalAlpha = Math.min(1, hot * 2.2); g.lineWidth = s.w * (0.5 + 0.7 * hot);
+        g.strokeStyle = dark ? "rgb(255," + Math.round(150 + 100 * hot) + "," + Math.round(30 + 190 * hot * hot) + ")" : "rgb(" + Math.round(200 + 35 * hot) + "," + Math.round(90 + 70 * hot) + ",0)";
+        g.beginPath(); g.moveTo(s.x - s.vx * q, s.y - s.vy * q); g.lineTo(s.x === x && s.y === y ? s.x + 0.1 : s.x, s.y); g.stroke();
+      });
+      if (live && cv.isConnected) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
   }
   // ---------- the workout log, round 5 (v1.5-beta.4): by muscle group, logged like MacroFactor ----------
   // The top is a box per muscle group (name, how many of its exercises are done, a bar each). A group shows all its
@@ -10066,7 +10153,7 @@ body.on-today #main { gap: 16px; }
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
       delete x.done; if (!was) wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
-      if (first && noCoach() && !practice) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
+      if (first && noCoach() && !practice && !winBy(e, x)) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
       buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
@@ -10074,7 +10161,10 @@ body.on-today #main { gap: 16px; }
         if (nx >= 0) { curSet[e.id] = nx; np = { t: "set", id: e.id, f: "w", buf: null, hide: true }; } else { np = null; delete curSet[e.id]; }
       }
     }
+    const win = isDone(x) && !was && !w.saved && winNow(e, l.indexOf(x));
+    if (win && bar && !reduceMotion) bar.stay = performance.now() + 1240; // the plates for the next set wait until it's had its moment
     syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
+    if (win) winPlay(e, l.indexOf(x), win);
   }
   // ---------- the counter: push-ups (experimental) and timed holds (v1.9) ----------
   // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
@@ -10516,11 +10606,11 @@ body.on-today #main { gap: 16px; }
       const prevOf = (i) => { const wi = l[i].kind === "warm" ? -1 : l.slice(0, i).filter((y) => y.kind !== "warm").length, lw = last.filter((y) => y.kind !== "warm"), x = l[i].kind === "warm" ? last.find((y) => y.kind === "warm") : lw[wi]; return x ? esc(setTxt(x, e)) : "—"; };
       const W = (x) => (x.w > 0 ? fmtW(x.w) : isBodyMove(e.name) || iso ? "Body" : "0"), R = (x) => (iso ? fmtSec(x.r) : String(x.r));
       const tag = (x) => (x.kind === "fail" ? "F" : x.kind === "part" ? "P" : x.rir != null ? (x.rir >= 4 ? "4+" : String(x.rir)) : "");
-      const rows = l.map((x, i) => {
+      const best = winSet(e), rows = l.map((x, i) => {
         const d = isDone(x), sel = i === selK, v = sel ? curVals(e) : x, t = tag(x);
         const cellW = sel && np.f === "w" ? npShow("set", fmtW(x.w), e.id, "w") : W(v), cellR = sel && np.f === "r" ? npShow("set", x.r, e.id, "r") : R(v);
         return '<div class="wl5-row' + (d ? " done" : i === nextIdx ? " next" : "") + (sel ? " sel" : "") + '" data-id="' + e.id + '" data-k="' + i + '">' +
-          '<span class="wl5-n">' + lab(i) + '</span><span class="wl5-p">' + prevOf(i) + "</span>" +
+          '<span class="wl5-n">' + lab(i) + '</span><span class="wl5-p">' + (i === best ? '<b class="wl5-best">New best</b>' : prevOf(i)) + "</span>" +
           '<button class="wl5-c' + (sel && np.f === "w" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="w"' + (sel ? ' id="tw-' + e.id + '"' : "") + ' aria-label="Weight, set ' + lab(i) + '">' + cellW + "</button>" +
           '<button class="wl5-c' + (sel && np.f === "r" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="r" aria-label="' + (iso ? "Time" : "Reps") + ", set " + lab(i) + '"><span' + (sel ? ' id="tr-' + e.id + '"' : "") + ">" + cellR + "</span>" + (t ? '<i class="wl5-tag">' + t + "</i>" : "") + "</button>" +
           '<button class="wl5-tick' + (d ? " on" : "") + '" data-action="set-tick" data-id="' + e.id + '" data-k="' + i + '" aria-label="' + (d ? "Untick" : "Tick") + " set " + lab(i) + '">' + (d ? CHECK : "") + "</button></div>";
