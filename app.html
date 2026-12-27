@@ -2636,6 +2636,45 @@ body.on-today #main { gap: 16px; }
     };
   }
 
+  // ---------- a plank, the phone lying on the back ----------
+  // Hips that drop (or rise) tilt the back under the phone, and quick moves show as height too. The straight position is
+  // learned over the first two calm seconds. It's over when the phone is taken off.
+  function plank(on) {
+    const o = { start: on.start || (() => {}), sag: on.sag || (() => {}), up: on.up || (() => {}), end: on.end || (() => {}) }, h = [];
+    let ref = null, slow = null, sum = [0, 0, 0], calm = 0, t0 = 0, V = 0, off = 0, n = 0, bad = false, since = 0, good = 0, fell = 0, dipped = false, said = 0, over = false, turned = 0, hold = 0;
+    // Up or down since a moment of rest T steps ago, if it's at rest again now (metres)
+    function moved(k, N) {
+      const a = h[k - N], e = h[k]; if (!a || !a.rest || !e.rest) return 0;
+      const T = N * STEP / 1000, b = (e.v - a.v) / T; if (Math.abs(b - off) > 0.12) return 0; // speeds up without slowing down: not from rest to rest
+      let x = 0, top = 0; for (let j = k - N + 1; j <= k; j++) { const v = h[j].v - a.v - b * (j - k + N) * STEP / 1000; x += v * STEP / 1000; top = Math.max(top, Math.abs(v)); } return top > 0.17 ? x : 0; // slower than that is breathing
+    }
+    return even((t, m) => {
+      if (over) return; if (!m) { h.length = 0; calm = 0; return; }
+      const u = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, u) - G; V += a * STEP / 1000;
+      n++; off += (a - off) / Math.min(n, 250);
+      const q = h[h.length - 8], jerk = q ? Math.abs((V - q.raw) / 0.32 - off) : 1; h.push({ t, v: (V + (h.length > 3 ? h[h.length - 1].raw + h[h.length - 2].raw + h[h.length - 3].raw : 3 * V)) / 4, raw: V, rest: jerk < 0.12 }); if (h.length > 90) // speed without the shaking h.shift();
+      slow = slow ? unit([0, 1, 2].map((i) => slow[i] + (u[i] - slow[i]) * 0.06)) : u;
+      if (!ref) { // getting there: flat enough, and two calm seconds
+        const flat = Math.abs(u[2]) > 0.75, c = calm ? unit(sum) : u;
+        if (!flat || jerk > 0.35 || angle(u, c) > 5) { calm = 0; return; }
+        if (!calm) { calm = t; sum = [0, 0, 0]; } sum = sum.map((x, i) => x + u[i]);
+        if (t - calm >= 2000) { ref = unit(sum); slow = ref; t0 = calm; good = t - calm; since = 0; said = 0; o.start(); }
+        return;
+      }
+      const k = h.length - 1; let z = 0; for (const N of [12, 18, 25, 32, 40]) { const x = moved(k, N); if (Math.abs(x) > Math.abs(z)) z = x; }
+      // They were still lying there, and only now push up: it starts over from here
+      if (z < -0.05 || bad) dipped = true;
+      if (z > 0.12 && t - t0 < 15000 && !dipped) { ref = null; calm = 0; h.length = 0; if (said) o.sag(0); return; }
+      const ang = angle(slow, ref); turned = angle(u, ref) > 28 ? turned + STEP : 0; 
+      if (z < -0.1 && !fell) fell = h[Math.max(0, k - 25)].t; else if (fell && (z > 0.05 || t - fell > 12000)) fell = 0;
+      // Only the phone being taken ends it, never a guess; the time runs to when they went down just before
+      if (turned > 400) {  over = true; const e = fell || t - 900; o.end(Math.max(0, e - t0), { good: Math.max(0, Math.min(good, e - t0)) }); return; }
+      const level = Math.round(clamp((ang - 3) / 6, 0, 1) * 20) / 20; if (level !== said) { said = level; o.sag(level); }
+      if (ang > 6 !== bad) { since += STEP; if (since > (bad ? 300 : 700)) { bad = !bad; since = 0; if (!bad) o.up(); else good -= 700; } } else since = 0;
+      if (!bad) good += STEP;
+    });
+  }
+
   // ---------- the phone ----------
   const B = () => window.AndroidBridge, native = () => !!(B() && B().moveStart), DM = window.DeviceMotionEvent;
   const iPhone = /Apple/.test(navigator.vendor || ""); // reports every direction the other way round
@@ -2678,7 +2717,7 @@ body.on-today #main { gap: 16px; }
     const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
     return feed;
   }
-  window.MOVE = { sense, listen, stop, ask, get can() { return can(); } };
+  window.MOVE = { sense, plank, listen, stop, ask, get can() { return can(); } };
 })();
 </script>
 
