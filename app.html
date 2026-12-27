@@ -1597,6 +1597,7 @@ html.big .wl-rest span { display: none; }
 .wl-head .wl-rest { height: auto; padding: 0 4px 0 0; background: none; align-items: baseline; font-size: min(14px, 4.4vw / var(--tz, 1)); font-weight: 500; color: var(--dim); }
 .wl-rest b { font-size: min(24px, 7vw / var(--tz, 1)); font-weight: 750; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .wl-gauge i { animation: none; } }
+.wl-rest b i { font-style: normal; font-variant-numeric: normal; margin: 0 1px; }
 .wl-rest.ready b { color: var(--green); }
 .wl-time { font-size: 14px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
 .wl-ic { width: 44px; height: 44px; border: 0; background: none; padding: 0; color: var(--ink); display: grid; place-items: center; }
@@ -9773,7 +9774,7 @@ body.on-today #main { gap: 16px; }
     clearInterval(wTick);
     wTick = setInterval(() => {
       if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; return; }
-      const r = document.getElementById("wl-rest"); if (r && wRest) { const b = r.querySelector("b"); if (b) b.textContent = restTxt(); const f = reduceMotion && wRest.need && sheet.querySelector(".wl-gauge i"); if (f) f.style.transform = "scaleX(" + Math.min(1, (Date.now() - wRest.at) / 1000 / wRest.need) + ")"; }
+      const r = document.getElementById("wl-rest"); if (r && wRest) { const b = r.querySelector("b"); if (b) b.innerHTML = restFig(); const f = reduceMotion && wRest.need && sheet.querySelector(".wl-gauge i"); if (f) f.style.transform = "scaleX(" + Math.min(1, (Date.now() - wRest.at) / 1000 / wRest.need) + ")"; }
       const t = document.getElementById("wl-time"), w = peekDay(viewDate).workout; if (t) t.textContent = w && w.exercises.some((x) => doneSets(x).length) ? elapsedTxt(w) : "";
       if (wMoved && wMoved.until <= Date.now()) { wMoved = null; const m = sheet.querySelector(".wl-moved"); if (m) m.remove(); }
     }, 1000);
@@ -10095,7 +10096,8 @@ body.on-today #main { gap: 16px; }
     const last = lastLogged(w);
     if (last && (!wRest || Math.abs(wRest.at / 1000 - last.x.t) > 2) && Date.now() - last.x.t * 1000 < 15 * 60000 && last.x.t * 1000 <= Date.now()) restStart(last.e, last.x, last.x.t * 1000);
   }
-  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest"><span>Rest</span> <b class="num">' + restTxt() + "</b></span>" : "");
+  const restFig = () => restTxt().replace(":", "<i>:</i>"); // figures of one width, so they don't dance, and a colon of its own
+  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest"><span>Rest</span> <b class="num">' + restFig() + "</b></span>" : "");
   function gaugeHTML(w) {
     if (!resting(w) || !wRest.need) return "";
     const gone = (Date.now() - wRest.at) / 1000;
