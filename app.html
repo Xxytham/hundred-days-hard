@@ -1407,6 +1407,18 @@ div.st-main { cursor: default; }
 .wl-ttl { flex: 1; min-width: 0; display: grid; }
 .sheet.world.light .wl-head h2 { font-size: 22px; line-height: 1.15; }
 .wl-ttl .meta { font-size: 13px; color: var(--dim); }
+/* Rest: the head fills over the time this person usually takes, blue on its way, green once it's there */
+.wl-gauge { position: absolute; inset: 0 0 -1px; z-index: -1; overflow: hidden; pointer-events: none; }
+.wl-gauge i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(to top, var(--blue) 4px, var(--w1) 4px); animation: wl-gauge linear both; }
+.wl-gauge.ready i { animation: none; background: linear-gradient(to top, var(--green) 4px, transparent 4px); }
+@keyframes wl-gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wl5 .wl-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; } .wl5 .wl-head:has(.wl-rest) h2 { font-size: min(26px, 7.4vw / var(--tz, 1)); }
+html.big .wl-rest span { display: none; }
+.wl-head .wl-rest { height: auto; padding: 0 4px 0 0; background: none; align-items: baseline; font-size: min(14px, 4.4vw / var(--tz, 1)); font-weight: 500; color: var(--dim); }
+.wl-rest b { font-size: min(24px, 7vw / var(--tz, 1)); font-weight: 750; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .wl-gauge i { animation: none; } }
+.wl-rest b i { font-style: normal; font-variant-numeric: normal; margin: 0 1px; }
+.wl-rest.ready b { color: var(--green); }
 .wl-time { font-size: 14px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
 .wl-ic { width: 44px; height: 44px; border: 0; background: none; padding: 0; color: var(--ink); display: grid; place-items: center; }
 .wl-ic svg { width: 22px; height: 22px; }
@@ -1546,6 +1558,27 @@ div.st-main { cursor: default; }
 .wl5-aim { flex: none; min-width: 72px; min-height: 52px; padding: 4px 8px; box-sizing: border-box; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .wl5-aim b { font-size: 16px; line-height: 1.1; }
 .wl5-aim small { font-size: 12px; color: var(--dim); }
+/* The bar: one end of it across the screen, loaded for the set you're on (barAttach()). While the pad is up it has the groups' place. */
+.wl5-barw { position: relative; margin: 12px -16px 0; }
+.wl5-bar { display: block; width: 100%; border: 0; padding: 0; background: none; }
+.wl5-bar canvas { display: block; pointer-events: none; }
+.wl5-barw .wl5-menu { right: 16px; }
+.wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
+.wl5-menu.bars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
+/* A new best: the highlighter runs through the row (winPlay()), and stays under "New best" */
+.wl5-p:has(.wl5-best) { overflow: visible; }
+.wl5-best { font-size: min(15px, 4.1vw / var(--tz, 1)); font-weight: 700; color: var(--ink); padding: 0 4px; margin-left: -4px; background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 94%, transparent 94%); }
+:root[data-onyx] .wl5-best { background: var(--yellow); color: #000000; }
+.wl5-row.win { z-index: 1; }
+.wl5-hl { position: absolute; inset: -5px -16px; z-index: -1; overflow: hidden; animation: wl5-hlout 300ms 880ms ease-in forwards; }
+.wl5-hl i { position: absolute; inset: 3px 0 2px -6%; background: linear-gradient(180deg, #E9B400, var(--yellow) 9%, var(--yellow) 88%, #E3AC00); clip-path: polygon(0 0, 97.4% 2%, 98.6% 14%, 97.9% 28%, 99.4% 41%, 98.3% 57%, 100% 70%, 98.8% 84%, 99.3% 100%, 0 98%); transform: translateX(-101%); animation: wl5-hlin 270ms cubic-bezier(0.5, 0.05, 0.8, 0.55) forwards; }
+@keyframes wl5-hlin { to { transform: translateX(1.5%); } }
+@keyframes wl5-hlout { to { opacity: 0; } }
+.wl5-row.win .wl5-n { animation: wl5-hlink 930ms 90ms; } .wl5-row.win .wl5-c { animation: wl5-hlink 830ms 190ms; } .wl5-row.win .wl5-c + .wl5-c { animation: wl5-hlink 790ms 230ms; } .wl5-row.win .wl5-best { animation: wl5-hlbest 1040ms, wl5-hlink 1180ms 150ms; }
+.wl5-row.win .wl5-best { color: var(--ink); }
+@keyframes wl5-hlink { from, to { color: #121212; } }
+@keyframes wl5-hlbest { from, to { background: none; } }
+.wl5-fx { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 55; pointer-events: none; }
 .wl5-chips { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-top: 16px; }
 .wl5-chip { min-height: 36px; border: 0; background: var(--w1); padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
 .wl5-chip svg { width: 16px; height: 16px; stroke-width: 2.2; }
@@ -2276,6 +2309,29 @@ body.on-today #main { gap: 16px; }
 .lifts, .cmp { display: grid; gap: 14px; }
 .cmp { padding-bottom: 8px; }
 
+/* EGGS> */
+/* The day sheet as paper that comes off (window.PAPER), over the whole screen while it's in your hand; under it, the next day's sheet */
+.tear { position: fixed; inset: 0; z-index: 80; touch-action: none; }
+.tear-un { position: absolute; display: block; } .tear-un > .dsheet { height: 100%; }
+.tear-end { background: color-mix(in srgb, var(--sheet-edge) 60%, var(--wall)); } /* under the last day there's only the board */
+.tear-cv { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The hundred, awake: a canvas over the page of days, and how many it's got in a row under it */
+.snk { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.snk.on .snk-wall, .snk.again .snk-again { pointer-events: auto; touch-action: none; } /* not the arrow by the name: that's a way out */
+.snk canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.snk-wall { position: absolute; left: 0; right: 0; bottom: 0; background: var(--wall); opacity: 0; transition: opacity 320ms ease; } .snk.on .snk-wall { opacity: 1; }
+.snk.out { opacity: 0; transition: opacity 180ms ease; pointer-events: none; }
+.snk-sc { position: absolute; left: 16px; right: 16px; display: flex; align-items: flex-end; gap: 14px; animation: snk-in 420ms var(--ease) 500ms both; } .snk-sc[hidden] { display: none; }
+.snk-sc > b { font: 900 min(148px, (70vw - 100px) / var(--tz))/0.8 var(--font-display); letter-spacing: -0.03em; } .snk-sc > b.w3 { font-size: min(112px, (52vw - 72px) / var(--tz)); }
+.snk-sc > span { padding-bottom: 4px; font-size: min(15px, 19px / var(--tz)); font-weight: 500; line-height: 1.3; color: var(--dim); } .snk-sc > span b { display: block; font-size: min(17px, 21px / var(--tz)); font-weight: 700; color: var(--ink); }
+.snk-sc i { display: table; margin-top: 10px; font-style: normal; font-weight: 700; color: var(--ink); } .snk-sc.best i { background: linear-gradient(transparent 55%, var(--yellow) 55% 92%, transparent 92%); }
+.night .snk-sc.best i { padding: 0 5px; background: var(--yellow); color: #000000; }
+.snk-sc.up > b { animation: snk-up 260ms var(--ease); transform-origin: 0 100%; }
+/* What's next, as the training sheet says it: a word in Bodoni on a rule, by the thumb */
+.snk-again { position: absolute; left: 16px; right: 16px; bottom: calc(24px + var(--sab)); padding: 18px 0; border: 0; border-top: 1px solid var(--ink); background: none; color: var(--ink); text-align: left; font: 800 min(32px, 12vw / var(--tz))/1 var(--font-display); visibility: hidden; opacity: 0; } .snk.again .snk-again { visibility: visible; opacity: 1; transition: opacity 260ms ease; }
+@keyframes snk-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes snk-up { 30% { transform: scale(1.07); } }
+/* <EGGS */
 /* Large text (v1.9). --tz: how many times bigger the phone makes text (set by the script under the markup; 1 = normal).
    Only the giant figures and one-line rows are held back, so they stay on the screen; ordinary text grows as asked. html.big and html.huge: big for the
    width of the screen (1.3 on a 360 px phone is big, on a 412 px one it isn't).
@@ -2367,6 +2423,231 @@ body.on-today #main { gap: 16px; }
 <script>/* TweetNaCl 1.0.3 (public domain, tweetnacl.js.org), unchanged: locks what a head to head shares, so only its two phones can read it */
 !function(i){"use strict";var m=function(r,n){this.hi=0|r,this.lo=0|n},v=function(r){var n,e=new Float64Array(16);if(r)for(n=0;n<r.length;n++)e[n]=r[n];return e},a=function(){throw new Error("no PRNG")},o=new Uint8Array(16),e=new Uint8Array(32);e[0]=9;var c=v(),w=v([1]),g=v([56129,1]),y=v([30883,4953,19914,30187,55467,16705,2637,112,59544,30585,16505,36039,65139,11119,27886,20995]),l=v([61785,9906,39828,60374,45398,33411,5274,224,53552,61171,33010,6542,64743,22239,55772,9222]),t=v([54554,36645,11616,51542,42930,38181,51040,26924,56412,64982,57905,49316,21502,52590,14035,8553]),f=v([26200,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214,26214]),s=v([41136,18958,6951,50414,58488,44335,6150,12099,55207,15867,153,11085,57099,20417,9344,11139]);function h(r,n){return r<<n|r>>>32-n}function b(r,n){var e=255&r[n+3];return(e=(e=e<<8|255&r[n+2])<<8|255&r[n+1])<<8|255&r[n+0]}function B(r,n){var e=r[n]<<24|r[n+1]<<16|r[n+2]<<8|r[n+3],t=r[n+4]<<24|r[n+5]<<16|r[n+6]<<8|r[n+7];return new m(e,t)}function p(r,n,e){var t;for(t=0;t<4;t++)r[n+t]=255&e,e>>>=8}function S(r,n,e){r[n]=e.hi>>24&255,r[n+1]=e.hi>>16&255,r[n+2]=e.hi>>8&255,r[n+3]=255&e.hi,r[n+4]=e.lo>>24&255,r[n+5]=e.lo>>16&255,r[n+6]=e.lo>>8&255,r[n+7]=255&e.lo}function u(r,n,e,t,o){var i,a=0;for(i=0;i<o;i++)a|=r[n+i]^e[t+i];return(1&a-1>>>8)-1}function A(r,n,e,t){return u(r,n,e,t,16)}function _(r,n,e,t){return u(r,n,e,t,32)}function U(r,n,e,t,o){var i,a,f,u=new Uint32Array(16),c=new Uint32Array(16),w=new Uint32Array(16),y=new Uint32Array(4);for(i=0;i<4;i++)c[5*i]=b(t,4*i),c[1+i]=b(e,4*i),c[6+i]=b(n,4*i),c[11+i]=b(e,16+4*i);for(i=0;i<16;i++)w[i]=c[i];for(i=0;i<20;i++){for(a=0;a<4;a++){for(f=0;f<4;f++)y[f]=c[(5*a+4*f)%16];for(y[1]^=h(y[0]+y[3]|0,7),y[2]^=h(y[1]+y[0]|0,9),y[3]^=h(y[2]+y[1]|0,13),y[0]^=h(y[3]+y[2]|0,18),f=0;f<4;f++)u[4*a+(a+f)%4]=y[f]}for(f=0;f<16;f++)c[f]=u[f]}if(o){for(i=0;i<16;i++)c[i]=c[i]+w[i]|0;for(i=0;i<4;i++)c[5*i]=c[5*i]-b(t,4*i)|0,c[6+i]=c[6+i]-b(n,4*i)|0;for(i=0;i<4;i++)p(r,4*i,c[5*i]),p(r,16+4*i,c[6+i])}else for(i=0;i<16;i++)p(r,4*i,c[i]+w[i]|0)}function E(r,n,e,t){U(r,n,e,t,!1)}function x(r,n,e,t){return U(r,n,e,t,!0),0}var d=new Uint8Array([101,120,112,97,110,100,32,51,50,45,98,121,116,101,32,107]);function K(r,n,e,t,o,i,a){var f,u,c=new Uint8Array(16),w=new Uint8Array(64);if(!o)return 0;for(u=0;u<16;u++)c[u]=0;for(u=0;u<8;u++)c[u]=i[u];for(;64<=o;){for(E(w,c,a,d),u=0;u<64;u++)r[n+u]=(e?e[t+u]:0)^w[u];for(f=1,u=8;u<16;u++)f=f+(255&c[u])|0,c[u]=255&f,f>>>=8;o-=64,n+=64,e&&(t+=64)}if(0<o)for(E(w,c,a,d),u=0;u<o;u++)r[n+u]=(e?e[t+u]:0)^w[u];return 0}function Y(r,n,e,t,o){return K(r,n,null,0,e,t,o)}function L(r,n,e,t,o){var i=new Uint8Array(32);return x(i,t,o,d),Y(r,n,e,t.subarray(16),i)}function T(r,n,e,t,o,i,a){var f=new Uint8Array(32);return x(f,i,a,d),K(r,n,e,t,o,i.subarray(16),f)}function k(r,n){var e,t=0;for(e=0;e<17;e++)t=t+(r[e]+n[e]|0)|0,r[e]=255&t,t>>>=8}var z=new Uint32Array([5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,252]);function R(r,n,e,t,o,i){var a,f,u,c,w=new Uint32Array(17),y=new Uint32Array(17),l=new Uint32Array(17),s=new Uint32Array(17),h=new Uint32Array(17);for(u=0;u<17;u++)y[u]=l[u]=0;for(u=0;u<16;u++)y[u]=i[u];for(y[3]&=15,y[4]&=252,y[7]&=15,y[8]&=252,y[11]&=15,y[12]&=252,y[15]&=15;0<o;){for(u=0;u<17;u++)s[u]=0;for(u=0;u<16&&u<o;++u)s[u]=e[t+u];for(s[u]=1,t+=u,o-=u,k(l,s),f=0;f<17;f++)for(u=w[f]=0;u<17;u++)w[f]=w[f]+l[u]*(u<=f?y[f-u]:320*y[f+17-u]|0)|0;for(f=0;f<17;f++)l[f]=w[f];for(u=c=0;u<16;u++)c=c+l[u]|0,l[u]=255&c,c>>>=8;for(c=c+l[16]|0,l[16]=3&c,c=5*(c>>>2)|0,u=0;u<16;u++)c=c+l[u]|0,l[u]=255&c,c>>>=8;c=c+l[16]|0,l[16]=c}for(u=0;u<17;u++)h[u]=l[u];for(k(l,z),a=0|-(l[16]>>>7),u=0;u<17;u++)l[u]^=a&(h[u]^l[u]);for(u=0;u<16;u++)s[u]=i[u+16];for(s[16]=0,k(l,s),u=0;u<16;u++)r[n+u]=l[u];return 0}function P(r,n,e,t,o,i){var a=new Uint8Array(16);return R(a,0,e,t,o,i),A(r,n,a,0)}function M(r,n,e,t,o){var i;if(e<32)return-1;for(T(r,0,n,0,e,t,o),R(r,16,r,32,e-32,r),i=0;i<16;i++)r[i]=0;return 0}function N(r,n,e,t,o){var i,a=new Uint8Array(32);if(e<32)return-1;if(L(a,0,32,t,o),0!==P(n,16,n,32,e-32,a))return-1;for(T(r,0,n,0,e,t,o),i=0;i<32;i++)r[i]=0;return 0}function O(r,n){var e;for(e=0;e<16;e++)r[e]=0|n[e]}function C(r){var n,e;for(e=0;e<16;e++)r[e]+=65536,n=Math.floor(r[e]/65536),r[(e+1)*(e<15?1:0)]+=n-1+37*(n-1)*(15===e?1:0),r[e]-=65536*n}function F(r,n,e){for(var t,o=~(e-1),i=0;i<16;i++)t=o&(r[i]^n[i]),r[i]^=t,n[i]^=t}function Z(r,n){var e,t,o,i=v(),a=v();for(e=0;e<16;e++)a[e]=n[e];for(C(a),C(a),C(a),t=0;t<2;t++){for(i[0]=a[0]-65517,e=1;e<15;e++)i[e]=a[e]-65535-(i[e-1]>>16&1),i[e-1]&=65535;i[15]=a[15]-32767-(i[14]>>16&1),o=i[15]>>16&1,i[14]&=65535,F(a,i,1-o)}for(e=0;e<16;e++)r[2*e]=255&a[e],r[2*e+1]=a[e]>>8}function G(r,n){var e=new Uint8Array(32),t=new Uint8Array(32);return Z(e,r),Z(t,n),_(e,0,t,0)}function q(r){var n=new Uint8Array(32);return Z(n,r),1&n[0]}function D(r,n){var e;for(e=0;e<16;e++)r[e]=n[2*e]+(n[2*e+1]<<8);r[15]&=32767}function I(r,n,e){var t;for(t=0;t<16;t++)r[t]=n[t]+e[t]|0}function V(r,n,e){var t;for(t=0;t<16;t++)r[t]=n[t]-e[t]|0}function X(r,n,e){var t,o,i=new Float64Array(31);for(t=0;t<31;t++)i[t]=0;for(t=0;t<16;t++)for(o=0;o<16;o++)i[t+o]+=n[t]*e[o];for(t=0;t<15;t++)i[t]+=38*i[t+16];for(t=0;t<16;t++)r[t]=i[t];C(r),C(r)}function j(r,n){X(r,n,n)}function H(r,n){var e,t=v();for(e=0;e<16;e++)t[e]=n[e];for(e=253;0<=e;e--)j(t,t),2!==e&&4!==e&&X(t,t,n);for(e=0;e<16;e++)r[e]=t[e]}function J(r,n){var e,t=v();for(e=0;e<16;e++)t[e]=n[e];for(e=250;0<=e;e--)j(t,t),1!==e&&X(t,t,n);for(e=0;e<16;e++)r[e]=t[e]}function Q(r,n,e){var t,o,i=new Uint8Array(32),a=new Float64Array(80),f=v(),u=v(),c=v(),w=v(),y=v(),l=v();for(o=0;o<31;o++)i[o]=n[o];for(i[31]=127&n[31]|64,i[0]&=248,D(a,e),o=0;o<16;o++)u[o]=a[o],w[o]=f[o]=c[o]=0;for(f[0]=w[0]=1,o=254;0<=o;--o)F(f,u,t=i[o>>>3]>>>(7&o)&1),F(c,w,t),I(y,f,c),V(f,f,c),I(c,u,w),V(u,u,w),j(w,y),j(l,f),X(f,c,f),X(c,u,y),I(y,f,c),V(f,f,c),j(u,f),V(c,w,l),X(f,c,g),I(f,f,w),X(c,c,f),X(f,w,l),X(w,u,a),j(u,y),F(f,u,t),F(c,w,t);for(o=0;o<16;o++)a[o+16]=f[o],a[o+32]=c[o],a[o+48]=u[o],a[o+64]=w[o];var s=a.subarray(32),h=a.subarray(16);return H(s,s),X(h,h,s),Z(r,h),0}function W(r,n){return Q(r,n,e)}function $(r,n){return a(n,32),W(r,n)}function rr(r,n,e){var t=new Uint8Array(32);return Q(t,e,n),x(r,o,t,d)}var nr=M,er=N;function tr(){var r,n,e,t=0,o=0,i=0,a=0,f=65535;for(e=0;e<arguments.length;e++)t+=(r=arguments[e].lo)&f,o+=r>>>16,i+=(n=arguments[e].hi)&f,a+=n>>>16;return new m((i+=(o+=t>>>16)>>>16)&f|(a+=i>>>16)<<16,t&f|o<<16)}function or(r,n){return new m(r.hi>>>n,r.lo>>>n|r.hi<<32-n)}function ir(){var r,n=0,e=0;for(r=0;r<arguments.length;r++)n^=arguments[r].lo,e^=arguments[r].hi;return new m(e,n)}function ar(r,n){var e,t,o=32-n;return n<32?(e=r.hi>>>n|r.lo<<o,t=r.lo>>>n|r.hi<<o):n<64&&(e=r.lo>>>n|r.hi<<o,t=r.hi>>>n|r.lo<<o),new m(e,t)}var fr=[new m(1116352408,3609767458),new m(1899447441,602891725),new m(3049323471,3964484399),new m(3921009573,2173295548),new m(961987163,4081628472),new m(1508970993,3053834265),new m(2453635748,2937671579),new m(2870763221,3664609560),new m(3624381080,2734883394),new m(310598401,1164996542),new m(607225278,1323610764),new m(1426881987,3590304994),new m(1925078388,4068182383),new m(2162078206,991336113),new m(2614888103,633803317),new m(3248222580,3479774868),new m(3835390401,2666613458),new m(4022224774,944711139),new m(264347078,2341262773),new m(604807628,2007800933),new m(770255983,1495990901),new m(1249150122,1856431235),new m(1555081692,3175218132),new m(1996064986,2198950837),new m(2554220882,3999719339),new m(2821834349,766784016),new m(2952996808,2566594879),new m(3210313671,3203337956),new m(3336571891,1034457026),new m(3584528711,2466948901),new m(113926993,3758326383),new m(338241895,168717936),new m(666307205,1188179964),new m(773529912,1546045734),new m(1294757372,1522805485),new m(1396182291,2643833823),new m(1695183700,2343527390),new m(1986661051,1014477480),new m(2177026350,1206759142),new m(2456956037,344077627),new m(2730485921,1290863460),new m(2820302411,3158454273),new m(3259730800,3505952657),new m(3345764771,106217008),new m(3516065817,3606008344),new m(3600352804,1432725776),new m(4094571909,1467031594),new m(275423344,851169720),new m(430227734,3100823752),new m(506948616,1363258195),new m(659060556,3750685593),new m(883997877,3785050280),new m(958139571,3318307427),new m(1322822218,3812723403),new m(1537002063,2003034995),new m(1747873779,3602036899),new m(1955562222,1575990012),new m(2024104815,1125592928),new m(2227730452,2716904306),new m(2361852424,442776044),new m(2428436474,593698344),new m(2756734187,3733110249),new m(3204031479,2999351573),new m(3329325298,3815920427),new m(3391569614,3928383900),new m(3515267271,566280711),new m(3940187606,3454069534),new m(4118630271,4000239992),new m(116418474,1914138554),new m(174292421,2731055270),new m(289380356,3203993006),new m(460393269,320620315),new m(685471733,587496836),new m(852142971,1086792851),new m(1017036298,365543100),new m(1126000580,2618297676),new m(1288033470,3409855158),new m(1501505948,4234509866),new m(1607167915,987167468),new m(1816402316,1246189591)];function ur(r,n,e){var t,o,i,a=[],f=[],u=[],c=[];for(o=0;o<8;o++)a[o]=u[o]=B(r,8*o);for(var w,y,l,s,h,v,g,b,p,A,_,U,E,x,d=0;128<=e;){for(o=0;o<16;o++)c[o]=B(n,8*o+d);for(o=0;o<80;o++){for(i=0;i<8;i++)f[i]=u[i];for(t=tr(u[7],ir(ar(x=u[4],14),ar(x,18),ar(x,41)),(p=u[4],A=u[5],_=u[6],0,U=p.hi&A.hi^~p.hi&_.hi,E=p.lo&A.lo^~p.lo&_.lo,new m(U,E)),fr[o],c[o%16]),f[7]=tr(t,ir(ar(b=u[0],28),ar(b,34),ar(b,39)),(l=u[0],s=u[1],h=u[2],0,v=l.hi&s.hi^l.hi&h.hi^s.hi&h.hi,g=l.lo&s.lo^l.lo&h.lo^s.lo&h.lo,new m(v,g))),f[3]=tr(f[3],t),i=0;i<8;i++)u[(i+1)%8]=f[i];if(o%16==15)for(i=0;i<16;i++)c[i]=tr(c[i],c[(i+9)%16],ir(ar(y=c[(i+1)%16],1),ar(y,8),or(y,7)),ir(ar(w=c[(i+14)%16],19),ar(w,61),or(w,6)))}for(o=0;o<8;o++)u[o]=tr(u[o],a[o]),a[o]=u[o];d+=128,e-=128}for(o=0;o<8;o++)S(r,8*o,a[o]);return e}var cr=new Uint8Array([106,9,230,103,243,188,201,8,187,103,174,133,132,202,167,59,60,110,243,114,254,148,248,43,165,79,245,58,95,29,54,241,81,14,82,127,173,230,130,209,155,5,104,140,43,62,108,31,31,131,217,171,251,65,189,107,91,224,205,25,19,126,33,121]);function wr(r,n,e){var t,o=new Uint8Array(64),i=new Uint8Array(256),a=e;for(t=0;t<64;t++)o[t]=cr[t];for(ur(o,n,e),e%=128,t=0;t<256;t++)i[t]=0;for(t=0;t<e;t++)i[t]=n[a-e+t];for(i[e]=128,i[(e=256-128*(e<112?1:0))-9]=0,S(i,e-8,new m(a/536870912|0,a<<3)),ur(o,i,e),t=0;t<64;t++)r[t]=o[t];return 0}function yr(r,n){var e=v(),t=v(),o=v(),i=v(),a=v(),f=v(),u=v(),c=v(),w=v();V(e,r[1],r[0]),V(w,n[1],n[0]),X(e,e,w),I(t,r[0],r[1]),I(w,n[0],n[1]),X(t,t,w),X(o,r[3],n[3]),X(o,o,l),X(i,r[2],n[2]),I(i,i,i),V(a,t,e),V(f,i,o),I(u,i,o),I(c,t,e),X(r[0],a,f),X(r[1],c,u),X(r[2],u,f),X(r[3],a,c)}function lr(r,n,e){var t;for(t=0;t<4;t++)F(r[t],n[t],e)}function sr(r,n){var e=v(),t=v(),o=v();H(o,n[2]),X(e,n[0],o),X(t,n[1],o),Z(r,t),r[31]^=q(e)<<7}function hr(r,n,e){var t,o;for(O(r[0],c),O(r[1],w),O(r[2],w),O(r[3],c),o=255;0<=o;--o)lr(r,n,t=e[o/8|0]>>(7&o)&1),yr(n,r),yr(r,r),lr(r,n,t)}function vr(r,n){var e=[v(),v(),v(),v()];O(e[0],t),O(e[1],f),O(e[2],w),X(e[3],t,f),hr(r,e,n)}function gr(r,n,e){var t,o=new Uint8Array(64),i=[v(),v(),v(),v()];for(e||a(n,32),wr(o,n,32),o[0]&=248,o[31]&=127,o[31]|=64,vr(i,o),sr(r,i),t=0;t<32;t++)n[t+32]=r[t];return 0}var br=new Float64Array([237,211,245,92,26,99,18,88,214,156,247,162,222,249,222,20,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,16]);function pr(r,n){var e,t,o,i;for(t=63;32<=t;--t){for(e=0,o=t-32,i=t-12;o<i;++o)n[o]+=e-16*n[t]*br[o-(t-32)],e=Math.floor((n[o]+128)/256),n[o]-=256*e;n[o]+=e,n[t]=0}for(o=e=0;o<32;o++)n[o]+=e-(n[31]>>4)*br[o],e=n[o]>>8,n[o]&=255;for(o=0;o<32;o++)n[o]-=e*br[o];for(t=0;t<32;t++)n[t+1]+=n[t]>>8,r[t]=255&n[t]}function Ar(r){var n,e=new Float64Array(64);for(n=0;n<64;n++)e[n]=r[n];for(n=0;n<64;n++)r[n]=0;pr(r,e)}function _r(r,n,e,t){var o,i,a=new Uint8Array(64),f=new Uint8Array(64),u=new Uint8Array(64),c=new Float64Array(64),w=[v(),v(),v(),v()];wr(a,t,32),a[0]&=248,a[31]&=127,a[31]|=64;var y=e+64;for(o=0;o<e;o++)r[64+o]=n[o];for(o=0;o<32;o++)r[32+o]=a[32+o];for(wr(u,r.subarray(32),e+32),Ar(u),vr(w,u),sr(r,w),o=32;o<64;o++)r[o]=t[o];for(wr(f,r,e+64),Ar(f),o=0;o<64;o++)c[o]=0;for(o=0;o<32;o++)c[o]=u[o];for(o=0;o<32;o++)for(i=0;i<32;i++)c[o+i]+=f[o]*a[i];return pr(r.subarray(32),c),y}function Ur(r,n,e,t){var o,i=new Uint8Array(32),a=new Uint8Array(64),f=[v(),v(),v(),v()],u=[v(),v(),v(),v()];if(e<64)return-1;if(function(r,n){var e=v(),t=v(),o=v(),i=v(),a=v(),f=v(),u=v();if(O(r[2],w),D(r[1],n),j(o,r[1]),X(i,o,y),V(o,o,r[2]),I(i,r[2],i),j(a,i),j(f,a),X(u,f,a),X(e,u,o),X(e,e,i),J(e,e),X(e,e,o),X(e,e,i),X(e,e,i),X(r[0],e,i),j(t,r[0]),X(t,t,i),G(t,o)&&X(r[0],r[0],s),j(t,r[0]),X(t,t,i),G(t,o))return 1;q(r[0])===n[31]>>7&&V(r[0],c,r[0]),X(r[3],r[0],r[1])}(u,t))return-1;for(o=0;o<e;o++)r[o]=n[o];for(o=0;o<32;o++)r[o+32]=t[o];if(wr(a,r,e),Ar(a),hr(f,u,a),vr(u,n.subarray(32)),yr(f,u),sr(i,f),e-=64,_(n,0,i,0)){for(o=0;o<e;o++)r[o]=0;return-1}for(o=0;o<e;o++)r[o]=n[o+64];return e}function Er(r,n){if(32!==r.length)throw new Error("bad key size");if(24!==n.length)throw new Error("bad nonce size")}function xr(){for(var r=0;r<arguments.length;r++)if(!(arguments[r]instanceof Uint8Array))throw new TypeError("unexpected type, use Uint8Array")}function dr(r){for(var n=0;n<r.length;n++)r[n]=0}i.lowlevel={crypto_core_hsalsa20:x,crypto_stream_xor:T,crypto_stream:L,crypto_stream_salsa20_xor:K,crypto_stream_salsa20:Y,crypto_onetimeauth:R,crypto_onetimeauth_verify:P,crypto_verify_16:A,crypto_verify_32:_,crypto_secretbox:M,crypto_secretbox_open:N,crypto_scalarmult:Q,crypto_scalarmult_base:W,crypto_box_beforenm:rr,crypto_box_afternm:nr,crypto_box:function(r,n,e,t,o,i){var a=new Uint8Array(32);return rr(a,o,i),nr(r,n,e,t,a)},crypto_box_open:function(r,n,e,t,o,i){var a=new Uint8Array(32);return rr(a,o,i),er(r,n,e,t,a)},crypto_box_keypair:$,crypto_hash:wr,crypto_sign:_r,crypto_sign_keypair:gr,crypto_sign_open:Ur,crypto_secretbox_KEYBYTES:32,crypto_secretbox_NONCEBYTES:24,crypto_secretbox_ZEROBYTES:32,crypto_secretbox_BOXZEROBYTES:16,crypto_scalarmult_BYTES:32,crypto_scalarmult_SCALARBYTES:32,crypto_box_PUBLICKEYBYTES:32,crypto_box_SECRETKEYBYTES:32,crypto_box_BEFORENMBYTES:32,crypto_box_NONCEBYTES:24,crypto_box_ZEROBYTES:32,crypto_box_BOXZEROBYTES:16,crypto_sign_BYTES:64,crypto_sign_PUBLICKEYBYTES:32,crypto_sign_SECRETKEYBYTES:64,crypto_sign_SEEDBYTES:32,crypto_hash_BYTES:64,gf:v,D:y,L:br,pack25519:Z,unpack25519:D,M:X,A:I,S:j,Z:V,pow2523:J,add:yr,set25519:O,modL:pr,scalarmult:hr,scalarbase:vr},i.randomBytes=function(r){var n=new Uint8Array(r);return a(n,r),n},i.secretbox=function(r,n,e){xr(r,n,e),Er(e,n);for(var t=new Uint8Array(32+r.length),o=new Uint8Array(t.length),i=0;i<r.length;i++)t[i+32]=r[i];return M(o,t,t.length,n,e),o.subarray(16)},i.secretbox.open=function(r,n,e){xr(r,n,e),Er(e,n);for(var t=new Uint8Array(16+r.length),o=new Uint8Array(t.length),i=0;i<r.length;i++)t[i+16]=r[i];return t.length<32||0!==N(o,t,t.length,n,e)?null:o.subarray(32)},i.secretbox.keyLength=32,i.secretbox.nonceLength=24,i.secretbox.overheadLength=16,i.scalarMult=function(r,n){if(xr(r,n),32!==r.length)throw new Error("bad n size");if(32!==n.length)throw new Error("bad p size");var e=new Uint8Array(32);return Q(e,r,n),e},i.scalarMult.base=function(r){if(xr(r),32!==r.length)throw new Error("bad n size");var n=new Uint8Array(32);return W(n,r),n},i.scalarMult.scalarLength=32,i.scalarMult.groupElementLength=32,i.box=function(r,n,e,t){var o=i.box.before(e,t);return i.secretbox(r,n,o)},i.box.before=function(r,n){xr(r,n),function(r,n){if(32!==r.length)throw new Error("bad public key size");if(32!==n.length)throw new Error("bad secret key size")}(r,n);var e=new Uint8Array(32);return rr(e,r,n),e},i.box.after=i.secretbox,i.box.open=function(r,n,e,t){var o=i.box.before(e,t);return i.secretbox.open(r,n,o)},i.box.open.after=i.secretbox.open,i.box.keyPair=function(){var r=new Uint8Array(32),n=new Uint8Array(32);return $(r,n),{publicKey:r,secretKey:n}},i.box.keyPair.fromSecretKey=function(r){if(xr(r),32!==r.length)throw new Error("bad secret key size");var n=new Uint8Array(32);return W(n,r),{publicKey:n,secretKey:new Uint8Array(r)}},i.box.publicKeyLength=32,i.box.secretKeyLength=32,i.box.sharedKeyLength=32,i.box.nonceLength=24,i.box.overheadLength=i.secretbox.overheadLength,i.sign=function(r,n){if(xr(r,n),64!==n.length)throw new Error("bad secret key size");var e=new Uint8Array(64+r.length);return _r(e,r,r.length,n),e},i.sign.open=function(r,n){if(xr(r,n),32!==n.length)throw new Error("bad public key size");var e=new Uint8Array(r.length),t=Ur(e,r,r.length,n);if(t<0)return null;for(var o=new Uint8Array(t),i=0;i<o.length;i++)o[i]=e[i];return o},i.sign.detached=function(r,n){for(var e=i.sign(r,n),t=new Uint8Array(64),o=0;o<t.length;o++)t[o]=e[o];return t},i.sign.detached.verify=function(r,n,e){if(xr(r,n,e),64!==n.length)throw new Error("bad signature size");if(32!==e.length)throw new Error("bad public key size");var t,o=new Uint8Array(64+r.length),i=new Uint8Array(64+r.length);for(t=0;t<64;t++)o[t]=n[t];for(t=0;t<r.length;t++)o[t+64]=r[t];return 0<=Ur(i,o,o.length,e)},i.sign.keyPair=function(){var r=new Uint8Array(32),n=new Uint8Array(64);return gr(r,n),{publicKey:r,secretKey:n}},i.sign.keyPair.fromSecretKey=function(r){if(xr(r),64!==r.length)throw new Error("bad secret key size");for(var n=new Uint8Array(32),e=0;e<n.length;e++)n[e]=r[32+e];return{publicKey:n,secretKey:new Uint8Array(r)}},i.sign.keyPair.fromSeed=function(r){if(xr(r),32!==r.length)throw new Error("bad seed size");for(var n=new Uint8Array(32),e=new Uint8Array(64),t=0;t<32;t++)e[t]=r[t];return gr(n,e,!0),{publicKey:n,secretKey:e}},i.sign.publicKeyLength=32,i.sign.secretKeyLength=64,i.sign.seedLength=32,i.sign.signatureLength=64,i.hash=function(r){xr(r);var n=new Uint8Array(64);return wr(n,r,r.length),n},i.hash.hashLength=64,i.verify=function(r,n){return xr(r,n),0!==r.length&&0!==n.length&&(r.length===n.length&&0===u(r,0,n,0,r.length))},i.setPRNG=function(r){a=r},function(){var o="undefined"!=typeof self?self.crypto||self.msCrypto:null;if(o&&o.getRandomValues){i.setPRNG(function(r,n){var e,t=new Uint8Array(n);for(e=0;e<n;e+=65536)o.getRandomValues(t.subarray(e,e+Math.min(n-e,65536)));for(e=0;e<n;e++)r[e]=t[e];dr(t)})}else"undefined"!=typeof require&&(o=require("crypto"))&&o.randomBytes&&i.setPRNG(function(r,n){var e,t=o.randomBytes(n);for(e=0;e<n;e++)r[e]=t[e];dr(t)})}()}("undefined"!=typeof module&&module.exports?module.exports:self.nacl=self.nacl||{});</script>
 
+<script>/*PAPER>*//* A page of the calendar as real paper (window.PAPER): a sheet of points held together so it bends but doesn't stretch, hung from its
+   perforation, drawn with WebGL over the page. Everything is in screen pixels: x right, y down, z out of the wall. Nothing runs until open(). */
+window.PAPER = (function () {
+  "use strict";
+  var EYE = 1100, HZ = 480, sm = function (a, b, x) { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+
+  // The sheet itself. r = where it hangs. Nothing here knows about drawing, so it can run without a screen
+  function Sim(r) {
+    var nx = Math.max(24, Math.round(r.w / 8)) + 1, ny = Math.max(10, Math.round(r.h / 8)) + 1, n = nx * ny, lx = r.w / (nx - 1), ly = r.h / (ny - 1), ld = Math.hypot(lx, ly), h = 1 / HZ;
+    var p = new Float64Array(n * 3), o = new Float64Array(n * 3), v = new Float64Array(n * 3), home = new Float64Array(n * 3), w = new Float64Array(n), nor = new Float32Array(n * 3), pin = new Uint8Array(nx), pull = new Float64Array(nx);
+    var s = { nx: nx, ny: ny, n: n, p: p, v: v, w: w, nor: nor, pin: pin, home: home, left: nx, t: 0, hand: null, mode: "held", broke: null, caught: null, lx: lx, wind: [0, 0, 0], peak: 0, wait: 0, reach: 0, from: 0, blown: -1, curl: 0, let: -1, homeAt: -1, spin: 0 };
+    for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) { var a = j * nx + i; home[a * 3] = p[a * 3] = r.x + i * lx; home[a * 3 + 1] = p[a * 3 + 1] = r.y + j * ly; w[a] = j ? 1 : 0; nor[a * 3 + 2] = 1; }
+    pin.fill(1);
+
+    // Two points a set way apart; how far off they were comes back, which is how hard the paper pulls there
+    function link(a, b, L) {
+      var A = a * 3, B = b * 3, x = p[B] - p[A], y = p[B + 1] - p[A + 1], z = p[B + 2] - p[A + 2], d = Math.sqrt(x * x + y * y + z * z), q = w[a] + w[b];
+      if (!q || d < 1e-6) return 0;
+      var c = (d - L) / (d * q); x *= c; y *= c; z *= c;
+      p[A] += x * w[a]; p[A + 1] += y * w[a]; p[A + 2] += z * w[a]; p[B] -= x * w[b]; p[B + 1] -= y * w[b]; p[B + 2] -= z * w[b];
+      return d - L;
+    }
+    // Three points in a row want to be straight: that's the stiffness of the paper
+    function stiff(a, b, c, k) {
+      var A = a * 3, B = b * 3, C = c * 3, wa = w[a], wb = w[b], wc = w[c], q = wa * 0.25 + wb + wc * 0.25; if (!q) return;
+      k /= q;
+      for (var e = 0; e < 3; e++) { var d = ((p[A + e] + p[C + e]) * 0.5 - p[B + e]) * k; p[A + e] -= d * 0.5 * wa; p[B + e] += d * wb; p[C + e] -= d * 0.5 * wc; }
+    }
+    function bend(m, k) {
+      var i, j, a, c = s.curl * m * m * lx * lx * 0.5 * k;
+      for (j = 0; j < ny; j++) for (i = m; i < nx - m; i++) { a = j * nx + i; stiff(a - m, a, a + m, k); if (c) for (var e = 0; e < 3; e++) { var q = nor[a * 3 + e] * c; p[a * 3 + e] -= q * 0.6667; p[(a - m) * 3 + e] += q * 0.3333; p[(a + m) * 3 + e] += q * 0.3333; } }
+      for (j = m; j < ny - m; j++) for (i = 0; i < nx; i++) { a = j * nx + i; stiff(a - m * nx, a, a + m * nx, k); }
+    }
+    function normals() {
+      for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) {
+        var a = j * nx + i, l = (i ? a - 1 : a) * 3, q = (i < nx - 1 ? a + 1 : a) * 3, u = (j ? a - nx : a) * 3, d = (j < ny - 1 ? a + nx : a) * 3;
+        var ax = p[q] - p[l], ay = p[q + 1] - p[l + 1], az = p[q + 2] - p[l + 2], bx = p[d] - p[u], by = p[d + 1] - p[u + 1], bz = p[d + 2] - p[u + 2];
+        var x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, m = Math.sqrt(x * x + y * y + z * z) || 1; a *= 3;
+        nor[a] = x / m; nor[a + 1] = y / m; nor[a + 2] = z / m;
+      }
+    }
+    // Takes hold of the paper at a point of the screen: the few points under a finger move as one
+    s.grab = function (x, y) {
+      var l = [], cx = 0, cy = 0; x = Math.min(r.x + r.w - 6, Math.max(r.x + 6, x)); y = Math.min(r.y + r.h - 6, Math.max(r.y + 6, y));
+      for (var a = nx; a < n; a++) if (Math.hypot(home[a * 3] - x, home[a * 3 + 1] - y) < 13) { l.push(a); cx += home[a * 3]; cy += home[a * 3 + 1]; }
+      s.hand = { l: l, gx: cx / l.length, gy: cy / l.length, x: cx / l.length, y: cy / l.length, z: 0, tx: cx / l.length, ty: cy / l.length, tz: 0 };
+    };
+    // Let go in the air: it tips over, as a sheet of paper does, instead of dropping like a board
+    s.toss = function () {
+      s.let = s.t; s.spin = 5.2; var x = 0, y = 0, a, A, q = 3; for (a = 0; a < n; a++) { x += p[a * 3] / n; y += p[a * 3 + 1] / n; }
+      for (a = 0; a < n; a++) { A = a * 3; v[A] *= 0.6; v[A + 1] *= 0.4; v[A + 2] += (p[A + 1] - y) * q + (p[A] - x) * 1.6 + 60; v[A] -= (p[A + 1] - y) * 0.7; v[A + 1] += (p[A] - x) * 0.7 - 160; }
+    };
+    s.step = function () {
+      var H0 = s.hand, a, i, j, A, off = !s.left && !H0, g = off ? 1150 : 2600, air = s.left ? 5 : off ? 6 : 7, k, H = H0;
+      s.t += h; var age = off ? s.t - s.let : 0, cx = 0, cy = 0, cz = 0, vy = 0, vz = 0, turn = 0;
+      s.curl = off ? sm(0, 0.35, age) * (0.0042 + 0.0022 * Math.sin(age * 5)) : s.curl * 0.97; if (s.curl < 1e-6) s.curl = 0;
+      if (off) { for (a = 0; a < n; a++) { cx += p[a * 3]; cy += p[a * 3 + 1]; cz += p[a * 3 + 2]; vy += v[a * 3 + 1]; vz += v[a * 3 + 2]; } cx /= n; cy /= n; cz /= n; vy /= n; vz /= n; turn = s.spin * sm(0, 0.18, age); }
+      if (H) { k = 1 - Math.exp(-h * 38); H.x += (H.tx - H.x) * k; H.y += (H.ty - H.y) * k; H.z += (H.tz - H.z) * (1 - Math.exp(-h * 14)); }
+      var kn = 1 - Math.exp(-air * h), kt = 1 - Math.exp(-(off ? 0.9 : 0.35) * h), home2 = s.mode === "home" ? 1 : 0, K = home2 ? s.blown < 0 ? 260 : 10 + 250 * sm(0.2, 0.75, s.t - s.blown) : 0, C = Math.sqrt(K) * 0.95, Wx = s.wind[0], Wy = s.wind[1], Wz = s.wind[2];
+      for (a = 0; a < n; a++) {
+        if (!w[a]) continue; A = a * 3;
+        if (off) { v[A + 1] += (-turn * (p[A + 2] - cz) - v[A + 1] + vy) * 8 * h; v[A + 2] += (turn * (p[A + 1] - cy) - v[A + 2] + vz) * 8 * h + ((170 - cz) * 14 - vz * 3) * h; }
+        v[A + 1] += g * h; if (s.left) v[A + 2] -= 420 * h;
+        if (home2) for (k = 0; k < 3; k++) v[A + k] += ((home[A + k] - p[A + k]) * K - v[A + k] * C) * h - (k === 1 ? g * h : 0);
+        var gust = off ? Math.sin(p[A] * 0.013 + p[A + 1] * 0.009 + s.t * 4.2) * 150 : 0, rx = v[A] - Wx, ry = v[A + 1] - Wy, rz = v[A + 2] - Wz - gust, d = rx * nor[A] + ry * nor[A + 1] + rz * nor[A + 2];
+        v[A] -= d * nor[A] * kn + (rx - d * nor[A]) * kt; v[A + 1] -= d * nor[A + 1] * kn + (ry - d * nor[A + 1]) * kt; v[A + 2] -= d * nor[A + 2] * kn + (rz - d * nor[A + 2]) * kt;
+        o[A] = p[A]; o[A + 1] = p[A + 1]; o[A + 2] = p[A + 2];
+        p[A] += v[A] * h; p[A + 1] += v[A + 1] * h; p[A + 2] += v[A + 2] * h;
+      }
+      if (H) { // the hand
+        var x = 0, y = 0, z = 0, m = H.l.length; H.l.forEach(function (b) { x += p[b * 3]; y += p[b * 3 + 1]; z += p[b * 3 + 2]; });
+        x = (H.x - x / m) * 0.45; y = (H.y - y / m) * 0.45; z = (H.z - z / m) * 0.45;
+        H.l.forEach(function (b) { p[b * 3] += x; p[b * 3 + 1] += y; p[b * 3 + 2] += z; });
+      }
+      k = off ? 0.55 : 1; bend(4, 0.2 * k); bend(2, 0.4 * k); bend(1, 0.6 * k); // from the big curve to the small: the other way round it shivers
+     
+      for (var it = 0; it < 2; it++) {
+        for (j = 0; j < ny; j++) for (i = 0; i < nx - 1; i++) link(j * nx + i, j * nx + i + 1, lx);
+        for (j = 0; j < ny - 1; j++) for (i = 0; i < nx; i++) {
+          a = j * nx + i; var e = link(a, a + nx, ly), dn = j ? 0 : Math.max(0, (p[(a + nx) * 3 + 1] - p[a * 3 + 1]) / ly);
+          if (i < nx - 1) { var e2 = link(a, a + nx + 1, ld), e3 = link(a + 1, a + nx, ld); if (!j) { pull[i] += Math.max(0, e2) * dn * 0.06; pull[i + 1] += Math.max(0, e3) * dn * 0.06; } }
+          if (!j && e > 0) pull[i] += e * dn * 0.12;
+        }
+      }
+      // However it lands, it ends up flat: a crease left between two teeth would keep it from closing
+      if (s.mode === "home") { if (s.homeAt < 0) s.homeAt = s.t; k = 0.1 * (s.blown < 0 ? sm(0.4, 0.9, s.t - s.homeAt) : sm(0.8, 1.4, s.t - s.homeAt)); if (k > 0) for (a = 0; a < n * 3; a++) p[a] += (home[a] - p[a]) * k; }
+      var top = 0;
+      for (a = 0; a < n; a++) {
+        if (!w[a]) continue; A = a * 3;
+        if (p[A + 2] < 0.15) { p[A + 2] = 0.15; if (!off) { o[A] += (p[A] - o[A]) * 0.05; o[A + 1] += (p[A + 1] - o[A + 1]) * 0.05; } }
+        if (p[A + 2] > EYE * 0.62) p[A + 2] = EYE * 0.62;
+        v[A] = (p[A] - o[A]) * HZ; v[A + 1] = (p[A + 1] - o[A + 1]) * HZ; v[A + 2] = (p[A + 2] - o[A + 2]) * HZ;
+        if (p[A + 2] > top) top = p[A + 2];
+      }
+      s.peak = top;
+      // The perforation: a tooth holds until it's pulled too hard, and one beside a gap holds far less, so it runs along like a zip
+      s.wait -= h;
+      if (s.left && s.mode === "held") {
+        var best = -1, how = 0;
+        for (i = 0; i < nx; i++) {
+          if (!pin[i]) { pull[i] = 0; continue; }
+          var gap = (i === 0 || !pin[i - 1] ? 1 : 0) + (i === nx - 1 || !pin[i + 1] ? 1 : 0), end = (i === 0 || i === nx - 1) ? 1 : 0;
+          // It's only pulled if the hand is as far from it as the paper is long
+          var A2 = i * 3, len = H ? Math.hypot(H.gx - home[A2], H.gy - home[A2 + 1]) : 0, now = H ? Math.hypot(H.x - home[A2], H.y - home[A2 + 1], H.z) : 0; if (now < len * 0.985) { pull[i] *= 0.86; continue; }
+          var f = pull[i] / (gap === 2 ? 0.35 : gap && !end ? 0.6 : end ? 1.5 : 0.95); if (f > how) { how = f; best = i; }
+          pull[i] *= 0.86;
+        }
+        var far = H ? Math.hypot(H.tx - H.gx, H.ty - H.gy) : 0; s.reach = Math.max(s.reach, far); if (s.left === nx) s.from = far;
+        if (how > 1 && s.wait <= 0 && nx - s.left < 2 + (s.reach - s.from) / 2.5) { pin[best] = 0; w[best] = 1; s.left--; s.wait = 0.007; for (k = 0; k < 3; k++) o[best * 3 + k] = p[best * 3 + k]; if (s.broke) s.broke(best, s.left); }
+      } else for (i = 0; i < nx; i++) pull[i] = 0;
+      // Going back on: each tooth takes hold again once it's back over its hole
+      if (s.mode === "home" && s.left < nx && s.wait <= 0) for (i = 0; i < nx; i++) if (!pin[i] && Math.hypot(p[i * 3] - home[i * 3], p[i * 3 + 1] - home[i * 3 + 1], p[i * 3 + 2] - home[i * 3 + 2]) < 5) {
+        pin[i] = 1; w[i] = 0; s.left++; s.wait = 0.006; for (k = 0; k < 3; k++) { p[i * 3 + k] = home[i * 3 + k]; v[i * 3 + k] = 0; } if (s.caught) s.caught(i, s.left); break;
+      }
+    };
+    s.far = function () { var m = 0; for (var a = 0; a < n * 3; a += 3) m = Math.max(m, Math.abs(p[a] - home[a]), Math.abs(p[a + 1] - home[a + 1]), Math.abs(p[a + 2] - home[a + 2])); return m; };
+    s.normals = normals;
+    // Blown back in: the page turns up at the side of the screen, bent and turning, on its way home
+    s.blow = function (W, H) {
+      var cx = r.x + r.w / 2, cy = r.y + r.h / 2, a = -0.7, b = 1.15, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
+      for (var i = 0; i < n; i++) { var A = i * 3, x = home[A] - cx, y = home[A + 1] - cy, z = Math.sin(x / r.w * 3) * 40, X = x * ca - y * sa, Y = x * sa + y * ca; w[i] = 1;
+        p[A] = W + r.w * 0.75 + X * cb + z * sb; p[A + 1] = H * 0.62 + Y; p[A + 2] = 260 - X * sb + z * cb; v[A] = -900; v[A + 1] = -700; v[A + 2] = 0; }
+      pin.fill(0); s.left = 0; s.blown = s.homeAt = s.t; s.mode = "home"; normals();
+    };
+    return s;
+  }
+
+  // ---------- drawing ----------
+  var AT = "precision highp float;uniform vec2 uS;uniform vec2 uE;uniform float uD;";
+  var SEE = "vec4 see(vec3 p){float w=(uD-p.z)/uD;vec2 q=(p.xy-uE)/w+uE;return vec4((q.x/uS.x*2.-1.)*w,(1.-q.y/uS.y*2.)*w,(.45-p.z/1600.)*w,w);}";
+  var V_PAGE = AT + SEE + "attribute vec3 aP,aN;attribute vec2 aU;varying vec3 vN,vP;varying vec2 vU;void main(){vN=aN;vP=aP;vU=aU;gl_Position=see(aP);}";
+  // The front is the picture of the sheet, the back is bare paper with the print showing through a little. Lying flat it's exactly the
+  // picture. White paper is shaded by how it faces the light; black paper (uK 1) shows its shape in what it reflects: a wide soft light above
+  var F_PAGE = "precision highp float;uniform sampler2D uT;uniform vec3 uL,uC,uQ;uniform vec2 uE,uH;uniform float uD,uK,uB,uI;varying vec3 vN,vP;varying vec2 vU;void main(){" +
+    "float f=gl_FrontFacing?1.:-1.;vec3 n=normalize(vN)*f,e=normalize(vec3(uE,uD)-vP);" +
+    "vec3 t=texture2D(uT,vU).rgb;vec3 c=f>0.?t:mix(uB>0.?uC*uB:uC,t,.09);" +
+    "float d=dot(n,uL)/uL.z,k=(d<1.?mix(uI,1.,max(d,0.)):1.+min(.12,(d-1.)*.2))*(1.-.16*(1.-abs(n.z)));" +
+    "vec3 r=reflect(-e,n),r0=reflect(-e,vec3(0.,0.,1.));float s=smoothstep(.0,1.,length(r.xy-r0.xy)*.9);" +
+    "float box=smoothstep(-.25,.95,-r.y*.8-r.x*.45),rim=pow(1.-abs(dot(n,e)),3.);box+=uK*.5*smoothstep(.1,1.,r.y*.9+r.x*.3);" +
+    "vec3 o=c*k+uQ*(s*box*1.+rim*.55)*mix(.12,1.,uK);" +
+    "float up=vU.y*uH.y,x=(fract(vU.x*uH.x+.5)-.5);float px=uH.y/(uH.x*7.8);" + // the torn edge: a small bite between two teeth
+    "float y=abs(x)*7.8;float b=length(vec2(3.9-y,up));float a=smoothstep(1.5,2.3,b);" +
+    "gl_FragColor=vec4(o*a,a);}";
+  // The shadow: the page thrown on the wall by a light with a size, from sixteen places on it, then smoothed
+  var V_SHADE = AT + "attribute vec3 aP;uniform vec3 uO;void main(){vec2 q=aP.xy+aP.z*uO.xy;gl_Position=vec4(q.x/uS.x*2.-1.,1.-q.y/uS.y*2.,uO.z,1.);}";
+  var F_SHADE = "precision mediump float;uniform float uA;void main(){gl_FragColor=vec4(uA);}";
+  var V_ALL = "attribute vec2 aP;varying vec2 vU;void main(){vU=aP*.5+.5;gl_Position=vec4(aP,0.,1.);}";
+  var F_BLUR = "precision mediump float;uniform sampler2D uT;uniform vec2 uO;uniform float uA;varying vec2 vU;void main(){float s=0.,w=0.;for(int i=-5;i<=5;i++){float g=exp(-float(i*i)*.09);s+=texture2D(uT,vU+uO*float(i)).a*g;w+=g;}s=s/w*uA;gl_FragColor=vec4(0.,0.,0.,s);}";
+  var N = 16;
+
+  // o: { host, W, H, r: {x, y, w, h}, front: canvas, paper: [r, g, b], black: bool, broke(i, left), free(), gone(), caught(i, left), done(), alive() }
+  function open(o) {
+    var cv = document.createElement("canvas"), dpr = Math.min(3.5, window.devicePixelRatio || 1), W = o.W, H = o.H;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.className = "tear-cv";
+    var g = cv.getContext("webgl2", { alpha: true, antialias: true, premultipliedAlpha: true, depth: true }); if (!g) return null;
+    var prog = function (v, f) { var P = g.createProgram(); [[35633, v], [35632, f]].forEach(function (x) { var s = g.createShader(x[0]); g.shaderSource(s, x[1]); g.compileShader(s); g.attachShader(P, s); }); ["aP", "aN", "aU"].forEach(function (a, i) { g.bindAttribLocation(P, i, a); }); g.linkProgram(P); if (!g.getProgramParameter(P, 35714)) throw new Error("paper: " + g.getProgramInfoLog(P)); var u = {}; for (var i = 0, n = g.getProgramParameter(P, 35718); i < n; i++) { var k = g.getActiveUniform(P, i).name; u[k] = g.getUniformLocation(P, k); } return { p: P, u: u }; };
+    var page, shade, blur; try { page = prog(V_PAGE, F_PAGE); shade = prog(V_SHADE, F_SHADE); blur = prog(V_ALL, F_BLUR); } catch (e) { return null; }
+    var sim = Sim(o.r), nx = sim.nx, ny = sim.ny, n = sim.n, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = new Uint16Array((nx - 1) * (ny - 1) * 6), i, j, k = 0;
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) { uv[(j * nx + i) * 2] = i / (nx - 1); uv[(j * nx + i) * 2 + 1] = j / (ny - 1); }
+    for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) { var a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; idx.set((i + j) % 2 ? [a, c, b, b, c, d] : [a, c, d, a, d, b], k); k += 6; }
+    var buf = function (t, d, m) { var x = g.createBuffer(); g.bindBuffer(t, x); g.bufferData(t, d, m); return x; };
+    var bU = buf(34962, uv, 35044), bP = buf(34962, pos, 35040), bN = buf(34962, sim.nor, 35040), bI = buf(34963, idx, 35044), bQ = buf(34962, new Float32Array([-1, -1, 3, -1, -1, 3]), 35044);
+    var tex = g.createTexture(); g.bindTexture(3553, tex); g.pixelStorei(37441, true); g.texImage2D(3553, 0, 6408, 6408, 5121, o.front); g.generateMipmap(3553);
+    g.texParameteri(3553, 10241, 9987); g.texParameteri(3553, 10240, 9729); g.texParameteri(3553, 10242, 33071); g.texParameteri(3553, 10243, 33071);
+    var an = g.getExtension("EXT_texture_filter_anisotropic"); if (an) g.texParameterf(3553, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    var sw = Math.round(W / 2), sh = Math.round(H / 2), rt = [0, 1].map(function (z) { var t = g.createTexture(), f = g.createFramebuffer(); g.bindTexture(3553, t); g.texImage2D(3553, 0, 6408, sw, sh, 0, 6408, 5121, null); [[10241, 9729], [10240, 9729], [10242, 33071], [10243, 33071]].forEach(function (x) { g.texParameteri(3553, x[0], x[1]); }); g.bindFramebuffer(36160, f); g.framebufferTexture2D(36160, 36064, 3553, t, 0); if (!z) { var rb = g.createRenderbuffer(); g.bindRenderbuffer(36161, rb); g.renderbufferStorage(36161, 33189, sw, sh); g.framebufferRenderbuffer(36160, 36096, 36161, rb); } return { t: t, f: f }; });
+    var ex = W / 2, ey = Math.min(H * 0.45, o.r.y + o.r.h + 60), tilt = [0, 0], tilt0 = null, lamp = [0, 0], dead = false, last = 0, acc = 0, clock = 0, later = null, gone = false;
+    function motion(e) { var q = e.accelerationIncludingGravity; if (!q || q.x == null) return; if (!tilt0) tilt0 = [q.x, q.y]; tilt[0] = Math.max(-0.5, Math.min(0.5, (q.x - tilt0[0]) * -0.07)); tilt[1] = Math.max(-0.5, Math.min(0.5, (q.y - tilt0[1]) * 0.07)); }
+    window.addEventListener("devicemotion", motion);
+    function use(P) { g.useProgram(P.p); return P.u; }
+    function feed(b, at, size) { g.bindBuffer(34962, b); g.enableVertexAttribArray(at); g.vertexAttribPointer(at, size, 5126, false, 0, 0); }
+    function draw() {
+      sim.normals(); for (var i = 0; i < n * 3; i++) pos[i] = sim.p[i];
+      lamp[0] += (tilt[0] - lamp[0]) * 0.1; lamp[1] += (tilt[1] - lamp[1]) * 0.1;
+      var L = [-0.4 + lamp[0], -0.62 + lamp[1], 1], m = Math.hypot(L[0], L[1], 1), u, sx = -L[0] * 0.75, sy = -L[1] * 0.75; L = L.map(function (x) { return x / m; });
+      g.bindBuffer(34962, bP); g.bufferSubData(34962, 0, pos); g.bindBuffer(34962, bN); g.bufferSubData(34962, 0, sim.nor); g.bindBuffer(34963, bI);
+      // the shadow, small and soft
+      g.bindFramebuffer(36160, rt[0].f); g.viewport(0, 0, sw, sh); g.clearColor(0, 0, 0, 0); g.clearDepth(1); g.depthMask(true); g.clear(16640);
+      g.enable(2929); g.depthFunc(513); g.enable(3042); g.blendFunc(1, 1); g.disable(2884);
+      u = use(shade); g.uniform2f(u.uS, W, H); g.uniform1f(u.uA, 1 / N); feed(bP, 0, 3); g.disableVertexAttribArray(1); g.disableVertexAttribArray(2);
+      for (i = 0; i < N; i++) { var A = i * 2.39996, R = Math.sqrt((i + 0.5) / N) * 0.24; g.uniform3f(u.uO, sx + Math.cos(A) * R, sy + Math.sin(A) * R, 0.98 - i / N * 1.9); g.drawElements(4, idx.length, 5123, 0); }
+      g.disable(2929); g.disable(3042); g.bindFramebuffer(36160, rt[1].f); u = use(blur); feed(bQ, 0, 2); g.bindTexture(3553, rt[0].t); g.uniform2f(u.uO, 1 / sw, 0); g.uniform1f(u.uA, 1); g.drawArrays(4, 0, 3);
+      g.bindFramebuffer(36160, null); g.viewport(0, 0, cv.width, cv.height); g.clearColor(0, 0, 0, 0); g.clear(16640);
+      g.enable(3042); g.blendFunc(1, 771); g.bindTexture(3553, rt[1].t); g.uniform2f(u.uO, 0, 1 / sh); g.uniform1f(u.uA, o.shadow * sm(0.3, 14, sim.peak)); g.drawArrays(4, 0, 3);
+      // the page
+      g.enable(2929); u = use(page); g.uniform2f(u.uS, W, H); g.uniform2f(u.uE, ex, ey); g.uniform1f(u.uD, EYE); g.uniform3f(u.uL, L[0], L[1], L[2]); g.uniform3f(u.uC, o.paper[0], o.paper[1], o.paper[2]); g.uniform3f(u.uQ, o.sheen[0], o.sheen[1], o.sheen[2]);
+      g.uniform1f(u.uK, o.black ? 1 : 0); g.uniform1f(u.uB, o.back || 0); g.uniform1f(u.uI, o.black ? 0.45 : 0.4); g.uniform2f(u.uH, nx - 1, o.r.h); feed(bP, 0, 3); feed(bN, 1, 3); feed(bU, 2, 2); g.bindTexture(3553, tex); g.drawElements(4, idx.length, 5123, 0);
+    }
+    function frame(t) {
+      if (dead) return; if (g.isContextLost() || !o.alive()) { o.done(); return; } requestAnimationFrame(frame);
+      var dt = last ? Math.min(0.034, (t - last) / 1000) : 0; last = t; clock += dt; if (!gone) acc += dt;
+      if (sim.left || sim.hand || sim.mode === "home") sim.wind = [0, 0, 0]; else { var mx = 0; for (var q = 0; q < n; q += 7) mx += sim.p[q * 3]; mx /= Math.ceil(n / 7); sim.wind = [(W / 2 - mx) * 2.2 + Math.sin(clock * 2.1) * 90, 0, Math.sin(clock * 3.3 + 1) * 90]; }
+      if (!gone) { while (acc > 1 / HZ) { acc -= 1 / HZ; sim.step(); if (dead) return; } draw(); }
+      if (later && clock >= later[0]) { var f = later[1]; later = null; f(); if (dead) return; }
+      if (sim.mode === "home" && sim.left === nx && sim.far() < 0.6) { c.end(); o.done(); return; }
+      if (!sim.hand && !sim.left && sim.mode === "held" && !gone) { for (var i = 0, off = true; i < n && off; i++) { var A = i * 3; if (sim.p[A + 1] < H + 90 && sim.p[A] > -90 && sim.p[A] < W + 90) off = false; } if (off) { gone = true; g.clearColor(0, 0, 0, 0); g.clear(16640); o.gone(); } }
+    }
+    sim.broke = function (i, left) { o.broke(i, left); if (!left) o.free(); };
+    sim.caught = function (i, left) { o.caught(i, left); };
+    var c = {
+      cv: cv, sim: sim,
+      grab: function (x, y) { sim.grab(x, y); c.x0 = x; c.y0 = y; c.off = [sim.hand.gx - x, sim.hand.gy - y]; c.move(x, y); },
+      // Caught again on its way down: the points nearest the finger, wherever they are by now
+      catch: function (x, y) {
+        if (sim.left || sim.hand || sim.mode !== "held" || gone) return false;
+        var best = 48, at = -1, i, A, k, X = 0, Y = 0, Z = 0, l = []; for (i = 0; i < n; i++) { A = i * 3; k = EYE / (EYE - sim.p[A + 2]); var d = Math.hypot(ex + (sim.p[A] - ex) * k - x, ey + (sim.p[A + 1] - ey) * k - y); if (d < best) { best = d; at = i; } }
+        if (at < 0) return false;
+        for (i = 0; i < n; i++) if (Math.hypot(sim.home[i * 3] - sim.home[at * 3], sim.home[i * 3 + 1] - sim.home[at * 3 + 1]) < 13) { l.push(i); X += sim.p[i * 3]; Y += sim.p[i * 3 + 1]; Z += sim.p[i * 3 + 2]; }
+        X /= l.length; Y /= l.length; Z /= l.length; k = EYE / (EYE - Z); c.off = [ex + (X - ex) * k - x, ey + (Y - ey) * k - y]; c.air = true; sim.hand = { l: l, gx: X, gy: Y, x: X, y: Y, z: Z, tx: X, ty: Y, tz: Z }; c.move(x, y); return true;
+      },
+      // Where the finger is: the further it's gone, the further the paper has come off the wall, so what's under the finger stays under it
+      move: function (x, y) { var h = sim.hand; if (!h) return; var z = c.air ? 125 : 24 + Math.min(110, Math.hypot(x - c.x0, y - c.y0) * 0.6), k = (EYE - z) / EYE; h.tz = z; h.tx = ex + (x + c.off[0] - ex) * k; h.ty = ey + (y + c.off[1] - ey) * k; },
+      // Let go: still hanging by a tooth it swings back, else it's gone
+      drop: function () { if (!sim.hand) return; sim.hand = null; if (sim.left) sim.mode = "home"; else sim.toss(); },
+      after: function (s, f) { later = [clock + s, f]; },
+      // The same page comes back: in from the side, and its teeth take hold one by one
+      back: function () { gone = false; sim.blow(W, H); draw(); },
+      end: function () { if (dead) return; dead = true; window.removeEventListener("devicemotion", motion); var x = g.getExtension("WEBGL_lose_context"); cv.remove(); if (x) x.loseContext(); }
+    };
+    o.host.appendChild(cv); draw(); requestAnimationFrame(frame);
+    return c;
+  }
+  return { Sim: Sim, HZ: HZ, EYE: EYE, open: open };
+})();
+/*<PAPER*/</script>
 <script type="x-shader/x-fragment" id="fx-glsl">
 @lib
 uniform vec2 R, O; uniform float T, L, Q, V, CM, MK, OV; uniform vec3 C; uniform vec4 E, H, G, K; uniform sampler2D S, Z;
@@ -4190,6 +4471,7 @@ window.FX = (function () {
     const due = backupDue || changed.size > 0;
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
+    liveLeave(); // a workout going: its next sets to the lock screen
   };
   document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
   window.addEventListener("pagehide", leaving);
@@ -4545,6 +4827,7 @@ window.FX = (function () {
     clearTimeout(notifT); notifT = setTimeout(() => { try { notifT = -Date.now(); bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
   }
   window.__onResume = function () {
+    takeLive(); // sets logged on the lock screen, before anything else looks at the workout
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
     updateBack(); alertsRead();
@@ -5787,6 +6070,7 @@ window.FX = (function () {
       stGroup("Notifications", [
         row("notifs", "goals", "Goals", "When you reach your steps" + (foodOn() ? ", protein, calories" : "") + " or sleep, and when every task is done.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
         row("evening", "evening", "Evening reminder", "What's left of your tasks, once, about 3 hours before bed.", { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false }),
+        bridge && bridge.live ? row("livenote", "live", "Workout", "Your next set on the lock screen while you lift, to log from there.", { action: "live-notif", v: s.liveNotif !== false ? "0" : "1", on: s.liveNotif !== false }) : "",
         row("upnote", "updates", "Updates", "When there's a new version."),
       ], last ? "Last checked while closed: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
   }
@@ -10029,7 +10313,7 @@ window.FX = (function () {
   // Which page a row is on (a link to a row opens its page with that row open). These three pages are one row, already open.
   const SET_ALONE = ["share", "backup", "updates"];
   function setPageOf(k) {
-    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
+    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "livenote", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
   }
   let setFrom = ""; // the place Settings was opened from
   function setGo(page, row) {
@@ -10103,7 +10387,7 @@ window.FX = (function () {
     if (!l.length) { d.workout = null; toast("Workout removed. It had no exercises left"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = null; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -10187,7 +10471,7 @@ window.FX = (function () {
   // (only warm-ups logged: those count, so the exercise isn't empty). A set can carry rir (reps left, 0–4, 4 = 4 or
   // more) and kind ("warm" | "fail" | "part"); sets from before have neither.
   const workSets = (e) => { const d = doneSets(e), w = d.filter((x) => x.kind !== "warm"); return w.length ? w : d; };
-  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; return o; }; // copies a set's extra marks
+  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; if (x.t > 0) o.t = x.t; return o; }; // copies a set's extra marks
   // Bodyweight and assisted moves count your body weight that day. An exercise with "assist" anywhere in its name lifts
   // your body weight minus the assist, so the same assist is a different real weight as you get lighter. Push-ups,
   // pull-ups, dips and the like, and anything logged at 0, lift your body weight plus any weight added. (Function
@@ -10984,7 +11268,8 @@ window.FX = (function () {
     const w = peekDay(viewDate).workout;
     wEdit = false; wConfirmDiscard = false; renaming = renameAsk = null;
     fixGroups(w);
-    if (!w.saved) { w.exercises.forEach(prepDraftEx); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
+    restKnown = null;
+    if (!w.saved) { w.exercises.forEach(prepDraftEx); restBack(w); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
     wExtra = w.saved && GROUPS[w.type] && isLatest(w.type, viewDate)
       ? planFor(w.type).filter((x) => !w.exercises.some((e) => exKey(e.name) === exKey(x.name))).map((x) => newEx(x.name, w.type, x.group)) : [];
     wAddGroup = sheetEx(w).length ? null : "";
@@ -11140,6 +11425,7 @@ window.FX = (function () {
     if (tw) { if (npOn("set", e.id, "w")) tw.innerHTML = npShow("set", fmtW(cs.w), e.id, "w"); else tw.textContent = v.w > 0 ? fmtW(v.w) : isBodyMove(e.name) || isIso(e.name) ? "Body" : "0"; }
     if (tr) { if (npOn("set", e.id, "r")) tr.innerHTML = npShow("set", cs.r, e.id, "r"); else tr.textContent = isIso(e.name) ? fmtSec(v.r) : String(v.r); }
     const cmp = document.getElementById("dcmp-" + e.id); if (cmp) cmp.innerHTML = cmpLine(e);
+    barSync(e);
   }
   // The remote's live check (v0.33): the set you're entering against the same set last time, in real terms (est. 1RM, or
   // load × seconds for a hold; body weight counted for bodyweight and assisted moves, via setScore). Raise the weight and
@@ -11348,6 +11634,7 @@ window.FX = (function () {
     sheet.hidden = backdrop.hidden = false;
     drawPlan();
     sheet.scrollTop = 0;
+    if (all.some((x) => isBarbell(x.name))) setTimeout(barWarm, 350);
   }
   function planPicked() {
     return planD.groups.flatMap((g) => planCands(planD.type, g).filter((x) => planD.picks[exKey(x.name)]).map((x) => ({ ...x, group: g === OTHER ? x.group : g })));
@@ -11427,7 +11714,7 @@ window.FX = (function () {
       const have = planFor(P.type), fresh = picked.filter((x) => !have.some((y) => exKey(y.name) === exKey(x.name)));
       if (fresh.length) setPlan(P.type, have.concat(fresh.map((x) => ({ name: x.name, group: x.group }))));
     }
-    planD = null; sheetMode = ""; wRest = null; // nothing to rest from yet
+    planD = null; sheetMode = ""; wRest = null; clearTimeout(restT); // nothing to rest from yet
     render(true);
     openWorkout();
   }
@@ -11525,14 +11812,14 @@ window.FX = (function () {
     return '<div class="wl-donecard">' + (c ? '<b class="wl-big ' + c.st + '">' + c.pct + "</b><span>" + (c.st === "same" ? "Matches last time." : "on last time.") + "</span>" : '<b class="wl-big">' + n + "</b><span>" + (n === 1 ? "set" : "sets") + " done. Today sets the mark.</span>") + "</div>";
   }
   const restTxt = () => { const s = Math.max(0, Math.floor((Date.now() - wRest.at) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  const elapsedTxt = (w) => { if (!w || !w.startedAt || w.saved) return ""; const m = Math.floor((Date.now() - w.startedAt) / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " m"; };
+  const elapsedTxt = (w) => { if (!w || !w.startedAt || w.saved) return ""; const m = Math.max(0, Math.floor((Date.now() - w.startedAt) / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " m"; };
   // The rest timer counts up from the set you just finished; the header's time from when the workout started
   let wTick = null;
   function wlTick() {
     clearInterval(wTick);
     wTick = setInterval(() => {
       if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; return; }
-      const r = document.getElementById("wl-rest"); if (r && wRest) r.innerHTML = WL_IC.timer + "Rest " + restTxt();
+      const r = document.getElementById("wl-rest"); if (r && wRest) { const b = r.querySelector("b"); if (b) b.innerHTML = restFig(); const f = reduceMotion && wRest.need && sheet.querySelector(".wl-gauge i"); if (f) f.style.transform = "scaleX(" + Math.min(1, (Date.now() - wRest.at) / 1000 / wRest.need) + ")"; }
       const t = document.getElementById("wl-time"), w = peekDay(viewDate).workout; if (t) t.textContent = w && w.exercises.some((x) => doneSets(x).length) ? elapsedTxt(w) : "";
       if (wMoved && wMoved.until <= Date.now()) { wMoved = null; const m = sheet.querySelector(".wl-moved"); if (m) m.remove(); }
     }, 1000);
@@ -11586,6 +11873,427 @@ window.FX = (function () {
     if (!all.length) return "";
     return all.length === 1 ? "Your first workout this round. The first one is the hardest to start." : "Your " + ordn(all.length) + " workout this round" + (wk.length > 1 ? ", and the " + ordn(wk.length) + " this week." : ".");
   }
+  // ---------- the bar (workout log) ----------
+  // One end of a loaded barbell, seen a little from the end of it: steel, rubber, and a number on every plate. Each thing
+  // is worked out once, point by point under one light from above, and kept as a picture (barArt); after that a frame is
+  // only those pictures laid from the collar out. Plates slide on and off along the sleeve when the weight changes.
+  const BAR_PL = { // [weight, how wide (45 = 1), how thick, colour (none = bare steel), print]
+    lb: [[45, 1, 25, [196, 22, 32], "#FFFFFF"], [35, 0.9, 23, [22, 66, 196], "#FFFFFF"], [25, 0.78, 22, [240, 176, 8], "#16130A"], [10, 0.62, 20, [10, 112, 62], "#FFFFFF"], [5, 0.48, 18, null, "#121212"], [2.5, 0.37, 21, null, "#121212"]],
+    kg: [[25, 1, 25, [196, 22, 32], "#FFFFFF"], [20, 0.95, 24, [22, 66, 196], "#FFFFFF"], [15, 0.84, 23, [240, 176, 8], "#16130A"], [10, 0.72, 22, [10, 112, 62], "#FFFFFF"], [5, 0.56, 18, null, "#121212"], [2.5, 0.46, 21, null, "#121212"], [1.25, 0.38, 25, null, "#121212"]],
+  };
+  const BAR_RX = 0.24; // how far round to its end you're looking: a plate's face is this wide for its height
+  const BAR_GOLD = [268, 200, 74]; // polished, for a new best
+  function barShade(nx, ny, nz, col, x, y, grit, satin) { // light on one point: [r, g, b]. col null = steel, which mirrors a bright ceiling, a dark wall and a pale floor
+    let g = 0; if (grit) { const q = x * 12.9898 + y * 78.233; g = (((q * q) % 7) / 3.5 - 1) * grit; }
+    if (!col || col === BAR_GOLD) {
+      const ry = 2 * nz * ny, rx = 2 * nz * nx, up = -ry; // where it mirrors
+      const s = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+      let v = 0.2 + 0.72 * s(0.02, 0.62, up) - 0.3 * s(0.8, 1, up) + 0.2 * s(0.25, 0.9, -up) - 0.12 * s(-0.3, 0.02, up) * (1 - s(0.02, 0.2, up)) + 0.16 * Math.max(0, rx);
+      if (satin) v = 0.42 + 0.42 * Math.max(0, nz * 0.5 - ny * 0.85 + 0.25 * nx) + 0.22 * v; // brushed, so its number reads
+      v = Math.max(0.05, v) * (1 + g);
+      if (col) { v = 0.3 + 0.8 * v; return [v * col[0], v * col[1] * (0.86 + 0.14 * v), v * col[2] * v]; }
+      return [v * 226, v * 229, v * 234];
+    }
+    const d = Math.max(0, nx * 0.27 - ny * 0.77 + nz * 0.58), h = Math.max(0, nx * 0.15 - ny * 0.434 + nz * 0.888), lo = Math.max(0, ny * 0.75 + nz * 0.3);
+    const k = (0.22 + 0.98 * d + 0.14 * lo * lo) * (1 + g), sp = 30 * Math.pow(h, 22) + 26 * Math.pow(h, 6);
+    return [col[0] * k + sp, col[1] * k + sp, col[2] * k + sp];
+  }
+  // A picture worked out point by point: f(x, y) gives [r, g, b, a?] or null for nothing there. 3 × 3 points to a pixel.
+  function barPic(w, h, dpr, f) {
+    const c = document.createElement("canvas"), W = (c.width = Math.ceil(w * dpr)), H = (c.height = Math.ceil(h * dpr)), g = c.getContext("2d"), im = g.createImageData(W, H), N = dpr > 2.4 ? 2 : 3;
+    for (let j = 0, o = 0; j < H; j++) for (let i = 0; i < W; i++, o += 4) {
+      let r = 0, gr = 0, b = 0, n = 0;
+      for (let q = 0; q < N * N; q++) { const p = f((i + ((q % N) + 0.5) / N) / dpr, (j + (Math.floor(q / N) + 0.5) / N) / dpr); if (p) { r += Math.min(255, p[0]); gr += Math.min(255, p[1]); b += Math.min(255, p[2]); n++; } }
+      if (n) { im.data[o] = r / n; im.data[o + 1] = gr / n; im.data[o + 2] = b / n; im.data[o + 3] = (255 * n) / (N * N); }
+    }
+    g.putImageData(im, 0, 0); return c;
+  }
+  const unitV = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+  // The end of something round, at (dx, dy) from its middle, r wide: steps gives [radius, slope] rings; the slope tips the light
+  function barFace(dx, dy, r, slope, col, grit, satin) {
+    const c = -dx / (r * BAR_RX), s = dy / r, rho = Math.hypot(c, s), m = slope(rho), cs = rho ? c / rho : 0, sn = rho ? s / rho : 0;
+    const n = unitV(0.97 - 0.24 * cs * m, sn * m, 0.24 + 0.97 * cs * m);
+    return barShade(n[0], n[1], n[2], col, dx, dy, grit, satin);
+  }
+  function barPlate(p, u, dpr, font) {
+    const R = p[1] * u, rx = R * BAR_RX, t = p[2] * (u / 43), col = p[3], xi = rx + 1, xo = xi + t, w = xo + rx + 1, h = 2 * R + 2, cy = R + 1, bev = 1.5 / t;
+    const slope = (q) => (q > 0.955 ? 0.9 : q > 0.82 ? 0 : q > 0.785 ? -1.1 : q > 0.37 ? 0.05 : q > 0.335 ? 0.9 : 0);
+    const c = barPic(w, h, dpr, (x, y) => {
+      const v = (y - cy) / R; if (v <= -1 || v >= 1) return null;
+      const e = rx * Math.sqrt(1 - v * v), dx = x - xo;
+      if (Math.abs(dx) <= e) {
+        const q = Math.hypot(dx / rx, v);
+        if (q < 0.13) return [8, 8, 9];
+        return barFace(dx, y - cy, R, slope, q < 0.335 ? null : col, 0.04, true);
+      }
+      const a = (x - (xi - e)) / t; if (a < 0 || a > 1) return null;
+      const tip = a < bev ? -(1 - a / bev) : a > 1 - bev ? 1 - (1 - a) / bev : 0, n = unitV(tip * 0.9, v, Math.sqrt(1 - v * v)); // rounded at both edges
+      const o = barShade(n[0], n[1], n[2], col, x, y, col ? 0.08 : 0.03, !col), k = a < 0.05 ? 0.45 : a < 0.12 ? 0.8 : 1; // the seam against the plate before it
+      return [o[0] * k, o[1] * k, o[2] * k];
+    });
+    const g = c.getContext("2d"), s = String(p[0]), fs = (s.length > 3 ? 11.5 : s.length > 2 ? 13.5 : s.length > 1 ? 16 : 16) * (u / 43) * dpr;
+    g.font = "800 " + fs + "px " + font; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const tx = (xi - rx + t / 2) * dpr, ty = cy * dpr + fs * 0.36;
+    if (!col) { g.fillStyle = "rgba(255,255,255,0.55)"; g.fillText(s, tx, ty + 0.7 * dpr); } // cut into the steel
+    g.fillStyle = p[4]; g.fillText(s, tx, ty);
+    return { c, w, h, xi, xo, rx, t, R };
+  }
+  function barArt(u, dpr, font) {
+    const rs = 0.118 * u, rb = 0.076 * u, rc = 0.2 * u, cw = 20 * (u / 43), shaft = 12 * Math.PI / 1.45, end0 = 17, sleeve = 10 * Math.PI / 1.2; // tiles that repeat: a dozen rows of knurling, ten grooves
+    const cyl = (r, x, y, tip) => { const v = y / r; if (v <= -1 || v >= 1) return null; return unitV(tip || 0, v, Math.sqrt(1 - v * v)); };
+    // the shaft: knurled, and smooth where it meets the collar
+    const rod = (plain) => (x, y) => {
+      const yy = y - rb - 1, v = yy / rb; if (v <= -1 || v >= 1) return null;
+      const th = Math.asin(v) * rb * 1.5, f = 2.9, k = plain ? 0 : 0.5;
+      const a = Math.sin((x + th) * f), b = Math.sin((x - th) * f), n = unitV((a + b) * k * 0.5, v + (a - b) * k * 0.45, Math.sqrt(1 - v * v) + 0.12);
+      const o = barShade(n[0], n[1], n[2], null, x, y, 0.03), m = plain ? 0.96 : 0.86; return [o[0] * m, o[1] * m, o[2] * m];
+    }, knurl = barPic(shaft, 2 * rb + 2, dpr, rod(false)), plain = barPic(end0, 2 * rb + 2, dpr, rod(true));
+    const tube = barPic(sleeve, 2 * rs + 2, dpr, (x, y) => {
+      const n = cyl(rs, x, y - rs - 1, Math.sin(x * 2.4) * 0.16); return n && barShade(n[0], n[1], n[2], null, x, y, 0.02);
+    });
+    // the collar the plates sit against
+    const crx = rc * BAR_RX, cc = barPic(cw + 2 * crx + 2, 2 * rc + 2, dpr, (x, y) => {
+      const yy = y - rc - 1, v = yy / rc; if (v <= -1 || v >= 1) return null;
+      const e = crx * Math.sqrt(1 - v * v), dx = x - 1 - crx - cw;
+      if (Math.abs(dx) <= e) return barFace(dx, yy, rc, (q) => (q > 0.9 ? 0.9 : 0), null, 0.02);
+      const a = (x - (1 + crx - e)) / cw; if (a < 0 || a > 1) return null;
+      const n = unitV(a < 0.08 ? -0.7 : a > 0.92 ? 0.7 : a > 0.4 && a < 0.46 ? 0.6 : a > 0.34 && a <= 0.4 ? -0.6 : 0, v, Math.sqrt(1 - v * v)); return barShade(n[0], n[1], n[2], null, x, y, 0.02);
+    });
+    // its end
+    const erx = rs * BAR_RX, end = barPic(2 * erx + 2, 2 * rs + 2, dpr, (x, y) => {
+      const dx = x - erx - 1, dy = y - rs - 1, q = Math.hypot(dx / erx, dy / rs); if (q > 1) return null;
+      return q < 0.42 ? [16, 16, 18] : barFace(dx, dy, rs, (z) => (z > 0.8 ? 0.9 : z < 0.5 ? -0.9 : 0), null, 0.02);
+    });
+    return { u, dpr, font, rs, rb, rc, cw, crx, erx, end0, knurl, plain, tube, cc, end, pl: {} };
+  }
+  // Draws one frame: ps = [{ p, x (where its inner side sits, from the collar out), a }], inner ones first
+  function rackPaint(cv, A, W, H, ps, x0) {
+    const g = cv.getContext("2d"), d = A.dpr, cy = H / 2, xe = Math.min(W - 26, x0 + 246 * (A.u / 43));
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    const put = (c, x, y) => g.drawImage(c, Math.round(x * d), Math.round(y * d));
+    const run = (c, from, to, y) => { for (let x = Math.round(from * d), e = Math.round(to * d); x < e; x += c.width) { const w = Math.min(c.width, e - x); g.drawImage(c, 0, 0, w, c.height, x, Math.round(y * d), w, c.height); } };
+    run(A.knurl, 0, x0 - A.end0, cy - A.rb - 1); put(A.plain, x0 - A.end0, cy - A.rb - 1);
+    put(A.cc, x0 - A.cw - A.crx - 1, cy - A.rc - 1);
+    // the sleeve from here on, in front of what's been laid so far
+    const tube = (from) => { if (from >= xe) return; run(A.tube, from, xe, cy - A.rs - 1); put(A.end, xe - A.erx - 1, cy - A.rs - 1); };
+    tube(x0);
+    ps.forEach((q) => { const s = q.p, x = x0 + q.x; g.globalAlpha = q.a == null ? 1 : q.a; put(s.c, x - s.xi, cy - s.R - 1); if (q.g > 0 && q.gold) { g.globalAlpha = q.g; put(q.gold.c, x - s.xi, cy - s.R - 1); } g.globalAlpha = 1; tube(x + s.t); });
+  }
+  // Which lifts are done with a bar, by name; settings.bars[name] is the one you picked instead: its weight in lb (kg bars
+  // by their pair), 0 = only plates (a sled, a landmine), -1 = not a barbell.
+  const BARS = [[60, 27.5], [45, 20], [35, 15], [25, 10], [15, 7.5], [0, 0]];
+  function isBarbell(name) {
+    const n = String(name).toLowerCase();
+    if (/dumb|\bdbs?\b|kettle|\bkbs?\b|machine|cable|smith|band|assist|\bdips?\b/.test(n) || isIso(n) || isBodyMove(n)) return false;
+    if (/barbell|\bbb\b|\b(ez|trap|hex)[- ]?bar/.test(n)) return true;
+    if (/goblet|bulgarian|split|single|\b(one|1)[- ]?(arm|leg)|air\b|jump|sissy|belt|hack|wall|body ?weight|\bbw\b|landmine|lever|pendulum|row(ing)? machine|overhead (tricep|extension)/.test(n)) return false;
+    return /bench press|^((incline|decline|flat|close[- ]?grip|paused?) )*bench$|\bsquats?\b|dead ?lift|\brdls?\b|\bohp\b|\b(overhead|military|strict|push|floor) press|bent[- ]?over (barbell )?rows?|pendlay|good ?mornings?|\bcleans?\b|\bsnatch|\bjerks?\b|rack pulls?|hip thrusts?|zercher|thrusters?/.test(n);
+  }
+  const barPick = (name) => { const m = (practice && practice.bars) || S().bars || {}, v = m[exKey(name)]; return v == null ? null : +v; };
+  let barOn = new Set(); // exercises already shown with a bar: it doesn't leave while a number's being typed
+  // The bar an exercise is on, in its own unit; null = none
+  function barOf(e) {
+    const p = barPick(e.name), kg = e.unit === "kg", in2 = (lb) => { const b = BARS.find((x) => x[0] === lb) || [lb, lb / KG_TO_LB]; return b[kg ? 1 : 0]; };
+    if (p != null) return p < 0 ? null : in2(p);
+    if (!isBarbell(e.name)) return null;
+    const b = in2(/\bez\b/i.test(e.name) ? 25 : 45), top = Math.max(0, ...ensureSets(e).concat(e.last || []).map((x) => +x.w || 0));
+    if (!barOn.has(e.id) && (top > 0 ? top < b : (e.last || []).length > 0)) return null; // lighter than the bar itself, or always done with nothing: it isn't on one
+    barOn.add(e.id); return b;
+  }
+  // The plates for one side, biggest first: the nearest load that can be made
+  function barLoad(w, b, unit) {
+    const P = BAR_PL[unit === "kg" ? "kg" : "lb"], min = P[P.length - 1][0], out = [];
+    let n = Math.round(Math.max(0, w - b) / 2 / min) * min;
+    P.forEach((p) => { while (n >= p[0] - 0.01 && out.length < 11) { out.push(p[0]); n -= p[0]; } });
+    return out;
+  }
+  // What it's loaded for: the set being typed, else the next one to do, else the last one done
+  function barWeight(e) {
+    const l = ensureSets(e); if (np && np.t === "set" && np.id === e.id) return curVals(e).w;
+    return (l.find((x) => !isDone(x)) || l[l.length - 1]).w;
+  }
+  function barHTML(e) {
+    if (barOf(e) == null) return "";
+    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + barH() + 'px" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
+  }
+  function barMenu(e) {
+    if (wBarMenu !== e.id) return "";
+    const b = barOf(e), kg = e.unit === "kg", item = (v, t, on) => '<button data-action="wl-bar-pick" data-id="' + e.id + '" data-v="' + v + '" role="menuitemradio" aria-checked="' + on + '">' + t + (on ? CHECK : "") + "</button>";
+    return '<div class="wl5-menu bars" role="menu"><span class="wl5-mh">Bar</span>' + BARS.map((x) => item(x[0], x[0] ? x[kg ? 1 : 0] + (kg ? " kg" : " lb") : "Only plates", b === x[kg ? 1 : 0])).join("") + item(-1, "None", b == null) + "</div>";
+  }
+  let wBarMenu = null;
+  const barH = () => (Math.max(kbFull || 0, innerHeight) <= 860 ? 80 : 94), barU = () => barH() / 2 - 3, barDpr = () => Math.min(3.5, window.devicePixelRatio || 1); // the keyboard coming up doesn't make it smaller
+  const barFont = () => { const f = "\"Schibsted Grotesk\""; return document.fonts && document.fonts.check && document.fonts.check("800 16px " + f) ? f : "sans-serif"; };
+  // The pictures, made one at a time while a workout's being planned, so its log opens at once
+  function barWarm() {
+    if (!rack) rack = { cv: document.createElement("canvas"), ps: [] };
+    const u = barU(), dpr = barDpr(), font = barFont(), unit = S().unit === "kg" ? "kg" : "lb", P = BAR_PL[unit].slice(0, 6);
+    if (!rack.art || rack.art.u !== u || rack.art.dpr !== dpr || rack.art.font !== font) { rack.art = barArt(u, dpr, font); rack.id = null; }
+    const A = rack.art, next = () => { const p = rack && rack.art === A && P.find((q) => !A.pl[unit + q[0]]); if (!p) return; A.pl[unit + p[0]] = barPlate(p, A.u, A.dpr, A.font); setTimeout(next, 40); };
+    setTimeout(next, 40);
+  }
+  // The one bar on screen. Its canvas is kept and moved into each redraw, so nothing flickers.
+  let rack = null; // { cv, art, id, unit, set: what it's loaded with, ps: [{ p, w, x, from, to, t0, dur, out }], hit: when a plate last landed, raf, W, H, at }
+  const barSeen = new Set();
+  function barAttach() {
+    const slot = sheet.querySelector(".wl5-bar"), e = slot && findShown(slot.dataset.id);
+    if (!e) { if (rack) { cancelAnimationFrame(rack.raf); clearTimeout(rack.wait); rack.raf = 0; rack.id = null; } return; }
+    const W = slot.clientWidth, H = barH(), u = barU(), dpr = barDpr(), font = barFont();
+    if (!rack) rack = { cv: document.createElement("canvas"), ps: [] };
+    if (!rack.art || rack.art.u !== u || rack.art.dpr !== dpr || rack.art.font !== font) { rack.art = barArt(u, dpr, font); rack.id = null; }
+    if (rack.W !== W || rack.H !== H) { rack.W = W; rack.H = H; rack.cv.width = Math.round(W * dpr); rack.cv.height = Math.round(H * dpr); rack.cv.style.width = W + "px"; rack.cv.style.height = H + "px"; }
+    const old = rack.cv.parentNode; // the page sliding away keeps a picture of its bar
+    if (wSlide && old && old !== slot && rack.cv.width) { const c = rack.cv.cloneNode(); c.getContext("2d").drawImage(rack.cv, 0, 0); old.appendChild(c); }
+    slot.appendChild(rack.cv);
+    if (rack.id !== e.id || rack.unit !== e.unit) {
+      cancelAnimationFrame(rack.raf); clearTimeout(rack.wait);
+      const fresh = !barSeen.has(e.id) && !reduceMotion; barSeen.add(e.id);
+      Object.assign(rack, { id: e.id, unit: e.unit, set: "", ps: [], raf: 0, hit: 0, at: 0, wait: 0, quiet: true });
+      barGo(e, fresh ? 160 : -1); // the first time you see it the plates go on one by one
+      if (!rack.raf) barDraw(performance.now());
+    } else barSync(e);
+  }
+  // The weight on screen changed. Typed numbers wait for you to stop; holding + changes the plates a few times a second.
+  function barSync(e) {
+    if (!rack || rack.id !== e.id || !rack.cv.isConnected) return;
+    const typed = np && np.t === "set" && np.f === "w" && np.buf != null, now = performance.now(), due = Math.max(typed ? 420 : rack.at + (hold && hold.n ? 200 : 60) - now, (rack.stay || 0) - now, 0);
+    clearTimeout(rack.wait); rack.quiet = false;
+    if (due) rack.wait = setTimeout(() => { if (rack && rack.id === e.id && rack.cv.isConnected) barGo(e, 0); }, due); else barGo(e, 0);
+  }
+  // Loads it for the weight on screen: what fits stays, the rest comes off the end, then the new ones go on. lead: ms
+  // before they start; under 0, it's simply so.
+  function barGo(e, lead) {
+    const A = rack.art, load = barLoad(barWeight(e), barOf(e) || 0, e.unit), key = load.join(), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
+    rack.cv.parentNode.setAttribute("aria-label", (load.length ? andJoin(load.map(String)) + " on each side" : "Nothing on the bar") + ". Change the bar.");
+    if (rack.set === key && !(lead < 0)) return;
+    rack.set = key; rack.at = performance.now();
+    const pic = (w) => A.pl[e.unit + w] || (A.pl[e.unit + w] = barPlate(P.find((p) => p[0] === w), A.u, A.dpr, A.font));
+    const on = rack.ps.filter((q) => !q.out); let keep = 0; while (keep < on.length && keep < load.length && on[keep].w === load[keep]) keep++;
+    const wide = load.reduce((a, w) => a + pic(w).t, 0), room = rack.W - barX0() - 34, sq = wide > room ? room / wide : 1; // more than fits: they sit closer
+    const now = rack.at, end = rack.W - barX0() + 10, still = lead < 0 || reduceMotion, off = on.slice(keep);
+    off.reverse().forEach((q, i) => Object.assign(q, { out: true, from: q.x, to: end, t0: now + i * 36, dur: 190 }));
+    if (still) rack.ps = rack.ps.filter((q) => !q.out);
+    let x = 0; const start = now + Math.max(0, lead) + (off.length ? 90 + off.length * 30 : 0), kept = rack.ps.filter((q) => !q.out), out = rack.ps.filter((q) => q.out);
+    kept.forEach((q) => { if (q.to !== x) { q.from = q.x; q.to = x; q.t0 = now; q.dur = still ? 0 : 160; } if (still) q.x = x; x += q.p.t * sq; });
+    load.slice(keep).forEach((w, i) => { const p = pic(w); kept.push({ p, w, x: still ? x : end, from: end, to: x, t0: start + i * 85, dur: still ? 0 : 230, fresh: !still }); x += p.t * sq; });
+    rack.ps = kept.concat(out);
+    if (still) { barDraw(now); return; }
+    if (!rack.raf) rack.raf = requestAnimationFrame(barTick);
+  }
+  const barX0 = () => Math.round(rack.W * 0.235);
+  function barTick(now) {
+    rack.raf = 0; if (!rack.cv.isConnected) { rack.ps = rack.ps.filter((q) => !q.out); rack.ps.forEach((q) => { q.x = q.to; q.fresh = false; }); return; }
+    let busy = now - rack.hit < 170 || (rack.win && now < rack.win.t0 + 1300), landed = false;
+    rack.ps = rack.ps.filter((q) => !(q.out && now >= q.t0 + q.dur));
+    rack.ps.forEach((q) => {
+      const k = q.dur ? Math.max(0, Math.min(1, (now - q.t0) / q.dur)) : 1; if (k < 1) busy = true;
+      q.x = q.from + (q.to - q.from) * (q.out ? k * k : 1.7 * k - 0.7 * k * k); // pulled off gathering speed; pushed on, it stops against the rest
+      q.a = q.out ? Math.min(1, (1 - k) * 2.4) : q.fresh ? Math.min(1, k * 3) : 1;
+      if (q.fresh && k >= 1) { q.fresh = false; landed = true; rack.hit = now; busy = true; }
+    });
+    if (landed && !rack.quiet && !rack.ps.some((q) => q.fresh) && !(hold && hold.n)) buzz("tick"); // steel on steel, in your hand
+    barDraw(now);
+    if (busy) rack.raf = requestAnimationFrame(barTick);
+  }
+  function barDraw(now) {
+    const wn = rack.win && now - rack.win.t0, G = (i) => (wn == null || wn > 1300 ? 0 : Math.max(0, Math.min(1, (wn - WIN_T - i * 45) / 60, (1240 - wn - i * 30) / 320))); // a new best runs through the plates in gold
+    if (wn > 1300) rack.win = null;
+    const s = now - rack.hit, knock = rack.hit && s < 170 ? -2.2 * Math.exp(-s / 45) * Math.cos(s / 16) : 0;
+    rackPaint(rack.cv, rack.art, rack.W, rack.H, rack.ps.map((q, i) => ({ p: q.p, x: q.x + (q.fresh || q.out ? 0 : knock), a: q.a, g: G(i), gold: q.gold })), barX0());
+  }
+  // ---------- rest that knows you ----------
+  // Every set keeps when it was ticked (t, in seconds, optional), so the time between two sets of a lift, less the set
+  // itself, is how long this person rests for it. The head fills over that time and the phone buzzes once when it's full.
+  // Nothing to set, nothing said until there's enough to go by.
+  const setSecs = (e, x) => (isIso(e.name) ? +x.r || 0 : Math.min(75, 3 * (+x.r || 0)));
+  function restsIn(w) { // [{ k: lift, s: seconds }] in the order they were taken
+    const l = []; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && x.kind !== "warm") l.push({ e, x }); }));
+    l.sort((a, b) => a.x.t - b.x.t);
+    return l.slice(1).map((b, i) => ({ k: exKey(b.e.name), s: l[i].e === b.e ? b.x.t - l[i].x.t - setSecs(b.e, b.x) : 0 })).filter((r) => r.s >= 20 && r.s <= 420); // shorter is two sets written down at once, longer is a break
+  }
+  let restKnown = null; // the ones from earlier workouts, newest first, read when the log opens
+  const midOf = (l) => { const q = l.slice().sort((a, b) => a - b), n = q.length; return n % 2 ? q[(n - 1) / 2] : (q[n / 2 - 1] + q[n / 2]) / 2; };
+  // Seconds this person usually rests after a set of e: from its last dozen rests, else from all lifts' lately; 0 = not known yet
+  function restFor(e) {
+    const w = peekDay(viewDate).workout, k = exKey(e.name);
+    if (!restKnown) restKnown = savedSessions(null, viewDate).slice(-40).reverse().flatMap((d) => restsIn(state.days[d].workout).reverse());
+    const all = (w && !w.saved ? restsIn(w).reverse() : []).concat(restKnown), own = all.filter((r) => r.k === k).slice(0, 12), any = all.slice(0, 40);
+    const s = own.length >= 3 ? midOf(own.map((r) => r.s)) : any.length >= 6 ? midOf(any.map((r) => r.s)) : 0;
+    return s && Math.max(30, Math.min(300, Math.round(s / 5) * 5));
+  }
+  let restT = 0;
+  function restStart(e, x, at) {
+    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restFor(e) };
+    clearTimeout(restT); const left = at + wRest.need * 1000 - Date.now();
+    if (wRest.need && left > 0) restT = setTimeout(restReady, left);
+  }
+  const resting = (w) => !!wRest && !w.saved && Date.now() - wRest.at < 15 * 60000;
+  const restedUp = () => !!wRest && wRest.need > 0 && Date.now() - wRest.at >= wRest.need * 1000 - 50;
+  // Usually ready by now. If the phone was away (the screen off, another app), it's been said there: never late
+  function restReady() {
+    const w = peekDay(viewDate).workout; if (!wRest || !w || w.saved || !w.exercises.some((e) => !exFinished(e)) || document.hidden || rep || Date.now() - wRest.at > wRest.need * 1000 + 3000) return; // nor while the counter is counting the next one
+    boomBuzz(0.2);
+    sheet.querySelectorAll(".wl-rest, .wl-gauge").forEach((el) => el.classList.add("ready"));
+    const b = sheet.querySelector(".wl-rest b"); if (b && !reduceMotion) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+  }
+  // The log was opened again: rest goes on from the last set ticked
+  function restBack(w) {
+    const last = lastLogged(w);
+    if (last && (!wRest || Math.abs(wRest.at / 1000 - last.x.t) > 2) && Date.now() - last.x.t * 1000 < 15 * 60000 && last.x.t * 1000 <= Date.now()) restStart(last.e, last.x, last.x.t * 1000);
+  }
+  const restFig = () => restTxt().replace(":", "<i>:</i>"); // figures of one width, so they don't dance, and a colon of its own
+  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest"><span>Rest</span> <b class="num">' + restFig() + "</b></span>" : "");
+  function gaugeHTML(w) {
+    if (!resting(w) || !wRest.need) return "";
+    const gone = (Date.now() - wRest.at) / 1000;
+    return '<i class="wl-gauge' + (restedUp() ? " ready" : "") + '" aria-hidden="true"><i style="animation-duration:' + wRest.need + "s;animation-delay:" + -gone.toFixed(2) + "s;transform:scaleX(" + Math.min(1, gone / wRest.need).toFixed(3) + ')"></i></i>';
+  }
+  // ---------- the lock screen (installed app, Live.java) ----------
+  // While a workout's going and the app isn't on screen, one notification holds the next set, the rest running and a button
+  // that logs the set as planned. The page is asleep then, so as it leaves it hands over every set still to come, in the
+  // order the log would offer them; the phone writes down what was logged, and the page takes it in when it's back.
+  const LIVE_FOR = 90 * 60000; // untouched this long, the workout isn't going any more
+  const liveOn = () => !!(bridge && bridge.live) && S().liveNotif !== false;
+  const lastLogged = (w) => { let l = null; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && (!l || x.t > l.x.t)) l = { e, x }; })); return l; };
+  const liveTxt = (x, e) => {
+    const wt = x.w > 0 ? fmtW(x.w) + " " + e.unit : "";
+    return isIso(e.name) ? (wt ? wt + ", " : "") + fmtSec(x.r) + " hold" : isAssisted(e.name) && wt ? wt + " assist × " + x.r : wt ? (isBodyMove(e.name) ? "+" : "") + wt + " × " + x.r : x.r + (x.r === 1 ? " rep" : " reps");
+  };
+  // Every set still to do: the exercise you're on, the rest of its group, then the other groups
+  function liveSets(w) {
+    const own = groupsFor(w.type), gs = sheetGroups(w).map((g) => w.exercises.filter((e) => inGroup(e, g, own))).filter((l) => l.length), last = lastLogged(w), out = [];
+    const at = w.exercises.find((e) => e.id === wFocus && !exFinished(e)) || (last && last.e), gi = Math.max(0, gs.findIndex((l) => l.includes(at)));
+    const turn = (l, i) => l.slice(i).concat(l.slice(0, i));
+    turn(gs, gi).flatMap((l) => turn(l, Math.max(0, l.indexOf(at)))).forEach((e) => {
+      if (exFinished(e)) return;
+      const c = { ...e, setList: ensureSets(e).map((x) => ({ ...x })) }; fillRows(c);
+      const l = c.setList, n = l.filter((x) => x.kind !== "warm").length, fresh = !(e.last || []).length && !doneSets(e).length && !l.some((x) => x.w > 0) && !isBodyMove(e.name) && !isIso(e.name);
+      l.forEach((x, k) => { if (!isDone(x) && out.length < 80) out.push({ e: e.id, k, n: e.name, g: e.group, u: e.unit, w: x.w, r: x.r, ...(x.kind ? { kind: x.kind } : {}), t: fresh ? e.name : liveTxt(x, e), s: fresh ? "First time. Tap to log it" : e.name + (x.kind === "warm" ? ", warm-up" : ", set " + l.slice(0, k + 1).filter((y) => y.kind !== "warm").length + " of " + n), ...(fresh ? { ask: 1 } : {}), need: x.kind === "warm" ? 0 : restFor(e), ex: e }); });
+    });
+    return out;
+  }
+  // The bar as it's loaded for a set, square, for beside the words
+  function barShot(e, w) {
+    const b = barOf(e); if (b == null) return "";
+    try {
+      const A = (rack && rack.art) || barArt(43, 3, "\"Schibsted Grotesk\""), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"], cv = document.createElement("canvas"), to = document.createElement("canvas");
+      let x = 0; const ps = barLoad(w, b, e.unit).map((k) => { const p = A.pl[e.unit + k] || (A.pl[e.unit + k] = barPlate(P.find((q) => q[0] === k), A.u, A.dpr, A.font)), o = { p, x }; x += p.t; return o; });
+      const side = Math.max(A.u * 2 + 6, x + 34); cv.width = cv.height = Math.round(side * A.dpr); rackPaint(cv, A, side + 40, side, ps, (side - x) / 2 + 5);
+      to.width = to.height = 168; const g = to.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, 168, 168); return to.toDataURL("image/png").split(",")[1];
+    } catch (err) { return ""; }
+  }
+  function liveLeave() {
+    if (!bridge || !bridge.live || !S().setupDone) return;
+    takeLive();
+    const d = todayISO(), w = peekDay(d).workout, last = w && lastLogged(w), touched = w ? Math.max(w.startedAt || 0, last ? last.x.t * 1000 : 0) : 0;
+    try {
+      if (!liveOn() || practice || !w || w.saved || Date.now() - touched > LIVE_FOR) { bridge.liveEnd(); return; }
+      restKnown = null;
+      const sets = liveSets(w), pics = {}; let np0 = 0;
+      sets.forEach((x) => { const e = x.ex, b = barOf(e); delete x.ex; if (b == null) return; const k = e.unit + b + "-" + barLoad(x.w, b, e.unit).join("-"); if (pics[k] == null && np0 < 6) { np0++; pics[k] = barShot(e, x.w); } if (pics[k]) x.p = k; });
+      bridge.live(JSON.stringify({ id: w.startedAt || 0, d, y: w.type, name: typeName(w.type) + " day", at: last ? last.x.t * 1000 : 0, need: last && last.x.kind !== "warm" ? restFor(last.e) : 0, till: touched + LIVE_FOR, sets, pics }));
+    } catch (err) { /* the app itself has everything */ }
+  }
+  // The sets logged there, into the workout they belong to: each in the row it was shown for, else the next one free, else
+  // one more. A set carries the second it was logged (t), so the same one is never taken in twice.
+  function takeLive() {
+    let l = []; try { l = bridge && bridge.liveLog ? JSON.parse(bridge.liveLog() || "[]") : []; } catch (e) { return; }
+    if (!Array.isArray(l) || !l.length || !S().setupDone) return;
+    const days = new Set(); let lastEx = null;
+    l.forEach((x) => {
+      if (!x || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(x.t > 0) || !(+x.r > 0) || !x.n) return;
+      const day = getDay(x.d), w = day.workout || (day.workout = { type: x.y || "other", saved: false, savedAt: null, startedAt: x.id || x.t * 1000, exercises: [] });
+      if (w.exercises.some((e) => (e.setList || []).some((y) => y.t === x.t))) return; // it's in already
+      let e = w.exercises.find((y) => y.id === x.e) || w.exercises.find((y) => exKey(y.name) === exKey(x.n));
+      if (!e) { e = { id: String(x.e || uid()), name: x.n, unit: x.u === "kg" ? "kg" : "lb", group: validGroup(x.g) ? x.g : groupFor(x.n, w.type), last: [], setList: [], filled: true }; w.exercises.push(e); }
+      else if (!w.saved) fillRows(e);
+      const set = e.setList, put = { w: e.unit === x.u ? +x.w || 0 : half(toUnit(+x.w || 0, x.u, e.unit)), r: +x.r, t: x.t, ...(x.kind ? { kind: x.kind } : {}) };
+      const open = (y) => y && !isDone(y) && (y.kind === "warm") === (x.kind === "warm"), k = open(set[x.k]) ? x.k : set.findIndex(open);
+      if (k >= 0) { const { done, ...was } = set[k]; set[k] = { ...was, ...put }; } else set.push(put);
+      syncEx(e, bodyFinder()(x.d)); days.add(x.d); lastEx = e;
+    });
+    days.forEach((d) => { const day = getDay(d); if (day.workout.saved) autoMetricHabits(day, d); save(d); });
+    writeNew(); try { bridge.liveTaken(JSON.stringify(l)); } catch (e) { /* asked again next time; they're known by then */ }
+    if (!days.size) return;
+    render();
+    const w = peekDay(viewDate).workout;
+    if (!sheet.hidden && !sheetMode && w && !w.saved && days.has(viewDate)) {
+      if (np && np.t === "set") np = null;
+      Object.keys(curSet).forEach((k) => delete curSet[k]);
+      if (exFinished(lastEx)) { const nx = liveSets(w)[0]; wFocus = nx ? nx.e : lastEx.id; wGroup = null; } else { wFocus = lastEx.id; wGroup = null; }
+      restBack(w); drawWorkout();
+    }
+  }
+  // ---------- a new best, the moment it's logged ----------
+  // The set's row is run through with the highlighter; as the stroke lands the bar comes down, its plates go gold, sparks fly
+  // and the phone thumps. Just over a second, in the way of nothing, and once for each lift in a workout. The better it is,
+  // the harder it lands. "New best" stays on the row.
+  const WIN_T = 280; // ms until it lands
+  let winHad = new Set(), bestSeen = {}; // the exercises that had theirs; the mark each had to beat, both until the log closes
+  // The best a lift has ever been (as setScore() counts, in your unit) before this workout, and in how many sessions
+  function bestWas(e) {
+    const key = exKey(e.name), at = viewDate + "|" + key + "|" + S().unit; if (bestSeen[at]) return bestSeen[at];
+    const bw = bodyFinder(), o = { n: 0, v: 0 };
+    savedSessions(null, viewDate).forEach((d) => { const x = state.days[d].workout.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) { o.n++; o.v = Math.max(o.v, sessionBest(x, bw(d)).score); } });
+    if (plainPush(e.name)) Object.keys(state.days).forEach((d) => { const l = d <= viewDate && state.days[d].pushups; if (l && l.length) { o.n++; l.forEach((x) => { o.v = Math.max(o.v, setScore(e.name, 0, x.n, bw(d))); }); } }); // the ones on the fly
+    return (bestSeen[at] = o);
+  }
+  const winBy = (e, x, bw) => { const b = bestWas(e); if (b.n < 2 || !(b.v > 0) || x.kind === "warm" || !isDone(x) || !(+x.r > 0)) return 0; const v = setScore(e.name, toUnit(+x.w || 0, e.unit || S().unit, S().unit), +x.r, bw || bodyFinder()(viewDate)); return v > b.v * 1.005 ? (v / b.v - 1) * 100 : 0; };
+  // The set that's the best ever, if one of today's is
+  function winSet(e) { let k = -1, top = 0; const bw = bodyFinder()(viewDate); ensureSets(e).forEach((x, i) => { const v = winBy(e, x, bw); if (v > top) { top = v; k = i; } }); return k; }
+  function winNow(e, k) {
+    const x = ensureSets(e)[k], by = x ? winBy(e, x) : 0;
+    if (!by || by > 60 || winHad.has(e.id) || (x.auto && x.auto === x.r) || ensureSets(e).some((y, i) => i !== k && winBy(e, y))) return false; // over 60% is a slip of the finger; one the app counted had its gold there
+    winHad.add(e.id); return Math.min(1, 0.35 + by / 12);
+  }
+  function winPlay(e, k, p) {
+    const row = sheet.querySelector('.wl5-row[data-k="' + k + '"][data-id="' + e.id + '"]'); if (!row) return;
+    if (reduceMotion || !row.animate) { boomBuzz(0.12 + 0.38 * p); return; }
+    row.classList.add("win"); const hl = document.createElement("span"); hl.className = "wl5-hl"; hl.innerHTML = "<i></i>"; row.prepend(hl);
+    setTimeout(() => { hl.remove(); row.classList.remove("win"); }, 1300);
+    setTimeout(() => boomBuzz(0.12 + 0.38 * p), WIN_T);
+    const at = { delay: WIN_T, easing: "ease-out" }, tick = row.querySelector(".wl5-tick");
+    if (tick) tick.animate([{ transform: "scale(1)" }, { transform: "scale(" + (1.35 + 0.35 * p) + ")", offset: 0.18 }, { transform: "scale(0.94)", offset: 0.6 }, { transform: "scale(1)" }], { ...at, duration: 330 });
+    sheet.querySelectorAll(".wl5-sec, .wl5-groups").forEach((el) => el.animate([{ transform: "none" }, { transform: "translateY(" + (2 + 5 * p) + "px)", offset: 0.14 }, { transform: "translateY(" + (-1 - 2 * p) + "px)", offset: 0.45 }, { transform: "translateY(" + p + "px)", offset: 0.7 }, { transform: "none" }], { ...at, duration: 340 }));
+    const r = row.getBoundingClientRect(), from = [];
+    if (tick) { const t = tick.getBoundingClientRect(); from.push({ x: t.left + t.width / 2, y: t.top + t.height / 2, w: 8, n: 16 + 26 * p, up: 1 }); }
+    if (rack && rack.id === e.id && rack.cv.isConnected && rack.cv.parentNode.closest(".wl5-ex")) {
+      const b = rack.cv.getBoundingClientRect(), up = 9 + 13 * p, wide = rack.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
+      rack.ps.forEach((q) => { const s = P.find((z) => z[0] === q.w); q.gold = rack.art.pl["g" + e.unit + q.w] || (rack.art.pl["g" + e.unit + q.w] = barPlate([s[0], s[1], s[2], BAR_GOLD, "#1A1204"], rack.art.u, rack.art.dpr, rack.art.font)); });
+      rack.win = { t0: performance.now(), p }; if (!rack.raf) rack.raf = requestAnimationFrame(barTick);
+      // Up off the rack, the plates a beat behind the bar, and down hard
+      rack.cv.style.transformOrigin = "0 50%";
+      rack.cv.animate([{ transform: "none", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(" + -up * 0.8 + "px) rotate(" + (0.5 + p) + "deg)", offset: 0.17, easing: "ease-in-out" }, { transform: "translateY(" + -up + "px) rotate(" + (-0.4 - 0.7 * p) + "deg)", offset: 0.3, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }, { transform: "translateY(3px) rotate(" + (0.4 + 0.5 * p) + "deg)", offset: WIN_T / 720, easing: "ease-out" }, { transform: "translateY(" + -up * 0.22 + "px) rotate(-0.4deg)", offset: 0.6, easing: "ease-in" }, { transform: "translateY(1px) rotate(0.15deg)", offset: 0.78 }, { transform: "none" }], { duration: 720 });
+      from.push({ x: b.left + barX0() + wide / 2, y: b.top + b.height / 2 + rack.art.u * 0.9, w: wide / 2 + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
+    } else from.push({ x: r.left + r.width / 2, y: r.bottom - 6, w: r.width / 2, n: 10 + 30 * p, up: 0.6 });
+    setTimeout(() => winSparks(from, p), WIN_T);
+  }
+  // Sparks off the steel, and chalk off the plates: on a canvas of their own that's gone when they are
+  function winSparks(from, p) {
+    const cv = document.createElement("canvas"), d = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, g = cv.getContext("2d"), dark = getComputedStyle(sheet).getPropertyValue("--w0").trim() !== "#FFFFFF", R = Math.random;
+    cv.className = "wl5-fx"; cv.width = W * d; cv.height = H * d; document.body.appendChild(cv);
+    const L = [], C = [];
+    from.forEach((f) => {
+      for (let i = 0; i < f.n; i++) { const a = -Math.PI / 2 + (R() - 0.5) * (f.up ? 2.6 : 3), v = (260 + R() * R() * 900) * (0.6 + 0.6 * p); L.push({ x: f.x + (R() * 2 - 1) * f.w, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * f.up, t: 0.28 + R() * 0.5, w: 0.8 + R() * 1.5 }); }
+      for (let i = 0; i < (f.dust || 0); i++) { const s = R() < 0.5 ? -1 : 1; C.push({ x: f.x + s * R() * f.w, y: f.y, vx: s * (30 + R() * 240) * (0.5 + p), vy: -10 - R() * 60, r: 10 + R() * 16, t: 0.6 + R() * 0.5, a: 0.05 + R() * 0.12 }); }
+    });
+    const puff = document.createElement("canvas"); puff.width = puff.height = 64; { const q = puff.getContext("2d"), z = q.createRadialGradient(32, 32, 0, 32, 32, 32), c = dark ? "232,228,220" : "140,132,118"; z.addColorStop(0, "rgba(" + c + ",1)"); z.addColorStop(0.45, "rgba(" + c + ",0.45)"); z.addColorStop(1, "rgba(" + c + ",0)"); q.fillStyle = z; q.fillRect(0, 0, 64, 64); }
+    const t0 = performance.now(); let last = t0; g.lineCap = "round";
+    const step = (now) => {
+      const T = (now - t0) / 1000, dt = Math.min(0.04, (now - last) / 1000); last = now; let live = false;
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      C.forEach((c) => { const k = T / c.t; if (k >= 1) return; live = true; c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 1 - 3.2 * dt; c.vy *= 1 - 2.4 * dt; const r = c.r * (1 + 2.6 * Math.sqrt(k)); g.globalAlpha = c.a * (1 - k) * Math.min(1, T * 20); g.drawImage(puff, c.x - r, c.y - r * 0.7, r * 2, r * 1.4); });
+      L.forEach((s) => {
+        const k = T / s.t; if (k >= 1) return; live = true;
+        const x = s.x, y = s.y; s.vy += 1500 * dt; s.vx *= 1 - 1.6 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+        const q = 0.022, hot = 1 - k; g.globalAlpha = Math.min(1, hot * 2.2); g.lineWidth = s.w * (0.5 + 0.7 * hot);
+        g.strokeStyle = dark ? "rgb(255," + Math.round(150 + 100 * hot) + "," + Math.round(30 + 190 * hot * hot) + ")" : "rgb(" + Math.round(200 + 35 * hot) + "," + Math.round(90 + 70 * hot) + ",0)";
+        g.beginPath(); g.moveTo(s.x - s.vx * q, s.y - s.vy * q); g.lineTo(s.x === x && s.y === y ? s.x + 0.1 : s.x, s.y); g.stroke();
+      });
+      if (live && cv.isConnected) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
+  }
   // ---------- the workout log, round 5 (v1.5-beta.4): by muscle group, logged like MacroFactor ----------
   // The top is a box per muscle group (name, how many of its exercises are done, a bar each). A group shows all its
   // exercises, done in any order: the open one is a table (Set, Previous, lb, Reps, a box to tick), with last time's
@@ -11593,6 +12301,7 @@ window.FX = (function () {
   // Tapping a number opens the pad: the number big with − and + either side, reps left and W / F / P, the keys and Log
   // set. Nothing moves on by itself: a finished group offers Next, and the last one Finish workout. Each exercise has
   // its own ⋯ (rename, move to another group, up or down, skip today), so there's no separate reorder screen.
+  let wGroupsAt = 0; // where the group boxes were scrolled to, while the bar has their place
   let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false;
   let wShownKey = null, wSlide = 0; // the group and exercise last drawn, and which way the next one slides in
   let wAddQ = ""; // what's typed in the add box, kept across redraws
@@ -11619,7 +12328,11 @@ window.FX = (function () {
   // Last time's sets that aren't in today's list yet become rows to tick (pending, done: false)
   function fillPlanned(e) {
     const w = peekDay(viewDate).workout;
-    if (!w || w.saved || !findEx(e.id) || e.filled) return;
+    if (!w || w.saved || !findEx(e.id)) return;
+    fillRows(e);
+  }
+  function fillRows(e) {
+    if (e.filled) return;
     e.filled = true; // once: a set you remove stays removed
     const l = ensureSets(e), last = lastPlan(e), plan = plannedSets(e);
     for (let i = l.length; i < plan; i++) { const x = last[i] || l[l.length - 1] || { w: 0, r: 10 }; l.push({ w: x.w, r: x.r, done: false, ...(x.kind ? { kind: x.kind } : {}) }); }
@@ -11631,7 +12344,7 @@ window.FX = (function () {
     if (!x || !w) return;
     const typing = np && np.t === "set" && np.id === e.id;
     const was = isDone(x);
-    if (was && !log) { x.done = false; buzz("tick"); }
+    if (was && !log) { x.done = false; delete x.t; buzz("tick"); }
     else if (!(+x.r > 0)) {
       l.splice(k, 1);
       if (!l.length) l.push({ ...(lastPlan(e)[0] || { w: 0, r: 10 }), done: false });
@@ -11639,8 +12352,8 @@ window.FX = (function () {
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
-      delete x.done; if (!was) wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
-      if (first && noCoach() && !practice) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
+      delete x.done; if (!was) { x.t = Math.round(Date.now() / 1000); restStart(e, x, Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
+      if (first && noCoach() && !practice && !winBy(e, x)) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
       buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
@@ -11648,7 +12361,10 @@ window.FX = (function () {
         if (nx >= 0) { curSet[e.id] = nx; np = { t: "set", id: e.id, f: "w", buf: null, hide: true }; } else { np = null; delete curSet[e.id]; }
       }
     }
+    const win = isDone(x) && !was && !w.saved && winNow(e, l.indexOf(x));
+    if (win && rack && !reduceMotion) rack.stay = performance.now() + 1240; // the plates for the next set wait until it's had its moment
     syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
+    if (win) winPlay(e, l.indexOf(x), win);
   }
   // ---------- the counter: everything the phone counts or times by itself ----------
   // Opened from an exercise in the workout log (Count reps, Time it: the number goes into that set), from the training
@@ -12508,6 +13224,7 @@ window.FX = (function () {
       return '<div class="wl5-menu" role="menu"><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
         (groupsFor(w.type).some((y) => y !== x.group) && groupsFor(w.type).length > 1 ? '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Move to another group</button>' : "") +
         (inW ? '<button data-action="wl-up" data-id="' + x.id + '" role="menuitem">Move up</button><button data-action="wl-down" data-id="' + x.id + '" role="menuitem">Move down</button>' : "") +
+        (x.id === wFocus && !isCable(x.name) && !isAssisted(x.name) && !isIso(x.name) && !isBodyMove(x.name) ? '<button data-action="wl-bar" data-id="' + x.id + '" role="menuitem">Bar</button>' : "") +
         '<button data-action="wl-skip" data-id="' + x.id + '" role="menuitem">' + (exState(x) === "done" ? "Remove from today" : "Skip today") + "</button></div>";
     };
     const dots = (x) => '<button class="wl5-dots" data-action="wl-exmenu" data-id="' + x.id + '" aria-label="Options for ' + esc(x.name) + '" aria-expanded="' + (wExMenu === x.id) + '">' + WL_IC.dots + "</button>";
@@ -12546,11 +13263,11 @@ window.FX = (function () {
       const prevOf = (i) => { const wi = l[i].kind === "warm" ? -1 : l.slice(0, i).filter((y) => y.kind !== "warm").length, lw = last.filter((y) => y.kind !== "warm"), x = l[i].kind === "warm" ? last.find((y) => y.kind === "warm") : lw[wi]; return x ? esc(setTxt(x, e)) : "—"; };
       const W = (x) => (x.w > 0 ? fmtW(x.w) : isBodyMove(e.name) || iso ? "Body" : "0"), R = (x) => (iso ? fmtSec(x.r) : String(x.r));
       const tag = (x) => (x.kind === "fail" ? "F" : x.kind === "part" ? "P" : x.rir != null ? (x.rir >= 4 ? "4+" : String(x.rir)) : "");
-      const rows = l.map((x, i) => {
+      const best = winSet(e), rows = l.map((x, i) => {
         const d = isDone(x), sel = i === selK, v = sel ? curVals(e) : x, t = tag(x);
         const cellW = sel && np.f === "w" ? npShow("set", fmtW(x.w), e.id, "w") : W(v), cellR = sel && np.f === "r" ? npShow("set", x.r, e.id, "r") : R(v);
         return '<div class="wl5-row' + (d ? " done" : i === nextIdx ? " next" : "") + (sel ? " sel" : "") + '" data-id="' + e.id + '" data-k="' + i + '">' +
-          '<span class="wl5-n">' + lab(i) + '</span><span class="wl5-p">' + prevOf(i) + "</span>" +
+          '<span class="wl5-n">' + lab(i) + '</span><span class="wl5-p">' + (i === best ? '<b class="wl5-best">New best</b>' : prevOf(i)) + "</span>" +
           '<button class="wl5-c' + (sel && np.f === "w" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="w"' + (sel ? ' id="tw-' + e.id + '"' : "") + ' aria-label="Weight, set ' + lab(i) + '">' + cellW + "</button>" +
           '<button class="wl5-c' + (sel && np.f === "r" ? " on" : "") + '" data-action="wl-cell" data-id="' + e.id + '" data-k="' + i + '" data-f="r" aria-label="' + (iso ? "Time" : "Reps") + ", set " + lab(i) + '"><span' + (sel ? ' id="tr-' + e.id + '"' : "") + ">" + cellR + "</span>" + (t ? '<i class="wl5-tag">' + t + "</i>" : "") + "</button>" +
           '<button class="wl5-tick' + (d ? " on" : "") + '" data-action="set-tick" data-id="' + e.id + '" data-k="' + i + '" aria-label="' + (d ? "Untick" : "Tick") + " set " + lab(i) + '">' + (d ? CHECK : "") + "</button></div>";
@@ -12560,9 +13277,9 @@ window.FX = (function () {
         '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? (doneN === 1 ? "1 set" : "All " + doneN + " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
         (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + "</div>";
       const chips = typing ? "" : '<div class="wl5-chips">' + (w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
-        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + "</div>";
+        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "") + "</div>";
       const others = list.filter((x) => x !== e), auto = typing ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
-      body = '<section class="wl5-sec wl5-ex">' + head + chips + (auto ? '<div class="wl5-cmpr">' + auto + "</div>" : "") +
+      body = '<section class="wl5-sec wl5-ex">' + head + barHTML(e) + chips + (auto ? '<div class="wl5-cmpr">' + auto + "</div>" : "") +
         '<div class="wl5-th"><span>Set</span><span>Previous</span><span>' + esc(e.unit) + (isAssisted(e.name) ? " assist" : "") + "</span><span>" + (iso ? "Time" : "Reps") + "</span><span></span></div>" +
         '<div class="wl5-rows">' + rows + "</div>" + (typing ? "" : '<button class="wl5-plus" data-action="set-more" data-id="' + e.id + '" aria-label="Add a set">' + WL_IC.plus + "</button>") + "</section>" +
         (typing ? "" : '<section class="wl5-sec wl5-list"><span class="wl5-lh">' + (others.length ? "More in " + esc(gName) : "") + "</span>" + others.map(plainRow).join("") + add + "</section>");
@@ -12623,6 +13340,19 @@ window.FX = (function () {
     const x = c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
     s.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
   }
+  // The pad going up or down moves what's above it: it glides there instead of jumping. Returns what to run once the new
+  // page is up (and scrolled), or null.
+  let wPadUp = false;
+  function barGlide(padUp) {
+    const was = wPadUp, key = wShownKey, sel = [".wl5-eh", ".wl5-barw", ".wl5-th", ".wl5-rows"]; wPadUp = padUp;
+    if (was === padUp || reduceMotion || wSlide || !sheet.querySelector(".wl5-ex")) return null;
+    const y0 = sel.map((q) => { const el = sheet.querySelector(q); return el && el.getBoundingClientRect().top; });
+    return () => {
+      if (wShownKey !== key || wPadUp !== padUp) return;
+      sel.forEach((q, i) => { const el = sheet.querySelector(q), d = el && y0[i] != null ? y0[i] - el.getBoundingClientRect().top : 0; if (Math.abs(d) > 3 && Math.abs(d) < 400) el.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
+      const pad = padUp && sheet.querySelector(".wl5-pad"); if (pad) pad.animate([{ transform: "translateY(60px)" }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    };
+  }
   function drawWorkout() {
     if (sheetMode === "breakdown" || sheetMode === "row" || sheetMode === "board") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
     if (sheetMode === "plan") { if (planD) drawPlan(); return; }
@@ -12634,12 +13364,15 @@ window.FX = (function () {
       const G = groupHTML(w, shown, gs, own), nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), gl = document.getElementById("wl5-groups"), gLeft = gl ? gl.scrollLeft : 0;
       const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button><button data-action="w-edit" role="menuitem">Reorder or remove</button>' +
         (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard this workout</button>' : "") + "</div>";
-      const right = wRest && !w.saved && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
+      const right = restHTML(w) || '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
-      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
-        right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + G.boxes + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
+      const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), glide = barGlide(padUp); // the bar takes the groups' place while the pad is up
+      if (gl) wGroupsAt = gLeft;
+      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
+        right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
       sheet.scrollTop = scroll;
+      barAttach(); if (glide) queueMicrotask(glide);
       if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
         const dir = wSlide, secs = [...sheet.querySelectorAll(".wl5-sec")]; wSlide = 0;
         sheet.scrollTop = 0;
@@ -12657,7 +13390,7 @@ window.FX = (function () {
       // fifth box, Other, could stay hidden past the edge)
       const g2 = document.getElementById("wl5-groups");
       if (g2) {
-        g2.scrollLeft = gLeft;
+        g2.scrollLeft = gl ? gLeft : wGroupsAt;
         const on = g2.querySelector(".on");
         if (on) { const r = on.getBoundingClientRect(), b = g2.getBoundingClientRect(); if (r.left < b.left + 8) g2.scrollLeft -= b.left + 16 - r.left; else if (r.right > b.right - 8) g2.scrollLeft += r.right - b.right + 16; }
       }
@@ -12763,6 +13496,8 @@ window.FX = (function () {
       if (!wk.saved && d === viewDate) wk.exercises.forEach(freshHints); // a known name brings its last time with it
       save(d); n++;
     });
+    const nk = exKey(to); // the bar you picked for it, and its rep target, go along
+    [S().bars, S().repTargets].forEach((m) => { if (m && !practice && m[old] != null && nk !== old) { if (m[nk] == null) m[nk] = m[old]; if (everywhere) delete m[old]; save("settings"); } });
     if (everywhere) {
       // The plans follow too (one entry per name), so the old name doesn't come back as a separate exercise
       Object.keys(S().plans || {}).forEach((t) => {
@@ -12904,7 +13639,7 @@ window.FX = (function () {
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-belt", "lb-stake", "stake-pick", "stake-off", "rc-day", "rc-more", "lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-voice", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "party-else", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "why", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-belt", "lb-stake", "stake-pick", "stake-off", "rc-day", "rc-more", "lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-voice", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "party-else", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-bar", "wl-bar-pick", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "why", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -12914,6 +13649,7 @@ window.FX = (function () {
     if (cm && !ev.target.closest(".coach-menu, [data-action=coach-menu]")) { cm.classList.remove("menu-open"); cm.querySelector(".coach-dots").setAttribute("aria-expanded", "false"); }
     if (wMenu && !ev.target.closest("[data-action=wl-menu]")) { wMenu = false; const m = document.querySelector(".wl-menu"); if (m) m.classList.remove("open"); }
     if (wExMenu && !ev.target.closest(".wl5-menu, [data-action=wl-exmenu], [data-action=wl-movemenu]")) { wExMenu = wMoveMenu = null; const m = document.querySelector(".wl5-menu"); if (m) m.remove(); }
+    if (wBarMenu && !ev.target.closest(".wl5-menu, [data-action=wl-bar]")) { wBarMenu = null; const m = document.querySelector(".wl5-menu.bars"); if (m) m.remove(); }
     const el = ev.target.closest("[data-action]");
     if (!el || (Date.now() < noteMoves && main.contains(el))) return; // the page is making room for a note: that tap was meant for something else
     const a = el.dataset.action;
@@ -13086,10 +13822,10 @@ window.FX = (function () {
         // The set you're on is done (with its reps left and type); the next one lines up from last time's
         const e = findEx(el.dataset.id), l = e && ensureSets(e), cs = l && l[curIdx(e)];
         if (!cs) break;
-        delete cs.done; delete curSet[e.id]; if (np && np.t === "set") np = null;
+        delete cs.done; cs.t = Math.round(Date.now() / 1000); delete curSet[e.id]; if (np && np.t === "set") np = null;
         const lp = e.last || [], n = doneSets(e).length;
         if (n < plannedSets(e)) l.push({ ...nextSet(e), done: false, ...(lp[n] && lp[n].kind ? { kind: lp[n].kind } : {}) });
-        wRest = { at: Date.now() };
+        restStart(e, cs, Date.now());
         buzz("confirm"); syncEx(e); save(viewDate); render();
         // The last planned set: on to the next exercise by itself (like MacroFactor), saying how this one went, with a
         // way back for one more set for a few seconds
@@ -13125,6 +13861,13 @@ window.FX = (function () {
         save(viewDate); drawWorkout(); wlReveal(); break;
       }
       case "wl-exmenu": wExMenu = wExMenu === el.dataset.id ? null : el.dataset.id; wMoveMenu = null; drawWorkout(); break;
+      case "wl-bar": np = null; wExMenu = null; wBarMenu = wBarMenu === el.dataset.id ? null : el.dataset.id; drawWorkout(); break;
+      case "wl-bar-pick": {
+        const e = findShown(el.dataset.id), v = +el.dataset.v; if (!e) break;
+        const to = practice ? practice.bars || (practice.bars = { ...(S().bars || {}) }) : S().bars || (S().bars = {});
+        to[exKey(e.name)] = v; if (!practice) save("settings");
+        wBarMenu = null; drawWorkout(); break;
+      }
       case "wl-movemenu": wMoveMenu = el.dataset.id; drawWorkout(); break;
       case "wl-move": {
         const e = findShown(el.dataset.id), w = day().workout, d0 = viewDate; if (!e || !w) break;
@@ -13524,6 +14267,10 @@ window.FX = (function () {
         S().evening = el.dataset.v === "1"; save("settings"); render(true);
         if (S().evening && alertsWhy() === "off") alertsFix();
         break;
+      case "live-notif":
+        S().liveNotif = el.dataset.v === "1" ? undefined : false; if (S().liveNotif == null) delete S().liveNotif; save("settings"); render(true);
+        if (liveOn() && alertsWhy() === "off") alertsFix();
+        break;
       case "goal-notifs": {
         S().goalNotifs = el.dataset.v === "1"; save("settings"); render(true);
         if (S().goalNotifs && alertsWhy() === "off") alertsFix();
@@ -13532,6 +14279,7 @@ window.FX = (function () {
       case "alerts-fix": alertsFix(el.dataset.k); break;
       case "alerts-show":
         if (alertsWhy() === "off") { alertsFix(); break; }
+        if (el.dataset.k === "live") { const kg = S().unit === "kg", e = { id: "", name: "Bench press", unit: kg ? "kg" : "lb", setList: [{ w: kg ? 85 : 185, r: 8 }], last: [] }; bridge.liveShow(JSON.stringify({ id: 1, name: "Push day", at: Date.now() - 48000, till: Date.now() + 300000, sets: [{ t: liveTxt(e.setList[0], e), s: "Bench press, set 3 of 4", p: "a" }], pics: { a: barShot(e, e.setList[0].w) } })); break; }
         bridge.alertsShow(el.dataset.k, update || bridge.appVersion(), update ? updateName : mineName, update ? updateAbout : mineAbout);
         toast("Swipe down to see it"); break;
       case "note-x": noteOut(el.closest(".nt")); break;
@@ -13721,6 +14469,8 @@ window.FX = (function () {
   // Android back button (used by the installed app): close a sheet, then return to Today, then exit.
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
+    if (snk) { snakeEnd(); return true; } // the hundred goes back to sleep
+    if (tear) { tearEnd(); return true; } // the day sheet in your hand: back on the wall
     if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
     if (pEl()) { if (pAdd != null) pTake(pName()); else partyClose(); return true; }
     if (np && np.t !== "set") { npClose(); return true; } // Back puts Today's number pad away first (keeping what you typed)
@@ -13828,6 +14578,314 @@ window.FX = (function () {
   document.addEventListener("touchend", ptrEnd);
   document.addEventListener("touchcancel", ptrEnd);
 
+  /*EGGS>*/
+  // ---------- the day sheet comes off (hidden) ----------
+  // Hold the sheet's bottom edge and it's paper: it bends with the finger, the perforation gives tooth by tooth, and pulled
+  // far enough the page is yours to throw away (and to catch again on its way down). Let go before that and it swings back. Under it hangs the next day: from an
+  // earlier day that's where you go, from today it's too soon, so today's page blows back in and takes hold again. Nothing
+  // is saved. window.PAPER is the paper; here is the picture of the sheet it's printed with, and the finger.
+  let tear = null, tearT = 0, tearAt = null, grain = null;
+  // The sheet as a picture: whatever is on it, drawn again from the page itself, letter by letter where the page put them.
+  // Bodoni at 11 px and scaled up, because a canvas would otherwise take its thin cut for big sizes (see font-optical-sizing)
+  function paintText(g, node, cs, X, Y) {
+    const s = node.nodeValue, r = document.createRange(), show = /Bodoni/.test(cs.fontFamily), dpr = window.devicePixelRatio || 1, tz = parseFloat(document.documentElement.style.getPropertyValue("--tz")) || 1;
+    const font = (px) => cs.fontStyle + " " + cs.fontWeight + " " + px + "px " + cs.fontFamily;
+    g.font = font(100); const m = g.measureText("x"), all = (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100;
+    let px = 0, under = null; g.fillStyle = cs.color; g.textBaseline = "alphabetic";
+    for (let i = 0; i < s.length; i++) {
+      if (/\s/.test(s[i])) continue;
+      r.setStart(node, i); r.setEnd(node, i + 1); const b = r.getBoundingClientRect(); if (!b.width) continue;
+      if (!px) { const real = b.height / all; px = parseFloat(cs.fontSize); if (Math.abs(real - px * tz) < Math.abs(real - px)) px *= tz; if (Math.abs(real / px - 1) > 0.02) px = real; g.font = font(show ? 11 : px); }
+      const x = b.left - X, y = b.top - Y + Math.round(b.height * m.fontBoundingBoxAscent / 100 / all * dpr) / dpr;
+      if (show) { g.save(); g.translate(x, y); g.scale(px / 11, px / 11); g.fillText(s[i], 0, 0); g.restore(); } else g.fillText(s[i], x, y);
+      under = under ? [under[0], b.right - X, y] : [x, b.right - X, y];
+    }
+    if (under && cs.textDecorationLine.includes("underline")) { g.fillStyle = cs.textDecorationColor; g.fillRect(under[0], under[2] + (parseFloat(cs.textUnderlineOffset) || 2), under[1] - under[0], parseFloat(cs.textDecorationThickness) || 1); }
+  }
+  function paintSvg(g, el, X, Y) {
+    const c = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, on = (v) => Math.round(v * dpr) / dpr, b = { left: on(c.left), top: on(c.top), width: c.width, height: c.height }, v = el.viewBox.baseVal, free = el.getAttribute("preserveAspectRatio") === "none", k = Math.min(b.width / v.width, b.height / v.height);
+    g.save(); g.translate(b.left - X + (free ? 0 : (b.width - v.width * k) / 2), b.top - Y + (free ? 0 : (b.height - v.height * k) / 2)); g.scale(free ? b.width / v.width : k, free ? b.height / v.height : k); g.translate(-v.x, -v.y);
+    el.querySelectorAll("path, circle").forEach((e) => {
+      const cs = getComputedStyle(e), q = e.tagName === "circle" ? new Path2D() : new Path2D(e.getAttribute("d")); if (e.tagName === "circle") q.arc(e.cx.baseVal.value, e.cy.baseVal.value, e.r.baseVal.value, 0, 7);
+      g.save(); g.globalAlpha *= +cs.opacity; if (cs.mixBlendMode !== "normal") g.globalCompositeOperation = cs.mixBlendMode;
+      if (cs.fill !== "none") { g.fillStyle = cs.fill; g.fill(q); }
+      if (cs.stroke !== "none") { g.strokeStyle = cs.stroke; g.lineWidth = parseFloat(cs.strokeWidth); g.lineCap = cs.strokeLinecap; g.lineJoin = cs.strokeLinejoin; g.stroke(q); }
+      g.restore();
+    });
+    g.restore();
+  }
+  // The glass of a crossed-off number (xglass): the number twice more, a little moved, each only inside the marker's stroke
+  function paintGlass(g, el, X, Y) {
+    const b = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    [[".xg-edge", 12, 0.5, 2.4], [".xg-core", 6, 1, 0.5]].forEach(([k, w, soft, blur]) => {
+      const e = el.querySelector(k), i = e && e.querySelector("i"); if (!i) return;
+      const c = document.createElement("canvas"); c.width = Math.ceil(b.width * dpr); c.height = Math.ceil(b.height * dpr);
+      const q = c.getContext("2d"), z = c.cloneNode(), m = z.getContext("2d"), can = "filter" in q;
+      q.scale(dpr, dpr); q.fillStyle = getComputedStyle(e).backgroundColor; q.fillRect(0, 0, b.width, b.height); if (can) q.filter = "blur(" + blur * dpr + "px)";
+      paintText(q, i.firstChild, getComputedStyle(i), b.left, b.top);
+      m.scale(c.width / 100, c.height / 100); if (can) m.filter = "blur(" + soft * c.height / 100 + "px)"; m.lineWidth = w; m.lineCap = "round"; m.stroke(new Path2D(XPATH));
+      q.setTransform(1, 0, 0, 1, 0, 0); q.filter = "none"; q.globalCompositeOperation = "destination-in"; q.drawImage(z, 0, 0); g.drawImage(c, b.left - X, b.top - Y, b.width, b.height);
+    });
+  }
+  function paintNode(g, el, X, Y, over) { // over: what's positioned is painted last, as the page does
+    const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return;
+    if (over && cs.position !== "static") { over.push(el); return; }
+    const b = el.getBoundingClientRect(), x = b.left - X, y = b.top - Y, done = !!el.closest(".day.done"), dpr = window.devicePixelRatio || 1, on = (v) => Math.round(v * dpr) / dpr, top = over ? null : [], bar = (c, x, y, w, h) => { if (w > 0 && h > 0) { g.fillStyle = c; g.fillRect(on(x), on(y), on(x + w) - on(x), on(y + h) - on(y)); } };
+    if (el.classList.contains("rl-fx") || (el.classList.contains("xmark") && !done)) return;
+    g.save(); g.globalAlpha *= +cs.opacity;
+    if (el.classList.contains("xglass")) paintGlass(g, el, X, Y);
+    else if (el.tagName.toLowerCase() === "svg") paintSvg(g, el, X, Y);
+    else {
+      if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") bar(cs.backgroundColor, x, y, b.width, b.height);
+      if (el.classList.contains("paper") && cs.backgroundImage !== "none" && grain && grain.complete && grain.naturalWidth) bar(g.createPattern(grain, "repeat"), x, y, b.width, b.height);
+      bar(cs.borderTopColor, x, y, b.width, parseFloat(cs.borderTopWidth)); bar(cs.borderBottomColor, x, y + b.height - parseFloat(cs.borderBottomWidth), b.width, parseFloat(cs.borderBottomWidth));
+      el.childNodes.forEach((n) => { if (n.nodeType === 3) paintText(g, n, cs, X, Y); else if (n.nodeType === 1) paintNode(g, n, X, Y, over || top); });
+      if (top) top.forEach((n) => paintNode(g, n, X, Y));
+    }
+    g.restore();
+  }
+  // Another day's sheet, drawn by the same code as the one on the wall
+  function sheetOf(date) {
+    const was = viewDate, red = Object.assign({}, sheetRed), run = redRun, e = document.createElement("div");
+    viewDate = date; e.innerHTML = daySheetHTML(peekDay(date), date === todayISO(), tasksFor(date)); viewDate = was; redRun = run; Object.keys(sheetRed).forEach((k) => delete sheetRed[k]); Object.assign(sheetRed, red);
+    const day = e.firstChild, sh = day.querySelector(".dsheet"); day.removeAttribute("id"); day.innerHTML = ""; day.appendChild(sh);
+    return day;
+  }
+  function tearStart(el, x, y) {
+    const sh = main.querySelector("#day-sheet .dsheet"), dpr = window.devicePixelRatio || 1; if (!sh || !window.PAPER) return false;
+    const b = sh.getBoundingClientRect(), on = (v) => Math.round(v * dpr) / dpr, r = { x: on(b.left), y: on(b.top) }; r.w = on(b.right) - r.x; r.h = on(b.bottom) - r.y;
+    const pic = document.createElement("canvas"); pic.width = Math.round(r.w * dpr); pic.height = Math.round(r.h * dpr);
+    const g = pic.getContext("2d"); g.scale(dpr, dpr); paintNode(g, sh, r.x, r.y);
+    const next = addDays(viewDate, 1), early = next > todayISO(), last = dayNum(viewDate) === TOTAL(), box = document.createElement("div"), under = last ? document.createElement("div") : sheetOf(next);
+    box.className = "tear"; under.classList.add("tear-un"); if (last) under.classList.add("tear-end");
+    under.style.cssText = "left:" + r.x + "px;top:" + r.y + "px;width:" + r.w + "px;height:" + r.h + "px";
+    const of = early && under.querySelector(".of"); if (of) of.innerHTML = fullOn(viewDate) ? "<b>See you</b>tomorrow" : "<b>Not</b>yet";
+    box.appendChild(under); document.body.appendChild(box);
+    const paper = (getComputedStyle(sh).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map((v) => v / 255), black = paper[0] < 0.2;
+    let tock = 0; const tick = () => { const t = Date.now(); if (t - tock > 15) { tock = t; buzz("tick"); } };
+    const c = window.PAPER.open({
+      host: box, W: innerWidth, H: innerHeight, r, front: pic, paper, black, sheen: black ? [0.19, 0.19, 0.2] : [0.05, 0.05, 0.05], back: black ? 3.2 : 0.97, shadow: black ? 0.85 : document.documentElement.dataset.theme === "dark" ? 0.6 : 0.34,
+      broke: tick, caught: tick, free: () => { buzz("confirm"); tear.off = true; },
+      gone: () => {
+        if (early) c.after(0.8, () => c.back()); else tearEnd();
+      },
+      done: () => tearEnd(), alive: () => view === "today" && sheet.hidden && !rep,
+    });
+    if (!c) { box.remove(); return false; }
+    tear = { c, box, off: false }; c.grab(x, y); buzz("start");
+    const move = (ev) => { ev.preventDefault(); const t = ev.touches[0]; if (tear && t) c.move(t.clientX, t.clientY); };
+    const up = (ev) => { if (ev.cancelable) ev.preventDefault(); ["touchmove", "touchend", "touchcancel"].forEach((k) => el.removeEventListener(k, k === "touchmove" ? move : up)); if (!tear) return; c.drop(); if (tear.off && !early && !tear.went) { tear.went = true; viewDate = next; doneOpen = false; render(true); } }; // the rest of the page turns to the next day while this one falls
+    el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", up, { passive: false }); el.addEventListener("touchcancel", up, { passive: false }); // on what was touched, so a redraw meanwhile doesn't lose the finger
+    // While it falls it can be caught, and thrown again
+    let held = false; box.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; if (tear && tear.off && ev.touches.length === 1 && c.catch(t.clientX, t.clientY)) { held = true; buzz("tick"); } }, { passive: true });
+    box.addEventListener("touchmove", (ev) => { ev.preventDefault(); const t = ev.touches[0]; if (held && t) c.move(t.clientX, t.clientY); }, { passive: false });
+    ["touchend", "touchcancel"].forEach((k) => box.addEventListener(k, () => { if (held) { held = false; c.drop(); } }));
+    return true;
+  }
+  function tearEnd() { if (!tear) return; const t = tear; tear = null; t.c.end(); t.box.remove(); }
+  main.addEventListener("touchstart", (ev) => {
+    clearTimeout(tearT); tearAt = null; const t = ev.touches[0], sh = view === "today" && !reduceMotion && ev.touches.length === 1 && !redHold && !np && !trayOpen() && sheet.hidden && main.querySelector("#day-sheet .dsheet"); if (!sh || tear) return;
+    const b = sh.getBoundingClientRect(); if (!ev.target.closest(".block") || t.clientY < b.bottom - 52) return;
+    if (!grain) { const u = getComputedStyle(document.documentElement).getPropertyValue("--grain").match(/url\("(.*)"\)/); if (u) { grain = new Image(); grain.src = u[1]; } } // the paper's own grain, ready by the time it's held
+    tearAt = { x: t.clientX, y: t.clientY }; tearT = setTimeout(() => { const a = tearAt; tearAt = null; if (a && tearStart(ev.target, a.x, a.y)) swipe = ptr = null; }, 350);
+  }, { passive: true });
+  main.addEventListener("touchmove", (ev) => { const t = ev.touches[0]; if (tearAt && Math.hypot(t.clientX - tearAt.x, t.clientY - tearAt.y) > 9) { clearTimeout(tearT); tearAt = null; } }, { passive: true });
+  ["touchend", "touchcancel"].forEach((k) => main.addEventListener(k, () => { clearTimeout(tearT); tearAt = null; }, { passive: true }));
+  // ---------- the hundred comes alive (hidden) ----------
+  // Hold a square on History's page of days for a second: the other days go dark, and the days of your streak get up and
+  // go. It's as long as your streak, and every square it eats is one more in a row.
+  // It moves the way the days do: right is the next day, so off the right edge it comes back a row further down; down is ten
+  // days on, and past the last row it's back at the top. Only biting itself ends it. Then it falls apart and your days come back.
+  // Drawn on one canvas over the page, from the squares as they are there. Kept on the phone: the best (SNAKE_KEY), nothing else.
+  const SNAKE_KEY = "hundred-days-hard.snake", SNK_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
+  let snk = null, snkT = 0;
+  function snakeArm(el, x, y) {
+    const cell = el.closest("button"), grid = cell && cell.parentElement, btns = grid ? [...grid.children] : [], top0 = btns.length ? btns[0].getBoundingClientRect().top : 0, C = btns.filter((b) => Math.abs(b.getBoundingClientRect().top - top0) < 1).length, n = Math.floor(btns.length / (C || 1)) * C, dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (C < 6 || n < C * 4 || n < 40 || !btns.includes(cell)) return null;
+    const g0 = btns[0].getBoundingClientRect(), g1 = btns[n - 1].getBoundingClientRect(); if (g0.top < 0 || g1.bottom > innerHeight - 8) return null; // only when all of it is on screen
+    const px = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), rgb = (c) => { px.clearRect(0, 0, 1, 1); px.fillStyle = "#000"; px.fillStyle = c; px.fillRect(0, 0, 1, 1); return [...px.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const root = getComputedStyle(document.documentElement), tok = (k) => rgb(root.getPropertyValue(k).trim()), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), wall = tok("--wall"), sq = tok("--sq"), red = tok("--red"), ink = tok("--ink"), yellow = tok("--yellow");
+    const off = { bg: mix(wall, sq, 0.6), ink: mix(wall, tok("--dim"), 0.3) };
+    const cells = btns.map((b, i) => {
+      const r = b.getBoundingClientRect(), cs = getComputedStyle(b), o = +cs.opacity, bg = cs.backgroundColor === "rgba(0, 0, 0, 0)" ? wall : rgb(cs.backgroundColor);
+      return { x: r.left, y: r.top, w: r.width, h: r.height, t: (b.textContent.match(/\d+/) || [""])[0], bg: mix(wall, bg, o), ink: mix(wall, rgb(cs.color), o), now: b.classList.contains("today"), a: 1, s: 1, i };
+    });
+    const f = document.createRange(); f.selectNodeContents(btns[0]); const fr = f.getBoundingClientRect(), fs = getComputedStyle(btns[0]);
+    const box = document.createElement("div"); box.className = "snk" + (wall[0] + wall[1] + wall[2] < 240 ? " night" : ""); box.innerHTML = '<div class="snk-wall" style="top:' + (g0.top - 6) + 'px"></div><canvas></canvas><div class="snk-sc" style="top:' + (g1.bottom + 26) + 'px" hidden><b class="num"></b><span><b>Days</b>in a row<i></i></span></div><button class="snk-again">Again</button>';
+    const cv = box.querySelector("canvas"), W = innerWidth, H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); document.body.appendChild(box);
+    const lay = document.createElement("canvas"), stepX = btns[1].getBoundingClientRect().left - g0.left, stepY = btns[C].getBoundingClientRect().top - g0.top; lay.width = Math.ceil((g1.right - g0.left + 12) * dpr); lay.height = Math.ceil((g1.bottom - g0.top + 12) * dpr);
+    const size = fr.height / (() => { px.font = fs.fontWeight + " 100px " + fs.fontFamily; const m = px.measureText("8"); return (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100; })(), asc = (() => { const m = px.measureText("8"); return m.fontBoundingBoxAscent / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); })();
+    return { C, box, cv, g: cv.getContext("2d"), lay, q: lay.getContext("2d"), dpr, W, H, n, cells, off, wall, red, ink, yellow, mix, font: fs.fontWeight + " " + size + "px " + fs.fontFamily, base: fr.top - g0.top + fr.height * asc, ox: g0.left, oy: g0.top, stepX, stepY, w: g0.width, h: g0.height, from: btns.indexOf(cell), ph: "arm", t: 0, last: 0, arm: 0, body: [], dir: "r", turns: [], f: 0, bumps: [], waves: [], bits: [], food: -1, foodT: 0, look: 0, blink: 1.2, eat: 0, day1: a0(btns[0]), sc: box.querySelector(".snk-sc") };
+    function a0(b) { return +(b.textContent.match(/\d+/) || [1])[0]; }
+  }
+  const snkGap = (s, a, b) => Math.hypot(a % s.C - b % s.C, Math.floor(a / s.C) - Math.floor(b / s.C));
+  const snkNext = (s, i, d) => (d === "r" ? i + 1 : d === "l" ? i - 1 : d === "d" ? i + s.C : i - s.C) + s.n;
+  const snkAtN = (s, i, d) => snkNext(s, i, d) % s.n;
+  const snkCss = (c, a) => "rgba(" + c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(",") + "," + (a == null ? 1 : a) + ")";
+  // The days of the streak, from the last one crossed off back. Without one, the last three days;
+  // past 30 it stays 30 long, so there's room to move, but the number is the real one
+  function snakeBody(s) {
+    const st = streakInfo() || { cur: 0 }, today = todayISO(), end = Math.min(s.n, Math.max(3, dayNum(today) - s.day1 + (st.todayDone ? 1 : 0))), len = Math.min(end, Math.max(3, Math.min(30, st.cur))); s.run = st.cur;
+    return Array.from({ length: len }, (_, k) => end - 1 - k);
+  }
+  function snakeGo(s) {
+    s.ph = "wake"; s.t = 0; s.body = snakeBody(s); s.eat = 0; s.dir = "r"; s.turns = []; s.f = 0; s.fed = false; s.stuck = null; s.bumps = []; s.waves = []; s.bits = []; s.food = -1; s.best = +localGet(SNAKE_KEY) || 0;
+    s.sc.hidden = false; s.sc.classList.remove("up", "best"); snakeScore(s); buzz("start");
+  }
+  function snakeScore(s) {
+    const b = s.sc.firstChild, i = s.sc.querySelector("i"), n = s.run + s.eat, top = s.eat > 0 && n > s.best && s.best > 0; b.textContent = n; b.classList.toggle("w3", b.textContent.length > 2); i.textContent = top ? "Your best" : s.best > n ? "Best " + s.best : ""; s.sc.classList.toggle("best", top);
+  }
+  function snakeFood(s) {
+    const free = []; for (let i = 0; i < s.n; i++) if (!s.body.includes(i) && snkGap(s, i, s.body[0]) > 1.5) free.push(i);
+    if (!free.length) for (let i = 0; i < s.n; i++) if (!s.body.includes(i)) free.push(i);
+    s.food = free.length ? free[Math.floor(Math.random() * free.length)] : -1; s.foodT = s.now;
+  }
+  function snakeTurn(s, d) {
+    const last = s.turns.length ? s.turns[s.turns.length - 1] : s.dir; if (d === last || (SNK_DIR[d][0] === -SNK_DIR[last][0] && SNK_DIR[d][1] === -SNK_DIR[last][1]) || s.turns.length > 2) return;
+    s.turns.push(d); buzz("tick");
+  }
+  const snkSpeed = (s) => Math.min(11, 5.2 + s.eat * 0.13);
+  function snakeStep(s, dt) {
+    s.t += dt; s.now = (s.now || 0) + dt;
+    if (s.ph === "arm") s.arm = Math.min(1, s.arm + dt / 0.55);
+    if (s.ph === "calm") { s.arm -= dt / 0.18; if (s.arm <= 0) { snakeEnd(); return; } }
+    if (s.ph === "wake" && s.t > 1.5) { s.ph = "go"; snakeFood(s); s.wait = 0.25; }
+    if (s.ph === "go" && !s.held) {
+      if (s.wait > 0) { s.wait -= dt; }
+      else {
+        if (s.stuck == null) s.f += dt * snkSpeed(s);
+        while (s.f >= 1 || s.stuck != null) {
+          if (s.stuck == null) { // it's reached the next square
+            const at = snkAtN(s, s.body[0], s.dir), fed = at === s.food; s.body.unshift(at); if (!fed) s.body.pop();
+            s.f -= 1; s.fed = fed;
+            if (fed) { s.eat++; s.bumps.push({ d: 0 }); const past = s.best > 0 && s.run + s.eat === s.best + 1; s.waves.push({ i: at, t: 0, gold: past }); s.sc.classList.remove("up"); void s.sc.offsetWidth; s.sc.classList.add("up"); snakeScore(s); lastConfirm = 0; buzz("confirm"); if (s.body.length >= s.n) { snakeOver(s, true); return; } snakeFood(s); s.wait = 0; }
+          }
+          const d = s.turns.length ? s.turns.shift() : s.dir, to = snkAtN(s, s.body[0], d), hit = s.body.indexOf(to);
+          if (hit >= 0 && hit < s.body.length - 1) { // about to bite itself: a moment to turn away
+            if (s.stuck == null) s.stuck = 0; s.stuck += dt; s.f = 0; s.dir = d;
+            if (s.stuck > 0.11) { snakeOver(s, false); return; } break;
+          }
+          s.stuck = null; s.dir = d;
+        }
+      }
+    }
+    s.bumps.forEach((b) => (b.d += dt * (snkSpeed(s) + 9))); s.bumps = s.bumps.filter((b) => b.d < s.body.length + 1);
+    s.waves.forEach((w) => (w.t += dt)); s.waves = s.waves.filter((w) => w.t < 1.4);
+    s.blink -= dt; if (s.blink < -0.13) s.blink = 1.6 + Math.random() * 3;
+    if (s.ph === "over") {
+      s.bits.forEach((b) => { if ((b.wait -= dt) > 0) return; b.vy += 2500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; if (b.x < b.w / 2 || b.x > s.W - b.w / 2) { b.x = Math.max(b.w / 2, Math.min(s.W - b.w / 2, b.x)); b.vx *= -0.6; } if (!b.hop && b.y > s.H - b.w * 0.5) { b.hop = 1; b.y = s.H - b.w * 0.5; b.vy *= -0.38; b.vr *= -0.6; buzz("tick"); } });
+      s.bits = s.bits.filter((b) => b.y < s.H + 80);
+      if (s.t > 2.1 && !s.again) { s.again = true; s.box.classList.add("again"); }
+    }
+  }
+  // It bit itself (or filled every square): what was a snake is loose squares again
+  function snakeOver(s, won) {
+    const n = s.run + s.eat, at = s.body[0]; if (s.eat > 0 && n > s.best) localSet(SNAKE_KEY, String(n));
+    if (!won) s.bits = snakeSquares(s).map((p, k) => ({ x: p.x, y: p.y, w: s.w, r: 0, vx: (Math.random() - 0.5) * 420 + (p.x - s.W / 2) * 0.5, vy: -260 - Math.random() * 420, vr: (Math.random() - 0.5) * 11, wait: 0.16 + k * 0.016 }));
+    snakeScore(s); s.ph = "over"; s.t = 0; s.hit = at; s.won = won; s.again = false; s.stuck = null; s.food = -1; s.body = won ? s.body : [];
+    try { if (bridge && bridge.boomPower) bridge.boomPower(won ? 0.5 : 0.18); else buzz("end"); } catch (e) { /* no rumble here */ }
+  }
+  // Where the middle of each square of the snake is now (on screen)
+  function snakeSquares(s) {
+    return s.body.map((c, k) => ({ x: s.ox + (c % s.C) * s.stepX + s.w / 2, y: s.oy + Math.floor(c / s.C) * s.stepY + s.h / 2 }));
+  }
+  function snakeDraw(s) {
+    const g = s.g, k = s.dpr, clampK = (v) => Math.max(0, Math.min(1, v)), ease = (v) => 1 - (1 - v) ** 3;
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, s.W, s.H);
+    const shake = s.ph === "over" && !s.won ? Math.max(0, 1 - s.t / 0.35) : 0; if (shake) g.translate(Math.sin(s.t * 95) * 5 * shake, Math.cos(s.t * 80) * 3 * shake);
+    g.font = s.font; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const inBody = new Set(s.ph === "wake" ? s.body : []);
+    s.cells.forEach((c) => {
+      const d = c.i < s.n ? snkGap(s, c.i, s.ph === "over" ? s.hit : s.from) : 14; let a = 1, z = 1;
+      if (s.ph === "arm" || s.ph === "calm") a = 1 - clampK(s.arm * 2.3 - d) * 0.92;
+      else if (s.ph === "wake") { a = Math.min(1 - clampK((s.t - Math.max(0, d - 1) * 0.055) / 0.22), 1 - clampK(2.3 - d) * 0.92); if (inBody.has(c.i)) a = 1 - clampK(2.3 - d) * 0.92 * (1 - clampK(s.t / 0.2)); z = 1 - 0.1 * Math.sin(Math.PI * clampK((s.t - Math.max(0, d - 1) * 0.055) / 0.3)); }
+      else if (s.ph === "go") a = 0;
+      else { const w = clampK((s.t - 0.62 - d * 0.06) / 0.34); a = ease(w); z = 1 + Math.sin(Math.PI * w) * 0.16; if (s.won) { a = 0; z = 1 + Math.sin(Math.PI * clampK((s.t - d * 0.07) / 0.5)) * 0.2; } }
+      let bg = s.mix(s.off.bg, c.bg, a), ink = s.mix(s.off.ink, c.ink, a);
+      if (inBody.has(c.i)) { bg = s.mix(bg, s.red, clampK((s.t - 0.2) / 0.3)); }
+      s.waves.forEach((w) => { const q = snkGap(s, c.i, w.i) - w.t * 13; if (c.i < s.n && Math.abs(q) < 2.4) bg = s.mix(bg, w.gold ? s.yellow : s.red, Math.exp(-q * q * 1.1) * (w.gold ? 0.9 : 0.5) * (1 - w.t / 1.4)); });
+      if (s.won) { bg = s.mix(s.red, s.yellow, clampK((s.t - d * 0.07) / 0.25)); ink = [18, 18, 18]; }
+      const w = c.w * z, h = c.h * z, x = c.x + (c.w - w) / 2, y = c.y + (c.h - h) / 2;
+      g.fillStyle = snkCss(bg); if (z === 1) g.fillRect(Math.round(x * k) / k, Math.round(y * k) / k, Math.round((x + w) * k) / k - Math.round(x * k) / k, Math.round((y + h) * k) / k - Math.round(y * k) / k); else g.fillRect(x, y, w, h);
+      if (c.now && a > 0.02 && !s.won) { g.strokeStyle = snkCss(s.ink, a); g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); }
+      if (!(inBody.has(c.i) && s.t > 1.05)) { g.fillStyle = snkCss(ink, inBody.has(c.i) ? 1 - clampK((s.t - 0.75) / 0.3) : 1); g.fillText(c.t, c.x + c.w / 2, c.y + s.base); }
+    });
+    if (s.ph === "go" && s.food >= 0) { // the next one to cross off
+      const c = s.cells[s.food], p = clampK((s.now - s.foodT) / 0.26), z = p < 1 ? 0.5 + 0.5 * (1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2) : 1, w = c.w * z, x = c.x + (c.w - w) / 2, y = c.y + (c.h - w) / 2;
+      g.fillStyle = snkCss(s.ink); g.fillRect(x, y, w, c.h * z); g.fillStyle = snkCss(s.wall); g.font = s.font.replace(/^\d+/, "800"); g.fillText(c.t, c.x + c.w / 2, c.y + s.base); g.font = s.font;
+    }
+    if (s.body.length && !s.won && (s.ph === "go" || (s.ph === "wake" && s.t > 0.75))) snakeBodyDraw(s, clampK((s.t - (s.ph === "wake" ? 0.75 : -9)) / 0.4));
+    s.bits.forEach((b, i) => { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = snkCss(s.red); g.fillRect(-b.w / 2, -b.w / 2, b.w, b.w); if (!i && b.w) snakeEyes(s, g, 0, 0, [1, 0], 1, true); g.restore(); });
+  }
+  // The body is one band as wide as a square, along the middles of the squares it's on, cut into days
+  function snakeBodyDraw(s, grown) {
+    const q = s.q, k = s.dpr, L = s.body.length, f = s.stuck != null ? 0.12 : s.f, P = (c, dx, dy) => [((c % s.C) + (dx || 0)) * s.stepX + s.w / 2 + 6, (Math.floor(c / s.C) + (dy || 0)) * s.stepY + s.h / 2 + 6];
+    // Every step it's on, from the head back: where from, which way, and how much of it is covered
+    const legs = [], D = SNK_DIR[s.dir]; legs.push({ c: s.body[0], v: D, a: 0, b: f}); // the head, on its way off its square
+    const way = (a, b) => Object.keys(SNK_DIR).find((d) => snkAtN(s, b, d) === a); // from square b on to a
+    for (let i = 1; i < L; i++) legs.push({ c: s.body[i], v: SNK_DIR[way(s.body[i - 1], s.body[i])], a: i === L - 1 ? (s.fed ? 1 : f) : 0, b: 1 });
+    q.setTransform(k, 0, 0, k, 0, 0); q.clearRect(0, 0, s.lay.width, s.lay.height); q.save(); q.beginPath(); q.rect(6 - (s.stepX - s.w) / 2, 6 - (s.stepY - s.h) / 2, s.stepX * s.C, s.stepY * (s.n / s.C)); q.clip();
+    const w = s.w, wraps = (l) => { const x = l.c % s.C + l.v[0], y = Math.floor(l.c / s.C) + l.v[1]; return x < 0 || x >= s.C || y < 0 || y >= s.n / s.C; };
+    const pos = (l, t, far) => { const to = far ? snkNext(s, l.c, l.v[0] > 0 ? "r" : l.v[0] < 0 ? "l" : l.v[1] > 0 ? "d" : "u") % s.n : l.c; return far ? P(to, -l.v[0] * (1 - t), -l.v[1] * (1 - t)) : P(l.c, l.v[0] * t, l.v[1] * t); };
+    const seg = (l, a, b, far, wide) => { const A = pos(l, a, far), B = pos(l, b, far), e = wide / 2, x0 = Math.min(A[0], B[0]) - e, y0 = Math.min(A[1], B[1]) - e, x1 = Math.max(A[0], B[0]) + e, y1 = Math.max(A[1], B[1]) + e; q.fillRect(x0, y0, x1 - x0, y1 - y0); };
+    const both = (l, fn) => { fn(false); if (wraps(l)) fn(true); };
+    for (let i = L - 1; i >= 0; i--) { q.fillStyle = snkCss(s.mix(s.red, s.off.bg, (i / Math.max(10, L)) * 0.42 * grown)); both(legs[i], (far) => seg(legs[i], legs[i].a, legs[i].b, far, w)); }
+    // The cuts between the days, and what it's swallowed on its way down: both at a distance from the head
+    const at = (d) => { let r = d; for (const l of legs) { const len = l.b; if (r <= len + 1e-6) return { l, t: l.b - r }; r -= len; } return null; };
+    s.bumps.forEach((b) => { const p = at(b.d); if (p && p.t >= p.l.a) both(p.l, (far) => { q.fillStyle = snkCss(s.mix(s.red, s.off.bg, (legs.indexOf(p.l) / Math.max(10, L)) * 0.42)); const A = pos(p.l, p.t, far), z = w * (1 + 0.26 * Math.min(1, (L - b.d) / 2 + 0.3)); q.fillRect(A[0] - z / 2, A[1] - z / 2, z, z); }); });
+    q.globalCompositeOperation = "source-atop"; q.strokeStyle = snkCss(s.wall, 0.85 - 0.45 * grown); q.lineWidth = (s.stepX - s.w) * (1 - 0.35 * grown);
+    for (let i = 0; i < L - 1; i++) {
+      const p = at(i + 0.5); if (!p) break;
+      const n = legs.indexOf(p.l), other = p.t < 0.5 ? legs[n + 1] : legs[n - 1]; let ang = Math.atan2(p.l.v[1], p.l.v[0]);
+      if (other && (other.v[0] !== p.l.v[0] || other.v[1] !== p.l.v[1])) { const o = Math.atan2(other.v[1], other.v[0]); let df = o - ang; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; ang += df * (0.5 - Math.min(0.5, Math.abs(p.t < 0.5 ? p.t : 1 - p.t))); }
+      both(p.l, (far) => { const A = pos(p.l, p.t, far), r = w / 2 * (1 + 0.42 * Math.abs(Math.sin(2 * ang))), x = Math.cos(ang + Math.PI / 2) * r, y = Math.sin(ang + Math.PI / 2) * r; q.beginPath(); q.moveTo(A[0] - x, A[1] - y); q.lineTo(A[0] + x, A[1] + y); q.stroke(); });
+    }
+    q.globalCompositeOperation = "source-over"; both(legs[0], (far) => { const A = pos(legs[0], f, far); snakeEyes(s, q, A[0], A[1], D, grown); });
+    q.restore(); s.g.drawImage(s.lay, 0, 0, s.lay.width, s.lay.height, s.ox - 6, s.oy - 6, s.lay.width / k, s.lay.height / k);
+  }
+  // Two square eyes, looking where it's going, and at the next one when there is one
+  function snakeEyes(s, g, x, y, v, open, dead) {
+    const w = s.w, e = w * 0.27, side = [-v[1], v[0]], shut = s.blink < 0 && !dead ? 0.15 : open, food = s.food >= 0 ? s.cells[s.food] : null; let lx = v[0], ly = v[1];
+    if (food) { const h = s.body[0], dx = food.i % s.C - h % s.C, dy = Math.floor(food.i / s.C) - Math.floor(h / s.C), m = Math.hypot(dx, dy) || 1; lx = dx / m; ly = dy / m; }
+    if (s.ph === "wake") { const t = s.t; lx = t < 1.12 ? 0 : t < 1.27 ? -1 : t < 1.42 ? 1 : v[0]; ly = 0; }
+    [-1, 1].forEach((m) => {
+      const cx = x + v[0] * w * 0.17 + side[0] * w * 0.21 * m, cy = y + v[1] * w * 0.17 + side[1] * w * 0.21 * m, h = Math.max(1.5, e * shut);
+      g.fillStyle = "#FFFFFF"; g.fillRect(cx - e / 2, cy - h / 2, e, h);
+      if (shut > 0.4) { const p = e * 0.52, r = (e - p) / 2; g.fillStyle = "#0B0B0C"; if (dead) g.fillRect(cx - e / 2, cy - 1, e, 2); else g.fillRect(cx - p / 2 + lx * r, cy - Math.min(p, h) / 2 + ly * r * shut, p, Math.min(p, h)); }
+    });
+  }
+  function snakeFrame(t) {
+    const s = snk; if (!s) return; requestAnimationFrame(snakeFrame);
+    if (view !== "history" || histOpen !== "days" || !sheet.hidden || rep) { snakeEnd(); return; } // left by the arrow at the top, or something opened
+    const dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0; s.last = t; if (document.hidden) { s.held = s.ph === "go"; return; }
+    snakeStep(s, dt); if (snk) snakeDraw(s);
+  }
+  function snakeEnd() { const s = snk; if (!s) return; snk = null; s.box.classList.add("out"); setTimeout(() => s.box.remove(), s.ph === "arm" || s.ph === "calm" ? 0 : 200); }
+  // The finger: it steers from wherever it is, as often as it changes its mind
+  function snakeFinger(el, x, y) {
+    let o = x == null ? null : [x, y];
+    const move = (ev) => {
+      const s = snk, t = ev.touches[0]; if (!s || !t) return; if (ev.cancelable) ev.preventDefault();
+      if (!o) o = [t.clientX, t.clientY]; const dx = t.clientX - o[0], dy = t.clientY - o[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+      o = [t.clientX, t.clientY]; s.held = false; if (s.ph === "go" || s.ph === "wake") snakeTurn(s, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : dy > 0 ? "d" : "u");
+    };
+    el.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; o = t ? [t.clientX, t.clientY] : null; if (snk) snk.held = false; }, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    return move;
+  }
+  main.addEventListener("touchstart", (ev) => {
+    clearTimeout(snkT); const t = ev.touches[0], el = ev.target; if (snk || reduceMotion || view !== "history" || histOpen !== "days" || ev.touches.length !== 1 || !sheet.hidden || !el.closest("button") || !el.closest("button").parentElement || el.closest("button").parentElement.children.length < 40) return;
+    const x = t.clientX, y = t.clientY; let on = true;
+    const move = (e) => { const q = e.touches[0]; if (snk && snk.ph !== "arm") return; if (q && Math.hypot(q.clientX - x, q.clientY - y) > 10) { on = false; clearTimeout(snkT); if (snk) snk.ph = "calm"; } else if (snk && e.cancelable) e.preventDefault(); };
+    const up = (e) => { clearTimeout(snkT); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", up); el.removeEventListener("touchcancel", up); if (snk && snk.ph === "arm") snk.ph = "calm"; else if (snk && snk.ph !== "calm" && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", up, { passive: false }); el.addEventListener("touchcancel", up, { passive: false });
+    snkT = setTimeout(() => {
+      snk = snakeArm(el, x, y); if (!snk) return; const s = snk; buzz("tick"); requestAnimationFrame(snakeFrame);
+      snkT = setTimeout(() => { if (!on || snk !== s) return; s.t = 0; s.box.classList.add("on"); snakeGo(s); snakeFinger(el, x, y); snakeFinger(s.box); s.box.addEventListener("click", (e) => { if (snk !== s || s.ph !== "over" || !s.again) return; if (e.target.closest(".snk-again")) { s.box.classList.remove("again"); snakeGo(s); } else snakeEnd(); }); }, 560);
+    }, 440);
+  }, { passive: true });
+  document.addEventListener("keydown", (ev) => { const d = { ArrowRight: "r", ArrowLeft: "l", ArrowUp: "u", ArrowDown: "d" }[ev.key]; if (snk && d) { ev.preventDefault(); snakeTurn(snk, d); } });
+  /*<EGGS*/
   // Long-press menus and text selection are for web pages; keep them only where you type.
   document.addEventListener("contextmenu", (ev) => { if (!ev.target.closest("input, textarea")) ev.preventDefault(); });
 
@@ -13848,6 +14906,11 @@ window.FX = (function () {
       updateWant = true; lastUpdateCheck = 0; checkForUpdate(); return;
     }
     if (type === "pushups") { trayGo(false); repQuick(null); return; } // over whatever is open
+    if (type === "workout") { // tapped the workout on the lock screen: its log, where it was left
+      if (!S().setupDone || rep) return; const w = peekDay(todayISO()).workout; if (!sheet.hidden && viewDate === todayISO() && !sheetMode) return;
+      trayGo(false); if (!sheet.hidden) closeSheet(); view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
+      if (w) { if (w.saved) showBreakdown(viewDate); else openWorkout(); } return;
+    }
     if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;
     trayGo(false);
     if (!sheet.hidden) closeSheet();
@@ -13868,6 +14931,7 @@ window.FX = (function () {
   render(true);
   healthSync();
   scheduleFileBackup();
+  takeLive(); // sets logged on the lock screen while the app was closed
   regroupOnce(); othersOnce(); closeOldDrafts(false);
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
   setTimeout(() => idle(raceWarm), 1600); // the leaderboard, made ready before you open it
