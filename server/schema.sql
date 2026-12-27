@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS seats (
 );
 CREATE INDEX IF NOT EXISTS seats_net ON seats (net);
 CREATE INDEX IF NOT EXISTS seats_room ON seats (room);
+-- Two phones that share a head to head find each other from anywhere: a door only their key gives, for as long as a seat waits
+CREATE TABLE IF NOT EXISTS doors (id TEXT PRIMARY KEY, door TEXT NOT NULL); -- seats.id
+CREATE INDEX IF NOT EXISTS doors_door ON doors (door);
 
 -- The public board (up to v1.9-beta.5) is off. Its tables stay until everyone in them has updated: that deletes their rows.
 CREATE TABLE IF NOT EXISTS players (

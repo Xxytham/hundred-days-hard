@@ -61,7 +61,7 @@
   color-scheme: light; background: var(--sheet) var(--grain); color: var(--sheet-ink);
 }
 
-/* Onyx (Settings, Look and sound; v1.9): for OLED screens. The dark theme with the ground truly black, so those pixels are
+/* Onyx (Settings, Look and feel; v1.9): for OLED screens. The dark theme with the ground truly black, so those pixels are
    off, and the paper and the workout room gone black too, printed in light ink. Set with data-theme="dark" beside it. */
 :root[data-onyx] {
   --wall: #000000; --sheet: #0B0B0C; --sheet-ink: #ECEAE5; --sheet-dim: #9A9893; --sheet-edge: #2C2C2F;
@@ -4242,180 +4242,57 @@ window.FX = (function () {
   window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
 })();
 </script>
-<script>/* What it sounds like (window.SND): steel, wood, paper, glass, fire. Every sound is worked out here as it's needed, so there
-   are no files, and it works offline. SND.play(name, o) makes one; SND.scene(name, two) is a celebration's (window.FX), in
-   step with its picture. When a sound is made, and whether, is up to the app (snd(), further down). */
+<script>/* The few sounds there are (window.SND), all of one instrument: something between a felt-hammered piano and a bronze bowl, in a
+   large quiet room. Soft where it's struck, warm, long to fade, nothing scratchy. Worked out here as it's needed, so there are
+   no files, and it works offline. When one is made, and whether, is up to the app (tone(), further down). */
 window.SND = (function () {
   "use strict";
-  const R = Math.random, rr = (a, b) => a + (b - a) * R(), pick = (l) => l[Math.floor(R() * l.length)];
-  let K = null, dead = false, held = false, light = false, sleepT = 0, awake = 0, now = null;
-
-  // The parts everything goes through, once for each place it goes: the speaker, or a buffer (render(), for the tests).
-  // A limiter at the end, so ten things at once don't rattle the speaker; and a room, for what should sound large.
+  let K = null, dead = false, sleepT = 0, awake = 0, now = null;
+  // The way out: a low cut, a gentle limiter, and the room. The room is noise that dies away and gets duller as it does
   function kit(C) {
-    const G = (v) => { const g = C.createGain(); g.gain.value = v; return g; }, sr = C.sampleRate, L = C.createDynamicsCompressor(), hp = C.createBiquadFilter(), top = G(0.7), out = G(0.82), wet = G(0.5), room = C.createConvolver();
-    hp.type = "highpass"; hp.frequency.value = light ? 320 : 55; L.threshold.value = -12; L.knee.value = 8; L.ratio.value = 14; L.attack.value = 0.002; L.release.value = 0.13;
-    const n = Math.floor(sr * 2), noise = C.createBuffer(1, n, sr), a = noise.getChannelData(0); for (let i = 0; i < n; i++) a[i] = R() * 2 - 1;
-    const m = Math.floor(sr * 1.3), ir = C.createBuffer(2, m, sr); // the room gets duller as it dies away
-    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < m; i++) { const t = i / sr, k = 0.75 * Math.exp(-t * 2.6) + 0.06; y += ((R() * 2 - 1) - y) * k; d[i] = i < sr * 0.008 ? 0 : y * Math.exp(-t * 5.4); } }
-    room.buffer = ir; top.connect(hp); hp.connect(L); L.connect(out); out.connect(C.destination); wet.connect(room); room.connect(top);
-    const fat = new Float32Array(1025); for (let i = 0; i < 1025; i++) fat[i] = Math.tanh((i / 512 - 1) * 2.6) / 0.99;
-    return { C, hp, top, wet, noise, fat, grit: null };
+    const G = (v) => { const g = C.createGain(); g.gain.value = v; return g; }, sr = C.sampleRate, top = G(1), hp = C.createBiquadFilter(), L = C.createDynamicsCompressor(), out = G(0.72), wet = G(0.95), room = C.createConvolver(), m = Math.floor(sr * 2.6), ir = C.createBuffer(2, m, sr);
+    hp.type = "highpass"; hp.frequency.value = 70; L.threshold.value = -10; L.knee.value = 14; L.ratio.value = 5; L.attack.value = 0.006; L.release.value = 0.22;
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0, z = 0; for (let i = 0; i < m; i++) { const t = i / sr, k = 0.5 * Math.exp(-t * 1.9) + 0.03; y += ((Math.random() * 2 - 1) - y) * k; z += (y - z) * 0.6; d[i] = t < 0.016 ? 0 : z * Math.exp(-t * 2.7) * Math.min(1, (t - 0.016) / 0.03); } }
+    room.buffer = ir; top.connect(hp); hp.connect(L); L.connect(out); out.connect(C.destination); wet.connect(room); room.connect(top); return { C, top, wet };
   }
-  // Noise with holes in it: thousands of tiny snaps, big ones rare. Fire, gravel, tearing, sparks
-  function grit(k) {
-    if (k.grit) return k.grit; const sr = k.C.sampleRate, n = Math.floor(sr * 1.7), b = k.C.createBuffer(1, n, sr), d = b.getChannelData(0);
-    for (let i = 0; i < n; i += Math.floor(1 - Math.log(1 - R()) * sr / 420)) { const v = 0.3 + 1.5 * Math.pow(R(), 4), l = Math.floor(sr * rr(0.0006, 0.0035)); for (let j = 0; j < l && i + j < n; j++) d[i + j] += (R() * 2 - 1) * v * Math.exp(-5 * j / l); }
-    return (k.grit = b);
+  function osc(b, t, f, v, d, a, pan) {
+    const C = b.k.C, s = C.createOscillator(), g = C.createGain(), T = Math.max(t, C.currentTime + 0.002); s.frequency.value = f; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(v, T + a); g.gain.setTargetAtTime(0, T + a, d / 6.9); s.connect(g);
+    let n = g; if (pan && C.createStereoPanner) { const p = C.createStereoPanner(); p.pan.value = pan; g.connect(p); n = p; } n.connect(b.g); s.start(T); s.stop(T + a + d * 1.15); b.end = Math.max(b.end, T + a + d * 1.15);
   }
-  // One sound's own way out: how loud, and how much of the room
-  function bus(k, v, w) { const C = k.C, g = C.createGain(), s = C.createGain(); g.gain.value = v; s.gain.value = w; g.connect(k.top); g.connect(s); s.connect(k.wet); return { k, g, s, fat: null, end: 0 }; }
-  function to(b, node, o) {
-    let n = node; if (o.pan) { const p = b.k.C.createStereoPanner ? b.k.C.createStereoPanner() : null; if (p) { p.pan.value = o.pan; n.connect(p); n = p; } }
-    if (o.fat) { if (!b.fat) { b.fat = b.k.C.createWaveShaper(); b.fat.curve = b.k.fat; b.fat.connect(b.g); } n.connect(b.fat); } else n.connect(b.g); // driven hard: a phone's speaker can't do the low part of a blow, but it can do what that adds higher up
+  // One note. Every part of it is there twice, a hair apart, so it moves slowly as it fades, as metal does; the higher the
+  // part, the sooner it's gone. The last two are the strike itself
+  function note(b, t, f, v, d, pan) {
+    [[1, 1, 1], [2, 0.34, 0.62], [2.71, 0.13, 0.5], [3, 0.12, 0.4], [4.16, 0.06, 0.24], [5.43, 0.035, 0.16]].forEach(([r, k, l]) => { const x = 0.35 + r * 0.22; osc(b, t, f * r - x / 2, v * k * 0.5, d * l, 0.005, (pan || 0) - 0.22); osc(b, t, f * r + x / 2, v * k * 0.5, d * l, 0.007, (pan || 0) + 0.22); });
+    osc(b, t, f * 0.5, v * 0.16, 0.22, 0.004); osc(b, t, 310, v * 0.2, 0.05, 0.002);
   }
-  // Up in a (seconds), held for o.hold, down to nothing in d
-  function shape(b, p, t, v, d, o) { const a = o.a || 0.0012, h = o.hold || 0; p.setValueAtTime(0, t); p.linearRampToValueAtTime(v, t + a); if (h) p.setValueAtTime(v, t + a + h); if (o.cut) p.linearRampToValueAtTime(0, t + a + h + 0.012); else p.exponentialRampToValueAtTime(v * 0.001, t + a + h + d); const e = t + a + h + (o.cut ? 0.012 : d) + 0.01; p.linearRampToValueAtTime(0, e); b.end = Math.max(b.end, e); return e; }
-  const soon = (b, t) => Math.max(t, b.k.C.currentTime + 0.002);
-  function osc(b, t, f, v, d, o) {
-    o = o || {}; t = soon(b, t); const C = b.k.C, s = C.createOscillator(), g = C.createGain(); s.type = o.type || "sine"; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + (o.in || d)); s.connect(g); to(b, g, o); s.start(t); s.stop(shape(b, g.gain, t, v, d, o) + 0.01);
-  }
-  function air(b, t, v, d, o) {
-    o = o || {}; t = soon(b, t); const C = b.k.C, s = C.createBufferSource(), q = C.createBiquadFilter(), g = C.createGain(); s.buffer = o.grit ? grit(b.k) : b.k.noise; s.loop = true; if (o.rate) s.playbackRate.value = o.rate;
-    q.type = o.type || "bandpass"; q.Q.value = o.q == null ? 0.8 : o.q; q.frequency.setValueAtTime(o.f || 1500, t); if (o.to) q.frequency.exponentialRampToValueAtTime(o.to, t + (o.in || d)); s.connect(q); q.connect(g); to(b, g, o); s.start(t, R() * 1.4); s.stop(shape(b, g.gain, t, v, d, o) + 0.01);
-  }
-  // Struck things don't ring at whole multiples of a note: a round plate, a bar, a bell, a block of wood and a bar of a
-  // marimba each have their own set, and that's how you can hear what they're made of
-  const DISC = [1, 1.73, 2.33, 3.91, 4.11, 6.3, 6.71], BAR = [1, 2.756, 5.404, 8.933], BELL = [0.5, 1, 1.183, 1.506, 2, 2.514, 2.662, 3.011, 4.166], WOOD = [1, 1.47, 2.09, 2.56], MAR = [1, 3.93, 9.2];
-  function ring(b, t, f, set, v, d, o) { o = o || {}; const k = o.dull == null ? 0.45 : o.dull; set.forEach((r, i) => { if (f * r < 15000) osc(b, t, f * r * rr(0.997, 1.003), v / (1 + i * (o.soft || 0.5)), d / (1 + i * k), o); }); }
-  const PENTA = [0, 2, 4, 7, 9], note = (i) => 261.63 * Math.pow(2, Math.floor(i / 5) + PENTA[((i % 5) + 5) % 5] / 12);
-
-  // ---------- what things sound like ----------
-  const thump = (b, t, v, f, d) => osc(b, t, f, v, d, { to: f * 0.36, in: d * 0.5, fat: true });
-  const click = (b, t, v, f) => air(b, t, v, 0.012, { f: f || 3200, q: 0.6 });
-  function blast(b, t, p, d) { // everything at once, then what comes down after it
-    air(b, t, 0.9 * p, 0.05, { type: "highpass", f: 1400 }); air(b, t, 1.1 * p, d, { type: "lowpass", f: 4200, to: 190, in: d * 0.7, q: 0.4, fat: true }); thump(b, t, p, 150, 0.5); osc(b, t, 260, 0.5 * p, 0.16, { to: 70, fat: true });
-    air(b, t + 0.06, 0.5 * p, d, { grit: true, f: 1900, to: 700, a: 0.05, q: 0.5 });
-  }
-  const suck = (b, t, d, v, f, f2) => { air(b, t, v, 0.02, { f, to: f2, in: d, a: d, q: 1.1, cut: true }); osc(b, t, f * 0.22, v * 0.35, 0.02, { to: f2 * 0.3, in: d, a: d, cut: true }); }; // drawn in, and shut
-  const glitter = (b, t, v, d, f) => air(b, t, v, d, { grit: true, type: "highpass", f: f || 3600, a: 0.04 });
-  const shards = (b, t, n, d, v) => { for (let i = 0; i < n; i++) osc(b, t + d * R() * R(), rr(2300, 8800), v * rr(0.3, 1), rr(0.05, 0.28), { pan: rr(-0.8, 0.8) }); };
-  const chord = (b, t, l, v, d) => l.forEach((i, k) => ring(b, t + k * 0.012, note(i), BELL.slice(1, 7), v, d, { pan: (k - (l.length - 1) / 2) * 0.35, dull: 0.5 }));
-
+  const felt = (b, t, v) => { osc(b, t, 128, v, 0.3, 0.004); osc(b, t, 196, v * 0.6, 0.18, 0.003); osc(b, t, 332, v * 0.28, 0.07, 0.002); }; // the weight under it
+  const G4 = 392, D5 = 587.33, G5 = 783.99, A5 = 880, B5 = 987.77, D6 = 1174.66, G6 = 1567.98;
   const S = {
-    // The count: a block of wood for each second, a higher one for go
-    tick: (b, t) => { ring(b, t, 880, WOOD, 0.34, 0.07); click(b, t, 0.3, 3600); },
-    go: (b, t) => { ring(b, t, 1320, WOOD, 0.4, 0.09); ring(b, t, note(10), MAR, 0.4, 0.5); click(b, t, 0.4, 4200); },
-    // A rep: a mallet on a wooden bar, a note higher the closer you are to your best (o.k, 0 to 1). Every tenth rings on
-    rep: (b, t, o) => { const f = note(Math.round(10 * Math.max(0, Math.min(1, o.k || 0)))); ring(b, t, f, MAR, 0.62, 0.32); osc(b, t, f * 2, 0.16, 0.12); click(b, t, 0.34, 2600); thump(b, t, 0.35, 190, 0.07); if (o.ten) { ring(b, t + 0.004, f * 2, BELL.slice(1, 6), 0.17, 0.9); ring(b, t + 0.09, f * 2, MAR, 0.34, 0.4); } },
-    // Level with your best: two bars at once, twice
-    level: (b, t) => [0, 0.13].forEach((d) => { ring(b, t + d, note(10), MAR, 0.5, 0.45); ring(b, t + d, note(8), MAR, 0.42, 0.45); click(b, t + d, 0.36, 3000); thump(b, t + d, 0.4, 190, 0.08); }),
-    // Past it: a bell, and it goes on climbing (o.over: how far past). The celebration goes with it
-    over: (b, t, o) => { const i = 10 + ((o.over || 1) - 1) % 6; ring(b, t, note(i), BELL.slice(1, 8), 0.3, 1.1); ring(b, t, note(i), MAR, 0.4, 0.4); click(b, t, 0.34, 4000); },
-    done: (b, t) => { ring(b, t, note(4), MAR, 0.5, 0.4); ring(b, t + 0.12, note(2), MAR, 0.5, 0.5); thump(b, t, 0.4, 170, 0.09); },
-    sag: (b, t) => [0, 0.17].forEach((d, i) => { ring(b, t + d, i ? 392 : 523, WOOD, 0.5, 0.16); osc(b, t + d, i ? 392 : 523, 0.3, 0.16, { type: "triangle" }); }), // the hips have dropped: down
-    good: (b, t) => { ring(b, t, 659, MAR, 0.42, 0.25); ring(b, t + 0.09, 880, MAR, 0.42, 0.3); }, // and they're back: up
-    land: (b, t, o) => { thump(b, t, 0.8, 170, 0.16); air(b, t, 0.5, 0.09, { type: "lowpass", f: 1100 }); ring(b, t + 0.02, note(Math.round(10 * Math.min(1, o.k || 0))), MAR, 0.5, 0.5); },
-    // The bell at the end of a round. o.n: how many times
-    bell: (b, t, o) => { for (let i = 0; i < (o.n || 1); i++) { const u = t + i * 0.24; ring(b, u, 784, BELL, 0.34, i < (o.n || 1) - 1 ? 0.6 : 1.7, { dull: 0.4 }); ring(b, u, 2130, BAR.slice(0, 3), 0.14, 0.12); click(b, u, 0.45, 3400); } },
-    ten: (b, t) => [0, 0.11].forEach((d) => { ring(b, t + d, 1180, WOOD, 0.36, 0.06); click(b, t + d, 0.3, 4200); }), // ten seconds left
-    fall: (b, t, o) => { const f = 1500 - 900 * (o.k || 0); ring(b, t, f, WOOD.slice(0, 3), 0.26, 0.05); click(b, t, 0.24, f * 2.6); }, // a number falls away
-    slab: (b, t, o) => { const p = o.p || 0.5; thump(b, t, 0.5 + 0.5 * p, 190, 0.12 + 0.1 * p); air(b, t, 0.4 + 0.3 * p, 0.07, { type: "lowpass", f: 1500 }); ring(b, t, 233, WOOD, 0.28, 0.11); click(b, t, 0.3, 2400); }, // something heavy put down
-    snap: (b, t) => { [0, 0.011, 0.019].forEach((d, i) => air(b, t + d, 0.75 - i * 0.2, 0.014, { type: "highpass", f: 1500 })); ring(b, t, 1040, WOOD, 0.3, 0.035); thump(b, t, 0.4, 210, 0.07); }, // a line you've gone past breaks
-    flood: (b, t) => { air(b, t, 0.5, 0.35, { f: 300, to: 2400, in: 0.4, a: 0.3, q: 0.7 }); thump(b, t + 0.34, 0.9, 170, 0.24); air(b, t + 0.34, 0.6, 0.16, { type: "lowpass", f: 1800 }); chord(b, t + 0.34, [5, 7, 10], 0.13, 0.9); }, // the winner's colour takes the screen
-    gold: (b, t) => { thump(b, t, 0.9, 170, 0.24); chord(b, t, [10, 12, 13, 15], 0.16, 1.3); glitter(b, t, 0.12, 0.7, 5000); }, // the page turns gold
-
-    // Steel. o.w: the plate's weight against the heaviest (0 to 1): the smaller, the higher
-    plate: (b, t, o) => { const w = Math.max(0.05, o.w || 1), f = 395 / Math.pow(w, 0.48); ring(b, t, f, DISC, 0.26, 0.16 + 0.12 * w, { dull: 0.3, soft: 0.28 }); click(b, t, 0.42, 3000); if (w > 0.4) thump(b, t, 0.42 * w, 200, 0.06); },
-    // The bar goes back on its hooks: one end, then the other
-    rack: (b, t) => [0, 0.055].forEach((d, i) => { ring(b, t + d, i ? 590 : 660, BAR.slice(0, 3), 0.3, 0.13, { dull: 0.2, soft: 0.3 }); ring(b, t + d, 470, DISC.slice(1, 5), 0.13, 0.1); click(b, t + d, 0.4, 2700); thump(b, t + d, 0.3, 210, 0.05); }),
-    // The bar comes down, its plates rattle, and the floor takes it. o.p: how hard
-    slam: (b, t, o) => { const p = o.p == null ? 0.6 : o.p; thump(b, t, 0.7 + 0.4 * p, 175, 0.22 + 0.14 * p); air(b, t, 0.7 * (0.5 + p), 0.13, { type: "lowpass", f: 1500, fat: true }); [0, 0.032, 0.071, 0.124, 0.2].forEach((d, i) => { const v = (0.24 + 0.14 * p) * Math.pow(0.66, i); ring(b, t + d, rr(400, 640), DISC, v, 0.3, { dull: 0.3, soft: 0.3 }); click(b, t + d, v, 3100); }); if (o.gold) { for (let i = 0; i < 7; i++) osc(b, t + 0.09 + i * 0.05, note(15 + i), 0.12, 0.5, { pan: -0.6 + i * 0.2 }); glitter(b, t + 0.03, 0.1 * p, 0.6, 5200); } },
-    // A steel stamp with a wooden knob comes down on paper, on a table
-    stamp: (b, t, o) => { const k = o.k || 1; thump(b, t, 0.85 * k, 165, 0.1); [187, 298, 466, 702].forEach((f, i) => osc(b, t, f, 0.34 / (1 + i * 0.4), 0.09)); air(b, t, 0.6, 0.045, { f: 1500, q: 0.5 }); click(b, t, 0.4, 3600); ring(b, t, 1880, BAR.slice(0, 2), 0.05, 0.07); },
-
-    // Paper. A marker goes across it (o.d seconds), quick or slow
-    mark: (b, t, o) => { const d = o.d || 0.09; air(b, t, 0.34, d * 0.5, { f: 1900, to: 3300, in: d, a: d * 0.35, hold: d * 0.4, q: 1.3 }); air(b, t, 0.2, d * 0.5, { grit: true, rate: 1.6, f: 4200, a: d * 0.3, hold: d * 0.4, q: 0.7 }); },
-    scraps: (b, t) => { for (let i = 0; i < 9; i++) air(b, t + 0.75 * R() * R(), rr(0.12, 0.34), 0.035, { f: rr(1700, 4200), q: 1, a: 0.004, pan: rr(-0.7, 0.7) }); },
-    fibre: (b, t) => { air(b, t, rr(0.4, 1.1), rr(0.012, 0.035), { f: rr(1900, 5200), q: 0.5 }); if (R() < 0.35) air(b, t + rr(0.004, 0.02), rr(0.3, 0.7), 0.014, { f: rr(3000, 7000), q: 0.8 }); },
-    rip: (b, t) => { air(b, t, 0.7, 0.05, { grit: true, rate: 1.9, f: 2600, to: 4800, hold: 0.09, q: 0.5 }); air(b, t, 0.3, 0.05, { f: 3000, to: 4600, hold: 0.07, q: 0.7 }); air(b, t + 0.13, 0.4, 0.05, { f: 1300, q: 0.6 }); }, // the last of it comes away
-    knock: (b, t, o) => { ring(b, t, o.f || 520, WOOD, 0.4, 0.07); click(b, t, 0.3, 2800); },
-
-    // Fire
-    fuse: (b, t) => { air(b, t, 0.32, 0.12, { grit: true, rate: 1.7, type: "highpass", f: 2600, a: 0.05, hold: 1.05 }); air(b, t, 0.07, 0.1, { type: "highpass", f: 5000, a: 0.05, hold: 1.05 }); air(b, t + 1.42, 0.12, 0.05, { type: "highpass", f: 3000 }); },
-    boom: (b, t, o) => { const p = o.p == null ? 1 : o.p; blast(b, t, 0.45 + 0.6 * p, 0.7 + 1.2 * p); if (p > 0.5) air(b, t + 0.3, 0.4 * p, 1.1, { grit: true, rate: 0.6, f: 900, to: 400, a: 0.1, q: 0.5 }); },
-    glass: (b, t) => { air(b, t, 0.8, 0.09, { type: "highpass", f: 3000 }); click(b, t, 0.6, 1800); shards(b, t, 26, 0.75, 0.16); },
-    pour: (b, t) => { for (let i = 0; i < 16; i++) { const u = t + 0.1 + 0.9 * Math.pow(R(), 0.7); ring(b, u, rr(420, 980), WOOD.slice(0, 3), rr(0.06, 0.16), 0.05, { pan: rr(-0.6, 0.6) }); } }, // sticks on sticks
-    bite: (b, t, o) => { const f = note(3 + Math.min(17, o.n || 0)); osc(b, t, f, 0.6, 0.2, { type: "triangle", to: f * 1.5, in: 0.06 }); click(b, t, 0.24, 3000); },
-    crumble: (b, t) => { thump(b, t, 0.7, 170, 0.14); for (let i = 0; i < 12; i++) ring(b, t + 0.16 + 0.8 * R(), rr(300, 900), WOOD.slice(0, 3), rr(0.06, 0.18), 0.05, { pan: rr(-0.7, 0.7) }); },
+    rest: (b, t) => { note(b, t, D5, 0.5, 1.5, -0.1); note(b, t + 0.19, G5, 0.52, 2.1, 0.1); }, // you're rested: two notes, up
+    day: (b, t) => { felt(b, t, 0.7); note(b, t, G4, 0.46, 2.6, -0.15); note(b, t + 0.045, D5, 0.36, 2.6, 0.15); note(b, t + 0.13, G5, 0.2, 2.2, 0); }, // the day is crossed off: one low chord
+    best: (b, t) => { felt(b, t, 0.6); note(b, t, D5, 0.4, 1.9, -0.2); note(b, t + 0.1, G5, 0.4, 2.2, 0); note(b, t + 0.21, B5, 0.34, 2.6, 0.2); note(b, t + 0.21, D6, 0.2, 2.6, -0.1); }, // a new best: it climbs, and stays there
+    win: (b, t) => { felt(b, t, 0.85); note(b, t, G4, 0.42, 3.2, -0.2); note(b, t, D5, 0.34, 3.2, 0.2); note(b, t + 0.11, G5, 0.34, 3, 0); note(b, t + 0.21, A5, 0.16, 1.4, -0.2); note(b, t + 0.31, B5, 0.32, 3.2, 0.15); note(b, t + 0.43, D6, 0.28, 3.4, -0.15); note(b, t + 0.56, G6, 0.14, 3.4, 0.1); }, // someone's won
   };
-
-  // ---------- the celebrations: each one's sound, by the same clock as its picture (SC in FX) ----------
-  const C = {
-    strike: (b, t) => { air(b, t, 0.3, 0.05, { f: 500, to: 1900, in: 0.18, a: 0.17, q: 0.9, cut: true }); const h = t + 0.19; click(b, h, 1, 3000); ring(b, h, 830, BAR, 0.5, 1.3, { dull: 0.25, soft: 0.3 }); ring(b, h, 1244, DISC, 0.24, 0.8, { dull: 0.3 }); thump(b, h, 1, 180, 0.2); glitter(b, h + 0.02, 0.4, 0.9, 3800); }, // a hammer on hot steel
-    plate: (b, t) => { [[0.23, 1], [0.64, 0.5]].forEach(([d, p]) => { thump(b, t + d, p, 165, 0.26 * (0.5 + p)); air(b, t + d, 0.9 * p, 0.12, { type: "lowpass", f: 1300, fat: true }); ring(b, t + d, 330, DISC, 0.36 * p, 0.5, { dull: 0.25, soft: 0.3 }); click(b, t + d, 0.6 * p, 2400); }); let u = 0.8, g = 0.13; for (let i = 0; i < 9; i++) { ring(b, t + u, 390, DISC.slice(0, 5), 0.16 * Math.pow(0.86, i), 0.12); click(b, t + u, 0.16 * Math.pow(0.88, i), 2600); u += g; g *= 0.82; } }, // it drops, bounces, and rocks itself still
-    bolt: (b, t) => { [[0.15, 0.6], [0.56, 1]].forEach(([d, p]) => { for (let i = 0; i < 5; i++) air(b, t + d + i * rr(0.008, 0.022), p * Math.pow(0.8, i), 0.03, { type: "highpass", f: 900 }); air(b, t + d + 0.02, 0.9 * p, 0.6 + 0.5 * p, { type: "lowpass", f: 2600, to: 170, fat: true, q: 0.4 }); thump(b, t + d, 0.8 * p, 160, 0.25); }); for (let i = 0; i < 16; i++) { const u = t + 0.66 + 0.7 * R(); osc(b, u, rr(95, 130), 0.2, 0.03, { type: "sawtooth", pan: rr(-0.5, 0.5) }); air(b, u, 0.22, 0.02, { type: "highpass", f: 4000 }); } }, // and it runs over the metal for a while
-    fire: (b, t) => { const h = t + 0.17; thump(b, h, 0.95, 150, 0.35); air(b, t + 0.05, 1, 0.75, { type: "lowpass", f: 500, to: 1900, in: 0.25, a: 0.13, q: 0.5, fat: true }); air(b, h, 0.4, 1.1, { f: 900, to: 380, a: 0.1, q: 0.5 }); air(b, h + 0.06, 1.1, 1.2, { grit: true, rate: 1, type: "highpass", f: 1300, a: 0.1, hold: 0.25 }); },
-    splash: (b, t) => { [[0.24, 1], [0.66, 0.5]].forEach(([d, p]) => { thump(b, t + d, 0.7 * p, 230, 0.13); air(b, t + d, 0.95 * p, 0.55 * (0.4 + p), { f: 1500, to: 480, q: 0.45, a: 0.012 }); air(b, t + d + 0.03, 0.4 * p, 0.6, { type: "highpass", f: 3200, a: 0.05 }); }); for (let i = 0; i < 18; i++) { const f = rr(520, 1500); osc(b, t + 0.34 + 0.95 * R(), f, rr(0.08, 0.24), rr(0.03, 0.07), { to: f * rr(1.5, 2.1), a: 0.003, pan: rr(-0.7, 0.7) }); } }, // each drop is a bubble shutting: it goes up
-    shatter: (b, t) => { const h = t + 0.2; thump(b, h, 0.9, 190, 0.16); air(b, h, 1, 0.13, { type: "highpass", f: 2400 }); click(b, h, 0.8, 1500); shards(b, h, 34, 0.85, 0.2); shards(b, h + 0.85, 10, 0.4, 0.08); },
-    meteor: (b, t) => { air(b, t, 0.8, 0.03, { f: 2600, to: 420, in: 0.36, a: 0.34, q: 1.1, cut: true }); osc(b, t, 900, 0.22, 0.02, { to: 170, in: 0.36, a: 0.33, cut: true, fat: true }); blast(b, t + 0.36, 1, 1); thump(b, t + 0.85, 0.5, 150, 0.2); air(b, t + 0.6, 0.75, 1, { grit: true, rate: 0.55, f: 1100, to: 520, q: 0.5, a: 0.08 }); },
-    fireworks: (b, t) => { [[0.14, 0.5, -0.5], [0.5, 0.6, 0.5], [0.84, 1, 0]].forEach(([d, p, x]) => shell(b, t + d, p, x)); osc(b, t + 0.52, 1500, 0.09, 0.03, { to: 3000, in: 0.3, a: 0.05, hold: 0.24, cut: true }); },
-    molten: (b, t) => { air(b, t + 0.05, 0.6, 0.2, { type: "lowpass", f: 700, to: 1100, a: 0.08, hold: 0.62, q: 0.7, fat: true }); air(b, t + 0.11, 0.3, 0.3, { grit: true, rate: 0.7, f: 2400, hold: 0.55, q: 0.5 }); for (let i = 0; i < 12; i++) { const f = rr(150, 340); osc(b, t + 0.15 + 0.6 * R(), f, 0.34, 0.08, { to: f * 1.9, a: 0.006, fat: true }); } thump(b, t + 0.745, 0.7, 170, 0.2); ring(b, t + 0.745, 520, DISC.slice(0, 5), 0.18, 0.4); air(b, t + 0.96, 0.8, 0.75, { type: "highpass", f: 2000, to: 5200, a: 0.03 }); thump(b, t + 0.985, 0.7, 190, 0.18); }, // it fills to the brim, and the steam goes up
-    paper: (b, t) => { const h = t + 0.19; air(b, h - 0.12, 0.9, 0.06, { grit: true, rate: 1.7, f: 2300, to: 4600, in: 0.2, hold: 0.15, a: 0.02, q: 0.4 }); air(b, h, 0.8, 0.08, { f: 1700, q: 0.5 }); thump(b, h, 0.6, 210, 0.09); let u = 0.12, g = 0.031; for (let i = 0; i < 20; i++) { air(b, h + u, 0.5 * Math.pow(0.93, i), 0.022, { f: rr(1500, 2900), q: 0.9, a: 0.003, pan: rr(-0.6, 0.6) }); u += g; g *= 1.045; } }, // the first day comes off, and the rest go after it
-    warp: (b, t) => { osc(b, t, 85, 0.5, 0.02, { type: "sawtooth", to: 640, in: 0.66, a: 0.55, cut: true, fat: true }); suck(b, t, 0.65, 0.8, 350, 5200); blast(b, t + 0.66, 0.95, 0.9); osc(b, t + 0.66, 900, 0.3, 0.7, { to: 120, in: 0.6, fat: true }); },
-    volcano: (b, t) => { air(b, t, 0.7, 0.05, { type: "lowpass", f: 260, to: 620, in: 0.2, a: 0.18, fat: true, cut: true }); blast(b, t + 0.22, 1, 1.1); thump(b, t + 0.58, 0.8, 150, 0.35); air(b, t + 0.58, 0.8, 0.9, { type: "lowpass", f: 1900, to: 300, fat: true, q: 0.5 }); air(b, t + 0.35, 0.7, 1.2, { grit: true, rate: 0.6, f: 1300, to: 600, q: 0.4, hold: 0.2 }); },
-    eclipse: (b, t) => { [98, 147, 196].forEach((f) => osc(b, t, f, 0.3, 0.7, { type: "triangle", a: 0.48, fat: true })); air(b, t, 0.25, 0.4, { f: 500, to: 2600, in: 0.52, a: 0.5, q: 1.6 }); const h = t + 0.52; thump(b, h, 0.7, 140, 0.4); chord(b, h, [10, 12, 14, 17], 0.2, 1.5); glitter(b, h, 0.14, 0.8, 6000); }, // the light comes round the edge
-    press: (b, t) => { osc(b, t + 0.05, 74, 0.22, 0.05, { type: "sawtooth", to: 118, in: 0.5, a: 0.12, hold: 0.36, cut: true, fat: true }); [0.215, 0.33, 0.43, 0.51].forEach((d, i) => { air(b, t + d, 0.5 + i * 0.1, 0.03, { type: "highpass", f: 1200 }); ring(b, t + d, 240 + i * 40, WOOD, 0.3, 0.06); }); const h = t + 0.6; thump(b, h, 1, 170, 0.25); air(b, h, 0.9, 0.35, { grit: true, rate: 0.8, f: 1500, to: 800, q: 0.4 }); air(b, h, 0.7, 0.06, { type: "highpass", f: 1800 }); chord(b, h + 0.03, [15, 17, 19], 0.18, 1.2); shards(b, h, 10, 0.5, 0.1); }, // it creaks, it gives, and there's a stone in it
-    launch: (b, t) => { const h = t + 0.3; air(b, t + 0.05, 0.3, 0.05, { type: "highpass", f: 2500, a: 0.2, cut: true }); thump(b, h, 1, 150, 0.4); air(b, h, 1, 0.8, { type: "lowpass", f: 700, to: 2300, in: 0.5, a: 0.03, hold: 0.45, fat: true, q: 0.4 }); air(b, h, 0.8, 0.9, { grit: true, rate: 0.5, f: 900, to: 420, hold: 0.4, q: 0.4 }); thump(b, t + 0.56, 0.6, 130, 0.5); osc(b, t + 0.56, 210, 0.3, 1, { type: "sawtooth", to: 95, fat: true }); },
-    supernova: (b, t) => { suck(b, t, 0.55, 0.9, 260, 6200); osc(b, t, 1700, 0.16, 0.02, { to: 190, in: 0.55, a: 0.4, cut: true }); blast(b, t + 0.58, 1.1, 1.2); chord(b, t + 0.62, [5, 10, 14], 0.13, 1.2); },
-    blackhole: (b, t) => { osc(b, t, 420, 0.5, 0.02, { to: 62, in: 0.8, a: 0.5, cut: true, fat: true }); osc(b, t, 433, 0.4, 0.02, { to: 58, in: 0.8, a: 0.5, cut: true, fat: true }); suck(b, t + 0.1, 0.68, 0.8, 2800, 300); blast(b, t + 0.8, 1.05, 0.95); osc(b, t + 0.8, 70, 0.6, 0.8, { to: 330, in: 0.7, fat: true }); }, // it pulls it down, and throws it back
-    galaxy: (b, t) => { let u = 0, g = 0.085; for (let i = 0; i < 15 && u < 0.72; i++) { osc(b, t + u, note(5 + i), 0.13 + i * 0.012, 0.5, { pan: Math.sin(i * 1.3) * 0.8 }); u += g; g *= 0.93; } air(b, t, 0.35, 0.03, { f: 900, to: 5200, in: 0.72, a: 0.7, q: 1.4, cut: true }); const h = t + 0.72; thump(b, h, 0.85, 150, 0.35); chord(b, h, [10, 13, 15, 17], 0.2, 1.2); glitter(b, h, 0.24, 1, 4800); },
-    bigbang: (b, t) => { osc(b, t, 520, 0.4, 0.02, { to: 2600, in: 0.34, a: 0.3, cut: true }); suck(b, t, 0.36, 0.5, 900, 7000); blast(b, t + 0.56, 1.15, 1.2); thump(b, t + 0.9, 0.8, 140, 0.4); chord(b, t + 0.9, [8, 10, 12, 15], 0.17, 1); glitter(b, t + 0.7, 0.24, 1, 4200); }, // into a point, a moment of nothing, then everything
-    // The last night: shells, silence, all of it at once, and the number struck on a medal
-    finale: (b, t) => {
-      osc(b, t, 1300, 0.12, 0.03, { to: 2900, in: 0.37, a: 0.05, hold: 0.32, cut: true }); [[0.4, 0.9, 0], [0.84, 0.4, -0.6], [1.22, 0.45, 0.6], [1.52, 0.5, -0.3], [1.77, 0.55, 0.4]].forEach(([d, p, x]) => shell(b, t + d, p, x));
-      suck(b, t + 1.9, 0.37, 0.8, 300, 6500); const h = t + 2.3, m = t + 3.06; blast(b, h, 1.15, 1); for (let i = 0; i < 5; i++) shell(b, h + 0.09 + i * 0.1, 0.4, rr(-0.8, 0.8)); glitter(b, h, 0.4, 0.8, 3600);
-      thump(b, m, 1.1, 175, 0.3); click(b, m, 1, 2800); ring(b, m, 523, BELL, 0.42, 2.6, { dull: 0.3 }); ring(b, m, 1046, DISC, 0.16, 0.9, { dull: 0.3 }); chord(b, m + 0.02, [10, 12, 13, 15], 0.17, 2.1); glitter(b, m, 0.16, 1.2, 6000);
-    },
-  };
-  function shell(b, t, p, x) { thump(b, t, 0.9 * p, 165, 0.22); air(b, t, p, 0.05, { type: "highpass", f: 900, pan: x }); air(b, t, 0.8 * p, 0.5, { type: "lowpass", f: 2300, to: 240, fat: true, q: 0.4 }); air(b, t + 0.07, 0.7 * p, 0.8, { grit: true, rate: 1.4, type: "highpass", f: 3000, a: 0.06, pan: x }); }
-  // How much of the room each has; the rest are dry
-  const WET = { over: 0.25, level: 0.12, go: 0.12, bell: 0.3, slam: 0.4, stamp: 0.16, boom: 0.7, gold: 0.5, flood: 0.4, glass: 0.4, snap: 0.2, slab: 0.25, crumble: 0.2, rack: 0.1, plate: 0.08, land: 0.15 };
-
-  // ---------- making them ----------
   function open() {
     if (K || dead) return K; const A = window.AudioContext || window.webkitAudioContext; if (!A) { dead = true; return null; }
     try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (e) { /* only an iPhone has it: over your music, and quiet when the phone is */ }
     try { K = kit(new A({ latencyHint: "interactive" })); } catch (e) { dead = true; } return K;
   }
-  const sleep = (s) => { awake = Math.max(awake, performance.now() + s * 1000); clearTimeout(sleepT); sleepT = setTimeout(() => { if (!K || held) return; const left = awake - performance.now(); if (left > 20) sleep(left / 1000); else try { K.C.suspend(); } catch (e) { /* ignore */ } }, Math.max(50, awake - performance.now())); };
-  // f(when) once the phone's sound is running. Woken too late (an iPhone waits for a tap), it's not made at all
-  function ready(f) {
-    const k = open(); if (!k) return; const t0 = performance.now(), go = () => { if (performance.now() - t0 > 250) return; const b = f(k, k.C.currentTime); if (b) { const s = b.end - k.C.currentTime; sleep(s + 1.4); setTimeout(() => { try { b.g.disconnect(); b.s.disconnect(); } catch (e) { /* ignore */ } }, s * 1000 + 300); } };
-    try { if (k.C.state === "running") go(); else { const p = k.C.resume(); if (p && p.then) p.then(go, () => {}); } } catch (e) { /* silent */ }
-  }
-  const make = (k, t, f, v, w, o) => { const b = bus(k, v, w); f(b, t, o); return b; };
-  function cut(s) { if (!now || !K) return; const b = now, t = K.C.currentTime; now = null; try { b.g.gain.cancelScheduledValues(t); b.g.gain.setValueAtTime(b.g.gain.value, t); b.g.gain.linearRampToValueAtTime(0, t + (s || 0.12)); } catch (e) { /* ignore */ } }
+  // The phone's sound goes back to sleep once the last one has faded
+  const sleep = (s) => { awake = Math.max(awake, performance.now() + s * 1000); clearTimeout(sleepT); sleepT = setTimeout(() => { if (!K) return; const left = awake - performance.now(); if (left > 20) sleep(left / 1000); else try { K.C.suspend(); } catch (e) { /* ignore */ } }, Math.max(50, awake - performance.now())); };
+  function make(k, t, name) { const g = k.C.createGain(), s = k.C.createGain(), b = { k, g, end: 0 }; s.gain.value = 0.5; g.connect(k.top); g.connect(s); s.connect(k.wet); S[name](b, t); return b; }
+  function cut(s) { if (!now || !K) return; const b = now, t = K.C.currentTime; now = null; try { b.g.gain.setValueAtTime(b.g.gain.value, t); b.g.gain.linearRampToValueAtTime(0, t + (s || 0.2)); setTimeout(() => b.g.disconnect(), (s || 0.2) * 1000 + 100); } catch (e) { /* ignore */ } }
   const SND = {
-    names: Object.keys(S), scenes: Object.keys(C), last: null,
-    // o.v: how loud (1), o.at: in how many ms
-    play(name, o) { if (!S[name]) return; o = o || {}; SND.last = name; ready((k, t) => make(k, t + (o.at || 0) / 1000 + 0.004, S[name], o.v == null ? 1 : o.v, WET[name] || 0, o)); },
-    // The sound comes out a little after it's made: what the phone says it takes, up to a tenth of a second, is taken off
-    scene(name, two) {
-      if (!C[name]) return; SND.last = name; const t0 = performance.now();
-      ready((k, t) => { cut(0.08); const x = k.C, late = Math.min(0.1, x.outputLatency || x.baseLatency || 0) + (performance.now() - t0) / 1000; now = make(k, t - late, C[name], two && C[two] ? 0.8 : 1, 0.5, {}); if (two && C[two]) C[two](now, t - late, {}); return now; });
+    names: Object.keys(S),
+    // at: in how many ms. Woken too late (an iPhone waits for a tap), it's not made at all
+    play(name, at) {
+      const k = S[name] && open(); if (!k) return; const t0 = performance.now(), go = () => { if (performance.now() - t0 > 250) return; cut(0.12); now = make(k, k.C.currentTime + 0.004 + (at || 0) / 1000, name); sleep(now.end - k.C.currentTime + 2.6); };
+      try { if (k.C.state === "running") go(); else { const p = k.C.resume(); if (p && p.then) p.then(go, () => {}); } } catch (e) { /* silent */ }
     },
     cut,
-    // While a page that needs it at once is open (the counter, a party, the test), the phone's sound stays on
-    hold(on) { held = !!on; if (on) ready(() => null); else { light = false; if (K) { K.hp.frequency.value = 55; sleep(1.5); } } },
-    // While movement is being counted: nothing low, so the speaker can't shake what the phone feels
-    light(on) { light = !!on; if (K) K.hp.frequency.value = light ? 320 : 55; },
-    off() { cut(0.03); if (K) try { K.C.suspend(); } catch (e) { /* ignore */ } },
-    render(name, o, s) { // "fx:plate" is the celebration, "plate" the plate
-      const x = name.slice(0, 3) === "fx:" ? C[name.slice(3)] : S[name]; const A = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new A(2, Math.round(48000 * (s || 3)), 48000), k = kit(c); make(k, 0.01, x, 1, x === S[name] ? WET[name] || 0 : 0.5, o || {}); return c.startRendering();
-    },
+    render(name, s) { const A = window.OfflineAudioContext || window.webkitOfflineAudioContext, c = new A(2, Math.round(48000 * (s || 5)), 48000); make(kit(c), 0.01, name); return c.startRendering(); }, // into a buffer, for the tests
   };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) SND.off(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { cut(0.05); if (K) try { K.C.suspend(); } catch (e) { /* ignore */ } } });
   return SND;
 })();
 </script>
@@ -4990,7 +4867,7 @@ window.SND = (function () {
   }
 
   // ---------- backup & restore ----------
-  const exportData = () => JSON.stringify({ app: "100-days-hard", format: 1, exportedAt: new Date().toISOString(), settings: state.settings, goals: state.goals, days: stored().days });
+  const exportData = () => JSON.stringify({ app: "100-days-hard", format: 1, exportedAt: new Date().toISOString(), ...(bridge && bridge.feelAbout ? { motor: bridge.feelAbout() } : {}), settings: state.settings, goals: state.goals, days: stored().days });
   const backupName = () => "100-days-hard-backup-" + todayISO() + ".json";
 
   // The backup file is all your history, so it's written once things settle (10 seconds without a change) or when you
@@ -5185,7 +5062,7 @@ window.SND = (function () {
     healthSync();
     checkForUpdate();
     render(); takeTicks(); backAgain();
-    setTimeout(() => lbSend(), 4000); // after the health sync
+    setTimeout(() => lbSend(false, true), 700); setTimeout(() => lbSend(), 4000); // whether somebody's waiting; then again after the health sync
   };
 
   // Tick steps, sleep and workouts when the number reaches the target. A tick the app made itself comes off again
@@ -5224,22 +5101,79 @@ window.SND = (function () {
   // ---------- rendering ----------
   const main = document.getElementById("main");
   let deferred = false;
-  // A light buzz: "tick" for small things, "confirm" for something done, "start"/"end" around a drag.
+  // ---------- how it feels in the hand ----------
+  // Every tap answers, and what lands on the screen lands in the hand: a page seats itself, a plate clanks, a stamp thumps.
+  // FEEL says how, as scores Feel.java plays on the phone's own motor: c click, t tick, l low tick, d thud, s spin, r and R
+  // a quick and a slow rise, f a fall, h a hum (:ms), B a blast; then how strong (1 to 100) and @ how long after the one before.
+  // Small things tick, pages are two beats (it comes, it's there), heavy things thud. Strengths a third or more apart, or
+  // nobody can tell them apart; two beats 45 ms or more apart, or they're one.
+  const pc = (v) => Math.max(1, Math.min(100, Math.round(v)));
+  const FEEL = {
+    // taps
+    key: "c45", press: "c75", slot: "t75", tick: "t60", on: "c85", off: "l65 l32@45", back: "c48 l34@48", into: "l46 c60@50", tab: "c64 l42@48", page: "l48 t66@14 t38@18",
+    open: "r42 c88", close: "f62 c40", grab: "l55 c52@15", drop: "d58", ok: "c55 c96@65", undo: "l60", no: "l82 l82@60 l82@60", full: "r48 c94", wait: "R62",
+    // Now: the marker on a task, and through a day
+    mark: "t58 c98@46", stroke: "h44:280", cross: "d100", scraps: "c58 t42@50 t32@60 t24@75", tear: () => (Math.random() < 0.5 ? "l" : "t") + pc(22 + Math.random() * 44), rip: "f92 t52@12",
+    // steel and rubber. w: a plate's weight against the heaviest, p: how hard, k: how large
+    plate: (o) => "c" + pc(52 + 46 * o.w) + (o.w > 0.4 ? " l" + pc(50 * o.w) + "@10" : ""), rack: "c94 c62@50", knock: "c86", stamp: (o) => "d" + pc(84 * (o.k || 1)) + " l44@15", slab: (o) => "d" + pc(42 + 58 * (o.p || 0.5)),
+    slam: (o) => "d" + pc(62 + 50 * o.p) + (o.gold ? " t74@30 t62@46 t52@56 t42@68 t30@86" : " t44@30"), rested: "d96 d96@120",
+    // the counter, held to you. k: how close to your best (0 to 1)
+    count: "c64", go: "c100 c82@52", rep: (o) => "c" + pc(68 + 32 * (o.k || 0)), ten: "c100 c86@62", level: "c100 c100@58 c100@58", done: "c84 l58@50", sag: "s96 s96@55", good: "t60 c92@46", land: (o) => "d" + pc(60 + 40 * (o.k || 0)),
+    gold: "r72 d100 t70@26 t54@46 t40@60 t28@80", snap: "c100 t72@16 t46@22", bell: "d100 c84@70 c84@70", soon: "c88 c88@72", fall: (o) => "t" + pc(26 + 46 * (o.k || 0)), flood: "r84 r96@5 d100@5", phone: "f56 d84",
+    // all that fuel
+    boom: (o) => "B" + pc(100 * o.p), pour: "t30 t42@44 l34@36 t48@30 t36@40 l42@28 t52@34 t40@30 l36@38 t30@46", bite: "c80", crumble: "d72 t44@30 l40@40 t34@46 l30@52 t24@66",
+    blow: (o) => (o.p < 0.3 ? "c" + pc(50 + 130 * o.p) + " l36@12" : "d" + pc(48 + 54 * o.p) + (o.p > 0.6 ? " l52@15 l34@45" : "")),
+  };
+  // Each celebration's blows, by the same clock as its picture (SC in FX): the pull before it, the hit, what falls after
+  const FXFEEL = {
+    strike: [[190, "d100 t82@10 t62@34 t46@52 t30@80"]], plate: [[230, "d100"], [640, "d62 t52@58 t45@44 t38@34 t31@28 t24@22"]], bolt: [[150, "c72 t42@14"], [560, "d100 s52 t50@60 t34@88 t46@40"]],
+    fire: [[30, "r66"], [180, "d92 l54@12 l44@40 l50@58 l34@62 l26@72"]], splash: [[240, "d92 l42@12"], [660, "d54 t42@58 t32@78 t24@70"]], shatter: [[200, "c100 t82@14 t64@20 t76@30 t50@44 t36@68 t26@90"]],
+    meteor: [[200, "r82"], [360, "d100 l60@12 l46@40"], [850, "d48 l28@40"]], fireworks: [[140, "d56 t36@48"], [500, "d68 t42@48"], [840, "d100 t60@30 t50@40 t40@50 t30@60 t20@70"]], molten: [[110, "l42 l47@58 l52@58 l57@58 l62@58 l68@58"], [745, "d78"], [985, "d92 l40@20 l28@44"]],
+    paper: [[30, "r58"], [190, "c92 t52@24 t50@24 t46@26 t42@28 t38@30 t34@33 t30@36 t26@40 t22@45"]], warp: [[150, "R100"], [660, "d100 l52@12 l34@52"]], volcano: [[60, "r72"], [220, "d100 l66@10"], [580, "d84 l56@12 l44@42 l34@62 l26@74"]],
+    eclipse: [[20, "R72"], [520, "d88 t46@60 t30@90"]], press: [[215, "c44 c54@92"], [430, "c66"], [515, "c78"], [600, "d100 t62@20 t46@40 t30@62"]], launch: [[300, "d92"], [560, "R100"], [1080, "l62 l46@52 l32@62 l20@82"]],
+    supernova: [[70, "R100"], [580, "d100 s72 l40@34 l26@66"]], blackhole: [[290, "R100"], [800, "d100 f72 l34@32"]], galaxy: [[0, "t24 t27@84 t31@74 t35@66 t39@58 t44@50 t49@44 t55@38 t62@32"], [720, "d96 t46@50 t32@72 t22@90"]], bigbang: [[60, "r62"], [560, "d100 s82"], [900, "d84 t42@50 t28@72"]],
+    finale: [[250, "r54"], [400, "d92 t46@40 t30@64"], [840, "d46 t30@50"], [1220, "d52 t32@50"], [1520, "d58 t34@46"], [1770, "c64"], [1790, "R100"], [2300, "d100 s92 s60 t40@30"], [3060, "d100 t76@60 t56@90 t40@120 t28@150 t18@180"]],
+  };
+  // The phone lies on the floor while it counts push-ups, and you're looking at it: it stays quiet, or it would only rattle
+  const onFloor = () => !!rep && rep.kind === "push" && (rep.ph === "count" || (rep.ph === "ready" && !!rep.from));
+  const feelHow = () => S().haptics || "full"; // Settings: "off", "light", unset = full
+  let feelNow = null, feelWas = { at: 0, w: 0, end: 0 };
+  const FEEL_LAST = { c: 16, t: 9, l: 14, d: 100, s: 140, r: 150, R: 500, f: 95, B: 700 }; // about how long each lasts (ms)
+  // Several at once (a key that opens a page that lands): the heaviest is the one you feel, and nothing light cuts it off
+  function feel(k, o) {
+    try {
+      if (feelHow() === "off" || document.hidden || onFloor()) return; const f = FEEL[k], t = typeof f === "function" ? f(o || {}) : f || k, w = Math.max(...t.split(" ").map((x) => (/^h/.test(x) ? 2.6 : /^[dRB]/.test(x) ? 2 : /^[rfs]/.test(x) ? 1.4 : /^c/.test(x) ? 1 : 0.7) * parseInt(x.slice(1), 10)));
+      if (feelNow) { if (w > feelNow.w) feelNow = { t, w }; return; }
+      feelNow = { t, w }; Promise.resolve().then(() => { const n = feelNow, at = performance.now(); feelNow = null; if ((at - feelWas.at < 40 && n.w < feelWas.w) || (at < feelWas.end && n.w < feelWas.w * 0.6)) return; feelWas = { at, w: n.w, end: at + n.t.split(" ").reduce((a, x) => a + +(x.match(/@(\d+)/) || [0, 0])[1] + +(x.match(/:(\d+)/) || [0, FEEL_LAST[x[0]]])[1], 0) }; feelPlay(feelHow() === "light" ? n.t.replace(/([a-zA-Z])(\d+)/g, (x, a, v) => a + pc(v * 0.55)) : n.t); });
+    } catch (e) { /* no haptics here */ }
+  }
+  const FEEL_MS = { c: 14, t: 7, l: 9, d: 48, s: 60, r: 40, R: 90, f: 30, B: 380 }; // a browser on Android only knows on and off: how strong becomes how long
+  function feelPlay(t) {
+    try {
+      if (bridge && bridge.feel) { bridge.feel(t); return; }
+      if (navigator.vibrate) { const l = []; t.split(" ").forEach((x, i) => { const g = +(x.match(/@(\d+)/) || [0, 0])[1], h = x.match(/:(\d+)/); if (i) l.push(Math.max(30, g)); l.push(Math.max(5, Math.round((h ? h[1] * 0.4 : FEEL_MS[x[0]]) * parseInt(x.slice(1), 10) / 100))); }); navigator.vibrate(l); return; }
+      feelApple();
+    } catch (e) { /* no haptics here */ }
+  }
+  // An iPhone has no way to ask for a buzz, but Safari's own switch ticks as it's flipped: one that nobody sees is
+  let appleSw = null;
+  function feelApple() {
+    const on = document.activeElement || {}; if (!/iPhone/.test(navigator.userAgent) || (/^(INPUT|TEXTAREA|SELECT)$/.test(on.tagName) && !(appleSw && appleSw.contains(on)))) return; // it could take the keyboard away
+    if (!appleSw) { appleSw = document.createElement("label"); appleSw.setAttribute("aria-hidden", "true"); appleSw.style.cssText = "position:fixed;left:-99px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none"; appleSw.innerHTML = '<input type="checkbox" switch>'; ["click", "input", "change"].forEach((t) => appleSw.addEventListener(t, (ev) => ev.stopPropagation())); document.body.appendChild(appleSw); }
+    appleSw.click(); if (appleSw.contains(document.activeElement)) document.activeElement.blur();
+  }
+  const feelStop = () => { feelNow = null; feelWas.w = 0; try { if (bridge && bridge.feelStop) bridge.feelStop(); else if (!bridge && navigator.vibrate) navigator.vibrate(0); } catch (e) { /* ignore */ } };
+  // The names from before: "tick" for small things, "confirm" for something done, "start"/"end" around a drag.
   let lastConfirm = 0;
   function buzz(kind) {
     if (kind === "confirm") { if (Date.now() - lastConfirm < 900) return; lastConfirm = Date.now(); } // one goal, one buzz (the check filling and its toast land together)
-    try {
-      if (bridge && bridge.haptic) bridge.haptic(kind);
-      else if (navigator.vibrate) navigator.vibrate(kind === "confirm" ? 14 : 6);
-    } catch (e) { /* no haptics here */ }
+    feel({ confirm: "ok", start: "grab", end: "drop", reject: "no" }[kind] || "tick");
   }
-  // A sound (window.SND, a script of its own above this one), where something lands, breaks or is struck: never for a plain
-  // button. One switch in Settings for all of them (settings.sounds: false = off). In the counter, a party and the test,
-  // where you aren't looking, they play as loud as the phone's media; anywhere else not while it's on silent or vibrate.
-  const sndOn = () => !!window.SND && S().sounds !== false && !document.hidden;
-  function snd(name, o) { try { if (sndOn() && (under() || !bridge || !bridge.loud || bridge.loud())) window.SND.play(name, o); } catch (e) { /* silent */ } }
-  function sndScene() { try { if (sndOn() && window.FX.last) window.SND.scene(window.FX.last.scene, window.FX.last.with); } catch (e) { /* silent */ } } // the celebration that's just begun
-  const sndCut = (s) => { try { if (window.SND) window.SND.cut(s); } catch (e) { /* silent */ } }, sndHold = () => { try { if (window.SND) window.SND.hold(sndOn() && under()); } catch (e) { /* silent */ } }, sndLight = (on) => { if (window.SND) window.SND.light(on); };
+  // A sound (window.SND, a script of its own above this one) only where you aren't looking, or for the few moments that earn
+  // one: you're rested, a day is crossed off, a new best, a win. Never while something is counted, and never while the phone
+  // is on silent or vibrate. settings.sounds: false = off.
+  function tone(name, at) { try { if (window.SND && S().sounds !== false && !document.hidden && (!bridge || !bridge.loud || bridge.loud())) window.SND.play(name, at || 0); } catch (e) { /* silent */ } }
+  const toneCut = (s) => { try { if (window.SND) window.SND.cut(s); } catch (e) { /* silent */ } };
   const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   // When the page last scrolled. A tap that lands right after (say, to stop a fling) never ticks a goal step.
   let lastScroll = 0;
@@ -5259,7 +5193,7 @@ window.SND = (function () {
   let places = {}, placeOn = null;
   const placeKey = () => (view === "settings" || (view === "today" && viewDate !== todayISO()) ? null : view);
   function placeGo(to) {
-    dayFrom = ""; viewDate = todayISO(); view = to; render(true);
+    feel("tab"); dayFrom = ""; viewDate = todayISO(); view = to; render(true);
     window.scrollTo(0, places[to] || 0);
   }
   function render(force) {
@@ -5308,6 +5242,7 @@ window.SND = (function () {
 
   // A new tab slides in from the side it sits on (a plain fade when coming from Settings).
   function slideIn(dir) {
+    feel(dir < 0 ? "back" : "into");
     if (reduceMotion || !main.animate) return;
     main.animate([{ opacity: 0.35, transform: "translateX(" + dir * 14 + "px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
@@ -6370,7 +6305,8 @@ window.SND = (function () {
   let noteAway = ""; // the one swiped away: back the next time the app starts
   function topNote() {
     let o = null; const why = alertsWant() && alertsWhy();
-    if (update && bridge) o = updateNote();
+    if (partyCall()) o = { k: "party", t: themName() + " is waiting in Party", b: [["party-join", "Join"]] };
+    else if (update && bridge) o = updateNote();
     else if (blockerBack) o = { k: "blocker", t: "Turn Auto Blocker back on", b: [["open-blocker", "Open it"]], x: true };
     else if (why && !(localGet(QUIET_KEY) || "").split(",").includes(why)) o = { k: "alerts " + why, t: ALERTS[why][0], b: [["alerts-fix", ALERTS[why][1]]], x: true, low: why !== "off" };
     return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);
@@ -7136,7 +7072,7 @@ window.SND = (function () {
       const top = window.scrollY + el.getBoundingClientRect().top - 12;
       if (top < window.scrollY - 24) window.scrollTo(0, Math.max(0, top));
       redJumped = true;
-      el.classList.add("done"); buzz("start"); snd("mark", { d: 0.32 }); if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 400); return;
+      el.classList.add("done"); feel("cross"); tone("day"); if (date === todayISO()) setTimeout(() => coachMoment("crossed"), 400); return;
     }
     redHold = date;
     const blk = el.querySelector(".block"); if (blk) blk.style.willChange = "transform";
@@ -7178,9 +7114,9 @@ window.SND = (function () {
     const press = "translateY(3px) scale(0.988)";
     outHold = Date.now() + 2300; // the list closes up after this, not during it
     block.animate([{ transform: "none" }, { transform: press }], { duration: 170, easing: "cubic-bezier(0.3, 0, 0.6, 1)", fill: "forwards" });
-    setTimeout(() => { d.classList.add("done", "x-draw"); snd("mark", { d: 0.32, v: 1.3 }); }, 150);
+    setTimeout(() => { d.classList.add("done", "x-draw"); feel("stroke"); }, 150);
     setTimeout(() => {
-      buzz("start"); snd("slab", { p: 0.5 }); snd("scraps");
+      feel("cross"); tone("day");
       block.animate([{ transform: press }, { transform: "translateY(-4px) scale(1.008)", offset: 0.4 }, { transform: "none" }],
         { duration: 460, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "forwards" }).onfinish = (e) => e.target.cancel();
       celebrate(true);
@@ -7215,8 +7151,8 @@ window.SND = (function () {
     }
     setTimeout(() => {
       const sq = day.querySelector(".wk7 .on");
-      if (sq) { snd("mark", { d: 0.08, v: 0.7 }); sq.classList.add("x"); sq.querySelector(".su-sheet").animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); }
-      buzz("tick");
+      if (sq) { sq.classList.add("x"); sq.querySelector(".su-sheet").animate([{ transform: "scale(1.35)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); }
+      feel("scraps");
     }, 360);
     setTimeout(() => fx.remove(), 1600);
   }
@@ -7234,6 +7170,7 @@ window.SND = (function () {
   const XMARK = '<svg class="xmark" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="x1" pathLength="1" d="' + XPATH + '"/><path class="xs" pathLength="1" d="M2 64.5 Q46 56.5 98 45.5"/><path class="xh" pathLength="1" d="M3 55.6 Q46 47.6 97 36.6"/></svg>';
   // Moving between days: the new sheet settles in, from above going back (a page put back on the pad), from below going on.
   function turnSheet(dir) {
+    feel("page");
     const el = document.querySelector("#day-sheet .block");
     if (reduceMotion || !el || !el.animate) return;
     el.animate([{ opacity: 0.4, transform: "translateY(" + (dir < 0 ? -10 : 8) + "px) rotate(" + (dir < 0 ? -1.2 : 0.6) + "deg)" }, { opacity: 1, transform: "none" }],
@@ -7614,7 +7551,7 @@ window.SND = (function () {
     const con = (c) => (c && Object.keys(CONTESTS).includes(c.k) ? { k: c.k, v: int(c.v, 1e5), a: !!c.a } : null), past = {}, sc = {}, cheers = {};
     Object.keys(obj(T.past)).filter(date).slice(-10).forEach((k) => { const x = obj(T.past[k]); past[k] = { d: days(x.d), w: wins(x.w), c: con(x.c) }; });
     Object.keys(obj(T.sc)).filter(date).forEach((k) => (sc[k] = int(T.sc[k], 100))); Object.keys(obj(T.cheers)).slice(0, 200).forEach((k) => (cheers[k] = num(T.cheers[k], 1e14)));
-    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, stakes };
+    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, stakes, party: num(T.party, 1e14) };
   }
   const duoDoor = (d) => { const k = from64(d.key); return { id: toHex(hashOf(k, "id")).slice(0, 32), key: toHex(hashOf(k, "door")).slice(0, 64) }; };
 
@@ -7768,14 +7705,14 @@ window.SND = (function () {
   let lbSent = "", lbT = null;
   const lbSoon = (ms) => { if (!lbOn() || practice) return; clearTimeout(lbT); lbT = setTimeout(() => lbSend(), ms || 4000); };
   // Leaves our box and brings theirs back. Quiet without a connection: the next open tries again.
-  async function lbSend(force) {
+  async function lbSend(force, back) { // back: the app has just come to the screen
     if (!lbOn()) return { ok: true };
     if (lb.busy) { lb.again = true; return { error: "busy" }; }
     closeWeeks();
-    const D = duo, m = myWeek(), out = { v: 1, s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers, ...stakeShare() }, sig = JSON.stringify(out);
-    if (!force && D.them && sig === lbSent && Date.now() - lb.at < (view === "race" ? 12000 : 55000)) return { ok: true }; // looking at the board: news within seconds
+    const D = duo, m = myWeek(), out = { v: 1, s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers, ...stakeShare(), ...(link && link.door && link.ph === "look" ? { party: Math.floor(lbNow() / 60000) * 60000 } : {}) }, sig = JSON.stringify(out);
+    if (!force && D.them && sig === lbSent && Date.now() - lb.at < (back ? 2000 : view === "race" ? 12000 : 55000)) return { ok: true }; // looking at the board: news within seconds
     const box = force || sig !== lbSent || Date.now() - (D.wrote || 0) > 6 * 3600000 ? seal(from64(D.key), { ...out, n: D.n + 1, at: lbNow() }) : null;
-    lb.busy = true; const r = await boardAsk("/two", "POST", { ...duoDoor(D), s: D.s, ...(box ? { box } : {}) }); lb.busy = false;
+    lb.busy = true; lb.tried = Date.now(); const r = await boardAsk("/two", "POST", { ...duoDoor(D), s: D.s, ...(box ? { box } : {}) }); lb.busy = false;
     if (duo !== D) return r; // left meanwhile
     lb.fail = !r.ok;
     if (r.gone) { duoOver(themName() + " left the head to head"); return r; }
@@ -7786,16 +7723,27 @@ window.SND = (function () {
       if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { D.them = T; D.name = T.name; delete D.wait; stakeSettle(); } // an older box handed over again is ignored
       duoKeep();
     }
-    drawStrip(); lbDraw(true); if (view === "race") { if (sheet.hidden) render(); } else idle(raceWarm);
+    drawStrip(); lbDraw(true); if (view === "race") { if (sheet.hidden) render(); } else idle(raceWarm); partyNoted();
     if (r.ok) setTimeout(lbMaybe, 50);
     if (r.ok && !D.them && view === "race") lbSoon(1500); // just paired: their week is on its way
     if (lb.again) { lb.again = false; lbSoon(); }
     return r;
   }
-  setInterval(() => { if (view === "race" && !document.hidden) lbSend(); }, 15000); // while you're looking at it
+  setInterval(() => { if (document.hidden) return; partyNoted(); if (view === "race" || Date.now() - (lb.tried || 0) > 50000) lbSend(); }, 15000); // while you're looking at it; anywhere else once a minute, whether the last one got through or not
+  // The other one is in Party, waiting for you
+  const partyCall = () => (lbOn() && duo.them && duo.them.party && Math.abs(lbNow() - duo.them.party) < 150000 && !under() ? duo.them.party : 0);
+  function partyJoin() {
+    if (!duo || !duo.them) { render(true); return; }
+    const old = partyLoad(); if (old && !old.net && old.turns.length && old.ph !== "end") { toast("Finish the party on this phone first"); return; } // with other people's turns in it
+    duo.them.party = 0; duoKeep(); render(true); partyOpen(null); if (!party) return;
+    if (party.net) pnLeave(); // the one from before: they're waiting in a new one
+    party.own = true; party.ph = "who"; party.turns = []; pnLink();
+  }
+  // The note about it goes when they do, and one that was put away is only that call
+  function partyNoted() { if (under()) return; if (noteAway === "party" && !partyCall()) noteAway = ""; if (view === "today" && (noteShown === "party") !== (!!partyCall() && noteAway !== "party")) render(); }
   function duoOver(say) {
     duo = null; duoKeep(); lbSent = ""; lb.stack = []; if (sheetMode === "board") closeSheet();
-    drawStrip(); if (view === "settings" || view === "race") render(); if (say) toast(say);
+    drawStrip(); if (view === "settings" || view === "race" || noteShown === "party") render(); if (say) toast(say);
   }
   // Leaving deletes both boxes and tells the other phone. Without a connection it's sent the next time the app opens.
   const LEFT_KEY = "hundred-days-hard.duoLeft";
@@ -7980,13 +7928,13 @@ window.SND = (function () {
   const lbHead = (title, extra) => '<header class="lb-h"><h2>' + title + "</h2>" + (extra || "") + lbClose() + "</header>";
   function lbGo(page, arg, keep) {
     if (keep !== false && lb.page) lb.stack.push([lb.page, lb.arg, sheet.scrollTop]); else if (!lb.page) lb.stack = [];
-    lb.page = page; lb.arg = arg; lb.fresh = true; lbDraw(); sheet.scrollTop = 0;
+    feel("into"); lb.page = page; lb.arg = arg; lb.fresh = true; lbDraw(); sheet.scrollTop = 0;
   }
   function lbBack() {
     if (lb.page === "pair" && pr) { pairEnd(); return; }
     const p = lb.stack.pop();
     if (!p) { const at = lb.page; closeSheet(); if (view === "race" && (at === "replay" || at === "winner")) render(); return; } // the belt's new owner, and what's new on the bar, are on the page under it
-    [lb.page, lb.arg] = p; lbDraw(); sheet.scrollTop = p[2] || 0;
+    feel("back"); [lb.page, lb.arg] = p; lbDraw(); sheet.scrollTop = p[2] || 0;
   }
   const LB_PAGES = { points: lbHow, pair: lbPair, replay: lbReplay, winner: lbWinner, back: lbBackAgain, belt: lbBelt, stake: lbStake };
   // quiet = new numbers arrived: redraw in place, and leave a form being filled in alone
@@ -8015,7 +7963,7 @@ window.SND = (function () {
   // The leaderboard is a place of its own, like Now and History
   let raceOnce = false; // it's been open since the app started: a tab brings it back as you left it
   function raceGo(tab) {
-    const from = view; lb.stack = []; lb.page = ""; if (!sheet.hidden) closeSheet();
+    feel("tab"); const from = view; lb.stack = []; lb.page = ""; if (!sheet.hidden) closeSheet();
     view = "race"; viewDate = todayISO(); raceDay = null; raceMore = false; raceOnce = true; render(true); window.scrollTo(0, 0);
     if (!tab) slideIn(from === "today" ? 1 : from === "history" ? -1 : 0);
   }
@@ -8211,7 +8159,7 @@ window.SND = (function () {
     if (!bar.root.querySelector(".rc-cv")) { bar.raf = 0; bar.on = null; return; }
     let busy = false; const got = [0, 0];
     bar.sides.forEach((l, s) => l.forEach((p) => {
-      if (p.at) { const k = Math.max(0, Math.min(1, (now - p.at) / p.ms)); p.a = Math.min(1, k * 3); p.dx = p.from * Math.pow(1 - k, 1.6); if (k < 1) busy = true; else { p.at = 0; if (bar.news && !p.off) { if (now - bar.ticked > 90) buzz("tick"); bar.ticked = now; } if ((bar.news || bar.root === sheet) && !p.off && now - (bar.rang || 0) > 60) { bar.rang = now; snd("plate", { w: p.w / 10, v: 0.8 }); } } }
+      if (p.at) { const k = Math.max(0, Math.min(1, (now - p.at) / p.ms)); p.a = Math.min(1, k * 3); p.dx = p.from * Math.pow(1 - k, 1.6); if (k < 1) busy = true; else { p.at = 0; if (bar.news && !p.off) bar.ticked = now; if ((bar.news || bar.root === sheet) && !p.off && now - (bar.rang || 0) > 60) { bar.rang = now; feel("plate", { w: p.w / 10 }); } } }
       if (!p.at && !p.off && p.c !== "x") got[s] += p.w;
     }));
     const aim = busy ? tipOf(Math.round(got[1] - got[0]), 3.4) : bar.to; let t = Math.min(0.05, (now - bar.last) / 1000); bar.last = now;
@@ -8366,17 +8314,17 @@ window.SND = (function () {
     g.fillStyle = "rgba(255,255,255,0.28)"; g.fillRect(8, 8, w - 16, 0.9); g.translate(w / 2, h / 2); const disc = (r, f, y) => { g.beginPath(); g.arc(0, y || 0, r, 0, 7); g.fillStyle = f; g.fill(); }, st = (r) => lin([-r * 0.6, -r, r * 0.6, r], [[0, "#F6F7F8"], [0.3, "#B4B8BC"], [0.55, "#6B7075"], [0.75, "#A3A8AC"], [1, "#4A4E53"]]);
     disc(29, "rgba(0,0,0,0.35)", 4); disc(27, st(27)); disc(24.5, "#2C2E32"); disc(23, st(23)); disc(9, "rgba(0,0,0,0.25)", 1); disc(8, st(8)); return c;
   }
-  const thud = (p) => { try { if (bridge && bridge.boomPower) bridge.boomPower(p); else if (navigator.vibrate) navigator.vibrate([Math.round(30 + p * 60), 20, Math.round(50 + p * 120)]); else buzz("confirm"); } catch (e) { /* no haptics here */ } };
+  const thud = (p) => feel("blow", { p });
   // Brings the block down on a print that's still hidden, and lifts it off again. find() gives that print now (the page may
   // have been drawn again meanwhile), k = how much larger than in the list, hit() = the moment it lands.
   function stampSlam(find, k, hit) {
     const c = find(), land = () => { const e = find(); if (e) e.style.visibility = ""; }; if (!c) return;
-    if (reduceMotion || !c.animate) { land(); thud(0.2 * k); snd("stamp", { k: 0.8 }); if (hit) hit(); return; }
+    if (reduceMotion || !c.animate) { land(); feel("stamp", { k: 0.8 }); if (hit) hit(); return; }
     const r = c.getBoundingClientRect(), b = document.createElement("div"), s = document.createElement("canvas"), x = r.left + r.width / 2, y = r.top + r.height / 2, t = getComputedStyle(c).rotate, tilt = t && t !== "none" ? t : "0deg", tool = stampBlock(), up = k > 1 ? 1.28 : 1.6; // the block's own copy, so its picture is made once
     s.width = tool.width; s.height = tool.height; s.getContext("2d").drawImage(tool, 0, 0); b.className = "ch-tool"; b.style.left = x + "px"; b.style.top = y + "px"; b.appendChild(s); document.body.appendChild(b);
     const at = (dx, dy, z, o) => ({ transform: "translate(" + dx + "px," + dy + "px) rotate(" + tilt + ") scale(" + z * k + ")", opacity: o == null ? 1 : o });
     b.animate([{ ...at(120, 240, up + 0.35), easing: "cubic-bezier(0.2, 0.7, 0.4, 1)" }, { ...at(12, 22, up), offset: 0.58, easing: "cubic-bezier(0.75, 0, 1, 0.55)" }, at(0, 0, 1)], { duration: k > 1 ? 420 : 340, fill: "forwards" }).onfinish = () => {
-      land(); thud(k > 1 ? 0.5 : 0.28); snd("stamp", { k: k > 1 ? 1.2 : 0.9 }); if (hit) hit();
+      land(); feel("stamp", { k: k > 1 ? 1.2 : 1 }); if (hit) hit();
       const e = find(); if (e) e.animate([{ filter: "brightness(1.5) saturate(1.2)" }, { filter: "none" }], { duration: 900, easing: "ease-out" });
       b.animate([at(0, 0, 0.985), { ...at(0, 0, 0.985), offset: 0.3, easing: "cubic-bezier(0.3, 0, 0.4, 1)" }, { ...at(90, 200, up + 0.1), offset: 0.75 }, at(150, 330, up + 0.4, 0)], { duration: 420, fill: "forwards" }).onfinish = () => b.remove();
     };
@@ -8477,12 +8425,12 @@ window.SND = (function () {
     winT.forEach(clearTimeout); winT = []; const L = duoData().last, belt = sheet.querySelector(".wb"), was = beltData(true).who, is = beltData().who, slip = sheet.querySelector(".stake.on"), mark = slip && slip.querySelector(".stamp"); if (!belt || reduceMotion || !belt.animate) return;
     const wait = (f, ms) => winT.push(setTimeout(() => { if (lb.page === "winner") f(); }, ms)), side = is === "me" ? -1 : 1, draw = L.rows.every((x) => x.place === 1), cut = [...belt.querySelectorAll(".cut")];
     cut.forEach((e) => { e.style.clipPath = "inset(-10% 100% -10% 0)"; }); if (mark) mark.style.visibility = "hidden"; if (slip) slip.style.opacity = 0;
-    const land = () => { thud(0.4); snd("slam", { p: 0.5 }); jolt(sheet.querySelector(".lbp"), 8); };
+    const land = () => { feel("slam", { p: 0.7 }); tone("win"); jolt(sheet.querySelector(".lbp"), 8); };
     if (was && was !== is) belt.animate([{ transform: "translateX(" + -side * 105 + "vw) rotate(" + -side * 5 + "deg)", easing: "cubic-bezier(0.4, 0, 0.8, 0.6)" }, { transform: "translateX(" + side * 14 + "px) rotate(0deg)", offset: 0.72 }, { transform: "none" }], { duration: 620, delay: 380, fill: "backwards" }); // out of their hands into yours
     else if (was) belt.animate([{ transform: "none" }, { transform: "translateX(" + -side * 40 + "px)", offset: 0.45, easing: "cubic-bezier(0.7, 0, 1, 0.6)" }, { transform: "translateX(" + side * 7 + "px)", offset: 0.75 }, { transform: "none" }], { duration: 620, delay: 380 }); // pulled at, and kept
     else belt.animate([{ transform: "translateY(-90vh) rotate(-6deg)", easing: "cubic-bezier(0.5, 0, 0.9, 0.7)" }, { transform: "translateY(5px)", offset: 0.75 }, { transform: "none" }], { duration: 560, delay: 380, fill: "backwards" });
     wait(land, 830);
-    cut.forEach((e, i) => wait(() => { e.style.clipPath = ""; e.animate([{ clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0 -10% 0)" }], { duration: 340, easing: "linear" }); buzz("tick"); snd("mark", { d: 0.3, v: 0.8 }); }, 1150 + i * 360));
+    cut.forEach((e, i) => wait(() => { e.style.clipPath = ""; e.animate([{ clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% 0 -10% 0)" }], { duration: 340, easing: "linear" }); feel("h36:320"); }, 1150 + i * 360));
     if (slip) wait(() => { slip.style.opacity = ""; slip.animate([{ transform: "translateY(40px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220, easing: "ease-out" }); if (mark && !draw) wait(() => stampSlam(() => sheet.querySelector(".stake.on .stamp"), 1, () => jolt(sheet.querySelector(".lbp"), 9)), 500); }, 2000);
   }
 
@@ -9812,14 +9760,14 @@ window.SND = (function () {
     try { if (!physOn && window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === "function") DeviceMotionEvent.requestPermission().catch(() => {}); } catch (e) { /* only iPhone asks */ }
     const card = cv.closest(".tnt");
     if (!reduceMotion) { cv.classList.add("fizz"); heap.mode = "fuse"; heap.fuseT0 = performance.now(); heap.burn = 0; heap.sput = 0; heapLoop(); }
-    snd("fuse"); [0, 260, 480, 660, 810, 930, 1030, 1110, 1170].forEach((ms) => setTimeout(() => buzz("tick"), ms));
+    [0, 260, 480, 660, 810, 930, 1030, 1110, 1170].forEach((ms) => setTimeout(() => buzz("tick"), ms));
     setTimeout(() => { if (heap.cv) heap.cv.classList.remove("fizz"); }, 1250); // it goes still: did it go out?
     setTimeout(() => {
       if (!heap.cv || !heap.cv.isConnected) { heap.mode = "rest"; boomBusy = false; return; }
       const P = blastPower(), twice = tntKgNow >= 60 && !reduceMotion; // a big pile goes b-boom: a crack, then the real one
       if (!twice) { detonate(card, smash, P); return; }
       const r0 = heap.cv.getBoundingClientRect();
-      boomBuzz(P * 0.4); snd("boom", { p: P * 0.4 });
+      feel("boom", { p: P * 0.3 });
       hdrFlash(r0.left + r0.width * (0.3 + Math.random() * 0.15), r0.bottom - heap.u * 3, P * 0.35, true);
       heap.cv.animate([{ transform: "none" }, { transform: "translate(2px,-3px) scale(1.02)" }, { transform: "translate(-2px,1px)" }, { transform: "none" }], { duration: 260, easing: "ease-out" });
       if (card) card.animate([{ transform: "none" }, { transform: "translate(-3px,2px)" }, { transform: "none" }], { duration: 220, easing: "ease-out" });
@@ -9830,15 +9778,8 @@ window.SND = (function () {
   // everything the phone has). It sets the fireball, the flash, the shake, how fast things fly and how many fall.
   let tntKgNow = 0;
   const blastPower = () => Math.max(0.12, Math.min(1, (Math.log10(Math.max(1, tntKgNow)) - 0.3) / 2.7));
-  function boomBuzz(p) {
-    try {
-      if (bridge && bridge.boomPower) bridge.boomPower(p);
-      else if (bridge && bridge.boom) bridge.boom();
-      else if (navigator.vibrate) { const k = 0.6 + p * 0.8; navigator.vibrate([60, 25, 220, 30, 140, 30, 80].map((v, n) => (n % 2 ? v : Math.round(v * k)))); }
-    } catch (e) { /* no haptics here */ }
-  }
   function detonate(card, smash, P) {
-      boomBuzz(P); snd("boom", { p: P });
+      feel("boom", { p: P });
       if (!heap.cv || !heap.cv.isConnected) { heap.mode = "rest"; boomBusy = false; return; }
       if (reduceMotion) { boomBusy = false; return; }
       let first = false;
@@ -9857,14 +9798,14 @@ window.SND = (function () {
       };
       if (first) { // the wreck: it stays broken until you tap
         hit.forEach((el) => knock(el, 2.6 * K / 1.1));
-        snd("glass"); wreck = { hit, fell, cracks: screenBreak(bx, by) };
+        wreck = { hit, fell, cracks: screenBreak(bx, by) };
         setTimeout(() => { heap.scorch = 1; if (heap.mode !== "boom") heapDraw(performance.now()); }, 1400);
         setTimeout(() => { if (!wreck) return; document.addEventListener("click", mendTap, true); }, 900);
         wreck.auto = setTimeout(() => mend(), 25000);
         return;
       }
       hit.forEach((el) => knock(el, K));
-      setTimeout(() => { if (heap.cv && heap.cv.isConnected) { heapPour(); snd("pour"); } else heap.mode = "rest"; hdrOn(false); }, 2300); // a fresh heap pours in once the smoke clears
+      setTimeout(() => { if (heap.cv && heap.cv.isConnected) { heapPour(); feel("pour"); } else heap.mode = "rest"; hdrOn(false); }, 2300); // a fresh heap pours in once the smoke clears
       setTimeout(() => { hit.forEach((el) => { el.style.transition = "transform 900ms cubic-bezier(.3,0,.2,1)"; el.style.transform = ""; }); liftFallen(fell); }, 3400);
       setTimeout(() => { hit.forEach((el) => { el.style.transition = ""; }); boomBusy = false; }, 4400);
   }
@@ -9973,13 +9914,13 @@ window.SND = (function () {
       if (g.animate && !reduceMotion) g.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(1.6)", offset: 0.15 }, { transform: "scaleX(0)" }], { duration: 300, easing: "cubic-bezier(0.55, 0, 0.8, 0.3)", fill: "forwards" });
       else g.remove();
     });
-    if (heap.cv && heap.cv.isConnected && !reduceMotion) { heap.cv.classList.add("over"); heapPour(); snd("pour"); } // the heap pours back over the hole…
+    if (heap.cv && heap.cv.isConnected && !reduceMotion) { heap.cv.classList.add("over"); heapPour(); feel("pour"); } // the heap pours back over the hole…
     setTimeout(() => w.cracks.classList.add("out"), 350); // …and the damage fades out under it
     setTimeout(() => { w.cracks.remove(); hdrOn(false); document.querySelectorAll(".tnt-cv.over").forEach((c) => c.classList.remove("over")); }, 1700);
     liftFallen(w.fell, 90);
     w.hit.forEach((el, i) => setTimeout(() => { // piece by piece, each clicking back into place
       el.style.transition = "transform 340ms cubic-bezier(.2,1.4,.4,1)"; el.style.transform = "";
-      if (i % 2 === 0) { buzz("tick"); snd("knock", { f: 480 + i * 24, v: 0.6 }); }
+      if (i % 2 === 0) feel("slot");
     }, 80 + i * 70));
     const done = 80 + w.hit.length * 70 + 360;
     setTimeout(() => {
@@ -10582,7 +10523,7 @@ window.SND = (function () {
   const stNum = (id, label, value, extra) => '<label class="st-field">' + label + '<input class="field num" id="' + id + '" type="number" ' + extra + ' value="' + value + '"></label>';
   const U = (t) => '<small class="st-u">' + t + "</small>";
 
-  // Settings, Look and sound. Kept in settings.theme (unset = follows the phone) and copied to localStorage, so the next open
+  // Settings, Look and feel. Kept in settings.theme (unset = follows the phone) and copied to localStorage, so the next open
   // starts in it. Onyx is the dark theme with data-onyx on top. The Android app matches its bars and launch screen.
   const THEMES = [["", "Auto"], ["light", "Light"], ["dark", "Dark"], ["onyx", "Onyx"]];
   let themeShown = null;
@@ -10654,8 +10595,9 @@ window.SND = (function () {
     const ag = meAgeNow();
     if (ag != null) meAge = ag;
     const dayNow = Math.min(dayNum(todayISO()), TOTAL());
-    const look = stGroup("Look and sound", ['<div class="th-pick" role="group" aria-label="Theme">' + THEMES.map(([k, name]) =>
+    const look = stGroup("Look and feel", ['<div class="th-pick" role="group" aria-label="Theme">' + THEMES.map(([k, name]) =>
       '<button data-action="theme" data-v="' + k + '" aria-pressed="' + ((s.theme || "") === k) + '"><span class="th-p th-' + (k || "auto") + '" aria-hidden="true"><b class="num' + (dayNow > 99 ? " w3" : "") + '">' + dayNow + '</b></span>' + name + "</button>").join("") + "</div>",
+      (bridge ? !!bridge.feel : !!navigator.vibrate) && stRow("haptics", "Haptics", "", "", { ctl: stSeg([["off", "Off"], ["light", "Light"], ["full", "Full"]].map(([v, t]) => ["haptics", "data-v", v, t, feelHow() === v])) }),
       window.SND && stRow("sounds", "Sounds", "", "", { sw: { action: "sounds", v: s.sounds === false ? "on" : "off", on: s.sounds !== false } })]);
     const you = stGroup("You and the challenge", [
       stRow("code", "Name or code", s.code ? esc(s.code) : "Not set",
@@ -10677,7 +10619,7 @@ window.SND = (function () {
       ["tasks", "Daily tasks", String(tasks.length), taskList],
       ["tracking", "Tracking", "", tracking],
       apk && bridge.alerts && ["notes", "Notifications", alertsWhy() ? "Blocked" : alertsWant() ? "" : "Off", alertsPage()],
-      ["look", "Look and sound", (THEMES.find(([k]) => k === (s.theme || "")) || THEMES[0])[1], look],
+      ["look", "Look and feel", (THEMES.find(([k]) => k === (s.theme || "")) || THEMES[0])[1], look],
       ["you", "The challenge", "Day " + day, you],
       ["share", "Share", "", shareRow()],
       ["backup", "Backup", backupState() && backupState().level !== "ok" ? "Due" : "", backupRow()],
@@ -10728,6 +10670,7 @@ window.SND = (function () {
 
   // ---------- exercise sheet ----------
   const sheet = document.getElementById("sheet"), backdrop = document.getElementById("backdrop");
+  let sheetUp = false; // whether one is, as far as your hand knows
   function openSheet(html, focusId) {
     sheet.innerHTML = '<div class="sheet-inner"><div class="grab"></div>' + html + "</div>";
     sheet.hidden = backdrop.hidden = false;
@@ -10736,7 +10679,7 @@ window.SND = (function () {
   }
   // While a sheet is up, the page behind it can't scroll: swiping a sheet with nothing to scroll (or the dimmed area
   // around it) used to move the page underneath.
-  new MutationObserver(() => document.documentElement.classList.toggle("sheet-open", !sheet.hidden)).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { if (document.documentElement.classList.toggle("sheet-open", !sheet.hidden) !== sheetUp) { sheetUp = !sheetUp; feel(sheetUp ? "open" : "close"); } }).observe(sheet, { attributes: true, attributeFilter: ["hidden"] });
   // (A strip that scrolls sideways, like the workout's group boxes, still scrolls: v1.8.3, it couldn't reach Other.)
   sheet.addEventListener("touchmove", (ev) => { if (sheet.scrollHeight <= sheet.clientHeight + 1 && !(drag && drag.active) && !ev.target.closest("input, .wl5-groups, .wl-strip, .pl-tabs, .wl5-menu")) ev.preventDefault(); }, { passive: false });
   backdrop.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
@@ -11291,7 +11234,7 @@ window.SND = (function () {
   // When it was: "Thursday" within the week, "Oct 31" before
   const agoTxt = (d) => { const n = diffDays(d, viewDate); return n === 0 ? "Today" : n === 1 ? "Yesterday" : n > 1 && n < 7 ? parseISO(d).toLocaleDateString(undefined, { weekday: "long" }) : fmtDate(d, { month: "short", day: "numeric" }); };
   function trayGo(open, prac) {
-    if (open === trayOpen() && !(open && prac)) return;
+    if (open === trayOpen() && !(open && prac)) return; feel(open ? "open" : "close");
     if (open) {
       tray.innerHTML = trayHTML(!!prac); tray.scrollTop = 0; tray.style.transform = ""; void tray.offsetHeight;
       if (!localGet(TRAY_KEY)) { localSet(TRAY_KEY, "1"); const e = document.getElementById("tray-hint"); if (e) e.remove(); }
@@ -12468,7 +12411,7 @@ window.SND = (function () {
       q.a = q.out ? Math.min(1, (1 - k) * 2.4) : q.fresh ? Math.min(1, k * 3) : 1;
       if (q.fresh && k >= 1) { q.fresh = false; landed = q; rack.hit = now; busy = true; }
     });
-    if (landed && !rack.quiet && !(hold && hold.n)) { snd("plate", { w: landed.w / BAR_PL[rack.unit === "kg" ? "kg" : "lb"][0][0], v: 0.8 }); if (!rack.ps.some((q) => q.fresh)) buzz("tick"); } // steel on steel, and in your hand
+    if (landed && !rack.quiet && !(hold && hold.n)) feel("plate", { w: landed.w / BAR_PL[rack.unit === "kg" ? "kg" : "lb"][0][0] }); // steel on steel, and in your hand
     barDraw(now);
     if (busy) rack.raf = requestAnimationFrame(barTick);
   }
@@ -12509,7 +12452,7 @@ window.SND = (function () {
   // Usually ready by now. If the phone was away (the screen off, another app), it's been said there: never late
   function restReady() {
     const w = peekDay(viewDate).workout; if (!wRest || !w || w.saved || !w.exercises.some((e) => !exFinished(e)) || document.hidden || rep || Date.now() - wRest.at > wRest.need * 1000 + 3000) return; // nor while the counter is counting the next one
-    boomBuzz(0.2); snd("bell", { n: 2, v: 0.8 });
+    feel("rested"); tone("rest");
     sheet.querySelectorAll(".wl-rest, .wl-gauge").forEach((el) => el.classList.add("ready"));
     const b = sheet.querySelector(".wl-rest b"); if (b && !reduceMotion) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
   }
@@ -12625,10 +12568,10 @@ window.SND = (function () {
   }
   function winPlay(e, k, p) {
     const row = sheet.querySelector('.wl5-row[data-k="' + k + '"][data-id="' + e.id + '"]'); if (!row) return;
-    if (reduceMotion || !row.animate) { boomBuzz(0.12 + 0.38 * p); snd("slam", { p, gold: true }); return; }
+    if (reduceMotion || !row.animate) { feel("slam", { p, gold: true }); tone("best"); return; }
     row.classList.add("win"); const hl = document.createElement("span"); hl.className = "wl5-hl"; hl.innerHTML = "<i></i>"; row.prepend(hl);
     setTimeout(() => { hl.remove(); row.classList.remove("win"); }, 1300);
-    setTimeout(() => { boomBuzz(0.12 + 0.38 * p); snd("slam", { p, gold: true }); }, WIN_T);
+    setTimeout(() => { feel("slam", { p, gold: true }); tone("best"); }, WIN_T);
     const at = { delay: WIN_T, easing: "ease-out" }, tick = row.querySelector(".wl5-tick");
     if (tick) tick.animate([{ transform: "scale(1)" }, { transform: "scale(" + (1.35 + 0.35 * p) + ")", offset: 0.18 }, { transform: "scale(0.94)", offset: 0.6 }, { transform: "scale(1)" }], { ...at, duration: 330 });
     sheet.querySelectorAll(".wl5-sec, .wl5-groups").forEach((el) => el.animate([{ transform: "none" }, { transform: "translateY(" + (2 + 5 * p) + "px)", offset: 0.14 }, { transform: "translateY(" + (-1 - 2 * p) + "px)", offset: 0.45 }, { transform: "translateY(" + p + "px)", offset: 0.7 }, { transform: "none" }], { ...at, duration: 340 }));
@@ -12730,9 +12673,9 @@ window.SND = (function () {
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
       delete x.done; if (!was) { x.t = Math.floor(Date.now() / 1000); restStart(e, x, Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
+      feel(+x.w > 0 && !isBodyMove(e.name) ? "rack" : "knock"); // the bar back on its hooks
       if (first && noCoach() && !practice && !winBy(e, x)) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
-      buzz("confirm");
       if (typing && curIdx(e) === k) { // on to the next set still to do, or the pad goes away
         const nx = l.findIndex((y, i) => i > k && !isDone(y));
         if (nx >= 0) { curSet[e.id] = nx; np = { t: "set", id: e.id, f: "w", buf: null, hide: true }; } else { np = null; delete curSet[e.id]; }
@@ -12741,7 +12684,7 @@ window.SND = (function () {
     const win = isDone(x) && !was && !w.saved && winNow(e, l.indexOf(x));
     if (win && rack && !reduceMotion) rack.stay = performance.now() + 1240; // the plates for the next set wait until it's had its moment
     syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
-    if (win) winPlay(e, l.indexOf(x), win); else if (isDone(x) && !was) snd(+x.w > 0 && !isBodyMove(e.name) ? "rack" : "knock"); // the bar back on its hooks
+    if (win) winPlay(e, l.indexOf(x), win);
   }
   // ---------- the counter: everything the phone counts or times by itself ----------
   // Opened from an exercise in the workout log (Count reps, Time it: the number goes into that set), from the training
@@ -12823,7 +12766,7 @@ window.SND = (function () {
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
-      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); snd("tick"); repDraw(); return;
+      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); feel("count"); repDraw(); return;
     }
     // The first time, the page stays up long enough to read before it starts by itself
     let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
@@ -12839,10 +12782,10 @@ window.SND = (function () {
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } if (rep.net) pnUnset(); return; } // no accelerometer: just start
       if (rep.net && !pnSet()) return; // laid down: the count-in starts on every phone at once
-      if (!rep.from) { rep.from = rep.net ? rep.net - 5000 : now; rep.left = rep.net ? 3 : 5; repAwake(true); snd("tick"); repDraw(); }
+      if (!rep.from) { rep.from = rep.net ? rep.net - 5000 : now; rep.left = rep.net ? 3 : 5; repAwake(true); feel("count"); repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
-      if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); snd("go"); repBuzz(); repDraw(); }
-      else if (left !== rep.left) { rep.left = left; snd("tick"); repDraw(); }
+      if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); feel("go"); repDraw(); }
+      else if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); }
     } else if (rep.ph === "count") {
       const sh = rep.shake || 0, seen = rep.read || now; // sh: until then a celebration's blow shakes the phone, which can read as tilted: it takes much longer to be sure
       if (rep.flat === 0) { if (!rep.up) rep.up = rep.tilt || now; if (seen < sh ? seen - rep.up > 1500 : seen - Math.max(rep.up, sh) > 350) repLifted(rep.up); }
@@ -12856,7 +12799,7 @@ window.SND = (function () {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     if (x.net && !x.set) { x.on = true; if (window.MOVE && window.MOVE.ask && x.kind !== "push") Promise.resolve(window.MOVE.ask()).catch(() => 0); clearInterval(x.tick); x.tick = setInterval(() => { if (rep !== x || x.ph !== "ready" || !pnSet()) return; clearInterval(x.tick); x.set = true; x.on = false; repStart(); }, 100); pnSet(); repDraw(); return; }
     x.on = true; if (back) { Promise.resolve(window.MOVE.ask ? window.MOVE.ask() : true).catch(() => false).then((ok) => { if (rep !== x) return; if (ok) hipsOn(); else { x.on = false; repStart(); } }); return; }
-    if (x.hold) { x.left = x.in = x.net ? 3 : 5; x.from = x.net ? x.net - 3000 : Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); snd("tick"); repDraw(); return; }
+    if (x.hold) { x.left = x.in = x.net ? 3 : 5; x.from = x.net ? x.net - 3000 : Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); feel("count"); repDraw(); return; }
     const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.kind !== "jump") moveOn(); else repUnfelt(); }); // the phone said no: a tap on the screen counts each one
   }
   // A jump can only be felt, so without readings there's nothing to count: its page says what to do about it
@@ -12867,19 +12810,19 @@ window.SND = (function () {
   function hipsOn() {
     const x = rep; Object.assign(x, { hips: true, info: null, sag: 0, told: 0, good: null }); moveHear(); repAwake(true); repDraw();
     x.move = window.MOVE.plank({
-      start: () => { if (rep !== x || x.ph === "done") return; clearInterval(x.tick); Object.assign(x, { ph: "count", from: 0, t0: Date.now() - 2000, n: 0, beat: false }); snd("go"); repBuzz(); repDraw(); x.tick = setInterval(repTime, 100); },
-      sag: (v) => { if (rep !== x || x.ph !== "count") return; const was = x.sag > 0.5; x.sag = v; if (v > 0.5 && Date.now() - x.told > 4000) { x.told = Date.now(); snd("sag"); repBuzz(); setTimeout(() => { if (rep === x) repBuzz(); }, 160); } if (was !== v > 0.5) { const p = document.querySelector("#rep .rep-hip"); if (p) p.textContent = v > 0.5 ? "Hips up" : ""; } },
-      up: () => { if (rep === x && x.ph === "count") { snd("good"); buzz("tick"); } },
+      start: () => { if (rep !== x || x.ph === "done") return; clearInterval(x.tick); Object.assign(x, { ph: "count", from: 0, t0: Date.now() - 2000, n: 0, beat: false }); feel("go"); repDraw(); x.tick = setInterval(repTime, 100); },
+      sag: (v) => { if (rep !== x || x.ph !== "count") return; const was = x.sag > 0.5; x.sag = v; if (v > 0.5 && Date.now() - x.told > 4000) { x.told = Date.now(); feel("sag"); } if (was !== v > 0.5) { const p = document.querySelector("#rep .rep-hip"); if (p) p.textContent = v > 0.5 ? "Hips up" : ""; } },
+      up: () => { if (rep === x && x.ph === "count") { feel("good"); } },
       end: (ms, d) => { if (rep !== x || x.ph !== "count") return; x.n = Math.floor(ms / 1000); x.good = d && d.good >= 0 ? Math.floor(d.good / 1000) : null; repDone(); } });
     clearInterval(x.tick); const t0 = Date.now(); x.tick = setInterval(() => { if (rep !== x || x.ph !== "ready") return; if (!x.felt && Date.now() - t0 > 3000) { x.hips = x.on = false; x.move = null; repStart(); } else if (Date.now() - t0 > 180000) repClose(); }, 500);
   }
   // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
   // when MOVE says it's gone still or the phone's been taken away.
   // It listens from its page on (an iPhone from Start): the seconds before "go" tell MOVE how far off this phone's sensor is
-  function moveHear() { sndLight(true); if (!rep.heard) { rep.heard = true; try { window.MOVE.listen(moveFeel); } catch (e) { /* no sensors: a tap counts */ } } }
+  function moveHear() { if (!rep.heard) { rep.heard = true; try { window.MOVE.listen(moveFeel); } catch (e) { /* no sensors: a tap counts */ } } }
   function moveOn() {
     Object.assign(rep, { from: rep.net ? rep.net - 3000 : rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, dpAt: 0, mx: 0, back: 0, still: 0, info: [], move: null });
-    repAwake(true); if (rep.kind !== "push") moveHear(); clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100); if (rep.from) snd("tick");
+    repAwake(true); if (rep.kind !== "push") moveHear(); clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100); if (rep.from) feel("count");
     repDraw();
   }
   function moveFeel(t, gx, gy, gz, ax, ay, az) {
@@ -12895,15 +12838,15 @@ window.SND = (function () {
     if (rep.ph === "ready") {
       if (rep.kind === "situp") {
         const flat = Math.abs(rep.gz || 0), t = now - rep.t0;
-        if (!rep.from && ((t > 1500 && flat > 0.7 && now - rep.stir > 700) || t > (rep.felt ? 15000 : 2500))) { rep.from = now; rep.left = 3; snd("tick"); repDraw(); buzz("tick"); }
+        if (!rep.from && ((t > 1500 && flat > 0.7 && now - rep.stir > 700) || t > (rep.felt ? 15000 : 2500))) { rep.from = now; rep.left = 3; feel("count"); repDraw(); }
         else if (rep.from && !rep.net && rep.felt && flat < 0.45 && t < 15000) { rep.from = 0; repDraw(); }
       }
       if (!rep.from) return;
       const left = 3 - Math.floor((now - rep.from) / 1000);
-      if (left > 0) { if (left !== rep.left) { rep.left = left; snd("tick"); buzz("tick"); repDraw(); } return; }
+      if (left > 0) { if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); } return; }
       if (rep.kind === "jump" && !rep.felt) { repUnfelt(); return; }
       rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(t, x), depth: repDepth, note: repNote });
-      snd("go"); repBuzz(); repDraw(); return;
+      feel("go"); repDraw(); return;
     }
     if (rep.ph !== "count") return;
     if (rep.lim) { testTime(now); return; }
@@ -12913,7 +12856,7 @@ window.SND = (function () {
   // Three jumps, and the highest counts. The screen shows each one as you land
   function repJump(cm) {
     const x = rep; if (!x || x.ph !== "count" || !(cm > 0)) return;
-    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; repAside(); snd("land", { k: x.cur / Math.max(x.best || 40, x.cur) }); repBuzz();
+    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; repAside(); feel("land", { k: x.cur / Math.max(x.best || 40, x.cur) });
     if (x.party) { party.cur = { p: x.p, r: x.r, n: x.n, at: [] }; partySave(); if (x.net) pnLive(x.n); }
     const done = x.tries.length > 2; repDraw(); { const s = document.querySelector("#rep .rep-st"); if (s && !reduceMotion && s.animate) s.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1.03)", offset: 0.7 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }); } if (!(isBest() && x.cur === x.n && repFx()) && isBest()) thud(0.45);
     if (done) { x.ph = "land"; setTimeout(() => { if (rep !== x || x.ph !== "land") return; x.ph = "count"; x.cur = null; repDone(); }, x.fx ? 2600 : 1500); }
@@ -12942,13 +12885,13 @@ window.SND = (function () {
     const now = Date.now();
     if (rep.ph === "ready") {
       const left = rep.in - Math.floor((now - rep.from) / 1000);
-      if (left > 0) { if (left !== rep.left) { rep.left = left; snd("tick"); buzz("tick"); repDraw(); } return; }
-      rep.ph = "count"; rep.t0 = rep.from + rep.in * 1000; rep.from = 0; buzz("start"); snd("go"); repBuzz(); repDraw();
+      if (left > 0) { if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); } return; }
+      rep.ph = "count"; rep.t0 = rep.from + rep.in * 1000; rep.from = 0; feel("go"); repDraw();
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
     rep.n = n; if (n >= 3599) { repDone(); return; } // an hour: it was forgotten
-    if (n % 3 === 0) repAside(); if (rep.net) { if (n % 3 === 0) { party.cur = { p: rep.p, r: rep.r, n, at: [] }; partySave(); } pnLive(n); } if (n % 10 === 0 || n === rep.best || n === rep.best + 1) repSnd(n);
+    if (n % 3 === 0) repAside(); if (rep.net) { if (n % 3 === 0) { party.cur = { p: rep.p, r: rep.r, n, at: [] }; partySave(); } pnLive(n); } if (n % 10 === 0 || n === rep.best || n === rep.best + 1) repFeel(n);
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -12966,20 +12909,18 @@ window.SND = (function () {
     while (rep.at.length && t - rep.at[rep.at.length - 1] < 775) { rep.at.pop(); rep.n--; }
     if (rep.n > 0) repDone(); else repReady();
   }
-  const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
   // A blow in the hand, except while squats are being counted by how the phone moves: any shaking beyond the rep's own short
   // buzz is taken for moving (a rumble cost 6 reps in 100, one more short buzz still 1). The big ones come at the end.
   const knock = (p) => { if (rep && rep.kind === "squat" && rep.ph === "count" && !rep.tap) return; thud(p); };
-  // Each one has a note, higher the closer it is to your best, so you hear where you are; without a best it climbs from ten to
-  // ten. Every tenth rings on, the one level with your best is struck twice, and past it bells go on climbing.
-  function repSnd(n) { const b = rep.best || 0; if (b && n > b) snd("over", { over: rep.hold ? 1 + Math.floor((n - b) / 5) : n - b }); else if (b && n === b) snd("level"); else snd("rep", { k: b > 4 ? n / b : ((n - 1) % 10) / 10, ten: n % (rep.hold ? 60 : 10) === 0 }); }
-  // Every tenth, and the one that draws level with your best, knock twice
+  // Held to you, each one is a knock that gets harder the closer you are to your best. Every tenth knocks twice, the one level
+  // with your best three times. (Push-ups: the phone's on the floor, and quiet.)
+  function repFeel(n) { const b = rep.best || 0; if (b && n === b) feel("level"); else if (!rep.hold) feel(n % 10 === 0 ? "ten" : "rep", { k: b ? Math.min(1, n / b) : 0.5 }); }
   function repHit(t, info) {
     const x = rep; if (!x || x.ph !== "count" || (x.up && t >= x.up && !(t < x.shake))) return;
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0; x.back = x.dp > 0.08 ? x.dp : 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party && !x.test) { party.cur = { p: x.p, r: x.r, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); if (x.net) pnLive(x.n); }
-    repAside(); repSnd(x.n); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
+    repAside(); repFeel(x.n);
     repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : rep.kind === "jump" ? String(cmTxt(n)) : String(n));
@@ -13023,10 +12964,11 @@ window.SND = (function () {
   }
   // Shows a scene: its blows go into the hand as they land, and when it's over the room is back. A blow shakes the phone,
   // so for a moment after one it can't be taken for being picked up (repTick()).
+  function fxFeels(r) { const l = window.FX.last || {}; return FXFEEL[l.scene] ? FXFEEL[l.scene].concat(FXFEEL[l.with] || []) : (r.hits || []).map(([at, p]) => [at, FEEL.blow({ p })]); }
   function fxShow(r, then) {
     const o = document.getElementById("rep"), h = fxHost(), x = rep; if (!r) return false;
-    fxCut(); sndScene(); h.getAnimations().forEach((a) => a.cancel()); o.classList.add("fx"); h.classList.add("on");
-    x.fx = (r.hits || []).map(([at, p]) => setTimeout(() => { if (rep === x) { x.shake = Date.now() + 350 + p * 700; knock(p); } }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
+    fxCut(); h.getAnimations().forEach((a) => a.cancel()); o.classList.add("fx"); h.classList.add("on");
+    x.fx = (x.ph === "count" && (onFloor() || (x.kind === "squat" && !x.tap)) ? [] : fxFeels(r)).map(([at, f]) => setTimeout(() => { if (rep === x) feel(f); }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
     x.fxEnd = () => fxEnd(then); return true;
   }
   // On a screen that can go brighter than white (HDR), the finale's hardest blow does, once. Only in your hands, never
@@ -13042,7 +12984,7 @@ window.SND = (function () {
   }
   function fxCut() { if (rep && rep.fx) rep.fx.forEach(clearTimeout); if (rep) rep.fx = rep.fxEnd = null; }
   function fxEnd(then) {
-    fxCut(); sndCut(0.9); const o = document.getElementById("rep"), h = fxHost(); if (!h) return;
+    fxCut(); toneCut(0.9); const o = document.getElementById("rep"), h = fxHost(); if (!h) return;
     o.classList.remove("fx");
     const off = () => { if (!o.classList.contains("fx")) { h.classList.remove("on"); try { window.FX.stop(); } catch (e) { /* ignore */ } } };
     if (h.animate && !document.hidden) h.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-out" }).onfinish = off; else off();
@@ -13060,7 +13002,7 @@ window.SND = (function () {
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
   function repFinale() {
     if (!fxOk() || document.hidden) return false; repDraw();
-    const r = fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }); fxGlare(fxHost(), r); return fxShow(r, repLand);
+    const r = fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }); fxGlare(fxHost(), r); if (r) tone("best", r.ms > 3500 ? 3060 : 600); return fxShow(r, repLand);
   }
   // The done page arrives: what it says lands under the number, with weight
   function repLand() {
@@ -13068,7 +13010,7 @@ window.SND = (function () {
     const best = isBest(), bands = best && !rep.party ? [...document.querySelectorAll("#rep .rep-st i")].slice(0, 60) : [], gap = Math.min(28, 420 / Math.max(1, bands.length)), late = best ? 120 + gap * bands.length : 260;
     bands.forEach((b, k) => b.animate([{ transform: "translateX(" + (k % 2 ? 100 : -100) + "%)" }, { transform: "none" }], { duration: 260, delay: gap * k, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
     w.animate([{ transform: "scale(" + (best ? 2.1 : 1.25) + ")", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: best ? 300 : 220, delay: late, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => {
-      if (!best || !rep) return; thud(0.6); snd("stamp", { k: 1.2 });
+      if (!best || !rep) return; feel("stamp", { k: 1.2 });
       n.animate([{ transform: "translateY(7px)" }, { transform: "translateY(-3px)", offset: 0.4 }, { transform: "none" }], { duration: 240, easing: "ease-out" }); w.animate([{ transform: "scale(0.96)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
     };
   }
@@ -13080,7 +13022,7 @@ window.SND = (function () {
   // Past your best: the red is wiped off from the floor up and everything is gold, with a long rumble
   function repBeat() {
     const room = document.querySelector("#rep .rep-room"), old = room && !reduceMotion && room.animate ? room.cloneNode(true) : null;
-    knock(0.45); snd("gold");
+    if (rep.kind !== "squat" || rep.ph !== "count" || rep.tap) feel("gold"); if (rep.ph !== "count") tone("best");
     const was = document.querySelector("#rep .rep-n"); if (was) repNums(); else repDraw();
     if (!old) return;
     const now = document.querySelector("#rep .rep-room"), edge = document.createElement("i");
@@ -13106,7 +13048,7 @@ window.SND = (function () {
       x.sho = setInterval(() => {
         if (rep !== x || x.sh == null) { clearInterval(x.sho); return; }
         if (wait-- > 0) return;
-        if (x.sh < n) { x.sh++; repPaint(); buzz("tick"); snd("rep", { k: (x.sh - x.best) / (n - x.best) }); return; }
+        if (x.sh < n) { x.sh++; repPaint(); feel("rep", { k: (x.sh - x.best) / (n - x.best) }); return; }
         clearInterval(x.sho); x.sho = 0; x.sh = null; repNums(); buzz("confirm");
         const room = document.querySelector("#rep .rep-room"), g = document.createElement("img"); if (!room || !room.animate) return;
         hdrOn(true); g.className = "rep-glint"; g.alt = ""; g.src = HDR_FLASH; room.appendChild(g);
@@ -13280,7 +13222,7 @@ window.SND = (function () {
   // It grows out of the button that opened it, and shrinks back into it
   function repGrow(btn, open, o, who) {
     o = o || document.getElementById("rep"); if (!o) return;
-    if (!open) { o.id = ""; o.style.pointerEvents = "none"; } sndHold();
+    if (!open) { o.id = ""; o.style.pointerEvents = "none"; } feel(open ? "open" : "close");
     const r = btn && btn.getBoundingClientRect(), fits = r && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
     if (reduceMotion || !o.animate) { if (!open) o.remove(); return; }
     if (!fits) { const x = o.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 160, fill: "forwards" }); if (!open) x.onfinish = () => o.remove(); return; }
@@ -13294,11 +13236,11 @@ window.SND = (function () {
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; sndLight(false); try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (rep.test) { testDone(); return; } if (!rep.n) { repClose(); return; }
-    if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); snd("done"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
-    rep.ph = "done"; rep.count = rep.n; repAside(); buzz("end"); if (!isBest()) snd("done");
+    if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; feel("done"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
+    rep.ph = "done"; rep.count = rep.n; repAside(); feel("done");
     if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
     repDraw(); if (from < 1) repRise(from);
   }
@@ -13402,7 +13344,7 @@ window.SND = (function () {
   // On everyone's own phone they're connected (the default), or this one goes round and the names are typed in
   function pWhoHTML() {
     const N = party.who.length, own = party.own && !party.net, x0 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', me = party.who.find((x) => x.me);
-    const list = own ? (me ? '<div class="pw-p" style="' + pVars(me.c) + '"><button data-action="party-add" data-i="' + party.who.indexOf(me) + '"><b>' + esc(me.n) + "</b></button></div>" : "") + '<div class="pw-how"><p><b>Everyone opens Party and taps Connect.</b></p><p>Same Wi&#8209;Fi, each on their own phone.</p></div>'
+    const list = own ? (me ? '<div class="pw-p" style="' + pVars(me.c) + '"><button data-action="party-add" data-i="' + party.who.indexOf(me) + '"><b>' + esc(me.n) + "</b></button></div>" : "") + '<div class="pw-how"><p><b>Everyone opens Party and taps Connect.</b></p><p>Same Wi&#8209;Fi, each on their own phone.' + (lbOn() && !duo.wait ? " " + themName() + " can be anywhere." : "") + "</p></div>"
       : party.who.map((x, i) => '<div class="pw-p" style="' + pVars(x.c) + '"><button data-action="party-add" data-i="' + i + '"' + (party.net ? " disabled" : "") + "><b>" + esc(x.n) + "</b></button>" + (N > 1 && !party.net ? '<button class="pw-x" data-action="party-del" data-i="' + i + '" aria-label="Take ' + esc(x.n) + ' out">' + x0 + "</button>" : "") + "</div>").join("") + (N < PMAX && !party.net ? '<button class="pw-add" data-action="party-add" data-i="-1">' + "<b>" + (N < 2 ? "Who else?" : "Add") + "</b>" + WL_IC.plus + "</button>" : "");
     return pTop("Party") + '<div class="pw">' + (boardCan() && !party.net ? '<div class="pw-r two" role="group" aria-label="How">' + [["1", "Every phone"], ["", "One phone"]].map(([v, t]) => '<button data-action="party-own" data-v="' + v + '" aria-pressed="' + (!!party.own === !!v) + '">' + t + "</button>").join("") + "</div>" : "") +
       '<div class="pw-k" role="group" aria-label="What">' + countShown().map((k) => '<button data-action="party-k" data-k="' + k + '" aria-pressed="' + (party.k === k) + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b></button>").join("") + "</div>" +
@@ -13447,7 +13389,7 @@ window.SND = (function () {
     rows.forEach((e, k) => { const i = +e.dataset.i, b = e.querySelector("i"), w = +e.style.getPropertyValue("--w"), d = (H[was.indexOf(i)] || H[k]) - H[k], w0 = from.w[i];
       if (Math.abs(w - w0) > 0.001) { const f = [{ transform: "scaleX(" + w0 + ")" }, { transform: "scaleX(" + w + ")" }], c = [{ clipPath: "inset(0 " + (100 - w0 * 100) + "% 0 0)" }, { clipPath: "inset(0 " + (100 - w * 100) + "% 0 0)" }], t = { duration: 620, delay: 260, fill: "backwards", easing: "cubic-bezier(0.3, 0.7, 0.1, 1)" }; b.animate(f, t); e.querySelector(".in").animate(c, t); }
       if (d) { e.style.zIndex = e.classList.contains("now") ? 2 : 1; e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 420, delay: 900, fill: "backwards", easing: "cubic-bezier(0.3, 0.8, 0.2, 1)" }); } });
-    if (party.net) { if (was.join() !== rows.map((e) => e.dataset.i).join()) setTimeout(() => snd("slab", { p: 0.3 }), 1150); } else if (at(party.turns[party.turns.length - 1].p) < was.indexOf(party.turns[party.turns.length - 1].p)) setTimeout(() => { buzz("confirm"); snd("slab", { p: 0.4 }); }, 1150);
+    if (party.net) { if (was.join() !== rows.map((e) => e.dataset.i).join()) setTimeout(() => feel("slab", { p: 0.3 }), 1150); } else if (at(party.turns[party.turns.length - 1].p) < was.indexOf(party.turns[party.turns.length - 1].p)) setTimeout(() => { feel("slab", { p: 0.4 }); }, 1150);
   }
   const pNow = () => { const max = Math.max(1, ...party.who.map((x, i) => pSum(i))), had = new Set(party.turns.filter((t) => !t.skip).map((t) => t.p)); return { w: party.who.map((x, i) => pSum(i) / max), order: party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b) }; };
   // ---- a turn: the counter, in their colour
@@ -13472,7 +13414,7 @@ window.SND = (function () {
   // A line you've just gone past snaps
   function pPass() {
     const room = document.querySelector("#rep .rep-room"), gone = rep.marks.filter((m) => m.v > 0 && m.v === rep.n - 1); if (!room || !gone.length) return false;
-    const at = [...room.querySelectorAll(".pl-l")].filter((e) => +e.dataset.v === rep.n - 1).map((e) => e.getBoundingClientRect().top - room.getBoundingClientRect().top); repNums(); knock(0.3); snd("snap");
+    const at = [...room.querySelectorAll(".pl-l")].filter((e) => +e.dataset.v === rep.n - 1).map((e) => e.getBoundingClientRect().top - room.getBoundingClientRect().top); repNums(); feel("snap");
     if (reduceMotion || !room.animate) return true;
     gone.forEach((m, k) => ["l", "r"].forEach((s) => { const h = document.createElement("i"), d = s === "l" ? -1 : 1; h.className = "pl-s " + s; h.style.cssText = pVars(m.c) + ";top:" + (at[k] || 0) + "px"; h.innerHTML = s === "r" ? "<span>" + esc(m.n) + "</span>" : ""; room.appendChild(h);
       h.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + 30 * d + "px, " + (-26 - 14 * k) + "px) rotate(" + 9 * d + "deg)", opacity: 1, offset: 0.25 }, { transform: "translate(" + 120 * d + "px, 420px) rotate(" + 58 * d + "deg)", opacity: 0.9 }], { duration: 760, easing: "cubic-bezier(0.3, 0.2, 0.7, 0.6)" }).onfinish = () => h.remove(); }));
@@ -13513,8 +13455,8 @@ window.SND = (function () {
     const rows = [...o.querySelectorAll(".ps-p")].map((e) => ({ e, em: e.querySelectorAll("em"), on: true })), T = 2600 + Math.min(1800, max * 40); let t0 = 0, lastN = 0, rang = 0;
     const step = (t) => {
       if (pEl() !== o || party.ph !== "end") return; if (!t0) t0 = t + 500; const x = Math.min(1, Math.max(0, (t - t0) / T)), v = max * (1 - Math.pow(1 - x, 2.1));
-      rows.forEach((r, i) => { if (!r.on) return; const u = Math.min(s[i], v), n = u >= s[i] || x >= 1 ? s[i] : Math.floor(u); r.e.style.setProperty("--w", (Math.min(s[i], x >= 1 ? max : v) / max).toFixed(4)); r.em.forEach((e) => { const k = kindTxt(party.k, n); if (e.textContent !== k) e.textContent = k; }); if (u >= s[i] || x >= 1) { r.on = false; if (!W.includes(i)) { buzz("confirm"); snd("knock"); } } });
-      const n = Math.floor(v); if (n !== lastN && x < 1) { lastN = n; buzz("tick"); if (t - rang > 60) { rang = t; snd("rep", { k: n / max, v: 0.6 }); } }
+      rows.forEach((r, i) => { if (!r.on) return; const u = Math.min(s[i], v), n = u >= s[i] || x >= 1 ? s[i] : Math.floor(u); r.e.style.setProperty("--w", (Math.min(s[i], x >= 1 ? max : v) / max).toFixed(4)); r.em.forEach((e) => { const k = kindTxt(party.k, n); if (e.textContent !== k) e.textContent = k; }); if (u >= s[i] || x >= 1) { r.on = false; if (!W.includes(i)) { feel("knock"); } } });
+      const n = Math.floor(v); if (n !== lastN && x < 1) { lastN = n; if (t - rang > 55) { rang = t; feel("fall", { k: n / max }); } }
       if (x < 1) pRaf = requestAnimationFrame(step); else pT = setTimeout(() => pFlood(o, rows.filter((r, i) => W.includes(i)).map((r) => r.e), W), 420);
     };
     pRaf = requestAnimationFrame(step);
@@ -13522,12 +13464,12 @@ window.SND = (function () {
   // The winner's band grows over everything, then the biggest celebration there is, with their name
   function pFlood(o, bands, W) {
     if (pEl() !== o) return; const room = o.querySelector(".rep-room"), R = room.getBoundingClientRect(), names = W.map((i) => party.who[i].n), c = party.who[W[0]].c, f = document.createElement("div");
-    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7); snd("flood");
+    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); feel("flood");
     [...f.children].forEach((e, k) => { const r = bands[k].getBoundingClientRect(), q = e.getBoundingClientRect(); e.animate([{ transform: "translateY(" + (r.top - q.top) + "px) scaleY(" + r.height / q.height + ")" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.6, 0, 0.1, 1)" }); e.firstChild.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 240, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
-    const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; sndCut(0.9); partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
+    const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; toneCut(0.9); partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
     pT = setTimeout(() => {
       if (pEl() !== o) return; let r = null; if (fxOk()) try { r = window.FX.finale({ over: 10, text: pMedal(W), color: pRgb(c) }); } catch (e) { r = null; }
-      if (r) { sndScene(); const h = o.querySelector(".rep-fx"); h.classList.add("on"); fxGlare(h, r); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: (r.hits || []).map(([at, p]) => setTimeout(() => thud(p), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { thud(1); snd("slam", { p: 1, gold: true }); pT = setTimeout(end, 1500); }
+      if (r) { tone("win", r.ms > 3500 ? 3060 : 600); const h = o.querySelector(".rep-fx"); h.classList.add("on"); fxGlare(h, r); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: fxFeels(r).map(([at, f]) => setTimeout(() => feel(f), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { feel("slam", { p: 1, gold: true }); tone("win"); pT = setTimeout(end, 1500); }
     }, 700);
     room.parentNode.parentNode.onclick = (ev) => { if (!ev.target.closest("button")) end(); }; // a tap skips to what's next
   }
@@ -13577,10 +13519,10 @@ window.SND = (function () {
   function pnLink() {
     if (!partyKnown().named) { pAdd = Math.max(0, party.who.findIndex((x) => x.me)); partyDraw(); document.getElementById("pa-in").focus(); return; } // "You" would be somebody else on every other phone
     const kp = nacl.box.keyPair(), show = bytesOf(kp.publicKey, nacl.randomBytes(32)), me = party.who.find((x) => x.me);
-    link = { ph: "look", id: toHex(nacl.randomBytes(16)), c: toHex(hashOf(show)).slice(0, 64), sk: kp.secretKey, show, at: Date.now(), near: [], shows: {}, pk: {}, bx: {}, mine: { n: 1, name: me ? me.n : partyKnown().me, pick: { k: party.k, r: party.rounds } } };
-    delete party.say; pnRtt = 1e9; partyDraw(); pnAsk();
+    link = { ph: "look", id: toHex(nacl.randomBytes(16)), c: toHex(hashOf(show)).slice(0, 64), sk: kp.secretKey, show, at: Date.now(), near: [], shows: {}, pk: {}, bx: {}, mine: { n: 1, name: me ? me.n : partyKnown().me, pick: { k: party.k, r: party.rounds } }, ...(lbOn() && !duo.wait ? { door: toHex(hashOf(from64(duo.key), "party")).slice(0, 64), pal: { key: duo.key, name: themName() } } : {}) }; // pal: whoever you're head to head with, kept here in case that ends meanwhile
+    delete party.say; pnRtt = 1e9; partyDraw(); pnAsk(); if (link.door) lbSend(true); // their app says so when they open it
   }
-  function pnStop(say) { const L = link; if (!L) return; link = null; boardAsk("/party", "POST", { id: L.id, c: L.c, gone: true }); party.say = say || (L.ph === "same" ? "Not the same? Connect again." : ""); partyDraw(); }
+  function pnStop(say) { const L = link; if (!L) return; link = null; if (L.door) lbSoon(300); boardAsk("/party", "POST", { id: L.id, c: L.c, gone: true }); party.say = say || (L.ph === "same" && !(L.kin && L.set.length === 2) ? "Not the same? Connect again." : ""); partyDraw(); }
   function pnLock() { if (!link || !link.near.length || link.ph !== "look") return; link.lock = true; pnAsk(); }
   function pnSoon(ms) { clearTimeout(pnT); pnT = setTimeout(pnAsk, ms || 0); }
   // What this phone tells the others, locked with the party's key
@@ -13591,7 +13533,7 @@ window.SND = (function () {
   const pnOpen = (L, box) => { try { return unseal(L.G || from64(L.key), JSON.parse(atob(box)).b); } catch (e) { return null; } };
   async function pnAsk() {
     clearTimeout(pnT); const L = link || (party && party.net); if (!L || !pEl() || document.hidden) return; if (pnBusy) { pnSoon(50); return; }
-    pnBusy = true; const n = L.mine.n, t0 = Date.now(), b = { id: L.id, c: L.c }, w = L.set && (L.sent !== n || t0 - (L.sentAt || 0) > 9000) ? pnWire(L) : null;
+    pnBusy = true; const n = L.mine.n, t0 = Date.now(), b = { id: L.id, c: L.c, ...(L.door && !L.set ? { door: L.door } : {}) }, w = L.set && (L.sent !== n || t0 - (L.sentAt || 0) > 9000) ? pnWire(L) : null;
     if (L.lock) b.lock = [L.c].concat(L.near); if (L.set && L.show) b.show = toHex(L.show); if (w) b.box = w;
     const r = await boardAsk("/party", "POST", b), t1 = Date.now(); pnBusy = false; if (!pEl() || (link || (party && party.net)) !== L) { if (link || (party && party.net)) pnSoon(0); return; }
     if (r.error) {
@@ -13607,14 +13549,14 @@ window.SND = (function () {
   // ---- finding each other
   function pnMeet(L, r, asked) { // asked: this is the answer to That's everyone
     if (!r.room) {
-      const now = r.seats.map((x) => x.c), had = L.near, fresh = now.filter((c) => !had.includes(c)), missed = asked; if (asked) L.lock = false; L.near = had.filter((c) => now.includes(c)).concat(fresh);
-      if (fresh.length || L.near.length !== had.length || missed) { partyDraw(); if (fresh.length) { snd("slab", { p: 0.7 }); thud(0.35); const l = [...document.querySelectorAll("#party .pn-p")].slice(-fresh.length); if (!reduceMotion) l.forEach((e, k) => e.animate([{ transform: "translateY(-110%)", opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "translateY(4px)", offset: 0.75 }, { transform: "none" }], { duration: 340, delay: k * 90, fill: "backwards", easing: "cubic-bezier(0.4, 0, 0.7, 1)" })); } }
+      const now = r.seats.map((x) => x.c), had = L.near, fresh = now.filter((c) => !had.includes(c)), missed = asked; if (asked) L.lock = false; L.near = had.filter((c) => now.includes(c)).concat(fresh); { const k = L.pal && r.seats.find((x) => x.d); L.claim = k ? k.c : ""; }
+      if (fresh.length || L.near.length !== had.length || missed) { partyDraw(); if (fresh.length) { feel("phone"); const l = [...document.querySelectorAll("#party .pn-p")].slice(-fresh.length); if (!reduceMotion) l.forEach((e, k) => e.animate([{ transform: "translateY(-110%)", opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: "translateY(4px)", offset: 0.75 }, { transform: "none" }], { duration: 340, delay: k * 90, fill: "backwards", easing: "cubic-bezier(0.4, 0, 0.7, 1)" })); } }
       const t = Date.now() - L.at; if (!L.near.length && t > 12000 && !L.hint) { L.hint = true; partyDraw(); } if (t > 5 * 60000) { pnStop("Nobody there yet. Tap Connect on every phone."); return; }
       pnSoon(L.lock ? 0 : L.near.length ? 700 : 1000); return;
     }
     const bad = (t) => pnStop(t || "That didn’t match. Connect again."), ids = r.seats.map((x) => x.c).concat(L.c).sort();
     if (L.set && L.ph === "meet" && Date.now() - L.metAt > 12000) { bad("One of the phones didn’t answer. Connect again."); return; }
-    if (!L.set) { L.metAt = Date.now(); L.set = ids; L.ph = "meet"; if (L.lock) L.mine.host = true; L.lock = false; L.mine.n++; partyDraw(); pnSoon(0); return; } // who it is is settled: from here nobody can be added, so now the keys can be shown
+    if (!L.set) { L.metAt = Date.now(); L.set = ids; L.ph = "meet"; if (L.pal) L.mine.kin = seal(from64(L.pal.key), { c: L.c, set: ids.join() }, 128); if (L.lock) L.mine.host = true; L.lock = false; L.mine.n++; partyDraw(); pnSoon(0); return; } // who it is is settled: from here nobody can be added, so now the keys can be shown
     if (ids.join() !== L.set.join()) { bad(); return; } if (r.seats.some((x) => x.gone)) { bad("Someone stopped. Connect again."); return; }
     for (const x of r.seats) if (x.show && !L.shows[x.c]) { const u = fromHex(x.show); if (toHex(hashOf(u)).slice(0, 64) !== x.c) { bad(); return; } L.shows[x.c] = u; }
     if (!L.num && r.seats.every((x) => L.shows[x.c])) {
@@ -13624,20 +13566,23 @@ window.SND = (function () {
     }
     if (L.num && !L.G) { const f = r.seats.find((x) => x.c === L.set[0]); let k = null; if (f && f.box) try { k = unseal(L.pk[f.c], JSON.parse(atob(f.box)).k[L.c]); } catch (e) { k = null; } if (f && f.box) { if (!k || !k.g) { bad(); return; } L.G = from64(k.g); L.mine.n++; } }
     if (L.G) r.seats.forEach((x) => { const o = x.box && pnOpen(L, x.box); if (o && (!L.bx[x.c] || o.n > L.bx[x.c].n)) L.bx[x.c] = o; });
+    // The one you share a head to head with has its key: that says more than a number, so with just the two of you there's none to compare
+    // The server only claims which one that is (claim): it's them once they've proved it (kin), and one who can't is refused
+    if (L.pal && L.G) { L.kin = L.set.find((c) => { const b = L.bx[c], o = c !== L.c && b && b.kin ? unseal(from64(L.pal.key), b.kin) : null; return o && o.c === c && o.set === L.set.join(); }) || ""; if (L.claim && L.set.includes(L.claim) && L.bx[L.claim] && L.kin !== L.claim) { bad(); return; } }
     const all = L.G && L.set.every((c) => c === L.c || (L.bx[c] && L.bx[c].name));
-    if (all && L.ph !== "same") { L.ph = "same"; L.sameAt = Date.now(); buzz("confirm"); snd("level"); partyDraw(); } if (all && L.set.some((c) => L.bx[c] && L.bx[c].go)) { pnBegin(); return; }
+    if (all && L.ph !== "same") { L.ph = "same"; L.sameAt = Date.now(); feel("level"); partyDraw(); } if (all && L.set.some((c) => L.bx[c] && L.bx[c].go)) { pnBegin(); return; }
     pnSoon(all ? 700 : Date.now() - L.metAt < 2500 ? 90 : 500);
   }
   const pnPick = () => { const l = link.set.map((c) => (c === link.c ? link.mine : link.bx[c])), h = l.find((b) => b && b.host) || link.mine; return h.pick && KIND[h.pick.k] ? h.pick : link.mine.pick; }; // what: as it was set on the phone that said that's everyone
   function pnLinkHTML() {
     const L = link, band = (i, t, ic) => '<div class="pn-p" style="' + pVars(i % PMAX) + '"><b>' + t + "</b>" + (ic ? "<i></i>" : "") + "</div>";
-    if (L.ph === "same") { const p = pnPick(); return pTop("Connect") + '<div class="pn"><p class="pn-t">Same number on every phone?</p><p class="pn-num num" aria-label="' + L.num.split("").join(" ") + '"><span>' + L.num.slice(0, 3) + "</span><span>" + L.num.slice(3) + '</span></p><div class="pn-l">' + L.set.map((c, i) => band(i, esc(String((c === L.c ? L.mine : L.bx[c]).name).slice(0, 14)))).join("") + '</div><p class="pn-w">' + KIND[p.k].name + (p.r > 1 ? ", " + p.r + " rounds" : "") + '</p><div class="pn-f"><button class="rep-k lg" data-action="pn-go">Start</button><button class="rep-no" data-action="pn-stop">It’s different</button></div></div>'; }
+    if (L.ph === "same") { const p = pnPick(), who = L.set.map((c, i) => band(i, esc(String((c === L.c ? L.mine : L.bx[c]).name).slice(0, 14)))).join(""), two = L.kin && L.set.length === 2; return pTop("Connect") + '<div class="pn"><p class="pn-t">' + (two ? "You’re both in" : "Same number on every phone?") + "</p>" + (two ? "" : '<p class="pn-num num" aria-label="' + L.num.split("").join(" ") + '"><span>' + L.num.slice(0, 3) + "</span><span>" + L.num.slice(3) + "</span></p>") + '<div class="pn-l">' + who + '</div><p class="pn-w">' + KIND[p.k].name + (p.r > 1 ? ", " + p.r + " rounds" : "") + '</p><div class="pn-f"><button class="rep-k lg" data-action="pn-go">Start</button><button class="rep-no" data-action="pn-stop">' + (two ? "Cancel" : "It’s different") + "</button></div></div>"; }
     const n = L.near.length, meet = L.ph === "meet";
-    return pTop("Connect") + '<div class="pn"><p class="pn-t">' + (n ? n + 1 + " phones" + (meet ? "" : "<small>Is that everyone?</small>") : "Now tap Connect on the other phones" + (L.told ? "<small>No connection.</small>" : L.hint ? "<small>All on the same Wi&#8209;Fi? Turn off mobile data, any VPN, and Private Relay on an iPhone.</small>" : "")) + '</p><div class="pn-l">' + band(0, esc(L.mine.name), true) + L.near.map((c, i) => band(i + 1, "Phone " + (i + 2), true)).join("") + '</div><div class="pn-f"><button class="rep-k lg" data-action="pn-lock"' + (n && !meet ? "" : " disabled") + ">" + (meet ? "Connecting" : "That’s everyone") + '</button><button class="rep-no" data-action="pn-stop">Cancel</button></div></div>';
+    return pTop("Connect") + '<div class="pn"><p class="pn-t">' + (n ? n + 1 + " phones" + (meet ? "" : "<small>Is that everyone?</small>") : "Now tap Connect on the other phones" + (L.told ? "<small>No connection.</small>" : L.pal ? "<small>" + (L.hint ? L.pal.name + " has to open the app, the newest version. In the same room? Same Wi&#8209;Fi, mobile data and any VPN off, Private Relay too on an iPhone." : L.pal.name + " can be anywhere. It’s on their screen once they open the app.") + "</small>" : L.hint ? "<small>All on the same Wi&#8209;Fi? Turn off mobile data, any VPN, and Private Relay on an iPhone.</small>" : "")) + '</p><div class="pn-l">' + band(0, esc(L.mine.name), true) + L.near.map((c, i) => band(i + 1, L.pal && c === L.claim ? L.pal.name : "Phone " + (i + 2), true)).join("") + '</div><div class="pn-f"><button class="rep-k lg" data-action="pn-lock"' + (n && !meet ? "" : " disabled") + ">" + (meet ? "Connecting" : "That’s everyone") + '</button><button class="rep-no" data-action="pn-stop">Cancel</button></div></div>';
   }
   // ---- it's on
   function pnBegin(go) {
-    const L = link; link = null; party.who = L.set.map((c, i) => ({ n: String((c === L.c ? L.mine : L.bx[c]).name).slice(0, 14) || "Phone " + (i + 1), c: i, ...(c === L.c ? { me: true } : {}) }));
+    const L = link; link = null; if (L.door) lbSoon(300); party.who = L.set.map((c, i) => ({ n: String((c === L.c ? L.mine : L.bx[c]).name).slice(0, 14) || "Phone " + (i + 1), c: i, ...(c === L.c ? { me: true } : {}) }));
     party.net = { id: L.id, c: L.c, set: L.set, key: to64(L.G), ...(L.kk ? { kk: L.kk } : {}), mine: L.mine, bx: L.bx, at: {}, gone: {}, now: 0 }; party.turns = []; L.mine.n++; if (go) pnNew(go); pnTake(); pnSoon(0);
   }
   // Start: from the number, or once more from the end
@@ -13646,7 +13591,7 @@ window.SND = (function () {
     pnNew({ g: Math.max(...pnAll().map((b) => (b.go ? b.go.g : 0))) + 1, k: party.k, rounds: party.rounds, at: srv() }); pnTake(); pnSoon(0);
   }
   const pnZero = () => ({ r: 0, turns: [], live: null, ready: 0, t0: null, force: 0, end: 0 });
-  function pnNew(go) { const N = party.net; if (rep) { if (rep.ph !== "ready" && rep.n > 0) pMine({ p: rep.p, n: rep.n }, !rep.tap); repClose(true); } clearTimeout(pnEndT); Object.assign(N.mine, pnZero(), { go: { ...go } }); N.mine.n++; N.up = ""; party.k = KIND[go.k] ? go.k : "push"; party.rounds = Math.max(1, Math.min(3, +go.rounds || 1)); party.ph = "stand"; party.turns = []; delete party.seen; delete party.cur; try { if (window.FX && window.FX.stop) window.FX.stop(); } catch (e) { /* ignore */ } sndCut(0.3); partyDraw(); }
+  function pnNew(go) { const N = party.net; if (rep) { if (rep.ph !== "ready" && rep.n > 0) pMine({ p: rep.p, n: rep.n }, !rep.tap); repClose(true); } clearTimeout(pnEndT); Object.assign(N.mine, pnZero(), { go: { ...go } }); N.mine.n++; N.up = ""; party.k = KIND[go.k] ? go.k : "push"; party.rounds = Math.max(1, Math.min(3, +go.rounds || 1)); party.ph = "stand"; party.turns = []; delete party.seen; delete party.cur; try { if (window.FX && window.FX.stop) window.FX.stop(); } catch (e) { /* ignore */ } toneCut(0.3); partyDraw(); }
   const pnAll = () => party.net.set.map((c) => (c === party.net.c ? party.net.mine : party.net.bx[c] || {}));
   const pnIn = () => { const go = party.net.mine.go, g = go ? go.g : 0; return pnAll().map((b) => (b.go && b.go.g === g ? b : {})); }; // one still in the game before has nothing in this one yet
   function pnTurns(live) {
@@ -13751,7 +13696,7 @@ window.SND = (function () {
     const N = party.net, c = N.cut; delete N.cut; N.back = true; N.mine.n += 100; N.sent = 0; N.at = {}; N.lost = 0; N.told = false; pnRtt = 1e9; if (c && N.mine.turns && !N.mine.turns[c.r]) pnMine({ r: c.r, n: c.n, count: c.n }, { p: pnMe(), n: c.n, at: c.at || [] }); pnTake(); pnAsk();
   }
   function pnEnd() { // the party's closed. In the middle it can be come back to; before or after, it's left
-    clearTimeout(pnT); clearTimeout(pnEndT); const L = link || (party && party.net && party.ph !== "stand" ? party.net : null); link = null; if (L) boardAsk("/party", "POST", { id: L.id, c: L.c, gone: true });
+    clearTimeout(pnT); clearTimeout(pnEndT); const L = link || (party && party.net && party.ph !== "stand" ? party.net : null); if (link && link.door) lbSoon(300); link = null; if (L) boardAsk("/party", "POST", { id: L.id, c: L.c, gone: true });
   }
   document.addEventListener("visibilitychange", () => { if (!document.hidden && pEl() && (link || (party && party.net))) pnSoon(0); });
 
@@ -13894,18 +13839,18 @@ window.SND = (function () {
     if (!on) return;
     const c = document.createElement("div"); c.className = "tp-on"; c.setAttribute("aria-hidden", "true"); c.style.cssText = pVars(rep.c); [".rep-main", ".rep-foot"].forEach((q) => c.appendChild(room.querySelector(q).cloneNode(true))); c.querySelectorAll("button").forEach((b) => (b.tabIndex = -1)); room.appendChild(c); o.style.cssText = "--pc:" + PCOL[rep.c][0] + ";--pi:#FFFFFF;--pb:#000000";
     const p = 1 - left / REST; if (reduceMotion || !c.animate) c.style.clipPath = "inset(" + (100 - 100 * p) + "% 0 0 0)"; else c.animate([{ clipPath: "inset(100% 0 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: REST * 1000, delay: test.rest - Date.now(), fill: "both" });
-    const x = rep; ttT = setInterval(() => { if (rep !== x || rep.ph !== "ready" || rep.on) { clearInterval(ttT); return; } const l = testLeft(), t = o.querySelector(".rep-top .tt-left"); if (l) { if (t) t.textContent = testClock(l); return; } clearInterval(ttT); buzz("confirm"); snd("bell", { n: 2 }); repDraw(); }, 250);
+    const x = rep; ttT = setInterval(() => { if (rep !== x || rep.ph !== "ready" || rep.on) { clearInterval(ttT); return; } const l = testLeft(), t = o.querySelector(".rep-top .tt-left"); if (l) { if (t) t.textContent = testClock(l); return; } clearInterval(ttT); feel("rested"); tone("rest"); repDraw(); }, 250);
   }
   const testOff = () => { clearInterval(ttT); test.rest = 0; }; // Start: that was rest enough
   // Against the clock. One that began before the end and is all but done still counts (0.7 s)
   function testTime(now) {
     const t = (now - rep.t0) / 1000, left = Math.max(0, Math.ceil(rep.lim - t)), e = document.querySelector("#rep .tt-left");
-    if (left !== rep.sec) { rep.sec = left; if (e) e.textContent = left; if (left === 10) snd("ten"); if (left > 0 && left < 4) { snd("tick"); buzz("tick"); } }
-    if (t >= rep.lim && !rep.out) { rep.out = now; snd("bell"); }
+    if (left !== rep.sec) { rep.sec = left; if (e) e.textContent = left; if (left === 10) feel("soon"); if (left > 0 && left < 4) { feel("count"); } }
+    if (t >= rep.lim && !rep.out) { rep.out = now; feel("bell"); }
     if (rep.out && now - rep.out >= (rep.tap ? 0 : 700)) repDone();
   }
   function testDone() {
-    const x = rep, T = TT[test.i]; if (x.fx) fxEnd(); thud(0.5); if (!x.out) snd("done"); clearInterval(ttT);
+    const x = rep, T = TT[test.i]; if (x.fx) fxEnd(); if (!x.out) feel("done"); clearInterval(ttT);
     test.res[T.k] = Object.assign({ n: x.n, at: Date.now() }, !x.tap && x.n ? { auto: true } : {}); test.rest = Date.now(); testNext();
   }
   function testSkip() { delete test.res[TT[test.i].k]; if (test.i === TT.length - 1 && !TT.some((T) => test.res[T.k])) { repClose(); return; } testNext(); }
@@ -13935,14 +13880,14 @@ window.SND = (function () {
       a.animate([{ transform: "none", opacity: slow ? 1 : 0.5 }, { transform: "translate(" + side * 4 + "%, 5%) rotate(" + side * 3 + "deg)", opacity: 0.42, offset: 0.2, easing: "cubic-bezier(0.5, 0, 0.9, 0.5)" }, { transform: "translate(" + side * 16 + "%, " + (room.offsetHeight + 120) + "px) rotate(" + side * (slow ? 34 : 20) + "deg)", opacity: 0.42 }], { duration: slow ? 700 : 430, easing: "ease-in", fill: "forwards" }).onfinish = () => a.remove(); if (d) d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" }).onfinish = () => d.remove();
       n.animate([{ transform: "scale(" + (slow ? 1.3 : 1.05) + ")", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: slow ? 260 : 90, delay: slow ? 200 : 0, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.8, 0.5)" });
       const i = document.createElement("i"); st.appendChild(i); i.animate([{ transform: "translateY(-" + Math.round(room.offsetHeight * 0.35) + "px)", opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: "none" }], { duration: slow ? 300 : 160, delay: slow ? 300 : 120, fill: "backwards", easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" });
-      if (slow) setTimeout(() => { const p = few ? 0.35 + 0.5 * k / N : 0.3 + 0.14 * (5 - left); thud(p); snd("slab", { p }); }, 450); else { buzz("tick"); snd("fall", { k: k / N }); }
+      if (slow) setTimeout(() => { const p = few ? 0.35 + 0.5 * k / N : 0.3 + 0.14 * (5 - left); feel("slab", { p }); }, 450); else { feel("fall", { k: k / N }); }
     };
-    const end = () => { if (testEl() !== o || !test || test.seen) return; test.seen = true; sndCut(0.9); cancelAnimationFrame(ttRaf); clearTimeout(ttT); (test.hits || []).forEach(clearTimeout); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } testShow(x, true); };
+    const end = () => { if (testEl() !== o || !test || test.seen) return; test.seen = true; toneCut(0.9); cancelAnimationFrame(ttRaf); clearTimeout(ttT); (test.hits || []).forEach(clearTimeout); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } testShow(x, true); };
     const land = () => {
-      if (testEl() !== o || test.seen) return; const n = now; thud(0.9); snd("slab", { p: 1 }); snd("bell", { v: 0.7 }); if (n) n.animate([{ transform: "scale(1.14)" }, { transform: "scale(0.98)", offset: 0.6 }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(0.3, 0, 0.2, 1)" });
+      if (testEl() !== o || test.seen) return; const n = now; feel("slab", { p: 1 }); if (!x.gold) tone("best"); if (n) n.animate([{ transform: "scale(1.14)" }, { transform: "scale(0.98)", offset: 0.6 }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(0.3, 0, 0.2, 1)" });
       ttT = setTimeout(() => {
         if (testEl() !== o || test.seen) return; let r = null; if (x.gold && fxOk()) try { r = window.FX.finale({ over: 10, text: String(to), color: GOLD }); } catch (e) { r = null; }
-        if (r) { fx.classList.add("on"); sndScene(); fxGlare(fx, r); test.hits = (r.hits || []).map(([t, p]) => setTimeout(() => thud(p), t)); ttT = setTimeout(end, (+r.ms || 3000) + 250); } else ttT = setTimeout(end, 700);
+        if (r) { fx.classList.add("on"); tone("win", r.ms > 3500 ? 3060 : 600); fxGlare(fx, r); test.hits = fxFeels(r).map(([t, f]) => setTimeout(() => feel(f), t)); ttT = setTimeout(end, (+r.ms || 3000) + 250); } else ttT = setTimeout(end, 700);
       }, 900);
     };
     const tick = (t) => { if (testEl() !== o || !test || test.seen) return; if (!t0) t0 = t; while (k < N && t - t0 >= at(k)) { k++; drop(from + step * k); } if (k < N) ttRaf = requestAnimationFrame(tick); else ttT = setTimeout(land, few ? 620 : 520); };
@@ -13962,7 +13907,7 @@ window.SND = (function () {
     const o = testEl(), n = String(x.me.n), rows = TT.filter((T) => x.me.r[T.k]).map((T) => { const v = x.me.r[T.k], f = x.me.from[T.k], p = x.last && x.last.r[T.k] && (T.k !== "push" || !!x.last.r.knee === !!x.me.r.knee) ? x.last.r[T.k] : 0; return '<div class="tt-r' + (f ? " off" : "") + '" style="' + pVars(T.c) + '"><div><b>' + testName(T) + "</b>" + (f ? "<span>From " + dayRef(f) + "</span>" : p && v >= p ? "<span>" + p + " on " + dayRef(x.last.d) + "</span>" : "") + '</div><em class="num">' + v + "</em></div>"; }).join("");
     if (window.FX && window.FX.off && !land) window.FX.off();
     o.style.cssText = x.gold ? "--pc:#F6C41C;--pi:#121212;--pb:#F6C41C" : pVars(0); o.innerHTML = '<div class="pr-w tt-w">' + testHead(x.old ? "The age you test at" : "Ahead of this many in 100") + '<div class="tt-big"><b class="rep-n num w' + n.length + '">' + n + '</b></div><p class="tt-say">' + esc(x.say).replace(/(push|sit)-ups/g, '<u class="nb">$&</u>') + (testAgain() ? "<small>Next on day " + testAgain() + "</small>" : "") + '</p></div><div class="tt-l">' + rows + '</div><div class="tt" style="flex:none"><button class="rep-k lg" data-action="test-x">Done</button></div>';
-    if (land && !reduceMotion && o.animate) { o.querySelector(".tt-say").animate([{ transform: "scale(1.6)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: 280, delay: 160, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => { thud(0.4); snd("stamp"); }; [...o.querySelectorAll(".tt-r")].forEach((e, k) => e.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 300, delay: 520 + k * 130, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
+    if (land && !reduceMotion && o.animate) { o.querySelector(".tt-say").animate([{ transform: "scale(1.6)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: 280, delay: 160, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => { feel("stamp"); }; [...o.querySelectorAll(".tt-r")].forEach((e, k) => e.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 300, delay: 520 + k * 130, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
   }
   // Its page in History: the number, how it's gone, and each time's numbers side by side
   function renderTest() {
@@ -13997,17 +13942,17 @@ window.SND = (function () {
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
   let rowHold = null, rowSwallow = false; // rowSwallow: the click that the hold's own release makes is ignored, nothing after it
-  function rowHoldCancel() { if (!rowHold) return; clearTimeout(rowHold.t); rowHold.row.classList.remove("holding"); rowHold = null; }
+  function rowHoldCancel() { if (!rowHold) return; if (rowHold.felt) feelStop(); clearTimeout(rowHold.t); clearTimeout(rowHold.f); rowHold.row.classList.remove("holding"); rowHold = null; }
   sheet.addEventListener("pointerdown", (ev) => {
     const row = ev.target.closest && ev.target.closest(".wl5-row[data-k]");
     rowHoldCancel(); rowSwallow = false;
     if (!row || ev.button > 0) return;
     row.classList.add("holding");
-    rowHold = { row, x0: ev.clientX, y0: ev.clientY, t: setTimeout(() => {
+    rowHold = { row, x0: ev.clientX, y0: ev.clientY, f: setTimeout(() => { if (rowHold) { rowHold.felt = true; feel("wait"); } }, 180), t: setTimeout(() => {
       rowHold = null; rowSwallow = true;
       const e = findEx(row.dataset.id), k = +row.dataset.k;
       if (!e) { row.classList.remove("holding"); return; }
-      buzz("end");
+      feelStop(); feel("c100 l46@45");
       row.classList.remove("holding"); row.classList.add("gone");
       setTimeout(() => removeSetAt(e, k), reduceMotion ? 0 : 200);
     }, 550) };
@@ -14017,12 +13962,12 @@ window.SND = (function () {
   sheet.addEventListener("click", (ev) => { if (rowSwallow) { rowSwallow = false; ev.stopPropagation(); ev.preventDefault(); } }, true); // the release isn't a tap
   // Finish workout is held the same way. Not while the sheet is still settling after the keyboard closed.
   let finHold = null, finTouch = 0;
-  function finCancel() { if (!finHold) return; clearTimeout(finHold.t); finHold.el.classList.remove("holding"); finHold = null; }
+  function finCancel() { if (!finHold) return; feelStop(); clearTimeout(finHold.t); finHold.el.classList.remove("holding"); finHold = null; }
   sheet.addEventListener("pointerdown", (ev) => {
     const el = ev.target.closest && ev.target.closest(".wl-key.hold");
     finCancel(); if (!el || ev.button > 0) return;
     finTouch = Date.now(); if (finTouch - sheetJump < 450) return;
-    buzz("tick"); el.classList.add("holding");
+    feel("wait"); el.classList.add("holding");
     finHold = { el, x0: ev.clientX, y0: ev.clientY, t: setTimeout(() => {
       finHold = null; finTouch = Date.now();
       el.dataset.action = "w-save"; el.click(); rowSwallow = true; // what's under the finger as it lifts isn't tapped
@@ -14499,10 +14444,20 @@ window.SND = (function () {
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-belt", "lb-stake", "stake-pick", "stake-off", "rc-day", "rc-more", "lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "pn-link", "pn-stop", "pn-lock", "pn-go", "pn-turn", "pn-next", "pn-end", "pn-force", "pn-leave", "party-own", "test-open", "test-age", "test-sex", "test-go", "test-skip", "test-knee", "test-fix", "test-end", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "party-else", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-bar", "wl-bar-pick", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "why", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
-    "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
-    "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
-    "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
+  // What a tap feels like, before whatever it does adds its own (feel() keeps the heaviest). Keys are felt as the finger goes
+  // down, the way a real one is; everything else once it's a tap and not the start of a scroll.
+  const FELT_DOWN = new Set(["np-key", "rep-step", "party-fix", "test-fix", "test-age", "su-step", "rw-key", "ex-step", "me-age"]), FELT_OWN = new Set(["toggle-habit", "toggle-step", "tab", "close-sheet", "tray-close", "party-x", "rep-close", "test-x", "tnt-boom"]);
+  const FELT_INTO = new Set(["hist", "hist-go", "hist-all", "stat-more", "rc-more", "rc-day", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "new-goal-toggle", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "wadd-open", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair"]);
+  const FELT_BACK = new Set(["lb-back", "plan-back", "setup-back", "set-more-back", "set-back", "rename-cancel", "wadd-cancel", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "note-x", "test-no", "goal-untick"]);
+  document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button[data-action]"); if (b && !b.disabled && FELT_DOWN.has(b.dataset.action)) feel("key"); }, { capture: true, passive: true });
+  document.addEventListener("focusin", (ev) => { if (ev.target.matches && ev.target.matches("input:not([type=checkbox]), textarea, select")) feel("into"); }); // a box to write in opens
+  function tapFeel(a, el) {
+    if (FELT_DOWN.has(a) || FELT_OWN.has(a)) return;
+    if (el.classList.contains("switch")) feel(el.getAttribute("aria-checked") === "true" ? "off" : "on");
+    else if (el.hasAttribute("aria-expanded")) feel(el.getAttribute("aria-expanded") === "true" ? "back" : "into");
+    else if (el.hasAttribute("aria-pressed")) feel("slot");
+    else feel(FELT_INTO.has(a) ? "into" : FELT_BACK.has(a) ? "back" : el.matches(".btn:not(.secondary), .rep-k, .wl-key, .ps-n, .iso-btn") ? "press" : "key");
+  }
   document.addEventListener("click", (ev) => {
     if (np && np.t !== "set" && !ev.target.closest("[data-action], #numpad")) npClose();
     const cm = document.querySelector(".coach-card.menu-open");
@@ -14513,9 +14468,9 @@ window.SND = (function () {
     const el = ev.target.closest("[data-action]");
     if (!el || (Date.now() < noteMoves && main.contains(el))) return; // the page is making room for a note: that tap was meant for something else
     const a = el.dataset.action;
-    if (TAP_BUZZ.has(a)) buzz("tick");
+    tapFeel(a, el);
     if (np && a !== "np-key" && a !== "np-set" && a !== "np-food" && a !== "ex-step") { if (np.t === "set") npCommit(); else npClose(); } // what you typed counts before anything else happens
-    if (el.classList.contains("switch")) { swJust = a; buzz("tick"); setTimeout(() => { swJust = ""; }, 400); } // its knob slides on the redraw
+    if (el.classList.contains("switch")) { swJust = a; setTimeout(() => { swJust = ""; }, 400); } // its knob slides on the redraw
     const day = () => getDay(viewDate);
     switch (a) {
       case "tab": {
@@ -14525,7 +14480,7 @@ window.SND = (function () {
         if (to === "history") movedSeen();
         if (from !== to) { if (to === "race") lbOpen(true); else placeGo(to); break; } // another place, as you left it
         if (to === "history" && histOpen) { histFrom = 0; histGo(null); slideIn(-1); break; } // the place you're in: its first page, then its top
-        if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        if (window.scrollY > 0) { feel("key"); window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); }
         if (to === "race") lbSend();
         else if (to === "today") { viewDate = todayISO(); doneOpen = false; render(true); window.scrollTo(0, 0); } // from another day, back to this one
         break;
@@ -14557,7 +14512,7 @@ window.SND = (function () {
       case "now-done": { const y0 = el.getBoundingClientRect().top; doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"); if (e) window.scrollBy(0, e.getBoundingClientRect().top - y0); break; }
       case "now-lift": { const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
       case "moved-ok": movedSeen(); render(true); break;
-      case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); buzz(d.habits[el.dataset.id] ? "tick" : "confirm"); if (!d.habits[el.dataset.id]) snd("mark", { d: 0.07, v: 0.8 }); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
+      case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); feel(d.habits[el.dataset.id] ? "undo" : "mark"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
       case "open-settings": {
         const k = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; setGo(setPageOf(k), k);
         const to = el.dataset.to && document.getElementById(el.dataset.to);
@@ -14813,7 +14768,7 @@ window.SND = (function () {
         showEl(sheet.querySelector('.exr[data-id="' + id + '"]'), 60);
         break;
       }
-      case "np-key": buzz("tick"); npKey(el.dataset.k); break;
+      case "np-key": npKey(el.dataset.k); break;
       case "iso-timer": buzz("tick"); repOpen(el.dataset.id, el); break;
       case "np-set": {
         // Tap a number in the remote to type into it (tapping it again starts it fresh).
@@ -14915,7 +14870,7 @@ window.SND = (function () {
         wFinishAsk = false; { const q = sheet.querySelectorAll(".wl5-ask, .wl5-ask-bg"); q.forEach((x) => x.remove()); }
         const r = finishWorkout(viewDate);
         if (!r) break;
-        buzz("confirm"); snd("slam", { p: 0.3 });
+        feel("slam", { p: 0.5 });
         if (r.first) { // finishing: the workout slides up and away and its breakdown comes in behind it
           const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
           practiceHold = true; closeSheet(); practiceHold = false; // a practice run ends when its breakdown closes
@@ -15007,6 +14962,7 @@ window.SND = (function () {
       case "test-end": testEnd(); break;
       case "party-open": partyOpen(el); trayGo(false); break;
       case "party-x": partyClose(); break;
+      case "party-join": partyJoin(); break;
       case "party-ok": pTake(pName()); break;
       case "party-known": pTake(el.dataset.n, true); if (party.who.length >= PMAX && pAdd != null) pTake(""); break;
       case "party-k": party.k = el.dataset.k; partyKeep(); partyDraw(); break;
@@ -15047,7 +15003,7 @@ window.SND = (function () {
       case "lb-belt": lbGo("belt"); break;
       case "lb-stake": lbGo("stake"); break;
       case "stake-pick": { const e = document.getElementById("stake-in"); if (e) e.value = el.textContent; break; }
-      case "stake-ok": { const x = stakeOf(lbWeek().week); if (x && !x.ok) { stakeSet({ t: x.t, by: x.by }); thud(0.15); snd("stamp", { k: 0.7 }); render(true); } break; }
+      case "stake-ok": { const x = stakeOf(lbWeek().week); if (x && !x.ok) { stakeSet({ t: x.t, by: x.by }); feel("stamp", { k: 0.8 }); render(true); } break; }
       case "stake-off": stakeSet(null); lbBack(); render(true); break;
       case "lb-week": lbGo("replay"); break;
       case "lb-again": replayRun(); break;
@@ -15094,7 +15050,8 @@ window.SND = (function () {
         toast(fmtM(r.m) + " removed", () => { const dd = getDay(d); dd.rows = (dd.rows || []).concat([r]); autoMetricHabits(dd, d); save(d); render(true); });
         break;
       }
-      case "sounds": if (el.dataset.v === "off") S().sounds = false; else delete S().sounds; save("settings"); if (S().sounds === false) sndHold(); else snd("rack"); render(true); break;
+      case "haptics": if (el.dataset.v === "full") delete S().haptics; else S().haptics = el.dataset.v; save("settings"); render(true); feel("gold"); break;
+      case "sounds": if (el.dataset.v === "off") S().sounds = false; else delete S().sounds; save("settings"); if (S().sounds !== false) tone("rest"); render(true); break;
       case "food-mode": {
         const on = el.dataset.v === "on";
         if (on) delete S().food; else S().food = false;
@@ -15379,6 +15336,7 @@ window.SND = (function () {
     if (viewDate !== todayISO()) { viewDate = todayISO(); render(true); window.scrollTo(0, 0); return true; }
     return false;
   };
+  { const back = window.__appBack; window.__appBack = () => { const was = back(); if (was) feel("back"); return was; }; }
 
   // Swipe the week for the week before or after, the day sheet for the day
   let swipe = null;
@@ -15440,8 +15398,8 @@ window.SND = (function () {
     ptr.d = Math.min(120, Math.max(0, dy - 8) * 0.55);
     ptrEl.style.transform = "translateY(" + (ptr.d - 50).toFixed(1) + "px)";
     ptrEl.style.opacity = String(Math.min(1, ptr.d / 40));
-    const armed = ptr.d >= PTR_AT;
-    if (armed !== ptr.armed) { ptr.armed = armed; ptrEl.classList.toggle("armed", armed); if (armed) buzz("tick"); }
+    const armed = ptr.d >= PTR_AT, tooth = Math.min(6, Math.floor(ptr.d / 10)); if (tooth !== ptr.tooth) { if (!armed && tooth) feel("l" + (18 + tooth * 8)); ptr.tooth = tooth; }
+    if (armed !== ptr.armed) { ptr.armed = armed; ptrEl.classList.toggle("armed", armed); feel(armed ? "c90" : "l50"); }
   }, { passive: false });
   const ptrEnd = () => {
     if (!ptr || !ptr.on) { ptr = null; return; }
@@ -15544,10 +15502,10 @@ window.SND = (function () {
     const of = early && under.querySelector(".of"); if (of) of.innerHTML = fullOn(viewDate) ? "<b>See you</b>tomorrow" : "<b>Not</b>yet";
     box.appendChild(under); document.body.appendChild(box);
     const paper = (getComputedStyle(sh).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map((v) => v / 255), black = paper[0] < 0.2;
-    let tock = 0; const tick = () => { const t = Date.now(); if (t - tock > 15) { tock = t; buzz("tick"); snd("fibre"); } };
+    let tock = 0; const tick = () => { const t = Date.now(); if (t - tock > 15) { tock = t; feel("tear"); } };
     const c = window.PAPER.open({
       host: box, W: innerWidth, H: innerHeight, r, front: pic, paper, black, sheen: black ? [0.19, 0.19, 0.2] : [0.05, 0.05, 0.05], back: black ? 3.2 : 0.97, shadow: black ? 0.85 : document.documentElement.dataset.theme === "dark" ? 0.6 : 0.34,
-      broke: tick, caught: tick, free: () => { buzz("confirm"); snd("rip"); tear.off = true; },
+      broke: tick, caught: tick, free: () => { feel("rip"); tear.off = true; },
       gone: () => {
         if (early) c.after(0.8, () => c.back()); else tearEnd();
       },
@@ -15640,7 +15598,7 @@ window.SND = (function () {
           if (s.stuck == null) { // it's reached the next square
             const at = snkAtN(s, s.body[0], s.dir), fed = at === s.food; s.body.unshift(at); if (!fed) s.body.pop();
             s.f -= 1; s.fed = fed;
-            if (fed) { s.eat++; s.bumps.push({ d: 0 }); const past = s.best > 0 && s.run + s.eat === s.best + 1; s.waves.push({ i: at, t: 0, gold: past }); s.sc.classList.remove("up"); void s.sc.offsetWidth; s.sc.classList.add("up"); snakeScore(s); lastConfirm = 0; buzz("confirm"); snd(past ? "gold" : "bite", { n: s.eat }); if (s.body.length >= s.n) { snakeOver(s, true); return; } snakeFood(s); s.wait = 0; }
+            if (fed) { s.eat++; s.bumps.push({ d: 0 }); const past = s.best > 0 && s.run + s.eat === s.best + 1; s.waves.push({ i: at, t: 0, gold: past }); s.sc.classList.remove("up"); void s.sc.offsetWidth; s.sc.classList.add("up"); snakeScore(s); lastConfirm = 0; feel(past ? "gold" : "bite"); if (s.body.length >= s.n) { snakeOver(s, true); return; } snakeFood(s); s.wait = 0; }
           }
           const d = s.turns.length ? s.turns.shift() : s.dir, to = snkAtN(s, s.body[0], d), hit = s.body.indexOf(to);
           if (hit >= 0 && hit < s.body.length - 1) { // about to bite itself: a moment to turn away
@@ -15665,7 +15623,7 @@ window.SND = (function () {
     const n = s.run + s.eat, at = s.body[0]; if (s.eat > 0 && n > s.best) localSet(SNAKE_KEY, String(n));
     if (!won) s.bits = snakeSquares(s).map((p, k) => ({ x: p.x, y: p.y, w: s.w, r: 0, vx: (Math.random() - 0.5) * 420 + (p.x - s.W / 2) * 0.5, vy: -260 - Math.random() * 420, vr: (Math.random() - 0.5) * 11, wait: 0.16 + k * 0.016 }));
     snakeScore(s); s.ph = "over"; s.t = 0; s.hit = at; s.won = won; s.again = false; s.stuck = null; s.food = -1; s.body = won ? s.body : [];
-    snd(won ? "gold" : "crumble"); try { if (bridge && bridge.boomPower) bridge.boomPower(won ? 0.5 : 0.18); else buzz("end"); } catch (e) { /* no rumble here */ }
+    feel(won ? "gold" : "crumble");
   }
   // Where the middle of each square of the snake is now (on screen)
   function snakeSquares(s) {
@@ -15815,6 +15773,7 @@ window.SND = (function () {
   scheduleFileBackup();
   takeLive(); // sets logged on the lock screen while the app was closed
   regroupOnce(); othersOnce(); closeOldDrafts(false);
+  setTimeout(() => lbSend(), 1500); // whether somebody's waiting
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
   setTimeout(() => idle(raceWarm), 1600); // the leaderboard, made ready before you open it
   setTimeout(whatsNew, 700);

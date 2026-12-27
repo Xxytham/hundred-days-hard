@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.16 · The Haptics update: feel every tap
+- Every tap answers in your hand: tabs, pages, boxes, switches, keys. Each has its own feel.
+- Heavy things land with weight: plates, the stamp, crossing off a day, every celebration.
+- Settings, Look and feel: off, light or full.
+- The phone stays silent while it counts push-ups.
+- Only four sounds are left, all new: you're rested, a day crossed off, a new best, a win.
+- Party works from anywhere with the one you're head to head with. You both open Party and you're in.
+
 ## v1.15 · The Connected party: everyone on their own phone
 - Party connects your phones now, the way a head to head does: same Wi-Fi, everyone taps Connect, check the number.
 - Everyone goes at once. The countdown runs on all the phones together, and you see the others climb while you do.

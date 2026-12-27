@@ -7,7 +7,7 @@
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
-#   snd1, snd2   every sound by itself, and each at its moment
+#   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
 cat > "$OUT/list" <<L
@@ -35,12 +35,15 @@ data data.mjs
 note note.mjs
 blocker blocker.mjs
 tabs tabs.mjs
-snd1 snd.mjs each,count
-snd2 snd.mjs test,quiet
+feel1 feel.mjs tones,browse,log
+feel2 feel.mjs push,held
+feel3 feel.mjs test
 pair ../pair.mjs
 party1 ../party.mjs two,evil
 party2 ../party.mjs three,gone
 party3 ../party.mjs hasty,early,ghost
+party4 ../party.mjs far
+party5 ../party.mjs calls
 saved ../saved.mjs
 L
 one() { n=$1; shift; t0=$(date +%s); timeout 300 node "$@" > "$OUT/$n.txt" 2>&1; echo "$n $? $(($(date +%s) - t0))s: $(tail -n 1 "$OUT/$n.txt" | cut -c1-140)"; }

@@ -21,6 +21,9 @@ Widget and goal alerts. The page sends a snapshot of today (`pushWidget()` → `
 - **To see them without a phone:** Robolectric with `graphicsMode NATIVE` draws the real layouts with Android's own graphics in about 10 seconds (Maven Central refused one of its files; Google's mirror `maven-central.storage-download.googleapis.com` has it). The emulator gives the same pictures, much slower.
 
 **In "The note on top" (Now):** a name of several words takes the note's whole width with the button under it (`low`), "is ready" stays together, and a word with a hyphen is never broken (`relName()`). Settings: the list says "Updates / Ready"; the page prints the name large, with one button, Update.
+## `android/src/.../Feel.java`
+
+The haptics: plays the page's scores (`AndroidBridge.feel(score)`, `feelStop()`, `feelAbout()`) on the phone's motor (`docs/feel.md`).
 ## `android/src/.../RepSensor.java`
 
 Proximity, light and accelerometer readings for the push-up counter (see Push-up counter).

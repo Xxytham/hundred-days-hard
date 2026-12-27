@@ -7,10 +7,11 @@
 //   POST /two    {id, key, s, box?}         a pair's two boxes. Each phone leaves its week in its own (s = 0 or 1), locked
 //                with a key only the two phones have, and gets the other's back. id and key are worked out from it.
 //   POST /two    {id, key, leave: true}     over: both boxes are deleted, and the other phone is told once it asks.
-//   POST /party  {id, c, lock?, show?, box?, gone?}   up to eight phones in one party. They find each other like a pair does: asking at
+//   POST /party  {id, c, door?, lock?, show?, box?, gone?}   up to eight phones in one party. They find each other like a pair does: asking at
 //                the same moment from the same network. lock = the promises of everyone who's there, which makes them a party;
 //                nobody can join it after that. Then show, as above, and box: what this phone shares, locked with a key
-//                only the party has. Everyone gets everyone's.
+//                only the party has. Everyone gets everyone's. door = worked out from the key two phones of a head to head
+//                share: those two find each other on any network, and are told which one it is (d).
 //   DELETE /me   {id, key}                  the public board (up to v1.9-beta.5) is off. This deletes someone's entry from
 //                it, which the app does by itself after updating. Everything else it had answers "closed".
 // Nothing is logged.
@@ -98,18 +99,18 @@ async function party(req, env, now) {
   if (me && (me.c !== b.c || me.gone)) return no("gone", 409);
   if (b.gone) { if (me) await DB.prepare("UPDATE seats SET gone = 1, box = CASE WHEN room IS NULL THEN NULL ELSE box END, at = ? WHERE id = ?").bind(now, b.id).run(); return json({ ok: true }); }
   if (!me || !me.room) {
-    const net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || "")), here = "net = ?1 AND room IS NULL AND gone = 0 AND at > ?2";
+    const net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || "")), door = hex(b.door, 64) ? b.door : "", mine = "(SELECT id FROM doors WHERE door = ?3)", here = "(net = ?1 OR id IN " + mine + ") AND room IS NULL AND gone = 0 AND at > ?2";
     if (!me) {
       const n = await DB.prepare("SELECT COUNT(*) AS n FROM seats WHERE net = ? AND at > ?").bind(net, now - ALIVE).first(); if (n.n >= 40) return no("busy", 429);
-      await DB.batch([DB.prepare("DELETE FROM seats WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO seats (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)]);
+      await DB.batch([DB.prepare("DELETE FROM seats WHERE at < ?").bind(now - DAY / 2), DB.prepare("DELETE FROM doors WHERE id NOT IN (SELECT id FROM seats)"), DB.prepare("INSERT INTO seats (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)].concat(door ? DB.prepare("INSERT INTO doors (id, door) VALUES (?, ?) ON CONFLICT DO NOTHING").bind(b.id, door) : []));
     } else if (me.net !== net || now - me.at > 2500) await DB.prepare("UPDATE seats SET at = ?, net = ? WHERE id = ?").bind(now, net, b.id).run(); // that it's here is only written down every few seconds: phones ask far more often
     // Exactly the ones on the screen, or none: whoever came or went a moment ago is seen first
     if (Array.isArray(b.lock) && b.lock.length > 1 && b.lock.length <= SEATS && b.lock.every((c) => hex(c, 64)) && b.lock.includes(b.c) && new Set(b.lock).size === b.lock.length) {
-      const q = b.lock.map((x, i) => "?" + (i + 4)).join(", ");
-      await DB.prepare("UPDATE seats SET room = ?3 WHERE " + here + " AND c IN (" + q + ") AND (SELECT COUNT(*) FROM seats WHERE " + here + " AND c IN (" + q + ")) = " + b.lock.length).bind(net, now - ALIVE, b.id, ...b.lock).run();
+      const q = b.lock.map((x, i) => "?" + (i + 5)).join(", ");
+      await DB.prepare("UPDATE seats SET room = ?4 WHERE " + here + " AND c IN (" + q + ") AND (SELECT COUNT(*) FROM seats WHERE " + here + " AND c IN (" + q + ")) = " + b.lock.length).bind(net, now - ALIVE, door, b.id, ...b.lock).run();
     }
     me = await DB.prepare("SELECT id, net, room, c, show, gone FROM seats WHERE id = ?").bind(b.id).first(); if (!me) return no("gone", 409);
-    if (!me.room) { const l = await DB.prepare("SELECT c FROM seats WHERE " + here + " ORDER BY c LIMIT 9").bind(net, now - ALIVE).all(); return json({ ok: true, now, room: false, seats: l.results.filter((x) => x.c !== b.c).slice(0, SEATS - 1) }); }
+    if (!me.room) { const l = await DB.prepare("SELECT c, id IN " + mine + " AS d FROM seats WHERE " + here + " ORDER BY d DESC, c LIMIT 9").bind(net, now - ALIVE, door).all(); return json({ ok: true, now, room: false, seats: l.results.filter((x) => x.c !== b.c).slice(0, SEATS - 1).map((x) => ({ c: x.c, ...(x.d ? { d: true } : {}) })) }); }
   }
   // In a party: the key, once shown, stays. Nobody sees anybody's before showing their own
   if (box || (hex(b.show, 128) && !me.show) || !(now - me.at <= 2500)) await DB.prepare("UPDATE seats SET at = ?, show = COALESCE(show, ?), box = COALESCE(?, box) WHERE id = ?").bind(now, hex(b.show, 128) ? b.show : null, box, b.id).run();

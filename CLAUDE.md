@@ -28,7 +28,7 @@ Read the file for what you're about to change; you don't need the others. Each s
 |---|---|
 | `docs/now.md` | Now: the day sheet, the week, the list, tasks and targets, crossing off, the number pad |
 | `docs/counter.md` | The counters (push-ups, squats, sit-ups, …), the celebrations past your best, Party, the training sheet |
-| `docs/sound.md` | Sounds: what makes one, where they play and where they don't |
+| `docs/feel.md` | Haptics (every tap answers; `Feel.java`) and the four sounds. **Before adding a button, a page or anything that lands** |
 | `docs/test.md` | The fitness test: stations, the rest, how the number is worked out and from which published tables |
 | `docs/workouts.md` | The plan, the workout log, the loaded bar, rest, the lock screen, the breakdown, splits |
 | `docs/head-to-head.md` | The Leaderboard, cheers, the belt, stakes, pairing, encryption, the server (rules: `LEADERBOARD.md`) |
@@ -36,7 +36,7 @@ Read the file for what you're about to change; you don't need the others. Each s
 | `docs/coach.md` | The coach (Gemini Nano on the phone): what it's told, when it writes, what's checked |
 | `docs/health.md` | Samsung Health through Health Connect, calories burned, the watch source |
 | `docs/rowing.md` | Rowing |
-| `docs/setup.md` | First-time setup, rounds, units, appearance, haptics and what makes it feel like an app |
+| `docs/setup.md` | First-time setup, rounds, units, appearance and what makes it feel like an app |
 | `docs/data.md` | Saving, backups, the shape of the data, large text and small screens. **Before touching anything stored** |
 | `docs/android.md` | The native side file by file, widget, notifications, shortcuts, icon |
 | `docs/updates.md` | How a new version reaches the phones, sharing |
@@ -68,6 +68,7 @@ When you change how something works, change its file too, and take out what's no
 - Work with `dayTypes()`, `ALL_TYPES`, `typeName()`, never the words push, pull and legs (`docs/workouts.md`, Splits).
 - A day's weight is read with `weightOf(day)` and written with `setWeight()`.
 - Dates from an earlier round go through `dayRef()`.
+- Every tap answers in the hand (`tapFeel()` sees to that); what lands on the screen calls `feel()` as it lands. While push-ups are counted the phone neither buzzes nor makes a sound (`docs/feel.md`).
 - Nothing may be underlined to say it can be pressed: a printed key, a whole row, or an arrow in place.
 - Text on notifications only in `@color/note_ink`, `note_dim`, `note_bg`.
 - The owner's phone: Onyx, 130% text, 412 px wide. Check 360 px at 150% too.

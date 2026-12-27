@@ -141,7 +141,7 @@ These are the app's own marks. Use them instead of icons.
 The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
 
 - **Crossing off the day** (the one big moment; the owner asked for "big though contained, game style"): on the tap that finishes the last task, a red marker strikes the day number through in one stroke (210 ms, a buzz as it lands), then the sheet jolts, about 28 scraps of calendar paper burst from the middle of the line and fall, and the streak number and today's square punch up (`runRed()` → `celebrate()`). All of it stays inside the day sheet and takes about 1.5 s; the line stays for the rest of the day. Reduced motion: the line just appears, with one buzz.
-- Number-pad keys and buttons press in (`scale(0.96)`, 90 ms) with a "tick" buzz.
+- Number-pad keys and buttons press in (`scale(0.96)`, 90 ms), felt as the finger lands. **Every tap answers in the hand, a page as two beats, heavy things as a thud** (`docs/feel.md`). Sounds are for four moments only.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
 - Tabs and sheets as now (slide 200 ms, sheet rises).
@@ -221,7 +221,7 @@ The figures are one person drawn from joints, seen from the side: on the page be
 
 ## Onyx (v1.9)
 
-A theme picked in Settings, Look and sound, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
+A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
 
 ## The head to head
 

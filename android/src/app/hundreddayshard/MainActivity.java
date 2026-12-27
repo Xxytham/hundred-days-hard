@@ -22,7 +22,6 @@ import android.os.Environment;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.provider.Settings;
-import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
@@ -727,49 +726,16 @@ public class MainActivity extends Activity {
             return type;
         }
 
-        // A light buzz through the phone's own haptics (no vibration permission needed).
+        /** What the phone does in your hand: a score like "c60 l30@45" (see Feel). A new one takes over from the one before. */
         @JavascriptInterface
-        public void haptic(String kind) {
-            int k;
-            switch (kind == null ? "" : kind) {
-                case "confirm": k = HapticFeedbackConstants.CONFIRM; break;
-                case "start": k = HapticFeedbackConstants.GESTURE_START; break;
-                case "end": k = HapticFeedbackConstants.GESTURE_END; break;
-                case "reject": k = HapticFeedbackConstants.REJECT; break;
-                default: k = HapticFeedbackConstants.CLOCK_TICK;
-            }
-            final int effect = k;
-            runOnUiThread(() -> web.performHapticFeedback(effect, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING));
-        }
+        public void feel(String score) { Feel.play(MainActivity.this, score); }
 
-        /** The Easter egg's blast: a sharp crack, then a rumble that dies away (a real waveform, beyond what tap haptics can do). */
         @JavascriptInterface
-        public void boom() {
-            try {
-                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
-                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (v == null || !v.hasVibrator()) return;
-                long[] t = {0, 60, 25, 220, 140, 120, 120};
-                int[] a = {0, 255, 0, 210, 140, 90, 45};
-                v.vibrate(v.hasAmplitudeControl() ? android.os.VibrationEffect.createWaveform(t, a, -1) : android.os.VibrationEffect.createWaveform(new long[] {0, 60, 25, 300}, -1));
-            } catch (Exception ignored) { }
-        }
+        public void feelStop() { Feel.stop(MainActivity.this); }
 
-        /** The blast's shake, scaled by how big it is (0 to 1): a small pile is a short thump, a big one a long, heavy
-         *  rumble at full strength. Pages from before this method call boom() instead. */
+        /** What this phone's motor can do, in words. */
         @JavascriptInterface
-        public void boomPower(float p) {
-            try {
-                float k = Math.max(0f, Math.min(1f, p));
-                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
-                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (v == null || !v.hasVibrator()) return;
-                float len = 0.6f + k * 0.9f, amp = 0.5f + k * 0.5f;
-                long[] t = {0, (long) (60 * len), 25, (long) (220 * len), (long) (140 * len), (long) (120 * len), (long) (160 * len * k)};
-                int[] a = {0, Math.round(255 * Math.min(1f, amp + 0.2f)), 0, Math.round(210 * amp), Math.round(140 * amp), Math.round(90 * amp), Math.round(45 * amp)};
-                v.vibrate(v.hasAmplitudeControl() ? android.os.VibrationEffect.createWaveform(t, a, -1) : android.os.VibrationEffect.createWaveform(new long[] {0, (long) (60 * len), 25, (long) (300 * len)}, -1));
-            } catch (Exception ignored) { }
-        }
+        public String feelAbout() { return Feel.about(MainActivity.this); }
 
         /** The push-up counter: sensor readings to window.__rep, and the screen kept on, until repStop(). */
         @JavascriptInterface
@@ -845,16 +811,6 @@ public class MainActivity extends Activity {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
-        }
-
-        /** One rep counted: a firm knock you can feel, and hear through the floor. */
-        @JavascriptInterface
-        public void repBuzz() {
-            try {
-                android.os.Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((android.os.VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
-                        : (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
-                if (v != null && v.hasVibrator()) v.vibrate(android.os.VibrationEffect.createOneShot(45, v.hasAmplitudeControl() ? 255 : android.os.VibrationEffect.DEFAULT_AMPLITUDE));
-            } catch (Exception ignored) { }
         }
 
         /** The Easter egg's smashed screen: HDR on for its glare (brighter than the page's white), off again after. */
