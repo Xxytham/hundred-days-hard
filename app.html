@@ -7386,7 +7386,7 @@ window.FX = (function () {
   // A week that's over is written down the first time the app sees it closed, and never changes again
   function closeWeeks() {
     const W = lbWeek(), M = duo.mine; let did = false;
-    Object.keys(M.sc).filter((k) => k >= W.week).forEach((k) => { delete M.sc[k]; delete M.past[k]; did = true; }); // closed while this phone's clock was ahead: it isn't over
+    if (lb.at) Object.keys(M.sc).filter((k) => k >= W.week).forEach((k) => { delete M.sc[k]; delete M.past[k]; did = true; }); // closed while this phone's clock was ahead: it isn't over (only once the server has said what time it is, or a clock that's behind would open weeks that are done)
     for (let i = 8; i >= 1; i--) {
       const week = addDays(W.week, -7 * i); if (M.sc[week] != null || addDays(week, 6) < duo.since) continue;
       const x = weekData(week, W.no - i); M.past[week] = { d: x.days, w: shared(x.wins), c: x.contest }; M.sc[week] = lbPoints(x.days); did = true;
