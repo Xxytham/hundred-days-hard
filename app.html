@@ -7111,7 +7111,7 @@ window.FX = (function () {
   }
   function scoreRun() {
     scT = 0;
-    if (!lbOn() || !duo.them || document.hidden || !sheet.hidden || (rep && rep.ph)) return; // not on screen: it runs the next time the strip is drawn
+    if (!lbOn() || !duo.them || document.hidden || !sheet.hidden || (rep && rep.ph) || pEl()) return; // not on screen: it runs the next time the strip is drawn
     const at = document.querySelector("[data-sc]"), box = at && at.getBoundingClientRect(); if (!box) return;
     if (box.bottom < 4 || box.top > innerHeight - 50) { scoreLater(scoreShown(), scoreNow()); return; }
     scFly = 0; const was = scoreShown(), now = scoreNow(), led = Math.sign(was.me - was.them), lead = Math.sign(now.me - now.them);
@@ -11107,7 +11107,8 @@ window.FX = (function () {
   // log only, and the count goes into that exercise's set. The installed app reads the sensors (RepSensor.java) and calls
   // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission.
   // Squats and sit-ups are counted by movement (window.MOVE, a script of its own above this one), on any phone that has it.
-  const canCount = !!(bridge && bridge.repStart), canKind = (k) => (k === "push" ? canCount : k === "plank" || !!(window.MOVE && window.MOVE.can && (k !== "jump" || window.MOVE.jump)));
+  // A phone without the sensors for push-ups (iPhone, a browser) counts a touch on the screen for each: with your nose.
+  const canCount = !!(bridge && bridge.repStart), canKind = (k) => (k === "push" || k === "plank" || !!(window.MOVE && window.MOVE.can && (k !== "jump" || window.MOVE.jump)));
   const countShown = () => COUNTS.filter((k) => k !== "jump" || canKind(k)); // a jump can't be typed in: only where the phone can measure it
   const REP_STACK = '<i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>'; // the counter's own mark: a small stack with a best on top
   function isPushup(name) { const n = String(name); return /\b(push|press)[- ]?ups?\b/i.test(n) && !/hand.?stand|pike|wall|plank/i.test(n) && !isIso(n); }
@@ -11158,7 +11159,7 @@ window.FX = (function () {
     const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
-    rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp", name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     repReady(); repGrow(btn, true);
   }
   // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
@@ -11166,7 +11167,7 @@ window.FX = (function () {
   function repQuick(btn, kind) {
     const K = KIND[kind = kind || "push"]; if (rep || !S().setupDone || !K) return;
     const l = kindDays(kind).flatMap((x) => x.quick), best = kindBest(kind);
-    rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind !== "push" && !K.hold, name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind === "push" ? !canCount : !K.hold, name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     if (canKind(kind)) repReady(); else repType();
     repGrow(btn, true);
   }
@@ -11311,7 +11312,7 @@ window.FX = (function () {
     if (rep.ph === "count" && isBest() && repFx()) { rep.beat = true; return; }
     if (rep.party && pPass()) return;
     if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; if (rep.party) thud(0.45); else { repBeat(); return; } }
-    if (hint || (rep.ph === "count" && rep.n === 1) || !b) { repDraw(); return; }
+    if (hint || (rep.ph === "count" && (rep.n === 1 || (rep.tap && rep.n === 2))) || !b) { repDraw(); return; }
     const was = document.querySelectorAll("#rep .rep-st i").length;
     repNums();
     const top = document.querySelector("#rep .rep-st i:last-of-type");
@@ -11532,7 +11533,8 @@ window.FX = (function () {
       o.innerHTML = '<div class="rep-top"></div><div class="rep-body"><div class="rep-in"></div><div class="rep-fx" aria-hidden="true"></div></div>'; // .rep-fx: the celebrations' canvas, over the room
       document.body.appendChild(o);
       // Touching the screen counts too (chest, or a hand when the sensors can't see you): down is near, up is a rep
-      const t = (ev) => { if (!rep) return; if (rep.tap && rep.ph === "count" && ev.type === "touchstart" && !ev.target.closest("button") && Date.now() - (rep.at[rep.at.length - 1] || 0) > 250) { repHit(Date.now()); return; } rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
+      o.addEventListener("pointerdown", (ev) => { if (rep && rep.tap && rep.ph === "count" && !ev.target.closest("button") && Date.now() - (rep.at[rep.at.length - 1] || 0) > 250) repHit(Date.now()); });
+      const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
       ["touchstart", "touchend", "touchcancel"].forEach((x) => o.addEventListener(x, t, { passive: true }));
       o.addEventListener("touchmove", (ev) => { if (rep) ev.preventDefault(); }, { passive: false });
       // Holding − or + repeats, getting quicker
@@ -11555,7 +11557,7 @@ window.FX = (function () {
     if (P === "ready" && !rep.from && rep.party) {
       main = pPassHTML(); foot = rep.on ? "" : (rep.mv || H ? '<button class="rep-k lg" data-action="rep-start">Start</button>' : "") + '<button class="rep-no" data-action="party-skip">Skip</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
-      const T = { squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "Three jumps, the highest counts."] }[rep.kind];
+      const T = { push: ["Lay it under your nose", "Touch the screen on each one."], squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "Three jumps, the highest counts."] }[rep.kind];
       main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n && rep.kind !== "jump" ? '<button class="rep-no" data-action="rep-type">Type it in instead</button>' : "");
     } else if (P === "ready" && !rep.from) {
@@ -11564,8 +11566,8 @@ window.FX = (function () {
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
     } else if (P === "count" || P === "land") {
-      stack = repStack(); mark = repMark(); main = (rep.kind === "jump" && !rep.tries ? '<div class="rep-go">Jump</div>' : big(repNow())) + (rep.kind === "jump" ? '<p class="rep-say">' + (rep.tries ? ["", "Two more", "One more", ""][rep.tries.length] : "") + "</p>" : rep.blind || rep.hint || rep.tap ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
-      foot = rep.kind === "jump" ? "" : rep.mv ? '<button class="rep-k lg" data-action="rep-done">Done</button>' : H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
+      stack = repStack(); mark = repMark(); main = (rep.kind === "jump" && !rep.tries ? '<div class="rep-go">Jump</div>' : big(repNow())) + (rep.kind === "jump" ? '<p class="rep-say">' + (rep.tries ? ["", "Two more", "One more", ""][rep.tries.length] : "") + "</p>" : rep.blind || rep.hint || (rep.tap && rep.n < 2) ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
+      foot = rep.kind === "jump" ? "" : rep.mv ? '<button class="rep-k' + (rep.kind === "push" ? "" : " lg") + '" data-action="rep-done">Done</button>' : H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
     } else {
       stack = repStack(); mark = repMark(); main = big(repNow());
       foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Time it instead" : "Count them instead") : H || rep.kind === "jump" ? "Start over" : "Keep counting") + "</button>");
@@ -11619,7 +11621,7 @@ window.FX = (function () {
   function repKeep(x) {
     if (x.quick) {
       const d = todayISO(), id = uid(); if (!(x.n > 0)) return;
-      quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && x.n === x.count ? { auto: true } : {}));
+      quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm");
       toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
       return;
@@ -11627,7 +11629,7 @@ window.FX = (function () {
     const e = findEx(x.id); let k = x.k; if (!e) return;
     const l = ensureSets(e);
     if (k < 0 || !l[k]) { l.push({ ...nextSet(e), done: false }); k = l.length - 1; }
-    l[k].r = x.n; if (x.n > 0 && x.n === x.count) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
+    l[k].r = x.n; if (x.n > 0 && x.n === x.count && !x.tap) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
     tickSet(e, k, true);
   }
   function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); }
@@ -11749,7 +11751,7 @@ window.FX = (function () {
   }
   // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
   function pPassHTML() {
-    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Tap the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: "Hold it to your chest, jump three times" }[rep.kind];
+    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Under your nose: touch the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: "Hold it to your chest, jump three times" }[rep.kind];
     return '<div class="pp">' + (m ? '<div class="pp-m" style="' + pVars(m.c) + '"><b>' + esc(m.n) + '</b><em class="num">' + repShow(m.v) + "</em></div>" : "") + '<div class="pp-n"><b class="pfit" data-h="' + Math.round(innerHeight * (rep.name.includes(" ") ? 0.15 : 0.26)) + '">' + pBig(rep.name) + '</b></div><div class="pp-h">' + repPic(rep.kind) + "<p>" + T + "</p></div></div>";
   }
   // The others across the screen, at what they did: a line behind the number, and a tab in front of it (tabs), side by side
@@ -11776,7 +11778,7 @@ window.FX = (function () {
   // It's over: into the standings, and into the day of whoever's phone it is
   function partyDone(x) {
     const t = { p: x.p, n: x.n, at: x.hold || x.kind === "jump" ? [] : x.at.map((v) => Math.round(v - x.t0)) }, was = pNow(); delete party.cur;
-    party.turns.push(t); party.ph = "stand"; pMine(t, x.n === x.count); partySave(); partyDraw(); return was;
+    party.turns.push(t); party.ph = "stand"; pMine(t, x.n === x.count && !x.tap); partySave(); partyDraw(); return was;
   }
   function pMine(t, auto) {
     if (!party.who[t.p].me) return; const day = t.id ? state.days[t.d] : null, f = party.k === "push" ? "pushups" : "moves", y = day && (day[f] || []).find((z) => z.id === t.id);
