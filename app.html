@@ -1587,6 +1587,15 @@ div.st-main { cursor: default; }
 .wl-ttl { flex: 1; min-width: 0; display: grid; }
 .sheet.world.light .wl-head h2 { font-size: 22px; line-height: 1.15; }
 .wl-ttl .meta { font-size: 13px; color: var(--dim); }
+/* Rest: the head fills over the time this person usually takes, blue on its way, green once it's there */
+.wl-gauge { position: absolute; inset: 0 0 -1px; z-index: -1; overflow: hidden; pointer-events: none; }
+.wl-gauge i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(to top, var(--blue) 4px, var(--w1) 4px); animation: wl-gauge linear both; }
+.wl-gauge.ready i { animation: none; background: linear-gradient(to top, var(--green) 4px, transparent 4px); }
+@keyframes wl-gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wl-head .wl-rest { height: auto; padding: 0 4px 0 0; background: none; align-items: baseline; font-size: 14px; font-weight: 500; color: var(--dim); }
+.wl-rest b { font-size: 24px; font-weight: 750; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .wl-gauge i { animation: none; } }
+.wl-rest.ready b { color: var(--green); }
 .wl-time { font-size: 14px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
 .wl-ic { width: 44px; height: 44px; border: 0; background: none; padding: 0; color: var(--ink); display: grid; place-items: center; }
 .wl-ic svg { width: 22px; height: 22px; }
@@ -8415,7 +8424,7 @@ body.on-today #main { gap: 16px; }
   // (only warm-ups logged: those count, so the exercise isn't empty). A set can carry rir (reps left, 0–4, 4 = 4 or
   // more) and kind ("warm" | "fail" | "part"); sets from before have neither.
   const workSets = (e) => { const d = doneSets(e), w = d.filter((x) => x.kind !== "warm"); return w.length ? w : d; };
-  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; return o; }; // copies a set's extra marks
+  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; if (x.t > 0) o.t = x.t; return o; }; // copies a set's extra marks
   // Bodyweight and assisted moves count your body weight that day. An exercise with "assist" anywhere in its name lifts
   // your body weight minus the assist, so the same assist is a different real weight as you get lighter. Push-ups,
   // pull-ups, dips and the like, and anything logged at 0, lift your body weight plus any weight added. (Function
@@ -9208,7 +9217,8 @@ body.on-today #main { gap: 16px; }
     const w = peekDay(viewDate).workout;
     wEdit = false; wConfirmDiscard = false; renaming = renameAsk = null;
     fixGroups(w);
-    if (!w.saved) { w.exercises.forEach(prepDraftEx); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
+    restKnown = null;
+    if (!w.saved) { w.exercises.forEach(prepDraftEx); restBack(w); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
     wExtra = w.saved && GROUPS[w.type] && isLatest(w.type, viewDate)
       ? planFor(w.type).filter((x) => !w.exercises.some((e) => exKey(e.name) === exKey(x.name))).map((x) => newEx(x.name, w.type, x.group)) : [];
     wAddGroup = sheetEx(w).length ? null : "";
@@ -9652,7 +9662,7 @@ body.on-today #main { gap: 16px; }
       const have = planFor(P.type), fresh = picked.filter((x) => !have.some((y) => exKey(y.name) === exKey(x.name)));
       if (fresh.length) setPlan(P.type, have.concat(fresh.map((x) => ({ name: x.name, group: x.group }))));
     }
-    planD = null; sheetMode = ""; wRest = null; // nothing to rest from yet
+    planD = null; sheetMode = ""; wRest = null; clearTimeout(restT); // nothing to rest from yet
     render(true);
     openWorkout();
   }
@@ -9757,7 +9767,7 @@ body.on-today #main { gap: 16px; }
     clearInterval(wTick);
     wTick = setInterval(() => {
       if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; return; }
-      const r = document.getElementById("wl-rest"); if (r && wRest) r.innerHTML = WL_IC.timer + "Rest " + restTxt();
+      const r = document.getElementById("wl-rest"); if (r && wRest) { const b = r.querySelector("b"); if (b) b.textContent = restTxt(); const f = reduceMotion && wRest.need && sheet.querySelector(".wl-gauge i"); if (f) f.style.transform = "scaleX(" + Math.min(1, (Date.now() - wRest.at) / 1000 / wRest.need) + ")"; }
       const t = document.getElementById("wl-time"), w = peekDay(viewDate).workout; if (t) t.textContent = w && w.exercises.some((x) => doneSets(x).length) ? elapsedTxt(w) : "";
       if (wMoved && wMoved.until <= Date.now()) { wMoved = null; const m = sheet.querySelector(".wl-moved"); if (m) m.remove(); }
     }, 1000);
@@ -10028,6 +10038,52 @@ body.on-today #main { gap: 16px; }
     const s = now - bar.hit, knock = bar.hit && s < 170 ? -2.2 * Math.exp(-s / 45) * Math.cos(s / 16) : 0;
     barPaint(bar.cv, bar.art, bar.W, bar.H, bar.ps.map((q, i) => ({ p: q.p, x: q.x + (q.fresh || q.out ? 0 : knock), a: q.a, g: G(i), gold: q.gold })), barX0());
   }
+  // ---------- rest that knows you ----------
+  // Every set keeps when it was ticked (t, in seconds, optional), so the time between two sets of a lift, less the set
+  // itself, is how long this person rests for it. The head fills over that time and the phone buzzes once when it's full.
+  // Nothing to set, nothing said until there's enough to go by.
+  const setSecs = (e, x) => (isIso(e.name) ? +x.r || 0 : Math.min(75, 3 * (+x.r || 0)));
+  function restsIn(w) { // [{ k: lift, s: seconds }] in the order they were taken
+    const l = []; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && x.kind !== "warm") l.push({ e, x }); }));
+    l.sort((a, b) => a.x.t - b.x.t);
+    return l.slice(1).map((b, i) => ({ k: exKey(b.e.name), s: l[i].e === b.e ? b.x.t - l[i].x.t - setSecs(b.e, b.x) : 0 })).filter((r) => r.s >= 20 && r.s <= 420); // shorter is two sets written down at once, longer is a break
+  }
+  let restKnown = null; // the ones from earlier workouts, newest first, read when the log opens
+  const midOf = (l) => { const q = l.slice().sort((a, b) => a - b), n = q.length; return n % 2 ? q[(n - 1) / 2] : (q[n / 2 - 1] + q[n / 2]) / 2; };
+  // Seconds this person usually rests after a set of e: from its last dozen rests, else from all lifts' lately; 0 = not known yet
+  function restFor(e) {
+    const w = peekDay(viewDate).workout, k = exKey(e.name);
+    if (!restKnown) restKnown = savedSessions(null, viewDate).slice(-40).reverse().flatMap((d) => restsIn(state.days[d].workout).reverse());
+    const all = (w && !w.saved ? restsIn(w).reverse() : []).concat(restKnown), own = all.filter((r) => r.k === k).slice(0, 12), any = all.slice(0, 40);
+    const s = own.length >= 3 ? midOf(own.map((r) => r.s)) : any.length >= 6 ? midOf(any.map((r) => r.s)) : 0;
+    return s && Math.max(30, Math.min(300, Math.round(s / 5) * 5));
+  }
+  let restT = 0;
+  function restStart(e, x, at) {
+    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restFor(e) };
+    clearTimeout(restT); const left = at + wRest.need * 1000 - Date.now();
+    if (wRest.need && left > 0) restT = setTimeout(restReady, left);
+  }
+  const resting = (w) => !!wRest && !w.saved && Date.now() - wRest.at < 15 * 60000;
+  const restedUp = () => !!wRest && wRest.need > 0 && Date.now() - wRest.at >= wRest.need * 1000 - 50;
+  // Usually ready by now. If the phone was away (the screen off, another app), it's been said there: never late
+  function restReady() {
+    const w = peekDay(viewDate).workout; if (!wRest || !w || w.saved || !w.exercises.some((e) => !exFinished(e)) || document.hidden || Date.now() - wRest.at > wRest.need * 1000 + 3000) return;
+    boomBuzz(0.2);
+    sheet.querySelectorAll(".wl-rest, .wl-gauge").forEach((el) => el.classList.add("ready"));
+    const b = sheet.querySelector(".wl-rest b"); if (b && !reduceMotion) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+  }
+  // The log was opened again: rest goes on from the last set ticked
+  function restBack(w) {
+    let last = null; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && (!last || x.t > last.x.t)) last = { e, x }; }));
+    if (last && (!wRest || Math.abs(wRest.at / 1000 - last.x.t) > 2) && Date.now() - last.x.t * 1000 < 15 * 60000 && last.x.t * 1000 <= Date.now()) restStart(last.e, last.x, last.x.t * 1000);
+  }
+  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest">Rest <b class="num">' + restTxt() + "</b></span>" : "");
+  function gaugeHTML(w) {
+    if (!resting(w) || !wRest.need) return "";
+    const gone = (Date.now() - wRest.at) / 1000;
+    return '<i class="wl-gauge' + (restedUp() ? " ready" : "") + '" aria-hidden="true"><i style="animation-duration:' + wRest.need + "s;animation-delay:" + -gone.toFixed(2) + "s;transform:scaleX(" + Math.min(1, gone / wRest.need).toFixed(3) + ')"></i></i>';
+  }
   // ---------- a new best, the moment it's logged ----------
   // The set's row is run through with the highlighter; as the stroke lands the bar comes down, its plates go gold, sparks fly
   // and the phone thumps. Just over a second, in the way of nothing, and once for each lift in a workout. The better it is,
@@ -10144,7 +10200,7 @@ body.on-today #main { gap: 16px; }
     if (!x || !w) return;
     const typing = np && np.t === "set" && np.id === e.id;
     const was = isDone(x);
-    if (was && !log) { x.done = false; buzz("tick"); }
+    if (was && !log) { x.done = false; delete x.t; buzz("tick"); }
     else if (!(+x.r > 0)) {
       l.splice(k, 1);
       if (!l.length) l.push({ ...(lastPlan(e)[0] || { w: 0, r: 10 }), done: false });
@@ -10152,7 +10208,7 @@ body.on-today #main { gap: 16px; }
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
-      delete x.done; if (!was) wRest = { at: Date.now() }; if (!w.startedAt) w.startedAt = Date.now();
+      delete x.done; if (!was) { x.t = Math.round(Date.now() / 1000); restStart(e, x, Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
       if (first && noCoach() && !practice && !winBy(e, x)) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
       buzz("confirm");
@@ -10707,11 +10763,11 @@ body.on-today #main { gap: 16px; }
       const G = groupHTML(w, shown, gs, own), nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), gl = document.getElementById("wl5-groups"), gLeft = gl ? gl.scrollLeft : 0;
       const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add an exercise</button><button data-action="w-edit" role="menuitem">Reorder or remove</button>' +
         (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard this workout</button>' : "") + "</div>";
-      const right = wRest && !w.saved && Date.now() - wRest.at < 15 * 60000 ? '<span class="wl-rest" id="wl-rest">' + WL_IC.timer + "Rest " + restTxt() + "</span>" : '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
+      const right = restHTML(w) || '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
       const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), glide = barGlide(padUp); // the bar takes the groups' place while the pad is up
       if (gl) wGroupsAt = gLeft;
-      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head"><div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
+      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
       sheet.scrollTop = scroll;
@@ -11160,10 +11216,10 @@ body.on-today #main { gap: 16px; }
         // The set you're on is done (with its reps left and type); the next one lines up from last time's
         const e = findEx(el.dataset.id), l = e && ensureSets(e), cs = l && l[curIdx(e)];
         if (!cs) break;
-        delete cs.done; delete curSet[e.id]; if (np && np.t === "set") np = null;
+        delete cs.done; cs.t = Math.round(Date.now() / 1000); delete curSet[e.id]; if (np && np.t === "set") np = null;
         const lp = e.last || [], n = doneSets(e).length;
         if (n < plannedSets(e)) l.push({ ...nextSet(e), done: false, ...(lp[n] && lp[n].kind ? { kind: lp[n].kind } : {}) });
-        wRest = { at: Date.now() };
+        restStart(e, cs, Date.now());
         buzz("confirm"); syncEx(e); save(viewDate); render();
         // The last planned set: on to the next exercise by itself (like MacroFactor), saying how this one went, with a
         // way back for one more set for a few seconds
