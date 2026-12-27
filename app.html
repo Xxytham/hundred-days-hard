@@ -1907,6 +1907,7 @@ html.big .wl-rest span { display: none; }
 :root[data-onyx] .xmark .x1 { mix-blend-mode: normal; opacity: 0.72; } :root[data-onyx] .xmark .xh { opacity: 0.3; } /* multiplied red would vanish into black */
 :root[data-onyx] .bd-rec b.hl, :root[data-onyx] .bd2 .bd-pr { background: var(--yellow); color: #000000; }
 .pl-tabs { display: flex; gap: 10px; margin-top: 12px; }
+.app:has(> #main:empty), .app:has(> #main:empty) + .nav .tab { visibility: hidden; } /* nothing's been drawn yet: no headings that belong to nothing */
 .pl-tabs button, .wl5-chip { position: relative; } .pl-tabs button::after, .wl5-chip::after, .pl-tg::after { content: ""; position: absolute; inset: -5px -3px; }
 .pl-tabs button { flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 0 0 4px; display: grid; gap: 7px; text-align: left; font-size: 14px; font-weight: 500; color: var(--dim); white-space: nowrap; }
 .pl-tabs i { height: 4px; background: var(--w3); }
@@ -4988,6 +4989,10 @@ window.FX = (function () {
   // The app works out every number; the model only turns them into a few plain sentences.
   const COACH_KEY = "hundred-days-hard.coach";
   let aiState = "none", coachBusy = false, coachErr = false, coachFacts = "";
+  // Android takes a moment to say whether the coach is there. If it was last time, its place is kept from the first picture on,
+  // instead of the list jumping down when the answer comes.
+  let aiWas = false; try { aiWas = localStorage.getItem("hundred-days-hard.ai") === "1"; } catch (e) { /* no storage */ }
+  const aiSoon = () => aiWas && (aiState === "none" || aiState === "checking") && !!(bridge && bridge.aiStatus);
   const coachSaved = () => { try { return JSON.parse(localStorage.getItem(COACH_KEY) || "null"); } catch (e) { return null; } };
   function coachCheck() {
     if (!bridge || !bridge.aiStatus) return;
@@ -4997,6 +5002,7 @@ window.FX = (function () {
   window.__aiStatus = function (st) {
     const was = aiState;
     aiState = st;
+    if (aiWas !== (st === "available")) { aiWas = st === "available"; try { if (aiWas) localStorage.setItem("hundred-days-hard.ai", "1"); else localStorage.removeItem("hundred-days-hard.ai"); } catch (e) { /* no storage */ } }
     if (st === "available") coachWrite(false);
     if (was !== st && (view === "today" || onStats())) render();
   };
@@ -5891,7 +5897,7 @@ window.FX = (function () {
   const SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 4.6 2.9 6.9 7.5 7.5-4.6.6-6.9 2.9-7.5 7.5-.6-4.6-2.9-6.9-7.5-7.5 4.6-.6 6.9-2.9 7.5-7.5z"/><path d="M19 15.5c.25 1.9 1.1 2.75 3 3-1.9.25-2.75 1.1-3 3-.25-1.9-1.1-2.75-3-3 1.9-.25 2.75-1.1 3-3z"/></svg>';
   let coachShown = ""; // what the card showed last time, so it only fades in when that changes
   // Whether Today has a coach zone at all (installed app, a phone that can run Gemini Nano, coach not off)
-  const coachZoneOn = () => !!(bridge && bridge.aiStatus) && !["none", "checking", "unavailable"].includes(aiState) && coachMode() !== "off";
+  const coachZoneOn = () => !!(bridge && bridge.aiStatus) && (aiSoon() || !["none", "checking", "unavailable"].includes(aiState)) && coachMode() !== "off";
   // The crossed-off day's prompt line, typed above the note like a command
   const codePrompt = (cursor) => '<p class="cc-p">&gt; day ' + dayNum(todayISO()) + " of " + TOTAL() + ", every task done" + (cursor ? '<i class="cc-cur"></i>' : "") + "</p>";
   function coachHTML() {
@@ -11879,7 +11885,7 @@ window.FX = (function () {
   // Ryan's phone can't run the coach (no Gemini Nano), and logging food and workouts is the habit that needs help. So the
   // app says a word itself when calories are logged (typed, or arriving from a food app), shows the days logged this week
   // in the Food zone, and says where a workout sits in the round. Plain and warm, never an exclamation mark.
-  const noCoach = () => aiState !== "available" || coachMode() === "off";
+  const noCoach = () => (aiState !== "available" && !aiSoon()) || coachMode() === "off";
   function logStreak(date) { let n = 0, d = date; while (n < 400 && peekDay(d).kcal > 0) { n++; d = addDays(d, -1); } return n; }
   const seedOf = (str) => [...String(str)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
   const pickOne = (list, seed) => list[Math.abs(seed) % list.length];
