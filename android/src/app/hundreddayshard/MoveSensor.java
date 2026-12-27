@@ -12,13 +12,13 @@ import android.view.WindowManager;
 
 /**
  * How the phone moves and which way is up, for counting squats, sit-ups and jumps while it's held to the chest. The page
- * does the counting (window.MOVE in app.html); this only passes readings on, 50 a second in bunches of about 80 ms, as
+ * does the counting (window.MOVE in app.html); this only passes readings on, 100 a second in bunches of about 70 ms, as
  * window.__move([t, gx, gy, gz, ax, ay, az, …]): ms, gravity, and movement without gravity (m/s², in the phone's axes).
  * Movement is the plain accelerometer minus gravity rather than Android's linear acceleration sensor, which is the same
- * sum by definition but which phone makers filter as they like. No permission: 50 a second is under Android's limit.
+ * sum by definition but which phone makers filter as they like. No permission: 100 a second is under Android's limit.
  */
 final class MoveSensor implements SensorEventListener {
-    private static final int EVERY_US = 20000;
+    private static final int EVERY_US = 10000; // a jump is timed to the hundredth
     private static final long BUNCH_MS = 70;
 
     private final Activity act;
