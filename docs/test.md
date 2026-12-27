@@ -1,4 +1,4 @@
-# The test
+# Fitness test ("The test" until v1.17)
 
 A fitness test on day 1, 25, 50, 75 and 100, counted by the phone, that ends in the age you test at.
 

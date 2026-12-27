@@ -152,7 +152,7 @@ The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap
 Follow the `unslop` skill and the Words rules in `CLAUDE.md`. In this direction:
 - The calendar gives the app its words: "crossed off", "6 days crossed off in a row", "4 tasks to go", "Every task done". Don't stretch the metaphor further than that (no "tear off", "page" puns in labels).
 - Labels name the thing: Calories, Protein, Weight, Coach, Still to go.
-- One short sentence beats a line of counts.
+- One short sentence beats a line of counts, and a few words beat a sentence: "Hide leaderboard", not "Hide the leaderboard".
 
 ## The coach's voice
 
@@ -225,11 +225,9 @@ A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000
 
 ## The head to head
 
-What someone gets in two seconds: who's ahead (the pads), today's fight (the big bar), how the week went (the seven small ones). All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. No links: the pads open how points work, the belt opens itself, a day goes on the bar.
+What someone gets in two seconds: who's ahead (the pads), today's fight (the bar), and where the points come from: one list with the rule in the middle and both of you beside it. All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. Only the belt opens something. Nothing hidden behind a number.
 
-What's at stake is one printed line, "Loser" and an empty rule to write on. Agreed, it becomes a slip of paper. On Monday the loser's name is stamped on it.
-
-The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
+"3 days left"; on Sunday evening it's a clock that grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
 
 Motion here answers news. On opening, only what's new since you last looked moves: those plates slide on, the bar tips, the pad's page turns. Nothing new, nothing moves.
 

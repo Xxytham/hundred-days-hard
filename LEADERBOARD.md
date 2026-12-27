@@ -26,6 +26,8 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 - The belt and what's at stake, so week 9 is as good as week 2. Points, pairing and encryption didn't change.
 - Not built: a dare with a push-up number. The page would have been busier for it.
 
+**v1.17, the owner's words:** "This section also makes no sense, and 'A day.' out of nowhere also makes no sense. Make the leaderboard simpler", "No need for loser line". So: the scores, today, Points as one plain list with both of you in it, then the wins. The loser line, the seven small scales and the page about points are gone.
+
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
 
 ---

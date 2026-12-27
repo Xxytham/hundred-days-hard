@@ -26,13 +26,13 @@ await Promise.all(which.map(async (k) => {
     const score = () => p.evaluate(() => { const e = document.querySelector('[data-sc="me"]'); return e ? e.textContent : ""; }), s0 = await score();
     await p.click('.tab[data-tab="today"]'); await p.waitForTimeout(450); await shot("menu"); w = await wide(); ok(k + " nothing past the edge in the menu", !w.length, w); ok(k + " Push-ups is on top", await p.evaluate(() => (() => { const l = [...document.querySelectorAll("#tray .tr-row")].map((e) => e.innerText); return l.findIndex((y) => y.startsWith("Push-ups")) <= 1 && l.length > 1; })())); await p.click(".fab-pu"); await p.waitForTimeout(700); await shot("open"); ok(k + " the menu is closed", !(await p.$("#tray-wrap.open"))); w = await wide(); ok(k + " nothing past the edge in the counter", !w.length, w);
     if (!x.web) {
-      ok(k + " says the best", /best of\s8/.test(await txt()), await txt()); await p.evaluate(() => { __s.flat = 1; }); await p.waitForTimeout(5700);
+      ok(k + " says the best", /Best 8/.test(await txt()), await txt()); await p.evaluate(() => { __s.flat = 1; }); await p.waitForTimeout(5700);
       for (let i = 0; i < 9; i++) { await p.evaluate(() => { __s.near = 1; __rep(1, 40, 1); }); await p.waitForTimeout(120); await p.evaluate(() => { __s.near = 0; __rep(0, 300, 1); }); await p.waitForTimeout(390); }
       await p.waitForTimeout(700); ok(k + " gold past the best", /New best/.test(await txt()) && /\+1/.test(await txt()), await txt()); await shot("gold"); await p.waitForTimeout(500);
       await p.evaluate(() => { __s.flat = 0; }); await p.waitForTimeout(2300); await shot("done"); w = await wide(); ok(k + " nothing past the edge when done", !w.length, w);
       await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
     } else {
-      ok(k + " touch for each, or type it", /Start[\s\S]*Type it in instead/.test(await txt()), await txt()); await p.click('[data-action="rep-type"]'); await p.waitForTimeout(250); ok(k + " the number, from the last best", /Save 8 reps/.test(await txt()), await txt()); await p.click('[data-action="rep-step"][data-d="1"]'); await p.waitForTimeout(150); await shot("typed"); await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
+      ok(k + " touch for each, or type it", /Start[\s\S]*Type it in/.test(await txt()), await txt()); await p.click('[data-action="rep-type"]'); await p.waitForTimeout(250); ok(k + " the number, from the last best", /Save 8 reps/.test(await txt()), await txt()); await p.click('[data-action="rep-step"][data-d="1"]'); await p.waitForTimeout(150); await shot("typed"); await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
     }
     await shot("saved"); const q = await quick(); ok(k + " one set kept", q.length === 1 && q[0].n === 9 && !!q[0].auto === !x.web, q);
     ok(k + " no workout made", k === "mon" || !(await today()).workout);

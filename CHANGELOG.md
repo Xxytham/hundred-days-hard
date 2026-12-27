@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.17 · The Simpler Leaderboard: and fewer words everywhere
+- Leaderboard: scores, today and points on one screen. Points show the rule and what each of you has earned.
+- Gone: loser line, seven tiny bars, separate points page.
+- Shorter buttons, settings and setup.
+- Share: Send link and Copy link.
+- No more pep talk after a set or a meal.
+
 ## v1.16 · The Haptics update: feel every tap
 - Every tap answers in your hand: tabs, pages, boxes, switches, keys. Each has its own feel.
 - Heavy things land with weight: plates, the stamp, crossing off a day, every celebration.
