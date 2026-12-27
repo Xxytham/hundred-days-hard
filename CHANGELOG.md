@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.13 · The Party update: pass the phone around, and more that counts itself
+- Push-ups: every rep past your best gets its own celebration, bigger each time.
+- The phone also counts squats, sit-ups, planks and jumps, out loud if you like. Tap Now again to find them.
+- Party: one phone, up to eight people, everyone takes a turn. At the end there's a winner.
+- The test: three things, five minutes, and it tells you the age you test at. Under 30, how you do against people your age. Do it again every 25 days.
+- Leaderboard: easier to read. The week's winner wears the belt, the loser owes what you both agreed on, and a cheer is a stamp.
+- Workout log: the bar shows which plates to load, a new best lands with a thump, and the rest timer learns how long you take.
+- Android: your next set is on the lock screen while you lift. Log it from there.
+- History: run a finger along any chart.
+- Notifications are drawn on paper.
+- The bottom tabs bring each place back the way you left it.
+- Two surprises are hidden in the app.
+- Fixed: restoring a backup on a phone that had already synced with your watch left days out.
+
 ## v1.12.1 · Iron: notifications you can read
 - Notifications are readable in dark mode. The words were black on black.
 - Auto Blocker is no longer blamed for an update that's still installing, or while it's off. It only comes up when an update wasn't installed.

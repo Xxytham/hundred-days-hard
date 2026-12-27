@@ -87,9 +87,22 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 
 ## The leaderboard's objects
 
-The owner asked for the flat red, black and yellow boxes to look "less primitive" (v1.9-beta.11). Points are **bumper plates seen from the side** on a steel bar, and the scores are **pads of paper** on a wire binding. They may be lit (one light from above, a soft highlight and a darker edge) and have a small radius, which nothing else in the app does. They stay objects: no glow, no gradient that isn't light on a material, no plate used as mere decoration. Red = a task done, black = a workout, yellow = a new best, an outline = still on offer.
+Everything on the Leaderboard is a thing you could pick up, drawn with one light from above and in front:
+- **Two pads of paper** on a wire binding, a week's score each. You are always on the left, they are always on the right. Whoever's behind is printed in grey.
+- **One real bar.** The day on show, loaded: your plates on the left, theirs on the right, each as wide as its points, and it tips to whoever is ahead. Rubber plates turned round (their edges curve, their inner face shows a little, the hub is steel), a knurled grip, a bolt it turns on. Red = a task done, black = a workout, yellow = a new best, and an outline = still on offer. The black and yellow plates have their name moulded into them, so nothing has to explain them; the red ones are counted underneath.
+- **Seven small scales**, one a day, the same bar in small. The side that lost the day is in shadow.
+- **The belt**: saddle leather with cream stitching and a brushed steel plate. The holder's pad wears it. Its tally marks are the weeks they've had it. Close up it hangs down the page with a steel plate riveted on for every week, the best one in brass. Brown means the belt and nothing else.
+- **The stamp**: a cheer. A name in a double frame and the date, in red ink that didn't take everywhere. It comes down as a heavy steel block, the page jolts, the block lifts, and the print stays for good.
+- **Slips of paper** for what someone did, with room for the stamp.
+They're objects: no glow, no gradient that isn't light on a material, and small radii only where the real thing has them.
+
+Numbers are for scores, pictures for everything else. If the bar already says it, don't print it again.
 
 The counter (push-ups and holds) is the same idea in its own black room: a stack of lit red bands that fills the screen up to your best, and gold past it. Its small mark, four red bands with a gold one on top, is on every button that opens it.
+
+## The bar in the workout log
+
+The bar in the workout log is the same idea in the round: steel and rubber under one light from above, a number on each plate, seen a little from its end. Its plate colours are weights, nothing else. Gold on the plates means a new best, for as long as it takes to see it.
 
 ## Corners and edges
 
@@ -117,9 +130,11 @@ These are the app's own marks. Use them instead of icons.
 
 ## Charts
 
-- Day-by-day values are **squares of the hundred** (a 10 × 10 heatmap, colour by the stat's meaning, today outlined, future days empty), with a short key under it. Use this for sleep, steps, calories, protein, workouts.
-- Trends over time (weight, body fat, resting HR, strength) are **plain lines** in `--ink` with labelled ends and the goal as a 1 px rule, no fill underneath, no gridlines except the goal. Load the `dataviz` skill before drawing one.
-- Bars (food, a single goal) are 5–8 px flat strips on `--sq` with the goal drawn as a bracket (`--ink` 2 px ticks) and the fill scaled with `scaleX`.
+- Every chart is the same object: the days as a ruler along the floor, a short red bar over the one you're on (the mark the bottom bar uses), the goal drawn into the picture, heavy marks and nothing else. No grid, no scale, no legend. The highest and lowest are written at their places; every other number is read with a finger, on the big figure above.
+- A day's total is a dim column with its top lit in what it came to. A measurement is a dot, with one heavy line through the middle of them all.
+- A goal's steps go up to the right. Climbed = red with a lit edge, next = an outline, later = dim.
+- One short line under a picture. What needs explaining sits behind a ? in an outlined square.
+- Something to press is a printed key, a whole row, or an arrow in place. Never an underlined word.
 
 ## Motion
 
@@ -195,17 +210,28 @@ This replaces "no cards" for Today: these are surfaces from the calendar's world
 
 The day sheet's top: the weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. The green backup dot is gone (the owner called it an AI cliché): nothing shows while backups are fine, and "Backup due" (yellow underline) or "Back up now" appears by the date when one is due. Same on the other tabs' header.
 
-## The counter (v1.9)
+## The counter
+Whatever the phone counts or times live happens in a room of its own, and deliberately isn't a calendar page: black in both themes, no paper, no Bodoni, one white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up. Every rep lays a band across the full width from the floor; the top is your best. Red is done, gold is past your best. A line of words sits on a black band of its own, clear of the seams. A finished set always fills the screen: nobody reads how far they fell short. Past the best, every rep gets a celebration, each different; the light in them is part of the design (a dark top edge, and calm versions for phones that count by light).
 
-Counting push-ups and timing holds happens on a screen of its own, and deliberately isn't a calendar page: the owner asked for something that isn't a copy of anything else in the app. Black in both themes, flat, no paper, no Bodoni. Every rep or second lays a red band across the full width, stacked from the floor; the top of the screen is last time's count, so you can tell how close you are without reading. One white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up or from a bar. Red still means done, yellow still means a new best (one band on top). It grows out of the button that opened it and shrinks back into it. Use it for anything the app counts or times live; use it for nothing else.
+The figures are one person drawn from joints, seen from the side: on the page before a set, and in the squares on the training sheet, which are small windows into the black room.
+
+**Party** is that room with a colour per player: whole screens in their colour with their name as big as it goes, others as lines you cross and snap, the standings as full-width bands. Eight fixed colours, told apart by everybody. No places, no podium, no "lost": the end is one name, then something good about each of the others and what they did together.
+
+**The test** is that room with a colour for each thing you do. You rest by watching the next one's colour rise. At the end the years come off one at a time, each lying down as a band, until yours is left. It's never compared with your age unless it's younger.
 
 ## Onyx (v1.9)
 
 A theme picked in Settings, Appearance, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
 
-## The head to head (v1.9)
+## The head to head
 
-Its screens are printed straight on the wall, full screen, in every theme. One bar each, out of 100, and everything else follows from it: red for days (faded when part done), ink for workouts, yellow for new bests, each as wide as its points. Your own row is printed in reverse. A key under the bars says what each colour is worth, because it has to be obvious to someone who has never seen it. Pictures replace sentences: an arrow when the lead changed since yesterday, raised arms for a cheer, the counter's bands for a set the app counted. The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the week is done.
+What someone gets in two seconds: who's ahead (the pads), today's fight (the big bar), how the week went (the seven small ones). All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. No links: the pads open how points work, the belt opens itself, a day goes on the bar.
+
+What's at stake is one printed line, "Loser" and an empty rule to write on. Agreed, it becomes a slip of paper. On Monday the loser's name is stamped on it.
+
+The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
+
+Motion here answers news. On opening, only what's new since you last looked moves: those plates slide on, the bar tips, the pad's page turns. Nothing new, nothing moves.
 
 ## Fewer boxes (v1.10, Titanium)
 
@@ -221,7 +247,7 @@ One picture means one thing on a screen: the score for the week is on the bindin
 
 The widget, the notifications and the download page belong to the same world:
 - **Widget:** Now in small. The binding with the score, the day number, a square per task, what's left with boxes that can be ticked. In the app's theme.
-- **Notifications:** the number that matters in Bodoni, its unit, three words. Opened: the bar with its goal, then what's left, to tick. White print on a dark shade; on a light one, ink on a piece of paper of its own, so it reads whatever the phone's panel looks like. Check them as the phone draws them, never with the app's theme.
+- **Notifications:** one object each, drawn as a thing: a pad with the number and a tick in marker (a goal), the day's sheet with the marker beside it (every task done), a torn-off slip with boxes (the evening), a new sheet with a turned corner (an update). Paper is always paper there, whatever the phone's panel looks like. One red: the marker. Ink instead of red when it's over. Words beside it, never on top of it, and no more than before. Check them as the phone draws them, never with the app's theme.
 - **Download page:** black, one screen, nothing to scroll. The name, a real picture of the app on a phone, one button. The steps come after the tap.
 
 ## The note on top (v1.12)

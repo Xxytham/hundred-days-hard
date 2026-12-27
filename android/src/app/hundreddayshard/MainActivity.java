@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
+    private MoveSensor moves; // the same for squats and sit-ups
+    private Voice voice; // counts out loud
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -85,6 +87,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private boolean loaded = false;
+    private static long goneAt = -60000; // when the page's own process last died
     private String shortcut = ""; // workout type from a home-screen shortcut, waiting for the page
 
     @Override
@@ -149,7 +152,26 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
                 pushInsets();
-                io.execute(() -> { Note.channels(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
+                io.execute(() -> { Note.channels(MainActivity.this); Live.channel(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
+            }
+
+            /** The page's own process died: the phone ran out of memory, or its graphics did. Without this Android closes the
+             *  whole app. It starts again at once, and the page offers back what was being counted. Twice within a minute it's
+             *  left to close, or it could go round for ever. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail why) {
+                long now = SystemClock.elapsedRealtime();
+                if (now - goneAt < 60000) return false;
+                goneAt = now;
+                boolean seen = visible;
+                loaded = false;
+                if (reps != null) reps.stop();
+                if (moves != null) moves.stop();
+                root.removeView(web);
+                web.destroy();
+                if (seen) startActivity(new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                else finish(); // not on screen: it opens afresh next time
+                return true;
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -164,7 +186,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if (d.getHost() != null && d.getHost().matches("today|update|race")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
+        if (d.getHost() != null && d.getHost().matches("today|update|race|workout")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
@@ -187,12 +209,21 @@ public class MainActivity extends Activity {
         super.onPause();
         visible = false;
         if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
+        if (moves != null) moves.stop();
+        if (voice != null) voice.release();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!loaded) io.execute(() -> Live.back(this)); // gone before the page could say what's going
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         visible = true;
+        io.execute(() -> Live.away(this)); // the workout's own screen has it now
         if (loaded) js("window.__onResume && window.__onResume()");
     }
 
@@ -490,6 +521,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void ticksTaken(String json) { Left.taken(MainActivity.this, json); }
 
+        /** The workout on the lock screen (Live): the page leaves with one going, none is, sets logged there, and those it has saved. */
+        @JavascriptInterface
+        public void live(String json) { Live.from(MainActivity.this, json, visible); }
+
+        @JavascriptInterface
+        public void liveEnd() { Live.end(MainActivity.this); }
+
+        @JavascriptInterface
+        public String liveLog() { return Live.log(MainActivity.this); }
+
+        @JavascriptInterface
+        public void liveTaken(String json) { Live.taken(MainActivity.this, json); }
+
+        /** One to look at, from Settings. */
+        @JavascriptInterface
+        public void liveShow(String json) { Live.show(MainActivity.this, json); }
+
         @JavascriptInterface
         public String goalsSent() {
             return Today.sentToday(MainActivity.this);
@@ -732,6 +780,49 @@ public class MainActivity extends Activity {
         public void repStop() {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
         }
+
+        /** Squats and sit-ups: how the phone moves, to window.__move, and the screen kept on, until moveStop(). */
+        @JavascriptInterface
+        public void moveStart() {
+            runOnUiThread(() -> { if (moves == null) moves = new MoveSensor(MainActivity.this, MainActivity.this::js); moves.start(); });
+        }
+
+        @JavascriptInterface
+        public void moveStop() {
+            runOnUiThread(() -> { if (moves != null) moves.stop(); });
+        }
+
+        @JavascriptInterface
+        public boolean canMove() { return MoveSensor.has(MainActivity.this); }
+
+        /** Where the charts are on the screen, [[top, bottom], ...] in the page's own pixels: a swipe from the edge there is theirs, not Back. */
+        @JavascriptInterface
+        public void edges(String json) {
+            if (Build.VERSION.SDK_INT < 29) return;
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray l = new org.json.JSONArray(json);
+                    float d = getResources().getDisplayMetrics().density;
+                    java.util.List<android.graphics.Rect> r = new java.util.ArrayList<>();
+                    for (int i = 0; i < l.length(); i++) r.add(new android.graphics.Rect(0, (int) (l.getJSONArray(i).getInt(0) * d), web.getWidth(), (int) (l.getJSONArray(i).getInt(1) * d)));
+                    web.setSystemGestureExclusionRects(r);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        /** Says a number or a word out loud, cutting off the one before; "" only gets the voice ready. */
+        @JavascriptInterface
+        public void say(String text) {
+            runOnUiThread(() -> { if (!visible) return; if (voice == null) voice = new Voice(MainActivity.this); voice.say(text == null ? "" : text); });
+        }
+
+        @JavascriptInterface
+        public void quiet() {
+            runOnUiThread(() -> { if (voice != null) voice.quiet(); });
+        }
+
+        @JavascriptInterface
+        public boolean canSay() { return Voice.has(MainActivity.this); }
 
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface

@@ -1,0 +1,39 @@
+// Planks and jumps, simulated: node other.mjs plank|jump [runs]
+import { load } from "./lib.mjs"; import { rng, Tracks, alive, feel, phoneOf, HZ, G, smooth } from "./body.mjs";
+const M = load(), what = process.argv[2], runs = +(process.argv[3] || 200), one = process.argv[4];
+export function plankOf(seed) {
+  const r = rng(seed * 5 + 1), T = new Tracks(r), hold = r.u(12, 70), marks = []; let bad = 0; const L = r.u(0.45, 0.6), eff = r.u(0.5, 1.2), sign = r.pick([-1, 1]), lying = r.p(0.4);
+  const tilt = (d) => sign * Math.atan(d / L) * 57.3 * eff; T.at.pitch = 0; const base = r.n(5);
+  if (lying) { T.at.z = -r.u(0.15, 0.22); T.at.pitch = r.n(4); T.hold(r.u(0.5, 3.5)); T.go(r.u(0.7, 1.5), { z: 0, pitch: 0 }); } T.hold(0.01); const s0 = T.n;
+  let left = hold; while (left > 0) { const seg = Math.min(left, r.u(3, 14)); T.hold(seg); left -= seg; if (left > 6 && r.p(0.45)) { const d = r.u(0.05, 0.12), ts = r.pick([r.u(0.6, 2), r.u(3, 9)]), keep = r.u(1.5, 5), a = T.n; T.go(ts, { z: -d, pitch: tilt(d) }); T.hold(keep); const b = T.n; T.go(r.u(0.5, 1.2), { z: 0, pitch: r.n(0.8) }); marks.push([a / HZ, b / HZ, d, Math.abs(tilt(d))]); left -= ts + keep; } else if (r.p(0.4)) { T.go(r.u(0.4, 1), { pitch: r.n(1.2), roll: r.n(2), y: r.n(0.02) }); } }
+  const e0 = T.n; const how = r.pick(["down", "knees", "take"]); if (how === "take") { T.go(0.8, { pitch: 60, z: 0.25, x: 0.2 }); T.hold(3); } else { T.go(r.u(0.4, 1), { z: -r.u(0.16, 0.24), pitch: how === "knees" ? 14 : 4 }); T.hold(r.u(1, 5)); T.go(r.u(0.5, 1), { pitch: r.pick([-1, 1]) * r.u(40, 80), z: T.at.z + 0.2 }); T.hold(2); }
+  alive(r, T, 0, { hard: r.u(0.3, 1.2) }); const amp = r.u(0.0005, 0.004); for (let i = s0; i < e0; i++) T.d.z[i] += amp * (i - s0) / (e0 - s0) * Math.sin(6.28 * 7 * i / HZ); // shaking towards the end
+  const ph = phoneOf(r); return Object.assign(feel(r, T, [r.n(4) + base + (r.p(0.1) ? 180 : 0), r.n(6), r.u(0, 360)], ph), { ph, from: s0 / HZ, to: e0 / HZ, marks, how, lying });
+}
+export function jumpOf(seed, kind) { // kind: jump, drop, stomp, hop, squat, walk
+  const r = rng(seed * 9 + 4), T = new Tracks(r), dt = 1 / HZ, put = (z, p) => { T.d.z.push(z); T.d.pitch.push(p); for (const c of ["x", "y", "roll", "yaw"]) T.d[c].push(T.at[c]); T.n++; T.at.z = z; T.at.pitch = p; }; T.hold(r.u(1.5, 3)); T.soft = r.u(0.01, 0.035); const H = [], TF = [], n = kind === "jump" ? 3 : 4;
+  for (let i = 0; i < n; i++) {
+    if (kind === "jump") { const h = r.u(0.1, 0.55), dip = r.u(0.15, 0.38), v0 = Math.sqrt(2 * G * h), lean = r.u(5, 30), rise = r.u(0.05, 0.12); T.go(r.u(0.35, 0.8), { z: -dip, pitch: lean }, 0.2); if (r.p(0.15)) T.hold(r.u(0.1, 0.8));
+      // push off: force builds, then falls away at the toes
+      let z = T.at.z, v = 0; const top = dip + rise, amax = v0 * v0 / (2 * top) * r.u(1.05, 1.35); let k = 0; for (;;) { const s = (z + dip) / top, a = Math.max(-G * 0.98, amax * Math.min(1, 0.25 + k * dt / 0.12) * (s < 0.8 ? 1 : (1 - (s - 0.8) / 0.2) * 1.2 - 0.2)); v += a * dt; z += v * dt; put(z, lean * Math.max(0, 1 - s)); k++; if (k > 400 || s >= 1 || (s > 0.8 && a <= -G * 0.97)) break; }
+      const vt = v, zt = z; const d = Math.max(0, r.u(-0.02, 0.2)), tf = (vt + Math.sqrt(vt * vt + 2 * G * d)) / G; for (let q = dt; q < tf; q += dt) put(zt + vt * q - G * q * q / 2, 0); H.push(vt * vt / 2 / G * 100); TF.push([tf, vt, d]);
+      let vl = -(G * tf - vt); const soft = r.u(0.1, 0.28), al = vl * vl / 2 / soft; z = T.at.z; let j = 0; while (vl < 0 && j < 300) { vl += al * Math.min(1.5, 0.1 + j * dt / 0.04) * dt; z += vl * dt; put(z, Math.min(20, j * 0.4)); j++; } T.go(r.u(0.5, 1), { z: 0, pitch: 0 }); T.hold(r.u(1, 3)); }
+    if (kind === "hop") { const h = r.u(0.005, 0.04), v0 = Math.sqrt(2 * G * h); T.go(0.2, { z: -0.05 }, 0.1); for (let q = 0; q < 0.1; q += dt) put(-0.05 + 0.05 * (q / 0.1) ** 2, 0); const zt = T.at.z; for (let q = dt; q < 2 * v0 / G; q += dt) put(zt + v0 * q - G * q * q / 2, 0); T.go(0.12, { z: -0.05 }, 0.1); T.go(0.3, { z: 0 }); T.hold(r.u(0.3, 1)); }
+    if (kind === "drop") { T.hold(r.u(0.5, 2)); const z0 = T.at.z, hh = r.u(0.3, 1.2); for (let q = dt; q < Math.sqrt(2 * hh / G); q += dt) put(z0 - G * q * q / 2, q * r.u(0, 100)); T.at.pitch = r.u(-90, 90); T.hold(r.u(2, 3)); T.go(1, { z: 0, pitch: 0 }); }
+    if (kind === "stomp") { T.go(0.35, { z: 0.02 }); T.go(0.12, { z: -0.01 }, 0.1); T.hold(1); }
+    if (kind === "squat") { T.go(r.u(0.5, 1.2), { z: -r.u(0.3, 0.5), pitch: 25 }); T.go(r.u(0.4, 1), { z: 0, pitch: 0 }); T.hold(0.5); }
+    if (kind === "walk") { const c = T.n; T.go(4, { x: T.at.x + 4 }); T.wave("z", c, T.n, r.u(0.015, 0.035), r.u(1.5, 2.6)); }
+  }
+  T.hold(1.5); alive(r, T, 0, { hard: 0.6 }); const ph = Object.assign(phoneOf(r), { hz: +(process.env.HZ || 100) }); return Object.assign(feel(r, T, [90 + r.u(-35, 15), r.n(8), r.n(8)], ph), { H, TF, ph });
+}
+if (!process.argv[1].endsWith("other.mjs")) { } else if (what === "jump") {
+  for (const kind of ["jump", "hop", "drop", "stomp", "squat", "walk"]) { let ok = 0, miss = 0, extra = 0; const E = [], bad = []; for (let k = 1; k <= runs; k++) { const s = jumpOf(k, kind), got = [], feed = M.jump({ jump: (cm) => got.push(cm) }); s.s.forEach((q) => feed(...q)); if (got.length === s.H.length) { ok++; s.H.forEach((h, i) => { E.push(got[i] - h); if (Math.abs(got[i] - h) > 4) bad.push(k + ":" + got[i].toFixed(0) + "/" + h.toFixed(0)); }); } else if (got.length < s.H.length) { miss++; bad.push(k + ":" + got.length + " of " + s.H.map((x) => x.toFixed(0)).join()); } else extra++; if (one && +one === k) console.log(s.ph.fuse, s.H.map((x) => x.toFixed(1)), got.map((x) => x.toFixed(1)), JSON.stringify(s.TF.map((x) => x.map((y) => +y.toFixed(3))))); }
+    const e = E.slice().sort((a, b) => a - b), A = E.map(Math.abs).sort((a, b) => a - b); console.log(kind, runs, "right number", ok, "missed", miss, "too many", extra, E.length ? "error cm: mean " + (E.reduce((a, b) => a + b, 0) / E.length).toFixed(1) + " typical " + A[A.length >> 1].toFixed(1) + " 90% within " + A[Math.floor(A.length * 0.9)].toFixed(1) + " 98% within " + A[Math.floor(A.length * 0.98)].toFixed(1) : "", bad.slice(0, 12).join(" ")); }
+} else {
+  let st = 0, en = 0, dT = [], falseBad = 0, seen = 0, small = 0, tot = 0, gerr = []; const bad = [];
+  for (let k = 1; k <= runs; k++) { const s = plankOf(k), ev = []; let end = null, starts = 0, sag = 0; const now = { t: 0 }, feed = M.plank({ start: () => { starts++; ev.push(["start", now.t]); }, sag: (l) => { sag = l; ev.push(["sag", now.t, l]); }, up: () => ev.push(["up", now.t]), end: (t, i) => { end = [t / 1000, i.good / 1000, now.t]; } });
+    for (const q of s.s) { now.t = (q[0] - 1000) / 1000; feed(...q); } if (starts) st++; const T = s.to - s.from;
+    if (end) { en++; dT.push(end[0] - T); if (Math.abs(end[0] - T) > 2 || end[2] < s.to - 0.3) bad.push(k + ":" + end[0].toFixed(0) + "/" + T.toFixed(0) + s.how + (s.lying ? "L" : "")); const b = s.marks.filter((m) => m[3] > 5.5).reduce((x, m) => x + m[1] - m[0], 0); gerr.push(Math.abs(end[1] - (T - b))); } else bad.push(k + ":none/" + T.toFixed(0) + s.how);
+    for (const m of s.marks) { tot++; const hit = ev.some((e) => e[0] === "sag" && e[2] >= 0.5 && e[1] > m[0] && e[1] < m[1] + 0.5); if (m[3] > 7) { small++; if (hit) seen++; } } if (ev.some((e) => e[0] === "sag" && e[2] >= 0.5 && !s.marks.some((m) => e[1] > m[0] && e[1] < m[1] + 1.5) && e[1] < s.to && e[1] > s.from)) falseBad++; }
+  dT.sort((a, b) => a - b); gerr.sort((a, b) => a - b); console.log("plank", runs, "started", st, "ended", en, "length off (s) 5%/50%/95%", [0.05, 0.5, 0.95].map((p) => dT[Math.floor(p * (dT.length - 1))].toFixed(1)).join(" "), "| good time off, 90%:", gerr[Math.floor(gerr.length * 0.9)].toFixed(1), "| clear sags seen", seen + "/" + small, "| false sag in", falseBad, "|", bad.slice(0, 25).join(" "));
+}

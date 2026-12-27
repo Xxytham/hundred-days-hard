@@ -18,6 +18,8 @@ export const click = (sel) => { const el = document.querySelector(sel); if (!el)
 // The places, in this layout and the one before v1.9-beta.10 (Stats, Progress, Goals and Rowing had tabs of their own)
 const tab = (t) => ({ history: '.tab[data-tab="history"], .tab[data-tab="stats"]', strength: '.hg[data-k="strength"], .hl-row[data-k="strength"], .tab[data-tab="progress"]', goals: '.hg[data-k="goals"], .hl-row[data-k="goals"], .tab[data-tab="goals"]', rowing: '.hg[data-k="rowing"], .hl-row[data-k="rowing"], .tab[data-tab="rowing"]' }[t] || `.tab[data-tab="${t}"]`);
 const otherDay = (i) => { const old = document.querySelector('[data-action="' + (i % 2 ? "next" : "prev") + '-day"]'); if (old) { old.click(); return; } const l = [...document.querySelectorAll(".wk7 button:not(:disabled):not(.on)")]; if (l.length) l[l.length - 1].click(); else { const e = document.querySelector(".wk7"), go = (t, x) => e.dispatchEvent(new TouchEvent(t, { bubbles: true, touches: t === "touchend" ? [] : [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })], changedTouches: [new Touch({ identifier: 1, target: e, clientX: x, clientY: 5 })] })); go("touchstart", 50); go("touchend", 200); } };
+// History's first page: since v1.13 its tab brings back the page you left, and a second tap goes to the first
+const first = () => { const t = document.querySelector('.tab[data-tab="history"]'); if (t && !document.querySelector(".hg[data-k], .hl-row")) t.click(); };
 const median = (l) => l.slice().sort((a, b) => a - b)[l.length >> 1];
 const mid = (l) => Object.fromEntries(Object.keys(l[0]).map((k) => [k, median(l.map((x) => x[k]))]));
 
@@ -32,9 +34,10 @@ export async function load(p, url) { // a cold open: tap the icon until Today is
 // The rest in groups, so they can be run one by one (bench.mjs --only=...). Each starts from a fresh open.
 export const GROUPS = {
   async tabs(p, R, many, reps) {
-    for (const t of ["history", "strength", "goals", "rowing", "today"]) await many("Open " + t[0].toUpperCase() + t.slice(1), async () => { await p.page.evaluate(click, tab(t === "today" ? "history" : "today")); await sleep(250); if (!/today|history/.test(t)) { await p.page.evaluate(click, tab("history")); await sleep(250); } return step(p, click, tab(t), 250); });
+    for (const t of ["history", "strength", "goals", "rowing", "today"]) await many("Open " + t[0].toUpperCase() + t.slice(1), async () => { await p.page.evaluate(click, tab(t === "today" ? "history" : "today")); await sleep(250); if (!/today|history/.test(t)) { await p.page.evaluate(click, tab("history")); await p.page.evaluate(first); await sleep(250); } return step(p, click, tab(t), 250); });
     await p.page.evaluate(click, tab("today"));
     await many("Open Settings", async () => { const r = await step(p, click, ".gear", 250); await p.page.evaluate(click, tab("today")); await sleep(200); return r; });
+    await many("Open the training sheet", async () => { const r = await step(p, click, '.tab[data-tab="today"]', 400); await p.page.evaluate(click, '.tab[data-tab="today"]'); await sleep(400); return r; });
     await many("Another day", (i) => step(p, otherDay, i, 250), reps + 1);
   },
   async taps(p, R, many) {
@@ -65,7 +68,7 @@ export const GROUPS = {
   async scroll(p, R) {
     await sleep(12000); // what opening leaves for later (the whole copy at 3 s, the head to head at 5 s, the backup at 10 s) isn't scrolling
     for (const t of ["today", "history", "strength"]) { // a fling down the page and back
-      await p.page.evaluate(click, tab(t)); await sleep(700);
+      if (t === "strength") await p.page.evaluate(first); await p.page.evaluate(click, tab(t)); await sleep(700);
       const a = await metrics(p.cdp);
       for (const d of [-1, 1]) await p.cdp.send("Input.synthesizeScrollGesture", { x: 200, y: 450, yDistance: d * 2400, speed: 3000, gestureSourceType: "touch" });
       const b = await metrics(p.cdp); R["Scroll " + t] = { cpu: (b.TaskDuration - a.TaskDuration) * 1000 };

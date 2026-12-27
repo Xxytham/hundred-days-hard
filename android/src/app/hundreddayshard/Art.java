@@ -11,8 +11,8 @@ import android.graphics.RectF;
 import android.graphics.Typeface;
 
 /**
- * What the widget and the notifications can't write themselves (they can't use the app's fonts), drawn as pictures:
- * figures and words in Bodoni, the task boxes, bars. Colours as in the app (DESIGN.md): red = done, blue = not there
+ * What the widget can't write itself (it can't use the app's fonts), drawn as pictures: figures in Bodoni, the task boxes,
+ * which the notifications use too. The notifications' own pictures are in Paper. Colours as in the app (DESIGN.md): red = done, blue = not there
  * yet, green = goal met.
  */
 final class Art {
@@ -52,6 +52,17 @@ final class Art {
         return bodoni;
     }
 
+    /** Bodoni with figures h high (a zero, in whatever the canvas counts in). */
+    static Paint bodoni(Context c, float h, int color) {
+        Paint f = paint(color);
+        f.setFlags(f.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG); // or every letter is spaced to whole units of a scaled canvas
+        f.setTypeface(bodoni(c)); f.setTextSize(100);
+        Rect b = new Rect();
+        f.getTextBounds("0", 0, 1, b);
+        f.setTextSize(100 * h / b.height());
+        return f;
+    }
+
     /** An empty picture that knows the density it's drawn for, so it shows at that size whatever the phone's display size. */
     private static Bitmap blank(Context c, int w, int h) {
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -74,36 +85,10 @@ final class Art {
         float in = Math.max(0, -b.left); // a 5 leans out to the left of where it starts
         float w = in;
         for (int i = 0; i < runs.length; i++) w += (i % 2 == 0 ? f : u).measureText(runs[i]);
-        Bitmap bm = blank(c, Math.max(1, (int) Math.ceil(w + 2 * dp)), (int) Math.ceil(h * 1.04f + 2 * dp + tail(c, runs, hDp) * dp));
+        Bitmap bm = blank(c, Math.max(1, (int) Math.ceil(w + 2 * dp)), (int) Math.ceil(h * 1.04f + 2 * dp));
         Canvas cv = new Canvas(bm);
         float x = in, y = h * 1.04f + dp; // a 5 or a 7 stands a little taller than a 0
         for (int i = 0; i < runs.length; i++) { Paint p = i % 2 == 0 ? f : u; cv.drawText(runs[i], x, y, p); x += p.measureText(runs[i]); }
-        return bm;
-    }
-
-    /** How far a comma hangs below the line, in dp (nothing without one). */
-    static float tail(Context c, String[] runs, float hDp) {
-        if (runs == null || !String.join("", runs).contains(",")) return 0;
-        Paint f = paint(0);
-        f.setTypeface(bodoni(c)); f.setTextSize(100);
-        Rect b = new Rect();
-        f.getTextBounds("0", 0, 1, b);
-        float zero = b.height();
-        f.getTextBounds(",", 0, 1, b);
-        return b.bottom * hDp / zero;
-    }
-
-    /** A word in Bodoni, for an update's name. */
-    static Bitmap word(Context c, String text, float hDp, int color) {
-        float dp = c.getResources().getDisplayMetrics().density;
-        Paint f = paint(color);
-        f.setTypeface(bodoni(c)); f.setTextSize(100);
-        Rect b = new Rect();
-        f.getTextBounds("T", 0, 1, b);
-        f.setTextSize(100 * hDp * dp / b.height());
-        f.getTextBounds(text, 0, text.length(), b);
-        Bitmap bm = blank(c, Math.max(1, b.width() + (int) (2 * dp)), Math.max(1, b.height() + (int) (2 * dp)));
-        new Canvas(bm).drawText(text, dp - b.left, dp - b.top, f);
         return bm;
     }
 
@@ -160,34 +145,14 @@ final class Art {
     }
 
     /** One box per task in a row, the done ones first. */
-    static Bitmap marks(Context c, int done, int total, Look k, float sDp, boolean checks) {
+    static Bitmap marks(Context c, int done, int total, Look k, float sDp) {
         float dp = c.getResources().getDisplayMetrics().density, s = sDp * dp, gap = Math.max(2 * dp, s * 0.28f);
         int n = Math.max(1, Math.min(total, 12)), on = total > 12 ? Math.round(12f * done / total) : done;
         Bitmap bm = blank(c, (int) Math.ceil(n * s + (n - 1) * gap), (int) Math.ceil(s));
         Canvas cv = new Canvas(bm);
         for (int i = 0; i < n; i++) {
-            cv.save();
-            cv.translate(i * (s + gap), 0);
-            cv.drawRect(0, 0, s, s, paint(i < on ? RED : k.track));
-            if (checks && i < on) check(cv, s);
-            cv.restore();
-        }
-        return bm;
-    }
-
-    /** A bar across the notification: the fill, and thin marks where the goal is (or the range's two ends). */
-    static Bitmap bar(double v, double lo, double hi, double end, int color, Look k) {
-        int w = 1200, h = 48;
-        Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas cv = new Canvas(bm);
-        cv.drawRect(0, 12, w, 36, paint(k.track));
-        cv.drawRect(0, 12, (float) (w * Math.max(0, Math.min(1, v / end))), 36, paint(color));
-        for (double g : new double[] {lo, hi}) if (g > 0 && g < end) { // the mark, with a gap around it so it shows on the fill too
-            float x = (float) (w * g / end);
-            Paint gap = new Paint();
-            gap.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
-            cv.drawRect(x - 10, 0, x + 10, 48, gap);
-            cv.drawRect(x - 4, 0, x + 4, 48, paint(k.dim));
+            float x = i * (s + gap);
+            cv.drawRect(x, 0, x + s, s, paint(i < on ? RED : k.track));
         }
         return bm;
     }

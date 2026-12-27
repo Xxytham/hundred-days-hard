@@ -75,6 +75,8 @@ final class Alerts {
                 NotificationChannel ch = nm.getNotificationChannel(id);
                 if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) off.put(id);
             }
+            NotificationChannel live = nm.getNotificationChannel(Live.CHANNEL);
+            if (live != null && live.getImportance() == NotificationManager.IMPORTANCE_NONE) off.put(Live.CHANNEL);
             String runs = prefs(c).getString(RUNS, "[]");
             JSONArray l = new JSONArray(runs);
             boolean free = c.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(c.getPackageName()), stopped = c.getSystemService(ActivityManager.class).isBackgroundRestricted();
