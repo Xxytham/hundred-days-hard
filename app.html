@@ -3444,7 +3444,7 @@ window.FX = (function () {
   }
 
   // ---------- drawing ----------
-  // The camera: it leans in a little before a blow, is thrown by it, and settles
+  // The camera: it leans in a little before a blow, is thrown by it, and settles. Calm: no smear, which the meter can't see
   function camera(c, t) {
     let x = 0, y = 0, z = 1, r = 0, blur = 0; const s = c.seed;
     c.hits.forEach((h, i) => {
@@ -3452,7 +3452,7 @@ window.FX = (function () {
       if (d < 0) { const k = Math.max(0, 1 + d / 0.3); z += 0.03 * p * k * k; return; }
       const e = Math.exp(-d * 8.5), a = p * 0.03 * e; x += a * Math.sin(d * 71 + s + i) * 0.8; y += a * Math.cos(d * 58 + i) * (i % 2 ? 1 : -1); z += p * (0.1 * Math.exp(-d * 10)); r += p * 0.02 * e * Math.sin(d * 43 + s); blur += p * Math.exp(-d * 17);
     });
-    return { k: [x, y, z, r], blur: Math.min(1.2, blur) };
+    return { k: [x, y, z, r], blur: c.calm ? 0 : Math.min(1.2, blur) };
   }
   function tex(i, t, loc) { if (!loc) return; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, i); }
   function use(name, c, t, cam, to) {
