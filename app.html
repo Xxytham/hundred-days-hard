@@ -1738,7 +1738,7 @@ html.big .wl-rest span { display: none; }
 @media (max-height: 700px) { .tp .pp-h .rep-pic { max-height: 14vh; } .tp .pp-n .pfit { zoom: 0.8; } .tp .pp-h p { margin-top: 10px; } .tp-was { min-height: 56px; } .rep-room:has(.tp) .rep-k.lg { min-height: 64px; } .tt-big .rep-n, .tt-big .rep-n.w1 { font-size: calc(min(79vw, 29vh) / var(--tz)) !important; } .tt-say { font-size: 24px; padding-bottom: 14px; } }
 /* who's in */
 .pw { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); } .pw button { border: 0; font-family: inherit; }
-.pw-k { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .pw-k button { position: relative; min-width: 0; height: 92px; padding: 0; background: #1B1B1B; color: #FFFFFF; overflow: hidden; --pb: #1B1B1B; } .pw-k b { position: absolute; left: 0; right: 0; bottom: 8px; font-size: min(15px, 3.6vw / var(--tz)); font-weight: 750; white-space: nowrap; } .pw-k .rep-pic { position: absolute; left: 6px; top: 8px; width: calc(100% - 12px); height: calc(100% - 38px); max-height: none; overflow: hidden; }
+.pw-k { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } .pw-k button { position: relative; min-width: 0; height: 92px; padding: 0; background: #1B1B1B; color: #FFFFFF; overflow: hidden; --pb: #1B1B1B; } .pw-k b { position: absolute; left: 0; right: 0; bottom: 8px; font-size: min(15px, 3.6vw / var(--tz)); font-weight: 750; white-space: nowrap; } .pw-k button:first-child:nth-last-child(5) b, .pw-k button:first-child:nth-last-child(5) ~ button b { font-size: min(14px, 3.15vw / var(--tz)); letter-spacing: -0.01em; } .pw-k .rep-pic { position: absolute; left: 6px; top: 8px; width: calc(100% - 12px); height: calc(100% - 38px); max-height: none; overflow: hidden; }
 .pw-k [aria-pressed="true"] { background: #FFFFFF; color: #121212; --pb: #FFFFFF; } .pw-k [aria-pressed="true"] .rep-pic { stroke: #121212; } .pw-k [aria-pressed="true"] .rep-pic circle { fill: #121212; }
 .pw-l { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; } .pw-p { flex: 1 1 0; min-height: 0; max-height: 92px; display: flex; background: var(--pc); color: var(--pi); } .pw-p button { background: none; color: inherit; } .pw-p > button:first-child { flex: 1; min-width: 0; padding: 0 14px; text-align: left; } .pw-p b, .pw-add b { display: block; font-size: min(34px, 8.2vw / var(--tz), 5vh); line-height: 1.1; font-weight: 900; letter-spacing: -0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pw-x { flex: none; width: 60px; display: grid; place-items: center; } .pw-x svg, .pw-add svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; } .pw-add { flex: 1 1 0; min-height: 0; max-height: 92px; padding: 0 16px 0 14px; background: #1B1B1B; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; text-align: left; }
@@ -12661,7 +12661,10 @@ window.FX = (function () {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     x.on = true; if (back) { Promise.resolve(window.MOVE.ask ? window.MOVE.ask() : true).catch(() => false).then((ok) => { if (rep !== x) return; if (ok) hipsOn(); else { x.on = false; repStart(); } }); return; }
     if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); return; }
-    const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.party) moveOn(); else { x.on = false; repType(); } });
+    const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.kind !== "jump") moveOn(); else repUnfelt(); }); // the phone said no: a tap on the screen counts each one
+  }
+  // A jump can only be felt, so without readings there's nothing to count: its page says what to do about it
+  function repUnfelt() { repQuiet(); Object.assign(rep, { ph: "ready", from: 0, on: false, unfelt: true }); repDraw();
   }
   // A plank with the phone on the lower back (MOVE.plank): it starts by itself after two still seconds, feels the hips
   // drop, says so and buzzes, and stops when they go down or take the phone off. Without readings it's the clock.
@@ -12702,6 +12705,7 @@ window.FX = (function () {
       if (!rep.from) return;
       const left = 3 - Math.floor((now - rep.from) / 1000);
       if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
+      if (rep.kind === "jump" && !rep.felt) { repUnfelt(); return; }
       rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(t, x), depth: repDepth, note: repNote });
       say(rep.kind === "jump" ? "Jump" : "Go"); repBuzz(); repDraw(); return;
     }
@@ -12936,7 +12940,7 @@ window.FX = (function () {
   // grey, running down.
   const repTo = () => rep.test && rep.marks.length ? Math.max(rep.marks[0].v + Math.max(2, Math.round(rep.marks[0].v * 0.15)), repNow()) : rep.party ? (rep.best ? Math.max(rep.best, repNow()) : rep.kind === "jump" ? Math.max(40, repNow()) : Math.ceil((repNow() + 1) / (rep.hold ? 30 : 10)) * (rep.hold ? 30 : 10)) : ( // Party: the one in front; with nobody to beat, the next ten
     rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : rep.kind === "jump" ? 40 : 10), repNow())); // a finished set always fills the screen
-  const isBest = () => rep.best > 0 && repNow() > rep.best;
+  const shownN = (k, n) => (k === "jump" ? cmTxt(n) : n), isBest = () => rep.best > 0 && shownN(rep.kind, repNow()) > shownN(rep.kind, rep.best); // a jump is compared as it reads: 51 cm isn't past 50 where both say 20 in
   function repStack() {
     const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : rep.ph === "done" ? Math.max(1, n) : Math.min(150, Math.max(n, repTo() / u)); // done: whole bands, up to the very top
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
@@ -12960,12 +12964,12 @@ window.FX = (function () {
     const l = x.past || (x.past = repPast(x)), t = todayISO(), J = x.kind === "jump", U = (v) => (x.hold ? fmtSec(v) : J ? cmTxt(v) + cmUnit() : fmt(v)), top = (y) => Math.max(...y.l), sum = (a) => a.reduce((s, y) => s + y.l.reduce((p, v) => p + v, 0), 0);
     if (x.good != null && n === x.count && x.good >= n - 1 && n > 9) return "Straight the whole way";
     if (!l.length) return x.hold ? "Your first one" : J ? "Your first jumps" : "Your first set";
-    if (n === x.best) return "Level with your best";
+    if (shownN(x.kind, n) === shownN(x.kind, x.best)) return "Level with your best";
     const as = l.filter((y) => top(y) >= n).pop(), since = as ? l.filter((y) => y.d > as.d).length : 0, gap = as ? diffDays(as.d, t) : 0; // when you last did this many
     if (since > 1 && gap >= 14) return gap >= 60 ? "Best in " + Math.floor(gap / 30) + " months" : "Best in " + Math.floor(gap / 7) + " weeks";
     const days = new Set(l.map((y) => y.d).concat([t])); let run = 0; while (days.has(addDays(t, -run))) run++;
     if (run > 2) return run + " days in a row";
-    const lj = l[l.length - 1].l, wj = lj[lj.length - 1]; if (J) return cmTxt(n) > cmTxt(wj) ? U(n - wj) + " more than last time" : x.tries && x.tries.length ? "Never under " + U(Math.min(...x.tries)) : U(n);
+    const lj = l[l.length - 1].l, wj = lj[lj.length - 1]; if (J) return cmTxt(n) > cmTxt(wj) ? cmTxt(n) - cmTxt(wj) + cmUnit() + " more than last time" : x.tries && x.tries.length > 1 ? "Never under " + U(Math.min(...x.tries)) : "Landed";
     const all = sum(l), step = all + n < 1000 ? 100 : all + n < 5000 ? 500 : 1000, mark = Math.floor((all + n) / step) * step;
     if (!x.hold && mark > all) return "Past " + fmt(mark) + " in all";
     const today = sum(l.filter((y) => y.d === t)); if (today) return U(today + n) + " today";
@@ -12975,6 +12979,7 @@ window.FX = (function () {
   }
   // The figures, all the same person seen from the side: on the page before a set (it moves twice, then holds still) and on
   // the training sheet's squares. repPose(k, t): t = 0 where a rep begins, 1 at its other end.
+  const NO_FEEL = "The phone didn't let the app feel it move. Close the app, open it again and allow it.";
   const PIC = { // box = the page's picture, tile = the same figure cut out for a square, at t, say = what it shows
     push: { box: "0 0 340 150", tile: "8 6 262 134", at: 0, ms: 1250, say: "The phone lies on the floor under your chest", under: '<rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/>' },
     squat: { box: "0 0 340 262", tile: "38 74 262 186", at: 1, ms: 1500, say: "You hold the phone against your chest" },
@@ -13053,7 +13058,7 @@ window.FX = (function () {
       foot = '<div class="rep-pick">' + [["back", "hips", "On your back", "It feels your hips drop"], ["", "plank", "In front of you", "You watch the time"]].map(([w, p, n, t]) => '<button data-action="rep-start" data-w="' + w + '">' + repPic(p, true) + "<b>" + n + "</b><span>" + t + "</span></button>").join("") + '</div><button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
       const T = { push: ["Lay it under your nose", "Touch the screen on each one."], squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "Three jumps, the highest counts."] }[rep.kind];
-      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
+      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : rep.unfelt ? "<p>" + NO_FEEL + "</p>" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n && rep.kind !== "jump" ? '<button class="rep-no" data-action="rep-type">Type it in instead</button>' : "");
     } else if (P === "ready" && !rep.from) {
       main = '<div class="rep-how">' + repPic("push") + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
@@ -13119,7 +13124,7 @@ window.FX = (function () {
       const d = x.d || todayISO(), id = uid(); if (!(x.n > 0)) return;
       quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm");
-      toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
+      toast((x.best > 0 && shownN(x.kind, x.n) > shownN(x.kind, x.best) ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
       return;
     }
     const e = findEx(x.id); let k = x.k; if (!e) return;
@@ -13132,7 +13137,7 @@ window.FX = (function () {
   function quickDel(d, id) {
     const day = state.days[d], f = day && ["pushups", "moves"].find((k) => (day[k] || []).some((x) => x.id === id)); if (!f) return null;
     const [x] = day[f].splice(day[f].findIndex((y) => y.id === id), 1); if (!day[f].length) delete day[f];
-    save(d); render(true); return x;
+    save(d); render(true); if (trayOpen()) tray.innerHTML = trayHTML(); return x; // the sheet may have been opened again meanwhile
   }
   // ---------- Party (one phone, passed round) ----------
   // Two to eight people take turns at the same thing on this phone. A turn is the counter in the player's colour
@@ -13231,7 +13236,7 @@ window.FX = (function () {
     return pTop(party.rounds > 1 ? "Round " + (last && T.length % party.who.length === 0 ? T.length / party.who.length : r) + "" : "Party") + '<div class="ps">' + order.map((i) => { const x = party.who[i], v = pSum(i), now = last && last.p === i;
       return '<div class="ps-p' + (now ? " now" : "") + (had.has(i) ? "" : " wait") + '" data-i="' + i + '" style="' + pVars(x.c) + ";--w:" + (v / max).toFixed(4) + '"><i></i><div class="ps-t"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + '</em></div><div class="ps-t in" aria-hidden="true"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + "</em></div>" +
         (now ? '<div class="ps-fix"><button data-action="party-fix" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button>' + (last.n === v ? "" : '<span class="num">' + (pMax() ? "" : "+") + kindTxt(party.k, last.n) + "</span>") + '<button data-action="party-fix" data-d="1" aria-label="One more">' + WL_IC.plus + "</button></div>" : "") + "</div>"; }).join("") + "</div>" +
-      '<div class="ps-f">' + (nx ? '<button class="ps-n" data-action="party-turn" style="' + pVars(party.who[nx.p].c) + '"><small>Next</small><b class="pfit" data-h="64">' + esc(party.who[nx.p].n) + "</b></button>" + (T.length ? '<button class="rep-no" data-action="party-end">End it here</button>' : "") : '<button class="rep-k lg" data-action="party-end">Who won?</button>') + "</div>";
+      '<div class="ps-f">' + (nx ? '<button class="ps-n" data-action="party-turn" style="' + pVars(party.who[nx.p].c) + '"><small>Next</small><b class="pfit" data-h="64">' + esc(party.who[nx.p].n) + "</b></button>" + (T.length ? '<button class="rep-no" data-action="party-end">End it here</button>' : "") : '<button class="rep-k lg" data-action="party-end">' + (pWinners().length ? "Who won?" : "Done") + "</button>") + "</div>";
   }
   // From where everyone was before the last turn to where they are now
   function pMoveUp(from) {
@@ -13253,7 +13258,7 @@ window.FX = (function () {
   }
   // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
   function pPassHTML() {
-    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Under your nose: touch the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: "Hold it to your chest, jump three times" }[rep.kind];
+    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Under your nose: touch the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: rep.unfelt ? NO_FEEL : "Hold it to your chest, jump three times" }[rep.kind];
     return '<div class="pp">' + (m ? '<div class="pp-m" style="' + pVars(m.c) + '"><b>' + esc(m.n) + '</b><em class="num">' + repShow(m.v) + "</em></div>" : "") + '<div class="pp-n"><b class="pfit" data-h="' + Math.round(innerHeight * (rep.name.includes(" ") ? 0.15 : 0.26)) + '">' + pBig(rep.name) + '</b></div><div class="pp-h">' + repPic(rep.kind) + "<p>" + T + "</p></div></div>";
   }
   // The others across the screen, at what they did: a line behind the number, and a tab in front of it (tabs), side by side
@@ -13294,7 +13299,7 @@ window.FX = (function () {
   function partySkip() { const nx = partyNext(); if (!nx) return; const x = rep; repClose(true); party.turns.push({ p: x.p, n: 0, at: [], skip: true }); party.ph = "stand"; partySave(); partyDraw(); }
   // ---- the end. Everybody's band grows at once, from nothing, and stops at what they did; the one still growing has won
   // and floods the screen. Then their name, and something good and true about everyone else.
-  const pWinners = () => { const s = party.who.map((x, i) => pSum(i)), top = Math.max(...s); return top ? s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0) : []; };
+  const pWinners = () => { const s = party.who.map((x, i) => shownN(party.k, pSum(i))), top = Math.max(...s); return top ? s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0) : []; };
   function partyEnd() {
     const o = pEl(), s = party.who.map((x, i) => pSum(i)), max = Math.max(...s), W = pWinners();
     if (party.seen || reduceMotion || !W.length || !o.animate) { party.seen = true; partySave(); pResult(); return; }
@@ -13443,7 +13448,7 @@ window.FX = (function () {
     const o = document.createElement("div"); o.id = "test"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "The test");
     let hs = 0; const stop = () => clearTimeout(hs); // holding − or + repeats, getting quicker
     o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="test-age"], [data-action="test-fix"]'); stop(); if (!b) return; let k = 0; const go = () => { if (!testEl() || rep) return; k++; if (b.dataset.k) testFix(b.dataset.k, +b.dataset.d); else testAgeBy(+b.dataset.d); buzz("tick"); hs = setTimeout(go, Math.max(45, 140 - k * 8)); }; hs = setTimeout(go, 380); });
-    ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, stop));
+    ["pointerup", "pointercancel", "pointerleave"].forEach((t) => o.addEventListener(t, stop));
     document.body.appendChild(o); if (test.ph === "go") { test.ph = "start"; testDraw(); test.ph = "go"; testTurn(); return; } testDraw(); repGrow(btn, true, o, {});
   }
   // Left in the middle it's still there for 3 hours, if anything has been done
@@ -13473,7 +13478,7 @@ window.FX = (function () {
     const T = TT[test.i], last = testPrev(T.k), had = !!rep; if (!T) return; if (rep) { repQuiet(); fxCut(); }
     const o = document.getElementById("rep"); if (o) { o.classList.remove("flip", "fx"); const h = o.querySelector(".rep-fx"); h.classList.remove("on"); }
     rep = { party: true, test: T.k, pic: T.pic, lim: T.lim, quick: true, id: "", k: -1, hold: false, kind: T.kind, mv: T.k !== "push" || !canCount, name: T.name, c: T.c, marks: last ? [{ v: last.n, n: dayRef(last.d, true), on: dayRef(last.d), c: 8 }] : [], set: 0, last: 0, best: last && !T.lim ? last.n : 0, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    repReady(); testAwake(); if (!had) repGrow(btn || null, true); if (!(test.rest && Date.now() - test.rest < REST * 1000)) say(T.name + ". " + T.how + ".");
+    repReady(); testAwake(); if (!had) repGrow(btn || null, true); if (!document.hidden && !(test.rest && Date.now() - test.rest < REST * 1000)) say(T.name + ". " + T.how + ".");
   }
   const testTop = () => { const left = testLeft(); return rep.ph === "ready" && !rep.from ? (left ? 'Rest<small class="tt-left num">' + testClock(left) + "</small>" : test.i + 1 + " of " + TT.length) : rep.name + (rep.lim && rep.ph === "count" ? '<small class="tt-left num">' + (rep.sec == null ? rep.lim : rep.sec) + "</small>" : ""); };
   const testClock = (v) => Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0");
@@ -13558,7 +13563,7 @@ window.FX = (function () {
   function testShow(x, land) {
     const o = testEl(), n = String(x.me.n), rows = TT.filter((T) => x.me.r[T.k]).map((T) => { const v = x.me.r[T.k], f = x.me.from[T.k], p = x.last && x.last.r[T.k] && (T.k !== "push" || !!x.last.r.knee === !!x.me.r.knee) ? x.last.r[T.k] : 0; return '<div class="tt-r' + (f ? " off" : "") + '" style="' + pVars(T.c) + '"><div><b>' + testName(T) + "</b>" + (f ? "<span>From " + dayRef(f) + "</span>" : p && v >= p ? "<span>" + p + " on " + dayRef(x.last.d) + "</span>" : "") + '</div><em class="num">' + v + "</em></div>"; }).join("");
     if (window.FX && window.FX.off && !land) window.FX.off();
-    o.style.cssText = x.gold ? "--pc:#F6C41C;--pi:#121212;--pb:#F6C41C" : pVars(0); o.innerHTML = '<div class="pr-w tt-w">' + testHead(x.old ? "The age you test at" : "Out of 100 your age") + '<div class="tt-big"><b class="rep-n num w' + n.length + '">' + n + '</b></div><p class="tt-say">' + esc(x.say).replace(/(push|sit)-ups/g, '<u class="nb">$&</u>') + (testAgain() ? "<small>Next on day " + testAgain() + "</small>" : "") + '</p></div><div class="tt-l">' + rows + '</div><div class="tt" style="flex:none"><button class="rep-k lg" data-action="test-x">Done</button></div>';
+    o.style.cssText = x.gold ? "--pc:#F6C41C;--pi:#121212;--pb:#F6C41C" : pVars(0); o.innerHTML = '<div class="pr-w tt-w">' + testHead(x.old ? "The age you test at" : "Ahead of this many in 100") + '<div class="tt-big"><b class="rep-n num w' + n.length + '">' + n + '</b></div><p class="tt-say">' + esc(x.say).replace(/(push|sit)-ups/g, '<u class="nb">$&</u>') + (testAgain() ? "<small>Next on day " + testAgain() + "</small>" : "") + '</p></div><div class="tt-l">' + rows + '</div><div class="tt" style="flex:none"><button class="rep-k lg" data-action="test-x">Done</button></div>';
     if (land && !reduceMotion && o.animate) { o.querySelector(".tt-say").animate([{ transform: "scale(1.6)", opacity: 0 }, { opacity: 1, offset: 0.5 }, { transform: "none", opacity: 1 }], { duration: 280, delay: 160, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" }).onfinish = () => thud(0.4); [...o.querySelectorAll(".tt-r")].forEach((e, k) => e.animate([{ transform: "translateX(-100%)" }, { transform: "none" }], { duration: 300, delay: 520 + k * 130, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
   }
   // Its page in History: the number, how it's gone, and each time's three numbers side by side
@@ -13566,11 +13571,13 @@ window.FX = (function () {
     const all = testDays(), l = all.filter((x) => x.n != null), last = l[l.length - 1], old = testOld(), cols = all.slice(-4), go = '<button class="btn" data-action="test-open">' + (testLoad() ? "Carry on" : "Take the test") + "</button>";
     if (!all.length) return '<div class="tt-hist"><p class="empty">Push-ups, chair stands and sit-ups, counted by the phone. Then one number: ' + (old ? "the age you test at." : "your place among 100 people your age.") + "</p>" + go + "</div>";
     const good = l.length > 1 && (old ? last.n <= l[0].n : last.n >= l[0].n);
-    return '<div class="tt-hist">' + (last ? '<div class="s-hero"><b class="num">' + last.n + "</b></div>" + chFoot("test", old ? "The age you test at" : "Out of 100 people your age", old ? "What you do is set against published tables of what people of each age do, starting from your own age. The middle person of any age comes out at that age. It says how fit you are at these three things, nothing about your health." : "What you do is set against published tables of what people your age do. From 30 on it turns into the age you test at.") : "") +
+    return '<div class="tt-hist">' + (last ? '<div class="s-hero"><b class="num">' + last.n + "</b></div>" + chFoot("test", old ? "The age you test at" : "Ahead of this many in 100 people your age", old ? "What you do is set against published tables of what people of each age do, starting from your own age. The middle person of any age comes out at that age. It says how fit you are at these three things, nothing about your health." : "What you do is set against published tables of what people your age do. From 30 on it turns into the age you test at.") : "") +
       (l.length > 1 ? '<div class="s-detail">' + lineChart("test", l.map((x) => ({ n: dayNum(x.d), v: x.n, d: x.d, t: dayRef(x.d, true) })), { label: "The test since " + dayRef(l[0].d), minSpan: 6, nowT: String(dayNum(last.d)), tone: good ? "up" : "", lab: (p) => String(p.v), say: (p) => String(p.v) }) + "</div>" : "") +
       '<table class="tt-t num"><tr><th></th>' + cols.map((x) => "<th>" + dayRef(x.d, true) + "</th>").join("") + "</tr>" + TT.map((T) => "<tr><td>" + T.name + "</td>" + cols.map((x) => "<td" + (x.r[T.k] && !x.from[T.k] ? ">" + x.r[T.k] : ' class="no">–') + "</td>").join("") + "</tr>").join("") + "</table>" + go + "</div>";
   }
-  document.addEventListener("visibilitychange", () => { if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; } if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
+  // A call in the middle: what was counted stands. In the test, half of a timed one says nothing, so that one starts over
+  document.addEventListener("visibilitychange", () => { if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; }
+    if (document.hidden && rep && rep.lim && !rep.out && (rep.ph === "count" || rep.on)) { testTurn(); return; } if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
   // The count is written down as it goes (each rep; a hold every 3 seconds), so a phone that closes the app in the middle, or
   // before Save, loses nothing: opened again within two hours, the finished page is back with the number and Save, once.
   // Saving, closing or starting over forgets it. Party keeps its own (party.cur), a practice run nothing.
