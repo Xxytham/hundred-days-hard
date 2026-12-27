@@ -11462,7 +11462,7 @@ window.FX = (function () {
   function repReady() {
     if (!rep) return;
     if (rep.typed && (rep.mv || rep.hold)) rep.typed = false;
-    if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
+    if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
       repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
@@ -11501,12 +11501,14 @@ window.FX = (function () {
   }
   // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
   // when MOVE says it's gone still or the phone's been taken away.
+  // It listens from its page on (an iPhone from Start): the seconds before "go" tell MOVE how far off this phone's sensor is
+  function moveHear() { if (!rep.heard) { rep.heard = true; try { window.MOVE.listen(moveFeel); } catch (e) { /* no sensors: a tap counts */ } } }
   function moveOn() {
-    Object.assign(rep, { from: rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, mx: 0, still: 0, info: [], move: null });
-    repAwake(true); if (rep.kind !== "push") try { window.MOVE.listen(moved); } catch (e) { /* no sensors: a tap counts */ } clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
+    Object.assign(rep, { from: rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, dpAt: 0, mx: 0, back: 0, still: 0, info: [], move: null });
+    repAwake(true); if (rep.kind !== "push") moveHear(); clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
     repDraw();
   }
-  function moved(t, gx, gy, gz, ax, ay, az) {
+  function moveFeel(t, gx, gy, gz, ax, ay, az) {
     if (!rep || !rep.mv) return;
     const g = rep.g, G = Math.hypot(gx, gy, gz) || 1, u = [gx / G, gy / G, gz / G];
     if (!g || u[0] * g[0] + u[1] * g[1] + u[2] * g[2] < 0.997 || Math.hypot(ax, ay, az) > 1.6) { rep.stir = Date.now(); rep.g = u; } // still = within 4 degrees and no push
@@ -11550,7 +11552,9 @@ window.FX = (function () {
   }
   // The band you're earning fills as you go down (or up), and waits there until you're back
   function repDepth(p) {
-    if (!rep) return; rep.dp = p; if (p > 0.12) rep.still = 0; if (p > rep.mx) rep.mx = p; else if (p < 0.05) rep.mx = 0;
+    if (!rep) return; if (Math.abs(p - rep.dp) > 0.03) { rep.dp = p; rep.dpAt = Date.now(); if (p > 0.12) rep.still = 0; }
+    if (rep.back) { if (p > 0.08 && p < rep.back + 0.12) { rep.back = Math.min(rep.back, p); return; } rep.back = 0; } // a sit-up counts halfway down: the rest of the way isn't the next one
+    if (p > rep.mx) rep.mx = p; else if (p < 0.05) rep.mx = 0;
     if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
     if (!rep.raf) rep.raf = requestAnimationFrame(() => { if (!rep) return; rep.raf = 0; const b = document.querySelector("#rep .rep-nx"); if (b) { b.style.transitionDuration = rep.mx ? "60ms" : "240ms"; b.style.transform = "scaleX(" + Math.min(1, rep.mx).toFixed(3) + ")"; } });
   }
@@ -11586,7 +11590,7 @@ window.FX = (function () {
   // Every tenth, and the one that draws level with your best, knock twice
   function repHit(t, info) {
     const x = rep; if (!x || x.ph !== "count" || (x.up && !(Date.now() < x.shake))) return;
-    x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
+    x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0; x.back = x.dp > 0.08 ? x.dp : 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
     say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
@@ -11888,7 +11892,7 @@ window.FX = (function () {
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
@@ -13136,7 +13140,7 @@ window.FX = (function () {
       case "party-else": party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
       case "rep-start": repStart(); break;
-      case "rep-done": if (rep && rep.mv && rep.dp > 0.25) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
+      case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 400) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;
