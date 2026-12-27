@@ -8,6 +8,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.WindowManager;
 
 import java.util.Locale;
@@ -16,7 +17,9 @@ import java.util.Locale;
  * The push-up counter's eyes: the phone lies flat under the chest, so the proximity sensor says when the chest is right
  * over it, the light sensor says how much light the body blocks, and the accelerometer says whether the phone is lying
  * flat or has been picked up. No camera, no permission. The page does the counting (repSense() in app.html); this only
- * passes readings on, as window.__rep(near, lux, flat), each -1 when the phone has no such sensor.
+ * passes readings on, as window.__rep(near, lux, flat, at), the first three -1 when the phone has no such sensor. at is
+ * when the reading was made (ms, the phone's own clock): the page can be busy for a moment, drawing a celebration, and
+ * then gets several at once. Every change of near or flat goes out by itself, in order.
  */
 final class RepSensor implements SensorEventListener {
     interface Out { void js(String code); }
@@ -73,13 +76,19 @@ final class RepSensor implements SensorEventListener {
     private final Runnable beat = new Runnable() {
         @Override public void run() {
             if (!on) return;
-            send();
+            send(SystemClock.elapsedRealtime());
             h.postDelayed(this, 250);
         }
     };
 
-    private void send() {
-        out.js(String.format(Locale.US, "window.__rep&&window.__rep(%d,%.1f,%d)", near, lux, flat));
+    private void send(long at) {
+        out.js(String.format(Locale.US, "window.__rep&&window.__rep(%d,%.1f,%d,%d)", near, lux, flat, at));
+    }
+
+    // When the sensor made it, or now if its clock isn't the one everything else goes by (some phones stamp differently)
+    private static long when(SensorEvent e) {
+        long now = SystemClock.elapsedRealtime(), t = e.timestamp / 1000000L;
+        return t > now || now - t > 2000 ? now : t;
     }
 
     @Override
@@ -88,12 +97,12 @@ final class RepSensor implements SensorEventListener {
         switch (e.sensor.getType()) {
             case Sensor.TYPE_PROXIMITY: {
                 int v = e.values[0] < Math.min(e.sensor.getMaximumRange(), 5f) ? 1 : 0;
-                if (v != near) { near = v; send(); }
+                if (v != near) { near = v; send(when(e)); }
                 break;
             }
             case Sensor.TYPE_LIGHT:
                 lux = Math.max(0f, e.values[0]);
-                send();
+                send(when(e));
                 break;
             case Sensor.TYPE_ACCELEROMETER: {
                 // Gravity's direction, smoothed so a buzz or a bump on the floor doesn't read as being picked up
@@ -102,7 +111,7 @@ final class RepSensor implements SensorEventListener {
                 gx += (e.values[0] - gx) * k; gy += (e.values[1] - gy) * k; gz += (e.values[2] - gz) * k;
                 double g = Math.sqrt(gx * gx + gy * gy + gz * gz);
                 int v = g > 1 && gz / g > (flat == 1 ? 0.90 : 0.95) ? 1 : 0; // screen up, within about 18 degrees; 25 to leave
-                if (v != flat) { flat = v; send(); }
+                if (v != flat) { flat = v; send(when(e)); }
                 break;
             }
             default:
