@@ -30,6 +30,14 @@ Whether Samsung's Auto Blocker is on, and opening its screen (see Updates).
 ## `android/src/.../Alerts.java`
 
 Whether notifications can get through, the screen that fixes it, and one of each to look at (see Can notifications get through).
+## `android/src/.../Live.java`
+
+The workout on the lock screen (see The workout on the lock screen). A receiver: the page's hand-over (`from()`, `files/live.json`), sets logged there (`liveLog` in the preferences, written down before anything else happens), the buzz when the rest is over, and the notification (id 10, channel `live`, "Workout"; 11 = one to look at).
+
+## `android/src/.../MoveSensor.java`, `Voice.java`
+
+The movement readings (gravity and linear acceleration, about 50 a second, sent in batches as `window.__move([...])`) and the voice that counts (Android's own TextToSpeech). See `counter.md`.
+
 ## `android/src/.../PrivacyActivity.java`
 
 Rationale screen Health Connect requires.

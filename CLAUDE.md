@@ -28,6 +28,7 @@ Read the file for what you're about to change; you don't need the others. Each s
 |---|---|
 | `docs/now.md` | Now: the day sheet, the week, the list, tasks and targets, crossing off, the number pad |
 | `docs/counter.md` | The counters (push-ups, squats, sit-ups, …), the celebrations past your best, Party, the training sheet |
+| `docs/test.md` | The fitness test: stations, the rest, how the number is worked out and from which published tables |
 | `docs/workouts.md` | The plan, the workout log, the loaded bar, rest, the lock screen, the breakdown, splits |
 | `docs/head-to-head.md` | The Leaderboard, cheers, the belt, stakes, pairing, encryption, the server (rules: `LEADERBOARD.md`) |
 | `docs/history.md` | History's pages, the charts you can touch, strength, goals, compare, all that fuel |
