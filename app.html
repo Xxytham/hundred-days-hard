@@ -11198,7 +11198,8 @@ window.FX = (function () {
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
     } else if (rep.ph === "count") {
-      if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now - rep.up > (now < rep.shake ? 900 : 350)) repLifted(rep.up); } // a celebration's blow shakes the phone: then it takes longer to be sure
+      const sh = rep.shake || 0; // until then a celebration's blow shakes the phone, which can read as tilted: it takes much longer to be sure
+      if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now < sh ? now - rep.up > 1500 : now - Math.max(rep.up, sh) > 350) repLifted(rep.up); }
       else rep.up = 0;
       if (rep && rep.ph === "count" && !rep.n && !rep.hint && now - rep.t0 > 12000) { rep.hint = true; repDraw(); }
       if (rep && rep.ph === "count" && now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); } // forgotten on the floor
@@ -11297,7 +11298,7 @@ window.FX = (function () {
   const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
   // Every tenth, and the one that draws level with your best, knock twice
   function repHit(t, info) {
-    const x = rep; if (!x || x.ph !== "count" || x.up) return;
+    const x = rep; if (!x || x.ph !== "count" || (x.up && !(Date.now() < x.shake))) return;
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
