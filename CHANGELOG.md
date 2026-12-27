@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.13 · The Party update: pass the phone around, and more that counts itself
+## v1.13.1 · The Party update: pass the phone around, and more that counts itself
 - Push-ups: every rep past your best gets its own celebration, bigger each time.
 - The phone also counts squats, sit-ups, planks and jumps, out loud if you like. Tap Now again to find them.
 - Party: one phone, up to eight people, everyone takes a turn. At the end there's a winner.
@@ -13,6 +13,9 @@
 - The bottom tabs bring each place back the way you left it.
 - Two surprises are hidden in the app.
 - Fixed: restoring a backup on a phone that had already synced with your watch left days out.
+
+## v1.13 · The Party update
+- The same, from a little earlier the same night, before the last fixes: Done on squats and sit-ups works on the first tap, and a counter left open lets the screen go dark.
 
 ## v1.12.1 · Iron: notifications you can read
 - Notifications are readable in dark mode. The words were black on black.

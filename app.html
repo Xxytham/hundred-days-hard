@@ -5010,6 +5010,7 @@ window.FX = (function () {
   }
   window.__onResume = function () {
     takeLive(); // sets logged on the lock screen, before anything else looks at the workout
+    if (rep && rep.ph !== "done" && bridge) try { if (rep.heard && bridge.moveStart) bridge.moveStart(); else if (rep.kind === "push" && !rep.mv && bridge.repStart) bridge.repStart(); } catch (e) { /* ignore */ } // something was over the app without hiding it (a question from Android): the sensors were let go, the page stayed
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
     updateBack(); alertsRead();
@@ -6956,7 +6957,7 @@ window.FX = (function () {
     const el = document.getElementById("day-sheet");
     if (!el) return;
     const date = viewDate;
-    if (!sheet.hidden) { redLater = redHold = date; return; }
+    if (!sheet.hidden || under()) { redLater = redHold = date; return; }
     if (reduceMotion || !el.animate) {
       // No glide: jump straight up to the sheet (if it's above), so the line and the coach's note are in view
       const top = window.scrollY + el.getBoundingClientRect().top - 12;
@@ -6975,7 +6976,9 @@ window.FX = (function () {
     }), 240);
   }
   // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
+  const under = () => !!(rep || pEl() || testEl()); // the counter, a party or the test covers the page
   function afterSheet() {
+    if (under()) return;
     if (redLater) { const d = redLater; redLater = redHold = ""; sheetRed[d] = false; if (view === "today" && viewDate === d) setTimeout(() => render(), 40); else render(); }
     if (coachAfter) { const m = coachAfter; coachAfter = ""; setTimeout(() => coachMoment(m), 450); }
   }
@@ -7809,7 +7812,7 @@ window.FX = (function () {
   function lbBack() {
     if (lb.page === "pair" && pr) { pairEnd(); return; }
     const p = lb.stack.pop();
-    if (!p) { closeSheet(); return; }
+    if (!p) { const at = lb.page; closeSheet(); if (view === "race" && (at === "replay" || at === "winner")) render(); return; } // the belt's new owner, and what's new on the bar, are on the page under it
     [lb.page, lb.arg] = p; lbDraw(); sheet.scrollTop = p[2] || 0;
   }
   const LB_PAGES = { points: lbHow, pair: lbPair, replay: lbReplay, winner: lbWinner, back: lbBackAgain, belt: lbBelt, stake: lbStake };
@@ -12638,8 +12641,10 @@ window.FX = (function () {
     sayReady(); repGrow(btn, true);
   }
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
+  let readyT = 0;
   function repReady() {
-    if (!rep) return; if (rep.hold || rep.typed || !rep.n) repForget();
+    if (!rep) return; { const x = rep; clearTimeout(readyT); readyT = setTimeout(() => { if (rep === x && x.ph === "ready" && !x.from) repAwake(false); }, 5 * 60000); } // forgotten on its page: the screen may go dark after 5 minutes, and that closes it
+    if (rep.hold || rep.typed || !rep.n) repForget();
     if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
@@ -12659,7 +12664,7 @@ window.FX = (function () {
     const now = Date.now();
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
-      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
+      if (!rep.from) { rep.from = now; rep.left = 5; repAwake(true); repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); say("Go"); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
@@ -12748,7 +12753,8 @@ window.FX = (function () {
   }
   // The band you're earning fills as you go down (or up), and waits there until you're back
   function repDepth(p) {
-    if (!rep) return; if (Math.abs(p - rep.dp) > 0.03) { rep.dp = p; rep.dpAt = Date.now(); if (p > 0.12) rep.still = 0; }
+    if (!rep) return; const now = Date.now(), l = rep.dl || (rep.dl = []); l.push([now, p]); while (now - l[0][0] > 300) l.shift(); if (Math.abs(p - l[0][1]) > 0.12) rep.dpAt = now; // on the way down or up. Lowering it to look at it settles slowly, and isn't
+    if (Math.abs(p - rep.dp) > 0.03) { rep.dp = p; if (p > 0.12) rep.still = 0; }
     if (rep.back) { if (p > 0.08 && p < rep.back + 0.12) { rep.back = Math.min(rep.back, p); return; } rep.back = 0; } // a sit-up counts halfway down: the rest of the way isn't the next one
     if (p > rep.mx) rep.mx = p; else if (p < 0.05) rep.mx = 0;
     if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
@@ -12765,7 +12771,8 @@ window.FX = (function () {
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n; if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
+    rep.n = n; if (n >= 3599) { repDone(); return; } // an hour: it was forgotten
+    if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -13134,6 +13141,7 @@ window.FX = (function () {
     if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
+    if (sheet.hidden) afterSheet();
   }
   function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
   // Into the set it was started for (or a new one), ticked
@@ -13205,7 +13213,7 @@ window.FX = (function () {
   function partyClose() {
     const o = pEl(); if (!o) return; try { if (window.FX && window.FX.off && !rep) window.FX.off(); } catch (e) { /* ignore */ } clearTimeout(pT); cancelAnimationFrame(pRaf);
     if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
-    party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true);
+    party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true); if (sheet.hidden) afterSheet();
   }
   let pT = 0, pRaf = 0, pWake = 0, pHold = 0;
   ["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, () => clearTimeout(pHold)));
@@ -13217,6 +13225,9 @@ window.FX = (function () {
     o.querySelectorAll(".pfit").forEach((e) => { e.style.fontSize = "100px"; const w = e.scrollWidth || 1, B = e.parentNode, bw = B.clientWidth - parseFloat(getComputedStyle(B).paddingLeft) - parseFloat(getComputedStyle(B).paddingRight), z = parseFloat(getComputedStyle(e).fontSize) / 100 || 1; e.style.fontSize = Math.min((100 * bw) / w, (+e.dataset.h || 1e4) / z).toFixed(1) + "px"; });
   }
   const pBig = (n) => esc(n).replace(" ", "<br>");
+  // A name as letters only, for what can't show an emoji: the medal at the end (it would be struck as broken signs) and the voice
+  const pPlain = (n) => n.replace(/[^\p{L}\p{M}\p{N}\p{P} ]|[\uFE00-\uFE0F\u20E3]/gu, "").replace(/ +/g, " ").trim();
+  const pMedal = (W) => W.map((i) => pPlain(party.who[i].n)).filter(Boolean).join("\n") || (W.length > 1 ? "Winners" : "Winner");
   // ---- who's in, what, and how many rounds
   function pWhoHTML() {
     const N = party.who.length;
@@ -13272,7 +13283,7 @@ window.FX = (function () {
     const i = nx.p, x = party.who[i], K = KIND[party.k], M = pMarks(i), lead = M.length ? M[M.length - 1].v : Math.max(0, ...party.turns.filter((t) => t.p === i).map((t) => t.n)); // already ahead: their own best turn is the one to beat
     const hand = party.k === "push" ? !canCount : !K.hold; // started with a tap: by movement, or a tap on the screen for each one where the phone can't count
     rep = { party: true, p: i, r: nx.r, quick: true, id: "", k: -1, hold: !!K.hold, kind: party.k, mv: hand, name: x.n, c: x.c, marks: M, set: 0, last: 0, best: lead, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    repReady(); repGrow(btn, true); say(x.n, "party");
+    repReady(); repGrow(btn, true); say(pPlain(x.n), "party");
   }
   // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
   function pPassHTML() {
@@ -13322,7 +13333,7 @@ window.FX = (function () {
     const o = pEl(), s = party.who.map((x, i) => pSum(i)), max = Math.max(...s), W = pWinners();
     if (party.seen || reduceMotion || !W.length || !o.animate) { party.seen = true; partySave(); pResult(); return; }
     o.innerHTML = pTop("") + '<div class="rep-body"><div class="rep-in"><div class="rep-room"><div class="ps pe">' + party.who.map((x, i) => '<div class="ps-p" data-i="' + i + '" style="' + pVars(x.c) + ';--w:0"><i></i><div class="ps-t"><b>' + esc(x.n) + '</b><em class="num"></em></div><div class="ps-t in" aria-hidden="true"><b>' + esc(x.n) + '</b><em class="num"></em></div></div>').join("") + '</div></div></div><div class="rep-fx" aria-hidden="true"></div></div>';
-    if (fxOk()) try { window.FX.warm(o.querySelector(".rep-fx")); if (window.FX.next) window.FX.next(W.map((i) => party.who[i].n).join("\n")); } catch (e) { /* without */ }
+    if (fxOk()) try { window.FX.warm(o.querySelector(".rep-fx")); if (window.FX.next) window.FX.next(pMedal(W)); } catch (e) { /* without */ }
     const rows = [...o.querySelectorAll(".ps-p")].map((e) => ({ e, em: e.querySelectorAll("em"), on: true })), T = 2600 + Math.min(1800, max * 40); let t0 = 0, lastN = 0;
     const step = (t) => {
       if (pEl() !== o || party.ph !== "end") return; if (!t0) t0 = t + 500; const x = Math.min(1, Math.max(0, (t - t0) / T)), v = max * (1 - Math.pow(1 - x, 2.1));
@@ -13335,11 +13346,11 @@ window.FX = (function () {
   // The winner's band grows over everything, then the biggest celebration there is, with their name
   function pFlood(o, bands, W) {
     if (pEl() !== o) return; const room = o.querySelector(".rep-room"), R = room.getBoundingClientRect(), names = W.map((i) => party.who[i].n), c = party.who[W[0]].c, f = document.createElement("div");
-    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7); say(names.join(" and "), "party");
+    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7); say(names.map(pPlain).filter(Boolean).join(" and "), "party");
     [...f.children].forEach((e, k) => { const r = bands[k].getBoundingClientRect(), q = e.getBoundingClientRect(); e.animate([{ transform: "translateY(" + (r.top - q.top) + "px) scaleY(" + r.height / q.height + ")" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.6, 0, 0.1, 1)" }); e.firstChild.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 240, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
     const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
     pT = setTimeout(() => {
-      if (pEl() !== o) return; let r = null; if (fxOk()) try { r = window.FX.finale({ over: 10, text: names.join("\n"), color: pRgb(c) }); } catch (e) { r = null; }
+      if (pEl() !== o) return; let r = null; if (fxOk()) try { r = window.FX.finale({ over: 10, text: pMedal(W), color: pRgb(c) }); } catch (e) { r = null; }
       if (r) { const h = o.querySelector(".rep-fx"); h.classList.add("on"); fxGlare(h, r); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: (r.hits || []).map(([at, p]) => setTimeout(() => thud(p), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { thud(1); pT = setTimeout(end, 1500); }
     }, 700);
     room.parentNode.parentNode.onclick = (ev) => { if (!ev.target.closest("button")) end(); }; // a tap skips to what's next
@@ -13349,7 +13360,7 @@ window.FX = (function () {
     const N = party.who.length, own = (i) => party.turns.filter((t) => t.p === i && t.n > 0), gaps = (t) => t.at.slice(1).map((v, k) => v - t.at[k]), mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, all = party.turns.reduce((a, t) => a + t.n, 0), out = {}, K = KIND[party.k];
     const G = party.who.map((x, i) => own(i).flatMap(gaps)), U = (n) => kindTxt(party.k, n);
     const best = (f, txt) => { let b = null; for (let i = 0; i < N; i++) { const v = own(i).length ? f(i) : null; if (v == null || !isFinite(v)) continue; if (!b || v > b.v) b = { i, v }; else if (v === b.v) b.tie = true; } if (b && !b.tie && !W.includes(b.i) && !out[b.i]) out[b.i] = txt(b.v, b.i); };
-    if (party.rounds > 1) best((i) => { const l = own(i), d = l.length > 1 ? l[l.length - 1].n - l[0].n : 0; return d > 0 ? d : null; }, (v) => "Up " + U(v) + " since the first turn");
+    if (party.rounds > 1) best((i) => { const l = own(i), d = l.length > 1 ? shownN(party.k, l[l.length - 1].n) - shownN(party.k, l[0].n) : 0; return d > 0 ? d : null; }, (v) => "Up " + (pMax() ? v + cmUnit() : U(v)) + " since the first turn");
     best((i) => (G[i].length > 3 ? -Math.sqrt(mean(G[i].map((g) => (g - mean(G[i])) ** 2))) / mean(G[i]) : null), () => "The steadiest pace");
     best((i) => (G[i].length > 3 ? -mean(G[i]) : null), (v) => "The fastest, one every " + (-v / 1000).toFixed(1) + " s");
     best((i) => { const l = own(i).filter((t) => t.at.length > 7).map((t) => mean(gaps(t)) / mean(gaps(t).slice(-3))); return l.length ? Math.max(...l) : null; }, () => "The strongest finish");
@@ -13473,7 +13484,7 @@ window.FX = (function () {
   function testClose() {
     const o = testEl(); if (!o) return; clearTimeout(ttT); cancelAnimationFrame(ttRaf); clearInterval(o.beat); if (window.FX && window.FX.off) window.FX.off(); if (window.MOVE && window.MOVE.quiet) window.MOVE.quiet();
     if (test && (test.ph === "end" || !TT.some((T) => test.res[T.k]))) { test = null; testKeepState(); } else if (test) testKeepState();
-    test = null; repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true);
+    test = null; repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true); if (sheet.hidden) afterSheet();
   }
   function testAgeBy(d) { meAge = Math.max(13, Math.min(90, meAge + d)); const b = document.querySelector("#test .rep-n"); if (b) { b.textContent = meAge; b.className = "rep-n num w" + String(meAge).length; } }
   function testDraw() {
@@ -14642,7 +14653,7 @@ window.FX = (function () {
       case "party-else": party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
       case "rep-start": repStart(el.dataset.w === "back"); break;
-      case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 400) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
+      case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 150 && !(Date.now() - rep.brush < 3000)) { rep.brush = Date.now(); break; } repDone(); break; // held to the chest, a thumb can land on it mid-rep; a second tap means it
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;

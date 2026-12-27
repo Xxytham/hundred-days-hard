@@ -216,14 +216,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
-        if (!loaded) io.execute(() -> Live.back(this)); // gone before the page could say what's going
+        // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
+        if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         visible = true;
-        io.execute(() -> Live.away(this)); // the workout's own screen has it now
+        io.execute(() -> { if (visible) Live.away(this); }); // the workout's own screen has it now, unless it's been left again by the time this runs
         if (loaded) js("window.__onResume && window.__onResume()");
     }
 
