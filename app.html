@@ -6957,7 +6957,7 @@ window.FX = (function () {
     const el = document.getElementById("day-sheet");
     if (!el) return;
     const date = viewDate;
-    if (!sheet.hidden) { redLater = redHold = date; return; }
+    if (!sheet.hidden || under()) { redLater = redHold = date; return; }
     if (reduceMotion || !el.animate) {
       // No glide: jump straight up to the sheet (if it's above), so the line and the coach's note are in view
       const top = window.scrollY + el.getBoundingClientRect().top - 12;
@@ -6976,7 +6976,9 @@ window.FX = (function () {
     }), 240);
   }
   // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
+  const under = () => !!(rep || pEl() || testEl()); // the counter, a party or the test covers the page
   function afterSheet() {
+    if (under()) return;
     if (redLater) { const d = redLater; redLater = redHold = ""; sheetRed[d] = false; if (view === "today" && viewDate === d) setTimeout(() => render(), 40); else render(); }
     if (coachAfter) { const m = coachAfter; coachAfter = ""; setTimeout(() => coachMoment(m), 450); }
   }
@@ -13137,6 +13139,7 @@ window.FX = (function () {
     if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
+    if (sheet.hidden) afterSheet();
   }
   function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
   // Into the set it was started for (or a new one), ticked
@@ -13208,7 +13211,7 @@ window.FX = (function () {
   function partyClose() {
     const o = pEl(); if (!o) return; try { if (window.FX && window.FX.off && !rep) window.FX.off(); } catch (e) { /* ignore */ } clearTimeout(pT); cancelAnimationFrame(pRaf);
     if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
-    party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true);
+    party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true); if (sheet.hidden) afterSheet();
   }
   let pT = 0, pRaf = 0, pWake = 0, pHold = 0;
   ["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, () => clearTimeout(pHold)));
@@ -13479,7 +13482,7 @@ window.FX = (function () {
   function testClose() {
     const o = testEl(); if (!o) return; clearTimeout(ttT); cancelAnimationFrame(ttRaf); clearInterval(o.beat); if (window.FX && window.FX.off) window.FX.off(); if (window.MOVE && window.MOVE.quiet) window.MOVE.quiet();
     if (test && (test.ph === "end" || !TT.some((T) => test.res[T.k]))) { test = null; testKeepState(); } else if (test) testKeepState();
-    test = null; repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true);
+    test = null; repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true); if (sheet.hidden) afterSheet();
   }
   function testAgeBy(d) { meAge = Math.max(13, Math.min(90, meAge + d)); const b = document.querySelector("#test .rep-n"); if (b) { b.textContent = meAge; b.className = "rep-n num w" + String(meAge).length; } }
   function testDraw() {
