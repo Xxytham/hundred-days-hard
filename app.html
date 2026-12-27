@@ -3096,7 +3096,16 @@ body.on-today #main { gap: 16px; }
   const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   // When the page last scrolled. A tap that lands right after (say, to stop a fling) never ticks a goal step.
   let lastScroll = 0;
-  window.addEventListener("scroll", () => (lastScroll = Date.now()), { passive: true });
+  window.addEventListener("scroll", () => { lastScroll = Date.now(); edges(); }, { passive: true });
+  // Android takes a swipe from the very edge of the screen for Back. Over a chart it's a finger on the chart: the app says where they are.
+  let edgeT = 0, edgeWas = "[]";
+  function edges() {
+    if (!bridge || !bridge.edges || edgeT) return;
+    edgeT = setTimeout(() => {
+      edgeT = 0; const l = view === "history" && sheet.hidden ? [...main.querySelectorAll(".ch")].map((e) => e.getBoundingClientRect()).filter((q) => q.bottom > 0 && q.top < innerHeight).map((q) => [Math.round(q.top), Math.round(q.bottom)]) : [], j = JSON.stringify(l);
+      if (j !== edgeWas) try { bridge.edges(edgeWas = j); } catch (e) { /* an older app */ }
+    }, 160);
+  }
 
   // The three places keep what they show while you're in another one: where you had scrolled to and the page that was
   // open. Coming back by a tab puts it all there at once, and nothing slides or plays again. A new day starts them afresh.
@@ -3136,7 +3145,7 @@ body.on-today #main { gap: 16px; }
     document.getElementById("hdr-title").textContent = title;
     document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
-    drawStrip();
+    drawStrip(); edges();
     if (view === "race") { raceDraw(); howDraw(main); lbTick(); scoreSoon(); }
     if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); }
     tickPop = "";
