@@ -11650,10 +11650,10 @@ window.FX = (function () {
     }
     syncEx(e); save(viewDate); renderUnder(); drawWorkout(); wlReveal();
   }
-  // ---------- the counter: push-ups (experimental) and timed holds (v1.9) ----------
-  // Time it (holds) and Count reps (push-ups) both open it: rep.hold says which. For push-ups:
-  // The phone lies flat under your chest and the whole screen counts. It's started from a push-up exercise in the workout
-  // log only, and the count goes into that exercise's set. The installed app reads the sensors (RepSensor.java) and calls
+  // ---------- the counter: everything the phone counts or times by itself ----------
+  // Opened from an exercise in the workout log (Count reps, Time it: the number goes into that set), from the training
+  // sheet or a shortcut (a set on the fly), and for a turn in Party. rep.kind says what, rep.hold that it's seconds.
+  // Push-ups: the phone lies flat under your chest. The installed app reads the sensors (RepSensor.java) and calls
   // __rep(near, lux, flat); repSense() turns that into reps. No camera, no permission.
   // Squats and sit-ups are counted by movement (window.MOVE, a script of its own above this one), on any phone that has it.
   // A phone without the sensors for push-ups (iPhone, a browser) counts a touch on the screen for each: with your nose.
@@ -11723,7 +11723,7 @@ window.FX = (function () {
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   function repReady() {
     if (!rep) return;
-    if (rep.typed && (rep.mv || rep.hold)) rep.typed = false;
+    if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
@@ -11792,7 +11792,7 @@ window.FX = (function () {
       repBuzz(); repDraw(); return;
     }
     if (rep.ph !== "count") return;
-    if (rep.still && now - rep.still > 3500 && rep.n) { repDone(); return; }
+    if (rep.still && now - rep.still > 8000 && rep.n) { repDone(); return; } // 14 seconds in all without moving: long enough to catch your breath
     if (now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); }
   }
   // Three jumps, and the highest counts. The screen shows each one as you land
@@ -12004,7 +12004,7 @@ window.FX = (function () {
     rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : rep.kind === "jump" ? 40 : 10), repNow())); // a finished set always fills the screen
   const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
-    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
+    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
     return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + (of > 45 ? ";--gap:1px" : "") + '" aria-hidden="true">' + h + (rep.party && !wait ? pLines() : !wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
   }
