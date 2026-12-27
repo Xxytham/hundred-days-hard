@@ -237,6 +237,7 @@ final class Note {
         if (big) v.setViewVisibility(R.id.n_title, drawn ? View.GONE : View.VISIBLE);
         v.setTextViewText(R.id.n_title, drawn ? p.title : p.says);
         v.setTextViewText(R.id.n_text, big ? p.big : p.small);
+        if (!big && Paper.narrow(c) && c.getResources().getConfiguration().fontScale > 1) { Tick.size(v, R.id.n_title, 14); Tick.size(v, R.id.n_text, 13); } // whole words beat large ones cut off
         if (!big) return v;
         v.setViewVisibility(R.id.n_text, p.big == null ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.rows, p.rows.isEmpty() ? View.GONE : View.VISIBLE);
