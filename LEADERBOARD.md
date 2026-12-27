@@ -20,6 +20,12 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 - People call a contest rigged when they can't see where points come from. Every point is a plate you can see.
 - The best moment to show the score is the moment you change it.
 
+**v1.13, the owner's words:** "cheering doesn't feel weighty enough, the leaderboard is currently hard to read, and there are still hyperlink buttons under it", "nothing explains what the yellow blocks are", and "leaderboards that keep us coming back week after week". Why it was hard to read: about 30 numbers at the same weight, seven rows of tiny plates with today no larger than the rest, pale print on yellow, and every fact said twice (as a plate, as points and as "3 of 6"). What came of it:
+- Pads, seven small scales, then one day as one large bar. The first screen says it all. Days won went (the small scales show it), weeks won moved to the belt.
+- A cheer is a stamp with your name. It can't be taken back. Theirs lands in front of you once.
+- The belt and what's at stake, so week 9 is as good as week 2. Points, pairing and encryption didn't change.
+- Not built: a dare with a push-up number. The page would have been busier for it.
+
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
 
 ---
