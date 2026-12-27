@@ -3893,8 +3893,8 @@ window.FX = (function () {
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
     const LONG = 620, tell = watch(on), h = []; // the last 25 s: { t, v, x, bad }
-    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.014, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, n: 8, c: 0.9 };
-    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], n = 0;
+    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
     let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
     const typ = () => (deep.length ? median(deep.slice(-5)) : 0);
     // Kalman filter for the live depth: height, speed and the sensor's offset
@@ -3929,10 +3929,11 @@ window.FX = (function () {
       return hi - lo < 1;
     }
     function look(k) { // the best stretch that ends at step k
-      const e = h[k], least = Math.max(0.16, typ() * 0.55); let best = null;
-            for (let i = k - 16; i >= Math.max(0, k - 200); i -= k - i > 60 ? 2 : 1) {
+      const e = h[k], least = Math.max(E.m, typ() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
+      for (let i = k - 16; i >= Math.max(0, k - E.L); i -= k - i > 60 ? 2 : 1) {
         const s = h[i]; if (s.t < end) break;
-        const T = (e.t - s.t) / 1000, A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
+        const T = (e.t - s.t) / 1000; if (T > slow) break; // far longer than the ones before
+        const A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
         const sv = 1 / (Math.pow(0.03 + 0.05 / T, 2) + q2 * E.v), sx = 1 / (Math.pow(0.03 + 0.018 * T, 2) + q2 * E.x), sb = 1 / (offV + 0.0004 + q2 * E.b);
         // the start's speed u and the offset b that make the ends rest at the same height
         const m11 = 2 * sv + T * T * sx, m12 = -T * sv - T * T2 * sx, m22 = T * T * sv + T2 * T2 * sx + sb;
@@ -3955,11 +3956,16 @@ window.FX = (function () {
         if (!top) continue;
         const D = Math.min(0, xe) - lo, up = hi - Math.max(0, xe);
         if (bad || D < least || up > 0.04 + D * 0.3 || path > 2 * D * 1.4 || path - 2 * D > Math.max(0.12, E.f * T)) continue; // to and fro on the way: walking, shaking
-        if (D < 0.16 + E.s * Math.max(0, T - 3) || vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
+        if (vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
         const lr = Math.log(-vu / vd); if (J + E.r * lr * lr > E.j0 + E.j1 * D / T + 200 * Math.max(0, D / T - 0.15)) continue;
         if (h[at].t - s.t < 250 || e.t - h[at].t < 250) continue;
+        // Very slow and shallow: only if the body leans on the way down, as it does. Breathing and a drifting sensor don't lean.
+        if (D < E.m + E.s * Math.max(0, T - E.s0)) {
+          const c = h[at].u, e1 = s.u, e2 = e.u, tilt = angle(c, unit([e1[0] + e2[0], e1[1] + e2[1], e1[2] + e2[2]]));
+          if (tilt < E.a || angle(e1, e2) > tilt) continue;
+        }
         const score = J - D * E.d + T * E.t;
-        if (!best || score < best.score) best = { score, D, J, T, te: e.t, far: path / (2 * D), k, ve, i, at, b, vd, vu, up, down: (h[at].t - s.t) / 1000 };
+        if (!best || score < best.score) best = { score, D, J, T, te: e.t, ve, b };
       }
       return best;
     }
@@ -3972,8 +3978,12 @@ window.FX = (function () {
       // Steps: the body bobs, twice a second or so, over and over
       { const q = h[h.length - 5]; if (q) soft = (V - q.v) / 0.2 - off; } if (soft > E.c && sgn <= 0 || soft < -E.c && sgn >= 0) { sgn = soft > 0 ? 1 : -1; flips.push(t); }
       while (flips.length && t - flips[0] > 2400) flips.shift();
-      h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || steps() }); if (h.length > LONG) h.shift();
-      if (++tick % 5 === 0) { learn(); fix([0, 0, 1], offV * 10, off); }
+      h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || Math.abs(a) > 17 || steps() }); if (h.length > LONG) h.shift();
+      if (++tick % 5 === 0) {
+        learn(); fix([0, 0, 1], offV * 10, off);
+        // Holding still, at the top or at the bottom: no speed (only the live height uses it)
+        const c = h[h.length - 16]; let far = 0; if (c) { for (let j = h.length - 15; j < h.length; j++) far = Math.max(far, Math.abs(h[j].v - c.v - off * (h[j].t - c.t) / 1000)); if (far < E.z && angle(u, c.u) < E.za) fix([0, 1, 0], 0.002, 0); }
+      }
       lv = lv * 0.995 + (a - off) * dt; if (!quiet) tell(t, u, lv, a, h[h.length - 1].bad && fell < 3, false);
       if (quiet) return;
       const k = h.length - 1, D0 = typ(); let w = look(k); 
@@ -3981,7 +3991,7 @@ window.FX = (function () {
       if (w && (!ready || w.score < ready.score - 0.04)) ready = w;
       const go = ready && (t - ready.te >= (ready.J < 1.2 ? 60 + E.w * ready.T : ready.J < 4 ? 160 : 320)) ? ready : null; if (go) ready = null;
       if (go) {
-        w = go; end = w.te - STEP; n++; deep.push(w.D);
+        w = go; end = w.te - STEP; n++; deep.push(w.D); beat.push(w.T);
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
         on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
@@ -4053,6 +4063,71 @@ window.FX = (function () {
     };
   }
 
+  // ---------- a plank, the phone lying on the back ----------
+  // Hips that drop (or rise) tilt the back under the phone, and quick moves show as height too. The straight position is
+  // learned over the first two calm seconds. It's over when the phone is taken off.
+  function plank(on) {
+    const o = { start: on.start || (() => {}), sag: on.sag || (() => {}), up: on.up || (() => {}), end: on.end || (() => {}) }, h = [];
+    let ref = null, slow = null, sum = [0, 0, 0], calm = 0, t0 = 0, V = 0, off = 0, n = 0, bad = false, since = 0, good = 0, fell = 0, dipped = false, said = 0, over = false, turned = 0, hold = 0;
+    // Up or down since a moment of rest T steps ago, if it's at rest again now (metres)
+    function moved(k, N) {
+      const a = h[k - N], e = h[k]; if (!a || !a.rest || !e.rest) return 0;
+      const T = N * STEP / 1000, b = (e.v - a.v) / T; if (Math.abs(b - off) > 0.12) return 0; // speeds up without slowing down: not from rest to rest
+      let x = 0, top = 0; for (let j = k - N + 1; j <= k; j++) { const v = h[j].v - a.v - b * (j - k + N) * STEP / 1000; x += v * STEP / 1000; top = Math.max(top, Math.abs(v)); } return top > 0.17 ? x : 0; // slower than that is breathing
+    }
+    return even((t, m) => {
+      if (over) return; if (!m) { h.length = 0; calm = 0; return; }
+      const u = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, u) - G; V += a * STEP / 1000;
+      n++; off += (a - off) / Math.min(n, 250);
+      const q = h[h.length - 8], jerk = q ? Math.abs((V - q.raw) / 0.32 - off) : 1; h.push({ t, v: (V + (h.length > 3 ? h[h.length - 1].raw + h[h.length - 2].raw + h[h.length - 3].raw : 3 * V)) / 4, raw: V, rest: jerk < 0.12 }); if (h.length > 90) // speed without the shaking h.shift();
+      slow = slow ? unit([0, 1, 2].map((i) => slow[i] + (u[i] - slow[i]) * 0.06)) : u;
+      if (!ref) { // getting there: flat enough, and two calm seconds
+        const flat = Math.abs(u[2]) > 0.75, c = calm ? unit(sum) : u;
+        if (!flat || jerk > 0.35 || angle(u, c) > 5) { calm = 0; return; }
+        if (!calm) { calm = t; sum = [0, 0, 0]; } sum = sum.map((x, i) => x + u[i]);
+        if (t - calm >= 2000) { ref = unit(sum); slow = ref; t0 = calm; good = t - calm; since = 0; said = 0; o.start(); }
+        return;
+      }
+      const k = h.length - 1; let z = 0; for (const N of [12, 18, 25, 32, 40]) { const x = moved(k, N); if (Math.abs(x) > Math.abs(z)) z = x; }
+      // They were still lying there, and only now push up: it starts over from here
+      if (z < -0.05 || bad) dipped = true;
+      if (z > 0.12 && t - t0 < 15000 && !dipped) { ref = null; calm = 0; h.length = 0; if (said) o.sag(0); return; }
+      const ang = angle(slow, ref); turned = angle(u, ref) > 28 ? turned + STEP : 0; 
+      if (z < -0.1 && !fell) fell = h[Math.max(0, k - 25)].t; else if (fell && (z > 0.05 || t - fell > 12000)) fell = 0;
+      // Only the phone being taken ends it, never a guess; the time runs to when they went down just before
+      if (turned > 400) {  over = true; const e = fell || t - 900; o.end(Math.max(0, e - t0), { good: Math.max(0, Math.min(good, e - t0)) }); return; }
+      const level = Math.round(clamp((ang - 3) / 6, 0, 1) * 20) / 20; if (level !== said) { said = level; o.sag(level); }
+      if (ang > 6 !== bad) { since += STEP; if (since > (bad ? 300 : 700)) { bad = !bad; since = 0; if (!bad) o.up(); else good -= 700; } } else since = 0;
+      if (!bad) good += STEP;
+    });
+  }
+
+  // ---------- a jump, the phone held to the chest ----------
+  // In the air nothing pushes on the phone. How long that lasts gives the height, but legs bent on landing make it last
+  // longer than the jump deserves; the speed it left the ground with, added up from the moments before, evens that out.
+  function jump(on) {
+    const l = [], EDGE = 4.5; let off = 0, n = 0, last = 0, air = 0, u0 = null;
+    return (t, gx, gy, gz, ax, ay, az) => {
+      if (!isFinite(t + gx + gy + gz + ax + ay + az) || (last && t <= last)) return; if (last && t - last > 400) { l.length = 0; air = 0; } last = t;
+      const u = unit([gx, gy, gz]), f = [gx + ax, gy + ay, gz + az], F = Math.sqrt(dot(f, f)), a = dot(f, u) - G;
+      l.push([t, F, a, u]); while (t - l[0][0] > 4000) l.shift();
+      if (Math.abs(a) < 1) { n++; off += (a - off) / Math.min(n, 300); }
+      const k = l.length - 1; if (k < 5) return;
+      if (F < 3) { if (!air) { air = k; u0 = u; } return; }
+      if (!air || F < EDGE) return;
+      // Landed (or it never was in the air). The edges, to a fraction of a sample: where the force meets nothing
+      let i = k - 1; while (i > 0 && l[i][1] < EDGE) i--; air = 0;
+      const p = l[i], q = l[i + 1], r = l[k - 1], s = l[k];
+      const t1 = p[0] + (q[0] - p[0]) * clamp((p[1] - EDGE) / Math.max(0.5, p[1] - q[1]), 0, 1), t2 = r[0] + (s[0] - r[0]) * clamp((EDGE - r[1]) / Math.max(0.5, s[1] - r[1]), 0, 1), T = (t2 - t1) / 1000 + 0.008;
+      if (T < 0.24 || T > 1.05 || angle(r[3], u0) > 50) return;
+      // Its speed at take-off: added up since they last stood still
+      let v = 0, w = 0, j = i, calm = 0; while (j > 0 && t1 - l[j][0] < 2500) { const d = (l[j + 1][0] - l[j][0]) / 1000; w += ((l[j][2] + l[j + 1][2]) / 2 - off) * (j === i ? clamp((t1 - l[j][0]) / 1000 / d, 0, 1) : 1) * d; calm = Math.abs(l[j][2] - off) < 0.5 ? calm + d : 0; if (calm > 0.2 || t1 - l[j][0] > 1200) break; j--; }
+      v = w; if (v < 0.5 * G * T / 2) return; // it fell: nobody pushed off
+      const air1 = (G * T * T / 2 - 0.06) / T, both = Math.abs(v - air1) > 0.6 ? air1 : air1 * 0.6 + v * 0.4, cm = both * both / (2 * G) * 100;
+      if (cm >= 6) on.jump && on.jump(cm, t2);
+    };
+  }
+
   // ---------- the phone ----------
   const B = () => window.AndroidBridge, native = () => !!(B() && B().moveStart), DM = window.DeviceMotionEvent;
   const iPhone = /Apple/.test(navigator.vendor || ""); // reports every direction the other way round
@@ -4095,7 +4170,7 @@ window.FX = (function () {
     const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
     return feed;
   }
-  window.MOVE = { sense, listen, stop, ask, get can() { return can(); } };
+  window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
 })();
 </script>
 
