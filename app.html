@@ -12784,6 +12784,9 @@ window.FX = (function () {
     if (rep.n > 0) repDone(); else repReady();
   }
   const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
+  // A blow: a long rumble in the hand, except while squats are being counted by how the phone moves, where the shaking would
+  // be taken for moving (MOVE lost 6 in 100 that way). There it's one short buzz, for the hard ones
+  const knock = (p) => { if (rep && rep.kind === "squat" && rep.ph === "count" && !rep.tap) { if (p >= 0.4) repBuzz(); } else thud(p); };
   // Every tenth, and the one that draws level with your best, knock twice
   function repHit(t, info) {
     const x = rep; if (!x || x.ph !== "count" || (x.up && t >= x.up && !(t < x.shake))) return;
@@ -12800,7 +12803,7 @@ window.FX = (function () {
     const hint = rep.hint, b = document.querySelector("#rep .rep-n"); rep.hint = false;
     if (rep.ph === "count" && isBest() && repFx()) { rep.beat = true; return; }
     if (rep.party && pPass()) return;
-    if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; if (rep.party) thud(0.45); else { repBeat(); return; } }
+    if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; if (rep.party) knock(0.45); else { repBeat(); return; } }
     if (hint || (rep.ph === "count" && (rep.n === 1 || (rep.tap && rep.n === 2))) || !b) { repDraw(); return; }
     const was = document.querySelectorAll("#rep .rep-st i").length;
     repNums();
@@ -12846,7 +12849,7 @@ window.FX = (function () {
   function fxShow(r, then) {
     const o = document.getElementById("rep"), h = fxHost(), x = rep; if (!r) return false;
     fxCut(); h.getAnimations().forEach((a) => a.cancel()); o.classList.add("fx"); h.classList.add("on");
-    x.fx = (r.hits || []).map(([at, p]) => setTimeout(() => { if (rep === x) { x.shake = Date.now() + 350 + p * 700; thud(p); } }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
+    x.fx = (r.hits || []).map(([at, p]) => setTimeout(() => { if (rep === x) { x.shake = Date.now() + 350 + p * 700; knock(p); } }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
     x.fxEnd = () => fxEnd(then); return true;
   }
   // On a screen that can go brighter than white (HDR), the finale's hardest blow does, once. Only in your hands, never
@@ -12900,7 +12903,7 @@ window.FX = (function () {
   // Past your best: the red is wiped off from the floor up and everything is gold, with a long rumble
   function repBeat() {
     const room = document.querySelector("#rep .rep-room"), old = room && !reduceMotion && room.animate ? room.cloneNode(true) : null;
-    try { if (bridge && bridge.boomPower) bridge.boomPower(0.45); else if (navigator.vibrate) navigator.vibrate([80, 40, 220]); } catch (e) { /* ignore */ }
+    knock(0.45);
     const was = document.querySelector("#rep .rep-n"); if (was) repNums(); else repDraw();
     if (!old) return;
     const now = document.querySelector("#rep .rep-room"), edge = document.createElement("i");
@@ -13285,7 +13288,7 @@ window.FX = (function () {
   // A line you've just gone past snaps
   function pPass() {
     const room = document.querySelector("#rep .rep-room"), gone = rep.marks.filter((m) => m.v > 0 && m.v === rep.n - 1); if (!room || !gone.length) return false;
-    const at = [...room.querySelectorAll(".pl-l")].filter((e) => +e.dataset.v === rep.n - 1).map((e) => e.getBoundingClientRect().top - room.getBoundingClientRect().top); repNums(); thud(0.3);
+    const at = [...room.querySelectorAll(".pl-l")].filter((e) => +e.dataset.v === rep.n - 1).map((e) => e.getBoundingClientRect().top - room.getBoundingClientRect().top); repNums(); knock(0.3);
     if (reduceMotion || !room.animate) return true;
     gone.forEach((m, k) => ["l", "r"].forEach((s) => { const h = document.createElement("i"), d = s === "l" ? -1 : 1; h.className = "pl-s " + s; h.style.cssText = pVars(m.c) + ";top:" + (at[k] || 0) + "px"; h.innerHTML = s === "r" ? "<span>" + esc(m.n) + "</span>" : ""; room.appendChild(h);
       h.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + 30 * d + "px, " + (-26 - 14 * k) + "px) rotate(" + 9 * d + "deg)", opacity: 1, offset: 0.25 }, { transform: "translate(" + 120 * d + "px, 420px) rotate(" + 58 * d + "deg)", opacity: 0.9 }], { duration: 760, easing: "cubic-bezier(0.3, 0.2, 0.7, 0.6)" }).onfinish = () => h.remove(); }));
