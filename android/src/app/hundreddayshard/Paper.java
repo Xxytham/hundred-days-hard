@@ -89,7 +89,7 @@ final class Paper {
             b[y * n + x] = s / 16;
         }
         int[] px = new int[n * n];
-        for (int i = 0; i < px.length; i++) { int v = Math.min(34, Math.round(Math.abs(b[i]) * 84)); px[i] = v << 24 | (b[i] > 0 ? 0xFFFFFF : 0x3A3428); }
+        for (int i = 0; i < px.length; i++) { int v = Math.min(26, Math.round(Math.abs(b[i]) * 64)); px[i] = v << 24 | (b[i] > 0 ? 0xFFFFFF : 0x3A3428); }
         return grain = Bitmap.createBitmap(px, n, n, Bitmap.Config.ARGB_8888);
     }
 
@@ -124,7 +124,7 @@ final class Paper {
     /** The black strip a calendar hangs from, with the shade it throws on the sheet. */
     private void binding(float x, float y, float w, float h) {
         cv.drawRect(x, y + h, x + w, y + h * 1.9f, fill(down(y + h, y + h * 1.9f, new int[] {0x42000000, 0x12000000, 0}, new float[] {0, 0.4f, 1})));
-        cv.drawRect(x, y, x + w, y + h, fill(down(y, y + h, new int[] {0xFF4A4A4E, 0xFF232326, 0xFF101012, 0xFF070708}, new float[] {0, 0.16f, 0.62f, 1})));
+        cv.drawRect(x, y, x + w, y + h, fill(down(y, y + h, new int[] {night ? 0xFF6A6A70 : 0xFF4A4A4E, 0xFF232326, 0xFF101012, 0xFF070708}, new float[] {0, 0.16f, 0.62f, 1})));
     }
 
     /** One pair of wire loops through the strip. */
@@ -138,59 +138,55 @@ final class Paper {
 
     // ---- The red marker ----
 
-    /** One stroke of marker along a line: thick where it lands, thinner where it leaves, the ink darker along its edges and
-     *  dry towards the end. Multiplied, so the paper and the print show through. */
-    private void marker(Path line, float w, int color, long seed) {
+    /** One stroke of marker along a line: from is how hard it lands and to how hard it leaves (1 = the felt's full width), the
+     *  ink darker along its edges and dry towards the end. Multiplied, so the paper and the print show through. */
+    private void marker(Path line, float w, float from, float to, int color, long seed) {
         PathMeasure pm = new PathMeasure(line, false);
-        float len = pm.getLength();
-        int n = Math.max(24, Math.round(len / 0.7f));
-        float[] pos = new float[2], tan = new float[2], lx = new float[n + 1], ly = new float[n + 1], rx = new float[n + 1], ry = new float[n + 1];
+        float len = pm.getLength(), wob = 0;
+        int n = Math.max(30, Math.round(len / 0.6f));
+        float[] pos = new float[2], tan = new float[2], x = new float[n + 1], y = new float[n + 1], nx = new float[n + 1], ny = new float[n + 1], hw = new float[n + 1];
         Random r = new Random(seed);
-        float wob = 0;
+        Path p = new Path(), join = new Path();
         for (int i = 0; i <= n; i++) {
             float t = i / (float) n;
             pm.getPosTan(len * t, pos, tan);
-            wob = wob * 0.86f + (r.nextFloat() - 0.5f) * 0.05f;
-            float press = 1 - 0.18f * (float) Math.exp(-t * 26) - 0.34f * (float) Math.pow(t, 5), hw = w / 2 * (press + wob);
-            lx[i] = pos[0] - tan[1] * hw; ly[i] = pos[1] + tan[0] * hw; rx[i] = pos[0] + tan[1] * hw; ry[i] = pos[1] - tan[0] * hw;
+            wob = wob * 0.95f + (r.nextFloat() - 0.5f) * 0.012f;
+            float land = 1 - (float) Math.pow(1 - Math.min(1, t / 0.3f), 2), leave = (float) Math.pow(Math.max(0, (t - 0.35f) / 0.65f), 1.6f);
+            x[i] = pos[0]; y[i] = pos[1]; nx[i] = -tan[1]; ny[i] = tan[0]; hw[i] = w / 2 * (from + (1 - from) * land - (1 - to) * leave + wob);
         }
-        Path p = new Path();
-        p.moveTo(lx[0], ly[0]);
-        for (int i = 1; i <= n; i++) p.lineTo(lx[i], ly[i]);
-        for (int i = n; i >= 0; i--) p.lineTo(rx[i], ry[i]);
+        p.moveTo(x[0] + nx[0] * hw[0], y[0] + ny[0] * hw[0]);
+        for (int i = 1; i <= n; i++) p.lineTo(x[i] + nx[i] * hw[i], y[i] + ny[i] * hw[i]);
+        for (int i = n; i >= 0; i--) p.lineTo(x[i] - nx[i] * hw[i], y[i] - ny[i] * hw[i]);
         p.close();
-        Path ends = new Path(); // round ends, like the felt
-        pm.getPosTan(0, pos, tan); ends.addCircle(pos[0], pos[1], w * 0.41f, Path.Direction.CW);
-        pm.getPosTan(len, pos, tan); ends.addCircle(pos[0], pos[1], w * 0.33f, Path.Direction.CW);
-        for (int i = 2; i < n - 2; i++) { // and where it turns sharply
-            float ax = lx[i - 2] - rx[i - 2], ay = ly[i - 2] - ry[i - 2], bx = lx[i + 2] - rx[i + 2], by = ly[i + 2] - ry[i + 2];
-            if (ax * bx + ay * by < 0.86f * Math.hypot(ax, ay) * Math.hypot(bx, by)) ends.addCircle((lx[i] + rx[i]) / 2, (ly[i] + ry[i]) / 2, (float) Math.hypot(lx[i] - rx[i], ly[i] - ry[i]) / 2, Path.Direction.CW);
+        for (int i = 0; i <= n; i++) { // round ends, like the felt, and round where it turns sharply
+            boolean turn = i > 1 && i < n - 1 && nx[i - 2] * nx[i + 2] + ny[i - 2] * ny[i + 2] < 0.9f;
+            if (i == 0 || i == n || turn) join.addCircle(x[i], y[i], hw[i], Path.Direction.CW);
         }
-        p.op(ends, Path.Op.UNION);
-        Paint ink = fill(color); ink.setAlpha(232); ink.setBlendMode(BlendMode.MULTIPLY);
-        Paint pool = fill(color == INK ? 0xFF000000 : 0xFF8C0C18); pool.setStyle(Paint.Style.STROKE); pool.setStrokeWidth(w * 0.17f); pool.setAlpha(105); pool.setBlendMode(BlendMode.MULTIPLY);
+        p.op(join, Path.Op.UNION);
+        Paint ink = fill(color); ink.setAlpha(238); ink.setBlendMode(BlendMode.MULTIPLY);
+        Paint pool = fill(color == INK ? 0xFF000000 : 0xFF9E101C); pool.setStyle(Paint.Style.STROKE); pool.setBlendMode(BlendMode.MULTIPLY);
         cv.save();
         cv.clipPath(p);
         cv.drawPath(p, ink);
-        cv.drawPath(p, pool);
+        for (float k : new float[] {0.3f, 0.14f}) { pool.setStrokeWidth(w * k); pool.setAlpha(44); cv.drawPath(p, pool); }
         Paint dry = new Paint(Paint.ANTI_ALIAS_FLAG); dry.setStyle(Paint.Style.STROKE); dry.setStrokeCap(Paint.Cap.ROUND);
-        for (int k = 0; k < 7; k++) { // the felt's streaks, mostly at the end where it runs dry
-            float off = (k - 3) / 7f * 0.8f + (r.nextFloat() - 0.5f) * 0.06f, from = 0.55f + r.nextFloat() * 0.25f;
+        for (int k = 0; k < 9; k++) { // the felt's streaks, where it runs dry
+            float off = (k - 4) / 9f * 1.7f + (r.nextFloat() - 0.5f) * 0.1f, begin = 0.5f + r.nextFloat() * 0.34f;
             Path s = new Path();
-            for (int i = Math.round(from * n), a = i; i <= n; i++) { float mx = (lx[i] + rx[i]) / 2 + (lx[i] - rx[i]) * off, my = (ly[i] + ry[i]) / 2 + (ly[i] - ry[i]) * off; if (i == a) s.moveTo(mx, my); else s.lineTo(mx, my); }
-            dry.setStrokeWidth(w * (0.025f + r.nextFloat() * 0.05f)); dry.setColor(sheet); dry.setAlpha(60 + r.nextInt(70));
+            for (int a = Math.round(begin * n), i = a; i <= n; i++) { float mx = x[i] + nx[i] * hw[i] * off, my = y[i] + ny[i] * hw[i] * off; if (i == a) s.moveTo(mx, my); else s.lineTo(mx, my); }
+            dry.setStrokeWidth(w * (0.02f + r.nextFloat() * 0.045f)); dry.setColor(sheet); dry.setAlpha(40 + r.nextInt(70));
             cv.drawPath(s, dry);
         }
         cv.restore();
     }
 
-    /** A tick in marker, in a box w wide and h high. */
-    private void tick(float x, float y, float w, float h, float thick) {
+    /** A tick in marker, in a box w wide and h high: a short stroke down and a long one up. */
+    private void tick(float x, float y, float w, float h, float thick, long seed) {
         Path t = new Path();
-        t.moveTo(x + w * 0.03f, y + h * 0.58f);
-        t.quadTo(x + w * 0.2f, y + h * 0.72f, x + w * 0.33f, y + h * 0.95f);
-        t.quadTo(x + w * 0.5f, y + h * 0.42f, x + w * 0.98f, y + h * 0.03f);
-        marker(t, thick, Art.RED, 7);
+        t.moveTo(x + w * 0.02f, y + h * 0.56f);
+        t.cubicTo(x + w * 0.1f, y + h * 0.62f, x + w * 0.2f, y + h * 0.78f, x + w * 0.29f, y + h * 0.97f);
+        t.cubicTo(x + w * 0.42f, y + h * 0.62f, x + w * 0.66f, y + h * 0.24f, x + w, y + h * 0.01f);
+        marker(t, thick, 0.62f, 0.4f, Art.RED, seed);
     }
 
     /** The marker itself, its tip at x, y: angle in degrees, len long, d thick. */
@@ -206,7 +202,7 @@ final class Paper {
         cv.save(); cv.rotate(-angle); cv.translate(0.05f * d, 0.3f * d); cv.rotate(angle); cv.drawPath(all, s); cv.restore();
         float[] at = {0, 0.1f, 0.3f, 0.42f, 0.72f, 1};
         int[] red = {0xFF7A0A14, 0xFFC41B27, 0xFFFF8A8A, 0xFFDF2733, 0xFFB31520, 0xFF5E0610}, black = {0xFF000000, 0xFF2A2A2D, 0xFF8B8C91, 0xFF38383C, 0xFF161618, 0xFF000000}, steel = {0xFF55595E, 0xFFB9BDC2, 0xFFFFFFFF, 0xFFC4C8CC, 0xFF7C8085, 0xFF3E4146}, felt = {0xFF5E0610, 0xFF9C101B, 0xFFC92431, 0xFFB01522, 0xFF8C0C18, 0xFF4A040C};
-        Path nib = new Path(); nib.moveTo(0, -0.1f * d); nib.lineTo(0.5f * d, -0.2f * d); nib.lineTo(0.5f * d, 0.2f * d); nib.lineTo(0, 0.12f * d); nib.close();
+        Path nib = new Path(); nib.moveTo(0.5f * d, -0.2f * d); nib.lineTo(0.16f * d, -0.16f * d); nib.quadTo(-0.06f * d, 0, 0.16f * d, 0.16f * d); nib.lineTo(0.5f * d, 0.2f * d); nib.close();
         cv.drawPath(nib, fill(down(-0.2f * d, 0.2f * d, felt, at)));
         Path cone = new Path(); cone.moveTo(0.42f * d, -0.27f * d); cone.lineTo(1.2f * d, -0.42f * d); cone.lineTo(1.2f * d, 0.42f * d); cone.lineTo(0.42f * d, 0.27f * d); cone.close();
         cv.drawPath(cone, fill(down(-0.42f * d, 0.42f * d, black, at)));
@@ -222,7 +218,7 @@ final class Paper {
     /** A goal: its number on a pad, ticked in marker once it's reached (not when it went past the range). */
     static Bitmap goal(Context c, String[] fig, boolean ticked) {
         Paper p = new Paper(c);
-        float zero = 21.5f, pad = 9, bind = 6.5f, y = 2, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (ticked ? 34 : pad);
+        float zero = 21.5f, pad = 9, bind = 6.5f, y = 2, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (ticked ? 37 : pad);
         p.open(w + 6, 46);
         float x = 3;
         p.pages(x, y + h, w, 2, 1.1f);
@@ -230,7 +226,7 @@ final class Paper {
         p.binding(x, y, w, bind);
         p.rings(x + 8, y, bind, 0.95f); p.rings(x + w - 11.4f, y, bind, 0.95f);
         p.figure(p.cv, fig, x + pad - 1, y + bind + 4.4f + zero, zero);
-        if (ticked) p.tick(x + pad + n + 2, y + bind + 4.5f, 26, 23, 4.4f);
+        if (ticked) p.tick(x + pad + n + 3, y + bind + 3.5f, 29, 25.5f, 5.6f, 7);
         return p.bm;
     }
 
@@ -238,24 +234,24 @@ final class Paper {
      *  the goal (or the range's two ends) on it. */
     static Bitmap goalBig(Context c, String[] fig, String unit, boolean ticked, double v, double lo, double hi, double end) {
         Paper p = new Paper(c);
-        float W = 320, x = 4, y = 4, w = W - 8, h = 100, bind = 11, pad = 14, right = x + w - pad;
+        float W = 320, x = 4, y = 4, w = W - 8, h = 95, bind = 11, pad = 14, right = x + w - pad;
         p.open(W, y + h + 8);
         Paint u = p.sans(15.5f, true, INK);
-        float side = Math.max(ticked ? 50 : 0, p.width(u, unit)) + 9, zero = 45, room = w - 2 * pad - side, n = p.figure(null, fig, 0, 0, zero);
+        float side = p.width(u, unit) + 8 + (ticked ? 64 : 0), zero = 41, room = w - 2 * pad - side, n = p.figure(null, fig, 0, 0, zero);
         if (n > room) { zero *= room / n; n = p.figure(null, fig, 0, 0, zero); }
         p.pages(x, y + h, w, 3, 1.3f);
         p.paper(box(x, y, w, h), y, y + h, 2);
         p.binding(x, y, w, bind);
-        p.rings(x + 22, y, bind, 1.6f); p.rings(x + 32, y, bind, 1.6f); p.rings(x + w - 37.5f, y, bind, 1.6f); p.rings(x + w - 27.5f, y, bind, 1.6f);
-        float base = y + 66;
+        for (float at : new float[] {22, 31, w - 36.5f, w - 27.5f}) p.rings(x + at, y, bind, 1.6f);
+        float base = y + bind + 10 + 41;
         p.figure(p.cv, fig, x + pad - 1, base, zero);
         p.cv.drawText(unit, x + pad + n + 8, base, u);
-        if (ticked) p.tick(right - 48, y + bind + 7, 48, 37, 7.5f);
-        float sy = y + 85, x0 = x + pad, len = w - 2 * pad, at = (float) (len * Math.max(0, Math.min(1, v / end)));
-        p.cv.drawRect(x0, sy - 2.5f, x0 + len, sy + 2.5f, fill(p.empty));
-        Path line = new Path(); line.moveTo(x0 + 2, sy + 0.3f); line.quadTo(x0 + at / 2, sy - 0.8f, x0 + at - 1, sy);
-        p.marker(line, 5.2f, ticked ? Art.RED : INK, 3);
-        for (double g : new double[] {lo, hi}) if (g > 0 && g < end) { float gx = x0 + (float) (len * g / end); p.cv.drawRect(gx - 1, sy - 6, gx + 1, sy + 6, fill(INK)); }
+        if (ticked) p.tick(right - 52, y + bind + 7, 54, 46, 10, 7);
+        float sy = y + 80, x0 = x + pad, len = w - 2 * pad, at = (float) (len * Math.max(0, Math.min(1, v / end)));
+        p.cv.drawRect(x0, sy - 3, x0 + len, sy + 3, fill(p.empty));
+        Path line = new Path(); line.moveTo(x0 + 3, sy + 0.2f); line.quadTo(x0 + at / 2, sy - 0.7f, x0 + Math.max(4, at - 3), sy);
+        p.marker(line, 6.6f, 0.95f, 0.9f, ticked ? Art.RED : INK, 3);
+        for (double g : new double[] {lo, hi}) if (g > 0 && g < end) { float gx = x0 + (float) (len * g / end); p.cv.drawRect(gx - 2, sy - 3.6f, gx + 2, sy + 3.6f, fill(p.sheet)); p.cv.drawRect(gx - 1, sy - 7, gx + 1, sy + 7, fill(INK)); }
         return p.bm;
     }
 
@@ -263,13 +259,14 @@ final class Paper {
     static Bitmap day(Context c, int day) {
         Paper p = new Paper(c);
         String[] fig = {String.valueOf(day)};
-        float zero = 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + 17;
-        p.open(x + w + 36, 46);
+        boolean wide = day > 99; // so the words beside it still fit with large text
+        float zero = wide ? 21 : 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (wide ? 14 : 17);
+        p.open(x + w + (wide ? 30 : 36), 46);
         p.pages(x, y + h, w, 3, 1);
         p.paper(box(x, y, w, h), y, y + h, 1.2f);
         p.binding(x, y, w, bind);
-        p.figure(p.cv, fig, x + pad - 1, y + bind + 3.7f + zero, zero);
-        p.pen(x + pad + n + 3, y + 31, -17, 47, 8);
+        p.figure(p.cv, fig, x + pad - 1, y + bind + 3.7f + (25 + zero) / 2, zero);
+        p.pen(x + pad + n + (wide ? 2 : 3), y + 31, -17, wide ? 40 : 47, wide ? 7.5f : 8);
         return p.bm;
     }
 
@@ -278,18 +275,18 @@ final class Paper {
         Paper p = new Paper(c);
         String[] fig = {String.valueOf(day)};
         int edges = Math.max(1, Math.min(6, Math.round(left / 100f * 6 + 0.5f)));
-        float W = 320, x = 4, y = 3, w = W - 8, h = 94, bind = 11, pad = 14, zero = 58, n = p.figure(null, fig, 0, 0, zero);
+        float W = 320, x = 4, y = 3, w = W - 8, h = 94, bind = 11, pad = 14, zero = day > 99 ? 47 : 58, n = p.figure(null, fig, 0, 0, zero);
         p.open(W, y + h + edges * 1.3f + 4);
         p.pages(x, y + h, w, edges, 1.3f);
         p.paper(box(x, y, w, h), y, y + h, 2);
         p.binding(x, y, w, bind);
-        p.figure(p.cv, fig, x + pad - 1, y + bind + 12 + zero, zero);
+        p.figure(p.cv, fig, x + pad - 1, y + bind + 12 + (58 + zero) / 2, zero);
         float sx = x + pad + n + 14, room = x + w - pad - sx;
         Paint t = p.sans(16, true, INK);
         if (p.width(t, says) > room) t.setTextSize(t.getTextSize() * room / p.width(t, says));
         p.cv.drawText(says, sx, y + bind + 23, t);
-        p.squares(sx, y + bind + 32, room, tasks, tasks, 13);
-        p.pen(sx + 1, y + h - 13, -4, room + 2, 13);
+        p.boxes(sx, y + bind + 32, room, tasks, tasks, 17);
+        p.pen(sx + 1, y + h - 13, -4, Math.min(178, room + 2), 13.5f);
         return p.bm;
     }
 
@@ -315,15 +312,15 @@ final class Paper {
         p.paper(p.torn(x, y, w, h, 2.1f), y, y + h, 2);
         p.figure(p.cv, fig, x + pad, y + 15 + zero, zero);
         float sx = x + pad + n + 14;
-        p.cv.drawText(says, sx, y + 32, p.sans(16, true, INK));
-        p.squares(sx, y + 47, x + w - pad - sx, total - left, total, 14);
+        p.cv.drawText(says, sx, y + 28, p.sans(16, true, INK));
+        p.boxes(sx, y + 38 + Math.max(0, 23 - (x + w - pad - sx) / (Math.min(12, total) * 1.42f)) / 2, x + w - pad - sx, total - left, total, 23);
         return p.bm;
     }
 
-    /** An update: a new sheet with its name on it, one corner coming up. One line or two, whichever prints larger. */
+    /** An update: a new sheet with its name on it, one corner coming up. */
     static Bitmap update(Context c, String name) {
         Paper p = new Paper(c);
-        float most = 152, bind = 6.5f, pad = 9, x = 3, y = 1.5f, h = 41;
+        float most = 128, bind = 6.5f, pad = 9, x = 3, y = 1.5f, h = 41;
         Name m = p.fit(name, most, h - bind - 9, 19);
         float w = m.w + 2 * pad + 5;
         p.open(w + 7, 46);
@@ -334,12 +331,14 @@ final class Paper {
 
     static Bitmap updateBig(Context c, String name, String says) {
         Paper p = new Paper(c);
-        float W = 320, bind = 11, pad = 15, x = 4, y = 3, w = W - 8, h = 100;
+        Paint t = p.sans(15.5f, true, INK);
+        float W = 320, bind = 11, pad = 15, x = 4, y = 3, w = W - 8;
+        Name m = p.fit(name, w - 2 * pad, 60, 45);
+        float tall = m.cap + (m.lines.length - 1) * m.cap * 1.36f, h = bind + 14 + tall + (m.lines.length > 1 ? 14 : 12) + t.getTextSize() * 0.72f + 13;
         p.open(W, y + h + 6);
         p.fresh(x, y, w, h, bind, 30, 2);
-        Name m = p.fit(name, w - 2 * pad - 6, h - bind - 40, 40);
-        p.name(m, x + pad, y + bind + 3, h - bind - 30);
-        p.cv.drawText(says, x + pad, y + h - 12, p.sans(15.5f, true, INK));
+        p.name(m, x + pad, y + bind + 14, tall);
+        p.cv.drawText(says, x + pad, y + h - 13, t);
         return p.bm;
     }
 
@@ -347,6 +346,7 @@ final class Paper {
 
     private Paint sans(float size, boolean bold, int color) {
         Paint u = fill(color);
+        u.setFlags(u.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
         u.setTypeface(Typeface.create(Typeface.DEFAULT, bold ? Typeface.BOLD : Typeface.NORMAL));
         u.setTextSize(size * Math.min(1.3f, c.getResources().getConfiguration().fontScale));
         return u;
@@ -354,8 +354,8 @@ final class Paper {
 
     /** Figures with their units, printed: gives the width; draws only with a canvas. */
     private float figure(Canvas on, String[] runs, float x, float y, float zero) {
-        Paint f = bodoni(zero, INK), u = fill(INK);
-        u.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD)); u.setTextSize(zero * 0.5f);
+        Paint f = bodoni(zero, INK), u = sans(0, true, INK);
+        u.setTextSize(zero * 0.5f);
         Rect b = new Rect();
         f.getTextBounds(runs[0], 0, runs[0].length(), b);
         float at = x + Math.max(0, -b.left);
@@ -363,14 +363,16 @@ final class Paper {
         return at - x;
     }
 
-    /** One square a task, the done ones first, red. */
-    private void squares(float x, float y, float room, int done, int total, float most) {
+    /** A printed box for each task, the done ones first, ticked in marker. */
+    private void boxes(float x, float y, float room, int done, int total, float most) {
         int n = Math.max(1, Math.min(12, total)), on = total > 12 ? Math.round(12f * done / total) : done;
-        float s = Math.min(most, room / (n + (n - 1) * 0.32f)), gap = s * 0.32f;
-        for (int i = 0; i < n; i++) {
-            RectF r = new RectF(x + i * (s + gap), y, x + i * (s + gap) + s, y + s);
-            if (i < on) { Paint q = fill(Art.RED); q.setBlendMode(BlendMode.MULTIPLY); q.setAlpha(240); cv.drawRect(r, q); }
-            else { Paint q = fill(dim); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(1.3f); r.inset(0.65f, 0.65f); cv.drawRect(r, q); }
+        float s = Math.min(most, room / (n + (n - 1) * 0.42f + 0.2f)), step = s * 1.42f;
+        Paint q = fill(dim); q.setStyle(Paint.Style.STROKE); q.setStrokeWidth(Math.max(1, s * 0.065f));
+        for (int i = 0; i < n; i++) cv.drawRect(x + i * step + 0.6f, y + 0.6f, x + i * step + s - 0.6f, y + s - 0.6f, q);
+        Random r = new Random(5);
+        for (int i = 0; i < on; i++) { // no two ticks by hand are the same
+            float a = r.nextFloat() - 0.5f, b = r.nextFloat() - 0.5f, k = r.nextFloat() - 0.5f;
+            tick(x + i * step + s * (0.1f + 0.08f * a), y - s * (0.12f + 0.1f * b), s * (1.08f + 0.16f * k), s * (0.98f + 0.1f * a), s * 0.24f, 7 + i);
         }
     }
 
@@ -404,7 +406,7 @@ final class Paper {
 
     private static final class Name { String[] lines; float cap, w; }
 
-    /** The name as large as it goes in w by h: on one line, or broken in two where the halves come out most alike. */
+    /** The name as large as it goes in w by h: on one line, or broken in two, where the halves come out most alike, when that's clearly larger. */
     private Name fit(String name, float w, float h, float most) {
         String[][] ways = {{name}, null};
         Paint f = bodoni(10, INK);
@@ -419,8 +421,8 @@ final class Paper {
             float wide = 0;
             for (String t : l) wide = Math.max(wide, f.measureText(t));
             Name m = new Name();
-            m.lines = l; m.cap = Math.min(Math.min(most, l.length == 1 ? h : h / 2.42f), 10 * w / wide); m.w = wide * m.cap / 10;
-            if (out == null || m.cap > out.cap * 1.04f) out = m;
+            m.lines = l; m.cap = Math.min(Math.min(most, l.length == 1 ? h : h / 2.36f), 10 * w / wide); m.w = wide * m.cap / 10;
+            if (out == null || m.cap > out.cap * 1.25f) out = m;
         }
         return out;
     }
@@ -428,7 +430,7 @@ final class Paper {
     /** Printed, in the middle of what's there between y and y + h. */
     private void name(Name m, float x, float y, float h) {
         Paint f = bodoni(m.cap, INK);
-        float step = m.cap * 1.42f, tall = m.cap + (m.lines.length - 1) * step, at = y + (h - tall) / 2 + m.cap;
+        float step = m.cap * 1.36f, tall = m.cap + (m.lines.length - 1) * step, at = y + (h - tall) / 2 + m.cap;
         for (String l : m.lines) { cv.drawText(l, x, at, f); at += step; }
     }
 }

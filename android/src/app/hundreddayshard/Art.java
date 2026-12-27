@@ -55,6 +55,7 @@ final class Art {
     /** Bodoni with figures h high (a zero, in whatever the canvas counts in). */
     static Paint bodoni(Context c, float h, int color) {
         Paint f = paint(color);
+        f.setFlags(f.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG); // or every letter is spaced to whole units of a scaled canvas
         f.setTypeface(bodoni(c)); f.setTextSize(100);
         Rect b = new Rect();
         f.getTextBounds("0", 0, 1, b);
