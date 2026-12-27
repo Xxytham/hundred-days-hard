@@ -2641,7 +2641,7 @@ body.on-today #main { gap: 16px; }
   // learned over the first two calm seconds. It's over when the phone is taken off.
   function plank(on) {
     const o = { start: on.start || (() => {}), sag: on.sag || (() => {}), up: on.up || (() => {}), end: on.end || (() => {}) }, h = [];
-    let ref = null, slow = null, sum = [0, 0, 0], calm = 0, t0 = 0, V = 0, off = 0, n = 0, bad = false, since = 0, good = 0, fell = 0, dipped = false, said = 0, over = false, turned = 0;
+    let ref = null, slow = null, sum = [0, 0, 0], calm = 0, t0 = 0, V = 0, off = 0, n = 0, bad = false, since = 0, good = 0, fell = 0, then = 0, dipped = false, said = 0, over = false, turned = 0;
     // Up or down since a moment of rest T steps ago, if it's at rest again now (metres)
     function moved(k, N) {
       const a = h[k - N], e = h[k]; if (!a || !a.rest || !e.rest) return 0;
@@ -2652,7 +2652,7 @@ body.on-today #main { gap: 16px; }
       if (over) return; if (!m) { h.length = 0; calm = 0; return; }
       const u = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, u) - G; V += a * STEP / 1000;
       n++; off += (a - off) / Math.min(n, 250);
-      const q = h[h.length - 8], jerk = q ? Math.abs((V - q.raw) / 0.32 - off) : 1; h.push({ t, v: (V + (h.length > 3 ? h[h.length - 1].raw + h[h.length - 2].raw + h[h.length - 3].raw : 3 * V)) / 4, raw: V, rest: jerk < 0.12 }); if (h.length > 90) h.shift(); // (speed without the shaking)
+      const q = h[h.length - 8], jerk = q ? Math.abs((V - q.raw) / 0.32 - off) : 1; h.push({ t, v: (V + (h.length > 3 ? h[h.length - 1].raw + h[h.length - 2].raw + h[h.length - 3].raw : 3 * V)) / 4, raw: V, g: good, rest: jerk < 0.12 }); if (h.length > 90) h.shift(); // (speed without the shaking)
       slow = slow ? unit([0, 1, 2].map((i) => slow[i] + (u[i] - slow[i]) * 0.06)) : u;
       if (!ref) { // getting there: flat enough, and two calm seconds
         const flat = Math.abs(u[2]) > 0.75, c = calm ? unit(sum) : u;
@@ -2666,9 +2666,9 @@ body.on-today #main { gap: 16px; }
       if (z < -0.05 || bad) dipped = true;
       if (z > 0.12 && t - t0 < 15000 && !dipped) { ref = null; calm = 0; h.length = 0; if (said) o.sag(0); return; }
       const ang = angle(slow, ref); turned = angle(u, ref) > 28 ? turned + STEP : 0;
-      if (z < -0.13 && !fell) fell = h[Math.max(0, k - 25)].t; else if (fell && (z > 0.05 || t - fell > 7500)) fell = 0;
+      if (z < -0.13 && !fell) { const c = h[Math.max(0, k - 25)]; fell = c.t; then = c.g; } else if (fell && (z > 0.05 || t - fell > 7500)) fell = 0;
       // Only the phone being taken ends it, never a guess; the time runs to when they went down just before
-      if (turned > 400) {  over = true; const e = fell || t - 900; o.end(Math.max(0, e - t0), { good: Math.max(0, Math.min(good, e - t0)) }); return; }
+      if (turned > 400) {  over = true; const e = Math.max(0, (fell || t - 900) - t0); o.end(e, { good: clamp(fell ? then : good - 900, 0, e) }); return; }
       const level = Math.round(clamp((ang - 3) / 6, 0, 1) * 20) / 20; if (level !== said) { said = level; o.sag(level); }
       if (ang > 6 !== bad) { since += STEP; if (since > (bad ? 300 : 700)) { bad = !bad; since = 0; if (!bad) o.up(); else good -= 700; } } else since = 0;
       if (!bad) good += STEP;
@@ -2736,6 +2736,21 @@ body.on-today #main { gap: 16px; }
     window.addEventListener("devicemotion", hear);
   }
 
+  // Out loud, for when the screen can't be seen: the phone's own voice, each word cutting off the one before. say("") gets
+  // the voice ready, so the first number isn't late (on an iPhone it has to come from a tap).
+  let voice = null; // whether there is one, asked once
+  function talks() { try { return voice != null ? voice : voice = B() ? !!(B().say && (!B().canSay || B().canSay())) : !!(window.speechSynthesis && window.SpeechSynthesisUtterance); } catch (e) { return false; } }
+  function say(text) {
+    const w = String(text == null ? "" : text); if (!talks()) return;
+    try {
+      if (B()) { B().say(w); return; }
+      const S = window.speechSynthesis, m = new window.SpeechSynthesisUtterance(w); if (S.speaking || S.pending) S.cancel();
+      const l = S.getVoices().filter((x) => /^en[-_]US/.test(x.lang) && x.localService), v = l.find((x) => x.default) || l[0];
+      m.lang = "en-US"; m.rate = 1.1; if (!w) m.volume = 0; if (v) m.voice = v; S.speak(m);
+    } catch (e) { /* ignore */ }
+  }
+  function hush() { try { if (B()) { if (B().quiet) B().quiet(); } else if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+
   function sense(kind, on) {
     const o = { rep: on.rep || (() => {}), depth: on.depth || (() => {}), note: on.note || (() => {}) };
     if (kind === "situp") return even(situp(o));
@@ -2743,7 +2758,7 @@ body.on-today #main { gap: 16px; }
     const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
     return feed;
   }
-  window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
+  window.MOVE = { sense, plank, jump, listen, stop, ask, say, quiet: hush, get can() { return can(); }, get canSay() { return talks(); } };
 })();
 </script>
 
