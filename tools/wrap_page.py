@@ -39,6 +39,12 @@ def slim_js(js):
     return "\n".join(lines)
 
 
+def slim_glsl(t):
+    """The shaders: no comments, no indentation. A shader has no strings, so // always starts a comment."""
+    lines = [re.sub(r"\s*//.*", "", l).strip() for l in t.split("\n")]
+    return "\n".join(l for l in lines if l) + "\n"
+
+
 out = sys.argv[1]
 pwa = "--pwa" in sys.argv
 build = sys.argv[sys.argv.index("--pwa") + 1] if pwa else ""
@@ -50,6 +56,9 @@ src = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^"]*">'
 # app.html is: a small theme script, the styles, the markup, then the app's one big script
 start, css, body, js, rest = re.fullmatch(r"(.*\n<style>)(.*?)(</style>.*\n<script>\n)(.*?)(</script>\s*)", src, re.S).groups()
 css, js = slim_css(css), slim_js(js)
+# The celebrations (window.FX) are two blocks of their own before it: their shaders as text, then their script
+body = re.sub(r'(<script type="x-shader/x-fragment" id="fx-glsl">\n)(.*?)(</script>\n<script>)(.*?)(</script>)',
+              lambda m: m[1] + slim_glsl(m[2]) + m[3] + slim_js(m[4]) + m[5], body, flags=re.S)
 if not pwa:
     open(os.path.join(os.path.dirname(out), "app.js"), "w").write(js)
     body, js = body[:-len("<script>\n")] + '<script src="app.js">', ""
