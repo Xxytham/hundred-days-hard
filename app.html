@@ -4271,8 +4271,8 @@ body.on-today #main { gap: 16px; }
     return false;
   };
   const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").trim();
-  // Every update has a name since v1.9.1, a metal: "v1.9.1 · Gold: push-ups in the Workout menu"
-  const relParts = (rel) => { const t = relAbout(rel), m = t.match(/^([A-Z][A-Za-z]+): ?(.*)$/), a = m ? m[2] : t; return { name: m ? m[1] : "", about: a.charAt(0).toUpperCase() + a.slice(1) }; };
+  // Every update has a name since v1.9.1, a metal until v1.12.1, a few words of its own since: "v1.13 · The Party update: pass the phone around"
+  const relParts = (rel) => { const t = relAbout(rel), m = t.match(/^([A-Z0-9][^:\s]*(?: [^:\s]+){0,4}): (.+)$/), a = m ? m[2] : t; return { name: m ? m[1] : "", about: a.charAt(0).toUpperCase() + a.slice(1) }; };
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
     const apk = assets.find((a) => a.name === "100-days-hard-v" + v + ".apk") || assets.find((a) => a.name === "100-days-hard.apk");
@@ -8254,7 +8254,7 @@ body.on-today #main { gap: 16px; }
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
       (upd.state === "blocked" ? stDesc((upd.sure ? "Auto Blocker stopped the update. " : "It wasn't installed. ") + blockerTxt(upd) + ".") + '<div class="btn-row"><button class="btn' + (upd.sure ? "" : " secondary") + '" data-action="open-blocker">Open Auto Blocker</button><button class="btn' + (upd.sure ? " secondary" : "") + '" data-action="get-update">Try again</button></div>'
         : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : upd.back ? "Installing…" : "Opening the installer…")
-        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to " + (updateName ? esc(updateName) : "version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
+        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? (updateName ? "Update" : "Update to version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
   function shareRow() {
