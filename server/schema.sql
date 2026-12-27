@@ -11,6 +11,14 @@ CREATE TABLE IF NOT EXISTS pairs (
   box0 TEXT, box1 TEXT, at0 INTEGER, at1 INTEGER,  -- what each phone shares, unreadable here
   at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0  -- 1 = one of them left
 );
+-- A party on everyone's own phone: a seat for each, for a few hours. room is empty until the ones that are there are locked in
+CREATE TABLE IF NOT EXISTS seats (
+  id TEXT PRIMARY KEY, net TEXT NOT NULL, room TEXT,  -- random and secret to the phone, a hash of its network, and the party
+  c TEXT NOT NULL UNIQUE, show TEXT,        -- the promise of its key (that's also what the others know it by), and the key
+  box TEXT, at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0  -- what it shares, unreadable here; 1 = it left
+);
+CREATE INDEX IF NOT EXISTS seats_net ON seats (net);
+CREATE INDEX IF NOT EXISTS seats_room ON seats (room);
 
 -- The public board (up to v1.9-beta.5) is off. Its tables stay until everyone in them has updated: that deletes their rows.
 CREATE TABLE IF NOT EXISTS players (

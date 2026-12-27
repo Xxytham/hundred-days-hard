@@ -215,7 +215,7 @@ Whatever the phone counts or times live happens in a room of its own, and delibe
 
 The figures are one person drawn from joints, seen from the side: on the page before a set, and in the squares on the training sheet, which are small windows into the black room.
 
-**Party** is that room with a colour per player: whole screens in their colour with their name as big as it goes, others as lines you cross and snap, the standings as full-width bands. Eight fixed colours, told apart by everybody. No places, no podium, no "lost": the end is one name, then something good about each of the others and what they did together.
+**Party** is that room with a colour per player: whole screens in their colour with their name as big as it goes, others as lines you cross and snap, the standings as full-width bands. Eight fixed colours, told apart by everybody. No places, no podium, no "lost": the end is one name, then something good about each of the others and what they did together. On everyone's own phone each phone lands as a band while they connect, the others' lines climb your screen as they count, and every phone counts in, goes and celebrates at the same moment.
 
 **The test** is that room with a colour for each thing you do. You rest by watching the next one's colour rise. At the end the years come off one at a time, each lying down as a band, until yours is left. It's never compared with your age unless it's younger.
 

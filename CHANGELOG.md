@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.15 · The Connected party: everyone on their own phone
+- Party connects your phones now, the way a head to head does: same Wi-Fi, everyone taps Connect, check the number.
+- Everyone goes at once. The countdown runs on all the phones together, and you see the others climb while you do.
+- The winner's celebration plays on every phone at the same time.
+- Only one phone around? Tap One phone and pass it, like before.
+
 ## v1.14 · The Sound update: plates, paper, bells and thunder
 - Push-ups, squats and sit-ups: every rep has a note, and it climbs as you get close to your best. Past it, each celebration has its own sound.
 - Plates clank onto the bar, a new best slams, a bell rings when you're rested, and the stamp on the Leaderboard thumps.

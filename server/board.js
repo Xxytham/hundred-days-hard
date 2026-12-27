@@ -1,4 +1,4 @@
-// The head to head's server (Cloudflare Worker + D1). See CLAUDE.md, Head to head.
+// The server for the head to head and Party (Cloudflare Worker + D1). See docs/head-to-head.md and docs/counter.md.
 //
 // Two phones share a week with each other and nobody else. The server knows neither who they are nor what they share:
 //   POST /pair   {id, c, show?, ok?, no?}   two phones finding each other. Both have to be asking at the same moment from
@@ -7,10 +7,14 @@
 //   POST /two    {id, key, s, box?}         a pair's two boxes. Each phone leaves its week in its own (s = 0 or 1), locked
 //                with a key only the two phones have, and gets the other's back. id and key are worked out from it.
 //   POST /two    {id, key, leave: true}     over: both boxes are deleted, and the other phone is told once it asks.
+//   POST /party  {id, c, lock?, show?, box?, gone?}   up to eight phones in one party. They find each other like a pair does: asking at
+//                the same moment from the same network. lock = the promises of everyone who's there, which makes them a party;
+//                nobody can join it after that. Then show, as above, and box: what this phone shares, locked with a key
+//                only the party has. Everyone gets everyone's.
 //   DELETE /me   {id, key}                  the public board (up to v1.9-beta.5) is off. This deletes someone's entry from
 //                it, which the app does by itself after updating. Everything else it had answers "closed".
 // Nothing is logged.
-const DAY = 86400000, ALIVE = 8000, KEEP = 400, MAXBOX = 24000, PAIRS = 40;
+const DAY = 86400000, ALIVE = 8000, SEATS = 8, KEEP = 400, MAXBOX = 24000, PAIRS = 40;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const no = (error, status = 400) => json({ error }, status);
@@ -87,6 +91,32 @@ async function two(req, env, now) {
   return json({ ok: true, now, box: p["box" + (1 - s)] || null, at: p["at" + (1 - s)] || 0 });
 }
 
+async function party(req, env, now) {
+  const b = await read(req, 14000); if (!b || !hex(b.id, 32) || !hex(b.c, 64)) return no("bad");
+  const DB = env.DB, box = typeof b.box === "string" && b.box.length <= 12000 && B64.test(b.box) ? b.box : null; if (b.box != null && !box) return no("bad");
+  let me = await DB.prepare("SELECT id, net, room, c, show, at, gone FROM seats WHERE id = ?").bind(b.id).first();
+  if (me && (me.c !== b.c || me.gone)) return no("gone", 409);
+  if (b.gone) { if (me) await DB.prepare("UPDATE seats SET gone = 1, box = CASE WHEN room IS NULL THEN NULL ELSE box END, at = ? WHERE id = ?").bind(now, b.id).run(); return json({ ok: true }); }
+  if (!me || !me.room) {
+    const net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || "")), here = "net = ?1 AND room IS NULL AND gone = 0 AND at > ?2";
+    if (!me) {
+      const n = await DB.prepare("SELECT COUNT(*) AS n FROM seats WHERE net = ? AND at > ?").bind(net, now - ALIVE).first(); if (n.n >= 40) return no("busy", 429);
+      await DB.batch([DB.prepare("DELETE FROM seats WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO seats (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)]);
+    } else if (me.net !== net || now - me.at > 2500) await DB.prepare("UPDATE seats SET at = ?, net = ? WHERE id = ?").bind(now, net, b.id).run(); // that it's here is only written down every few seconds: phones ask far more often
+    // Exactly the ones on the screen, or none: whoever came or went a moment ago is seen first
+    if (Array.isArray(b.lock) && b.lock.length > 1 && b.lock.length <= SEATS && b.lock.every((c) => hex(c, 64)) && b.lock.includes(b.c) && new Set(b.lock).size === b.lock.length) {
+      const q = b.lock.map((x, i) => "?" + (i + 4)).join(", ");
+      await DB.prepare("UPDATE seats SET room = ?3 WHERE " + here + " AND c IN (" + q + ") AND (SELECT COUNT(*) FROM seats WHERE " + here + " AND c IN (" + q + ")) = " + b.lock.length).bind(net, now - ALIVE, b.id, ...b.lock).run();
+    }
+    me = await DB.prepare("SELECT id, net, room, c, show, gone FROM seats WHERE id = ?").bind(b.id).first(); if (!me) return no("gone", 409);
+    if (!me.room) { const l = await DB.prepare("SELECT c FROM seats WHERE " + here + " ORDER BY c LIMIT 9").bind(net, now - ALIVE).all(); return json({ ok: true, now, room: false, seats: l.results.filter((x) => x.c !== b.c).slice(0, SEATS - 1) }); }
+  }
+  // In a party: the key, once shown, stays. Nobody sees anybody's before showing their own
+  if (box || (hex(b.show, 128) && !me.show) || !(now - me.at <= 2500)) await DB.prepare("UPDATE seats SET at = ?, show = COALESCE(show, ?), box = COALESCE(?, box) WHERE id = ?").bind(now, hex(b.show, 128) ? b.show : null, box, b.id).run();
+  const shown = me.show || hex(b.show, 128), l = await DB.prepare("SELECT c, show, box, at, gone FROM seats WHERE room = ? ORDER BY c").bind(me.room).all();
+  return json({ ok: true, now, room: true, seats: l.results.filter((x) => x.c !== b.c).map((x) => ({ c: x.c, ...(shown && x.show ? { show: x.show } : {}), ...(x.box ? { box: x.box } : {}), at: x.at, ...(x.gone ? { gone: true } : {}) })) });
+}
+
 // Someone from the public board has updated: everything about them there goes.
 async function forget(req, env) {
   const b = await read(req, 2000); if (!b || !/^[a-z0-9]{16,40}$/.test(b.id || "") || !/^[a-z0-9]{24,64}$/.test(b.key || "")) return no("bad");
@@ -110,6 +140,7 @@ export default {
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
       if (path === "/pair" && req.method === "POST") return await pair(req, env, now);
       if (path === "/two" && req.method === "POST") return await two(req, env, now);
+      if (path === "/party" && req.method === "POST") return await party(req, env, now);
       if (path === "/me" && req.method === "DELETE") return await forget(req, env);
       if (path === "/board" || path === "/me" || path.startsWith("/w/")) return no("closed", 410);
       return no("not found", 404);

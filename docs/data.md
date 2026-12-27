@@ -38,4 +38,4 @@ days["YYYY-MM-DD"]: {
 ```
 Backup file: `{ app: "100-days-hard", format: 1, exportedAt, settings, goals, days }`.
 
-On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `party`, `partyWho`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.
+On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `party` (with the key of one that's on, while it lasts), `partyWho`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.
