@@ -221,7 +221,7 @@ final class Paper {
     /** A goal: its number on a pad, ticked in marker once it's reached (not when it went past the range). */
     static Bitmap goal(Context c, String[] fig, boolean ticked) {
         Paper p = new Paper(c);
-        float zero = p.narrow ? 19 : 21.5f, pad = p.narrow ? 7 : 9, bind = 6.5f, y = 2, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (ticked ? p.narrow ? 32 : 37 : pad);
+        float zero = p.narrow ? 18 : 21.5f, pad = p.narrow ? 7 : 9, bind = 6.5f, y = 2, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (ticked ? p.narrow ? 31 : 37 : pad);
         p.open(w + 6, 46);
         float x = 3;
         p.pages(x, y + h, w, 2, 1.1f);
@@ -229,7 +229,7 @@ final class Paper {
         p.binding(x, y, w, bind);
         p.rings(x + 8, y, bind, 0.95f); p.rings(x + w - 11.4f, y, bind, 0.95f);
         p.figure(p.cv, fig, x + pad - 1, y + bind + 4.4f + (21.5f + zero) / 2, zero);
-        if (ticked) p.tick(x + pad + n + 3, y + bind + 3.5f, p.narrow ? 26 : 29, 25.5f, 5.6f, 7);
+        if (ticked) p.tick(x + pad + n + 3, y + bind + 3.5f, p.narrow ? 25 : 29, 25.5f, 5.6f, 7);
         return p.bm;
     }
 
@@ -263,7 +263,7 @@ final class Paper {
         Paper p = new Paper(c);
         String[] fig = {String.valueOf(day)};
         boolean wide = day > 99 || p.narrow; // so the words beside it still fit with large text
-        float zero = wide ? 21 : 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (wide ? 11 : 17);
+        float zero = day > 99 && p.narrow ? 17.5f : wide ? 21 : 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (wide ? 11 : 17);
         p.open(x + w + (wide ? 27 : 36), 46);
         p.pages(x, y + h, w, 3, 1);
         p.paper(box(x, y, w, h), y, y + h, 1.2f);
@@ -328,7 +328,7 @@ final class Paper {
         float w = m.w + 2 * pad + 5;
         p.open(w + 7, 46);
         p.fresh(x, y, w, h, bind, 11, 1.2f);
-        p.name(m, x + pad, y + bind, h - bind);
+        p.name(m, x + pad, y + bind - (m.lines.length > 1 ? 1.6f : 0), h - bind); // two lines leave room under them for a p
         return p.bm;
     }
 
