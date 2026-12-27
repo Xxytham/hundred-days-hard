@@ -1844,8 +1844,8 @@ div.st-main { cursor: default; }
 .lb-f { display: grid; gap: 8px; font-size: 15px; color: var(--dim); } .lb-f .field { width: 100%; max-width: none; min-height: 56px; font-size: 19px; font-weight: 600; color: var(--ink); background: none; border: 1px solid var(--ink); box-shadow: none; padding: 10px 14px; }
 
 .lb-foot { margin-top: auto; padding-top: 24px; } .lb-foot .btn.wide { width: 100%; min-height: 56px; font-size: 17px; }
-.sc-row .lb-ty { flex: none; height: 15px; stroke: var(--red); }
-.lb-ty { height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; } .lb-ty.mine { stroke: var(--red); }
+.sc-st { flex: none; width: 25px; height: 15px; border: 2px solid #F03A46; border-radius: 2px; rotate: -7deg; background: linear-gradient(#F03A46, #F03A46) 50% 50% / 13px 4px no-repeat; } /* their stamp, waiting for you */
+.lb-ty { height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; }
 .lb-night { margin: -4px 0 -4px; } .lb-night .lb-clk { display: block; font-size: calc(min(84px, 20.4vw) / var(--tz)); font-weight: 800; line-height: 1; letter-spacing: -0.04em; white-space: nowrap; } .lb-night .lb-clk.hour { font-size: calc(min(140px, 33vw) / var(--tz)); }
 .lb-wins { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 /* What someone did, on a slip of paper, and the stamp of whoever cheered it */
@@ -1855,7 +1855,7 @@ div.st-main { cursor: default; }
 .stamp { flex: none; width: 148px; height: 78px; margin: -4px -8px -4px -40px; rotate: -7deg; } .paper .stamp { mix-blend-mode: multiply; } :root[data-onyx] .paper .stamp { mix-blend-mode: normal; }
 .ch-tool { position: fixed; z-index: 60; pointer-events: none; will-change: transform; } .ch-tool canvas { position: absolute; width: 150px; height: 80px; margin: -40px 0 0 -75px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5); }
 .ch-ov { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.72); animation: ch-in 160ms ease-out both; } .ch-ov.out { opacity: 0; transition: opacity 240ms ease; } @keyframes ch-in { from { opacity: 0; } }
-.ch-slip { grid-area: 1 / 1; width: min(86vw, 400px); min-height: 246px; padding: 24px 24px 118px; rotate: var(--r); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45); animation: ch-drop 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; } @keyframes ch-drop { from { transform: translateY(-70vh) rotate(-9deg); } }
+.ch-slip { grid-area: 1 / 1; width: min(86vw, 400px); min-height: 270px; padding: 24px 24px 132px; rotate: var(--r); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45); animation: ch-drop 300ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both; } @keyframes ch-drop { from { transform: translateY(-70vh) rotate(-9deg); } }
 .ch-slip > b { display: block; } .ch-slip .lb-fig b { font-size: min(72px, 20vw / var(--tz)); } .ch-slip .lb-fig small { font-size: min(26px, 8vw / var(--tz)); } .ch-slip .lb-fig u { font-size: min(48px, 14vw / var(--tz)); } .ch-slip > span { display: block; margin-top: 10px; font-size: min(22px, 7vw / var(--tz)); font-weight: 700; line-height: 1.2; }
 .ch-slip .stamp { position: absolute; right: 14px; bottom: 12px; width: 252px; height: 133px; margin: 0; } .ch-ov.still, .ch-ov.still .ch-slip { animation: none; }
 .lb-fig { flex: none; white-space: nowrap; font-weight: 500; } .lb-fig b { font: 800 min(32px, 10vw / var(--tz))/1.05 var(--font-display); } .lb-fig u { font-family: var(--font-body); font-size: 22px; font-weight: 700; text-decoration: none; margin-right: 2px; }
@@ -5872,7 +5872,7 @@ body.on-today #main { gap: 16px; }
     const v = scoreShown(), claps = newCheers(), k = themName() + claps;
     if (el.dataset.k !== k) {
       el.dataset.k = k;
-      el.innerHTML = '<button class="sc-row" data-action="lb-open"><span class="you"><b>You</b>' + (claps ? tally(claps, true) : "") + '<em class="num" data-sc="me"></em></span><span class="lb-clk num" data-s="1">' + lbClock(true) + '</span><span class="them"><em class="num" data-sc="them"></em><b>' + themName() + "</b></span></button>";
+      el.innerHTML = '<button class="sc-row" data-action="lb-open"><span class="you"><b>You</b>' + (claps ? '<i class="sc-st" role="img" aria-label="' + claps + (claps === 1 ? " new cheer" : " new cheers") + '"></i>' : "") + '<em class="num" data-sc="me"></em></span><span class="lb-clk num" data-s="1">' + lbClock(true) + '</span><span class="them"><em class="num" data-sc="them"></em><b>' + themName() + "</b></span></button>";
     }
     el.querySelectorAll("[data-sc]").forEach((e) => { if (!e.dataset.run) e.textContent = v[e.dataset.sc]; });
     scoreLead(el, v); el.firstChild.setAttribute("aria-label", "You " + v.me + ", " + (duo.name || "Them") + " " + v.them + ". Open the leaderboard.");
@@ -5906,9 +5906,9 @@ body.on-today #main { gap: 16px; }
     if (now.me > was.me) buzz(lead > 0 && led <= 0 ? "confirm" : "tick");
     document.querySelectorAll("[data-sc]").forEach((e) => {
       const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return;
-      if (reduceMotion || !e.animate) { e.textContent = b; return; }
+      if (reduceMotion || !e.animate) { e.textContent = b; raceKept = null; return; }
       if (b > a) { const p = document.createElement("i"); p.className = "sc-plus"; p.textContent = "+" + (b - a); e.parentNode.appendChild(p); p.style.left = e.offsetLeft + e.offsetWidth / 2 + "px"; setTimeout(() => p.remove(), 1500); }
-      if (e.classList.contains("pad-n")) { padFlip(e, b); return; }
+      if (e.classList.contains("pad-n")) { padFlip(e, b); raceKept = null; return; } // that page isn't as it was built any more
       e.dataset.run = 1; const t0 = performance.now(), step = (t) => { const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
     });
     [scoreEl, main.querySelector(".rc-sb")].forEach((el) => { if (el) scoreLead(el, now); });
@@ -5956,7 +5956,7 @@ body.on-today #main { gap: 16px; }
     trayGo(false);
     if (lbOn() && weekNews()) { lbGo("replay"); return; }
     if (tab && raceOnce) placeGo("race"); else raceGo(tab);
-    lbSend();
+    setTimeout(() => lbSend(), 80); // the page first
   }
   // The leaderboard is a place of its own, like Now and History
   let raceOnce = false; // it's been open since the app started: a tab brings it back as you left it
@@ -6093,7 +6093,7 @@ body.on-today #main { gap: 16px; }
   let raceKept = null, raceWide = 0;
   const raceW = () => raceWide || (raceWide = main.clientWidth), raceKey = (html) => [html, raceW(), window.devicePixelRatio, iron().key].join("|");
   function raceShow(html) {
-    const key = raceKey(html); if (raceKept && raceKept.key === key) { main.replaceChildren(...raceKept.nodes); return; }
+    const key = raceKey(html); if (raceKept && raceKept.key === key) { if (main.firstChild !== raceKept.nodes[0]) main.replaceChildren(...raceKept.nodes); return; }
     main.innerHTML = html; raceKept = { key, nodes: [...main.childNodes] };
   }
   function raceWarm() {
@@ -6179,7 +6179,7 @@ body.on-today #main { gap: 16px; }
     const D = duoData(), W = lbWeek(), night = lbLeft() < 6 * 3600000, v = duo.them ? scoreShown() : scoreNow(), T = duo.them;
     const bits = D.rows.map((x) => weekBits(x.d)), sel = raceDay == null || raceDay > W.today ? W.today : raceDay, date = addDays(W.week, sel), q = bits.map((l) => bitSum(l[sel])), dd = D.rows.map((x) => x.d[sel]);
     raceNow = { week: W.week, today: W.today, sel, d: D.rows.map((x) => x.d), live: [true, !!T], max: Math.max(20, ...bits.flat().map(bitSum)) };
-    const old = T && T.at && (T.week !== W.week || lbNow() - T.at > 3600000) ? '<small class="num"><i>as of </i>' + (nyAt(T.at).d === nyAt(lbNow()).d ? new Date(T.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : new Date(T.at).toLocaleDateString(undefined, { weekday: "short" })) + "</small>" : ""; // when theirs is from, once it's over an hour old
+    const old = T && T.at && (T.week !== W.week || lbNow() - T.at > 3600000) ? '<small class="num">' + ([...(duo.name || "")].length > 8 ? "" : "<i>as of </i>") + (nyAt(T.at).d === nyAt(lbNow()).d ? new Date(T.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : new Date(T.at).toLocaleDateString(undefined, { weekday: "short" })) + "</small>" : ""; // when theirs is from, once it's over an hour old
     const week = stripHTML(W.week, W.today, sel, bits);
     // The day on the bar: its score, the bar, and what the plates don't say themselves
     const best = (p) => D.wins.filter((w) => w.p === p && w.d === date && (w.k === "best" || w.k === "row")).map(winWhat).join(", ");
@@ -6199,12 +6199,12 @@ body.on-today #main { gap: 16px; }
       (activeTasks().length < 3 ? '<p class="lb-note">Only days with at least 3 daily tasks count.</p><button class="btn wide" data-action="lb-tasks">Add a task</button>' : "") +
       (lb.fail ? '<p class="lb-note">No connection. ' + (lb.at || (T || {}).at ? "From " + fmtWhen(lb.at || T.at) + "." : "") + "</p>" : "");
   }
-  // Cheers as tally marks, five to a bundle; past ten, a number
-  function tally(n, mine) {
+  // Weeks as tally marks, five to a bundle; past ten, a number
+  function tally(n) {
     if (n > 10) return '<b class="num">' + n + "</b>";
     let x = 2, d = "";
     for (let i = 1; i <= n; i++) { if (i % 5 === 0) { d += '<path d="M' + (x - 21) + " 15L" + (x - 1) + ' 5"/>'; x += 4; } else { d += '<path d="M' + x + ' 2v16"/>'; x += 5; } }
-    return '<svg class="lb-ty' + (mine ? " mine" : "") + '" style="width:' + (x + 1) + 'px" viewBox="0 0 ' + (x + 1) + ' 20" role="img" aria-label="' + n + (n === 1 ? " cheer" : " cheers") + '">' + d + "</svg>";
+    return '<svg class="lb-ty" style="width:' + (x + 1) + 'px" viewBox="0 0 ' + (x + 1) + ' 20" role="img" aria-label="' + n + (n === 1 ? " week" : " weeks") + '">' + d + "</svg>";
   }
   // ---------- the belt ----------
   // Whoever wins a week wears it, on their pad, until they lose one (an even week changes nothing). Worked out from the
@@ -11960,6 +11960,7 @@ body.on-today #main { gap: 16px; }
   scheduleFileBackup();
   regroupOnce(); othersOnce(); closeOldDrafts(false);
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
+  setTimeout(() => idle(raceWarm), 1600); // the leaderboard, made ready before you open it
   setTimeout(whatsNew, 700);
   setTimeout(backAgain, 750);
   cheered = { date: todayISO(), seen: new Set(metNow(todayISO())) };
