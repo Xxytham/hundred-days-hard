@@ -2346,6 +2346,22 @@ body.on-today #main { gap: 16px; }
 .tear { position: fixed; inset: 0; z-index: 80; touch-action: none; }
 .tear-un { position: absolute; display: block; } .tear-un > .dsheet { height: 100%; }
 .tear-cv { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The hundred, awake: a canvas over the page of days, and how many it's got in a row under it */
+.snk { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.snk.on .snk-wall, .snk.again .snk-again { pointer-events: auto; touch-action: none; } /* not the arrow by the name: that's a way out */
+.snk canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.snk-wall { position: absolute; left: 0; right: 0; bottom: 0; background: var(--wall); opacity: 0; transition: opacity 320ms ease; } .snk.on .snk-wall { opacity: 1; }
+.snk.out { opacity: 0; transition: opacity 180ms ease; pointer-events: none; }
+.snk-sc { position: absolute; left: 16px; right: 16px; display: flex; align-items: flex-end; gap: 14px; animation: snk-in 420ms var(--ease) 500ms both; } .snk-sc[hidden] { display: none; }
+.snk-sc > b { font: 900 min(148px, (70vw - 100px) / var(--tz))/0.8 var(--font-display); letter-spacing: -0.03em; } .snk-sc > b.w3 { font-size: min(112px, (52vw - 72px) / var(--tz)); }
+.snk-sc > span { padding-bottom: 4px; font-size: min(15px, 19px / var(--tz)); font-weight: 500; line-height: 1.3; color: var(--dim); } .snk-sc > span b { display: block; font-size: min(17px, 21px / var(--tz)); font-weight: 700; color: var(--ink); }
+.snk-sc i { display: table; margin-top: 10px; font-style: normal; font-weight: 700; color: var(--ink); } .snk-sc.best i { background: linear-gradient(transparent 55%, var(--yellow) 55% 92%, transparent 92%); }
+.night .snk-sc.best i { padding: 0 5px; background: var(--yellow); color: #000000; }
+.snk-sc.up > b { animation: snk-up 260ms var(--ease); transform-origin: 0 100%; }
+/* What's next, as the training sheet says it: a word in Bodoni on a rule, by the thumb */
+.snk-again { position: absolute; left: 16px; right: 16px; bottom: calc(24px + var(--sab)); padding: 18px 0; border: 0; border-top: 1px solid var(--ink); background: none; color: var(--ink); text-align: left; font: 800 min(32px, 12vw / var(--tz))/1 var(--font-display); visibility: hidden; opacity: 0; } .snk.again .snk-again { visibility: visible; opacity: 1; transition: opacity 260ms ease; }
+@keyframes snk-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes snk-up { 30% { transform: scale(1.07); } }
 /* <EGGS */
 /* Large text (v1.9). --tz: how many times bigger the phone makes text (set by the script under the markup; 1 = normal).
    Only the giant figures and one-line rows are held back, so they stay on the screen; ordinary text grows as asked. html.big and html.huge: big for the
@@ -11679,6 +11695,7 @@ window.PAPER = (function () {
   // Android back button (used by the installed app): close a sheet, then return to Today, then exit.
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
+    if (snk) { snakeEnd(); return true; } // the hundred goes back to sleep
     if (tear) { tearEnd(); return true; } // the day sheet in your hand: back on the wall
     if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
     if (np && np.t !== "set") { npClose(); return true; } // Back puts Today's number pad away first (keeping what you typed)
@@ -11895,6 +11912,200 @@ window.PAPER = (function () {
   }, { passive: true });
   main.addEventListener("touchmove", (ev) => { const t = ev.touches[0]; if (tearAt && Math.hypot(t.clientX - tearAt.x, t.clientY - tearAt.y) > 9) { clearTimeout(tearT); tearAt = null; } }, { passive: true });
   ["touchend", "touchcancel"].forEach((k) => main.addEventListener(k, () => { clearTimeout(tearT); tearAt = null; }, { passive: true }));
+  // ---------- the hundred comes alive (hidden) ----------
+  // Hold a square on History's page of days for a second: the other days go dark, and the days of your streak get up and
+  // go. It's as long as your streak, and every square it eats is one more in a row.
+  // It moves the way the days do: right is the next day, so off the right edge it comes back a row further down; down is ten
+  // days on, and past the last row it's back at the top. Only biting itself ends it. Then it falls apart and your days come back.
+  // Drawn on one canvas over the page, from the squares as they are there. Kept on the phone: the best (SNAKE_KEY), nothing else.
+  const SNAKE_KEY = "hundred-days-hard.snake", SNK_DIR = { r: [1, 0], l: [-1, 0], d: [0, 1], u: [0, -1] };
+  let snk = null, snkT = 0;
+  function snakeArm(el, x, y) {
+    const cell = el.closest("button"), grid = cell && cell.parentElement, btns = grid ? [...grid.children] : [], top0 = btns.length ? btns[0].getBoundingClientRect().top : 0, C = btns.filter((b) => Math.abs(b.getBoundingClientRect().top - top0) < 1).length, n = Math.floor(btns.length / (C || 1)) * C, dpr = Math.min(3, window.devicePixelRatio || 1);
+    if (C < 6 || n < C * 4 || n < 40 || !btns.includes(cell)) return null;
+    const g0 = btns[0].getBoundingClientRect(), g1 = btns[n - 1].getBoundingClientRect(); if (g0.top < 0 || g1.bottom > innerHeight - 8) return null; // only when all of it is on screen
+    const px = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), rgb = (c) => { px.clearRect(0, 0, 1, 1); px.fillStyle = "#000"; px.fillStyle = c; px.fillRect(0, 0, 1, 1); return [...px.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const root = getComputedStyle(document.documentElement), tok = (k) => rgb(root.getPropertyValue(k).trim()), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), wall = tok("--wall"), sq = tok("--sq"), red = tok("--red"), ink = tok("--ink"), yellow = tok("--yellow");
+    const off = { bg: mix(wall, sq, 0.6), ink: mix(wall, tok("--dim"), 0.3) };
+    const cells = btns.map((b, i) => {
+      const r = b.getBoundingClientRect(), cs = getComputedStyle(b), o = +cs.opacity, bg = cs.backgroundColor === "rgba(0, 0, 0, 0)" ? wall : rgb(cs.backgroundColor);
+      return { x: r.left, y: r.top, w: r.width, h: r.height, t: (b.textContent.match(/\d+/) || [""])[0], bg: mix(wall, bg, o), ink: mix(wall, rgb(cs.color), o), now: b.classList.contains("today"), a: 1, s: 1, i };
+    });
+    const f = document.createRange(); f.selectNodeContents(btns[0]); const fr = f.getBoundingClientRect(), fs = getComputedStyle(btns[0]);
+    const box = document.createElement("div"); box.className = "snk" + (wall[0] + wall[1] + wall[2] < 240 ? " night" : ""); box.innerHTML = '<div class="snk-wall" style="top:' + (g0.top - 6) + 'px"></div><canvas></canvas><div class="snk-sc" style="top:' + (g1.bottom + 26) + 'px" hidden><b class="num"></b><span><b>Days</b>in a row<i></i></span></div><button class="snk-again">Again</button>';
+    const cv = box.querySelector("canvas"), W = innerWidth, H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); document.body.appendChild(box);
+    const lay = document.createElement("canvas"), stepX = btns[1].getBoundingClientRect().left - g0.left, stepY = btns[C].getBoundingClientRect().top - g0.top; lay.width = Math.ceil((g1.right - g0.left + 12) * dpr); lay.height = Math.ceil((g1.bottom - g0.top + 12) * dpr);
+    const size = fr.height / (() => { px.font = fs.fontWeight + " 100px " + fs.fontFamily; const m = px.measureText("8"); return (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 100; })(), asc = (() => { const m = px.measureText("8"); return m.fontBoundingBoxAscent / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent); })();
+    return { C, box, cv, g: cv.getContext("2d"), lay, q: lay.getContext("2d"), dpr, W, H, n, cells, off, wall, red, ink, yellow, mix, font: fs.fontWeight + " " + size + "px " + fs.fontFamily, base: fr.top - g0.top + fr.height * asc, ox: g0.left, oy: g0.top, stepX, stepY, w: g0.width, h: g0.height, from: btns.indexOf(cell), ph: "arm", t: 0, last: 0, arm: 0, body: [], dir: "r", turns: [], f: 0, bumps: [], waves: [], bits: [], food: -1, foodT: 0, look: 0, blink: 1.2, eat: 0, day1: a0(btns[0]), sc: box.querySelector(".snk-sc") };
+    function a0(b) { return +(b.textContent.match(/\d+/) || [1])[0]; }
+  }
+  const snkGap = (s, a, b) => Math.hypot(a % s.C - b % s.C, Math.floor(a / s.C) - Math.floor(b / s.C));
+  const snkNext = (s, i, d) => (d === "r" ? i + 1 : d === "l" ? i - 1 : d === "d" ? i + s.C : i - s.C) + s.n;
+  const snkAtN = (s, i, d) => snkNext(s, i, d) % s.n;
+  const snkCss = (c, a) => "rgba(" + c.map((v) => Math.round(Math.max(0, Math.min(255, v)))).join(",") + "," + (a == null ? 1 : a) + ")";
+  // The days of the streak, from the last one crossed off back. Without one, the last three days;
+  // past 30 it stays 30 long, so there's room to move, but the number is the real one
+  function snakeBody(s) {
+    const st = streakInfo() || { cur: 0 }, today = todayISO(), end = Math.min(s.n, Math.max(3, dayNum(today) - s.day1 + (st.todayDone ? 1 : 0))), len = Math.min(end, Math.max(3, Math.min(30, st.cur))); s.run = st.cur;
+    return Array.from({ length: len }, (_, k) => end - 1 - k);
+  }
+  function snakeGo(s) {
+    s.ph = "wake"; s.t = 0; s.body = snakeBody(s); s.eat = 0; s.dir = "r"; s.turns = []; s.f = 0; s.fed = false; s.stuck = null; s.bumps = []; s.waves = []; s.bits = []; s.food = -1; s.best = +localGet(SNAKE_KEY) || 0;
+    s.sc.hidden = false; s.sc.classList.remove("up", "best"); snakeScore(s); buzz("start");
+  }
+  function snakeScore(s) {
+    const b = s.sc.firstChild, i = s.sc.querySelector("i"), n = s.run + s.eat, top = s.eat > 0 && n > s.best && s.best > 0; b.textContent = n; b.classList.toggle("w3", b.textContent.length > 2); i.textContent = top ? "Your best" : s.best > n ? "Best " + s.best : ""; s.sc.classList.toggle("best", top);
+  }
+  function snakeFood(s) {
+    const free = []; for (let i = 0; i < s.n; i++) if (!s.body.includes(i) && snkGap(s, i, s.body[0]) > 1.5) free.push(i);
+    if (!free.length) for (let i = 0; i < s.n; i++) if (!s.body.includes(i)) free.push(i);
+    s.food = free.length ? free[Math.floor(Math.random() * free.length)] : -1; s.foodT = s.now;
+  }
+  function snakeTurn(s, d) {
+    const last = s.turns.length ? s.turns[s.turns.length - 1] : s.dir; if (d === last || (SNK_DIR[d][0] === -SNK_DIR[last][0] && SNK_DIR[d][1] === -SNK_DIR[last][1]) || s.turns.length > 2) return;
+    s.turns.push(d); buzz("tick");
+  }
+  const snkSpeed = (s) => Math.min(11, 5.2 + s.eat * 0.13);
+  function snakeStep(s, dt) {
+    s.t += dt; s.now = (s.now || 0) + dt;
+    if (s.ph === "arm") s.arm = Math.min(1, s.arm + dt / 0.55);
+    if (s.ph === "calm") { s.arm -= dt / 0.18; if (s.arm <= 0) { snakeEnd(); return; } }
+    if (s.ph === "wake" && s.t > 1.5) { s.ph = "go"; snakeFood(s); s.wait = 0.25; }
+    if (s.ph === "go" && !s.held) {
+      if (s.wait > 0) { s.wait -= dt; }
+      else {
+        if (s.stuck == null) s.f += dt * snkSpeed(s);
+        while (s.f >= 1 || s.stuck != null) {
+          if (s.stuck == null) { // it's reached the next square
+            const at = snkAtN(s, s.body[0], s.dir), fed = at === s.food; s.body.unshift(at); if (!fed) s.body.pop();
+            s.f -= 1; s.fed = fed;
+            if (fed) { s.eat++; s.bumps.push({ d: 0 }); const past = s.best > 0 && s.run + s.eat === s.best + 1; s.waves.push({ i: at, t: 0, gold: past }); s.sc.classList.remove("up"); void s.sc.offsetWidth; s.sc.classList.add("up"); snakeScore(s); lastConfirm = 0; buzz("confirm"); if (s.body.length >= s.n) { snakeOver(s, true); return; } snakeFood(s); s.wait = 0; }
+          }
+          const d = s.turns.length ? s.turns.shift() : s.dir, to = snkAtN(s, s.body[0], d), hit = s.body.indexOf(to);
+          if (hit >= 0 && hit < s.body.length - 1) { // about to bite itself: a moment to turn away
+            if (s.stuck == null) s.stuck = 0; s.stuck += dt; s.f = 0; s.dir = d;
+            if (s.stuck > 0.11) { snakeOver(s, false); return; } break;
+          }
+          s.stuck = null; s.dir = d;
+        }
+      }
+    }
+    s.bumps.forEach((b) => (b.d += dt * (snkSpeed(s) + 9))); s.bumps = s.bumps.filter((b) => b.d < s.body.length + 1);
+    s.waves.forEach((w) => (w.t += dt)); s.waves = s.waves.filter((w) => w.t < 1.4);
+    s.blink -= dt; if (s.blink < -0.13) s.blink = 1.6 + Math.random() * 3;
+    if (s.ph === "over") {
+      s.bits.forEach((b) => { if ((b.wait -= dt) > 0) return; b.vy += 2500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt; if (b.x < b.w / 2 || b.x > s.W - b.w / 2) { b.x = Math.max(b.w / 2, Math.min(s.W - b.w / 2, b.x)); b.vx *= -0.6; } if (!b.hop && b.y > s.H - b.w * 0.5) { b.hop = 1; b.y = s.H - b.w * 0.5; b.vy *= -0.38; b.vr *= -0.6; buzz("tick"); } });
+      s.bits = s.bits.filter((b) => b.y < s.H + 80);
+      if (s.t > 2.1 && !s.again) { s.again = true; s.box.classList.add("again"); }
+    }
+  }
+  // It bit itself (or filled every square): what was a snake is loose squares again
+  function snakeOver(s, won) {
+    const n = s.run + s.eat, at = s.body[0]; if (s.eat > 0 && n > s.best) localSet(SNAKE_KEY, String(n));
+    if (!won) s.bits = snakeSquares(s).map((p, k) => ({ x: p.x, y: p.y, w: s.w, r: 0, vx: (Math.random() - 0.5) * 420 + (p.x - s.W / 2) * 0.5, vy: -260 - Math.random() * 420, vr: (Math.random() - 0.5) * 11, wait: 0.16 + k * 0.016 }));
+    snakeScore(s); s.ph = "over"; s.t = 0; s.hit = at; s.won = won; s.again = false; s.stuck = null; s.food = -1; s.body = won ? s.body : [];
+    try { if (bridge && bridge.boomPower) bridge.boomPower(won ? 0.5 : 0.18); else buzz("end"); } catch (e) { /* no rumble here */ }
+  }
+  // Where the middle of each square of the snake is now (on screen)
+  function snakeSquares(s) {
+    return s.body.map((c, k) => ({ x: s.ox + (c % s.C) * s.stepX + s.w / 2, y: s.oy + Math.floor(c / s.C) * s.stepY + s.h / 2 }));
+  }
+  function snakeDraw(s) {
+    const g = s.g, k = s.dpr, clampK = (v) => Math.max(0, Math.min(1, v)), ease = (v) => 1 - (1 - v) ** 3;
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, s.W, s.H);
+    const shake = s.ph === "over" && !s.won ? Math.max(0, 1 - s.t / 0.35) : 0; if (shake) g.translate(Math.sin(s.t * 95) * 5 * shake, Math.cos(s.t * 80) * 3 * shake);
+    g.font = s.font; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const inBody = new Set(s.ph === "wake" ? s.body : []);
+    s.cells.forEach((c) => {
+      const d = c.i < s.n ? snkGap(s, c.i, s.ph === "over" ? s.hit : s.from) : 14; let a = 1, z = 1;
+      if (s.ph === "arm" || s.ph === "calm") a = 1 - clampK(s.arm * 2.3 - d) * 0.92;
+      else if (s.ph === "wake") { a = Math.min(1 - clampK((s.t - Math.max(0, d - 1) * 0.055) / 0.22), 1 - clampK(2.3 - d) * 0.92); if (inBody.has(c.i)) a = 1 - clampK(2.3 - d) * 0.92 * (1 - clampK(s.t / 0.2)); z = 1 - 0.1 * Math.sin(Math.PI * clampK((s.t - Math.max(0, d - 1) * 0.055) / 0.3)); }
+      else if (s.ph === "go") a = 0;
+      else { const w = clampK((s.t - 0.62 - d * 0.06) / 0.34); a = ease(w); z = 1 + Math.sin(Math.PI * w) * 0.16; if (s.won) { a = 0; z = 1 + Math.sin(Math.PI * clampK((s.t - d * 0.07) / 0.5)) * 0.2; } }
+      let bg = s.mix(s.off.bg, c.bg, a), ink = s.mix(s.off.ink, c.ink, a);
+      if (inBody.has(c.i)) { bg = s.mix(bg, s.red, clampK((s.t - 0.2) / 0.3)); }
+      s.waves.forEach((w) => { const q = snkGap(s, c.i, w.i) - w.t * 13; if (c.i < s.n && Math.abs(q) < 2.4) bg = s.mix(bg, w.gold ? s.yellow : s.red, Math.exp(-q * q * 1.1) * (w.gold ? 0.9 : 0.5) * (1 - w.t / 1.4)); });
+      if (s.won) { bg = s.mix(s.red, s.yellow, clampK((s.t - d * 0.07) / 0.25)); ink = [18, 18, 18]; }
+      const w = c.w * z, h = c.h * z, x = c.x + (c.w - w) / 2, y = c.y + (c.h - h) / 2;
+      g.fillStyle = snkCss(bg); if (z === 1) g.fillRect(Math.round(x * k) / k, Math.round(y * k) / k, Math.round((x + w) * k) / k - Math.round(x * k) / k, Math.round((y + h) * k) / k - Math.round(y * k) / k); else g.fillRect(x, y, w, h);
+      if (c.now && a > 0.02 && !s.won) { g.strokeStyle = snkCss(s.ink, a); g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2); }
+      if (!(inBody.has(c.i) && s.t > 1.05)) { g.fillStyle = snkCss(ink, inBody.has(c.i) ? 1 - clampK((s.t - 0.75) / 0.3) : 1); g.fillText(c.t, c.x + c.w / 2, c.y + s.base); }
+    });
+    if (s.ph === "go" && s.food >= 0) { // the next one to cross off
+      const c = s.cells[s.food], p = clampK((s.now - s.foodT) / 0.26), z = p < 1 ? 0.5 + 0.5 * (1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2) : 1, w = c.w * z, x = c.x + (c.w - w) / 2, y = c.y + (c.h - w) / 2;
+      g.fillStyle = snkCss(s.ink); g.fillRect(x, y, w, c.h * z); g.fillStyle = snkCss(s.wall); g.font = s.font.replace(/^\d+/, "800"); g.fillText(c.t, c.x + c.w / 2, c.y + s.base); g.font = s.font;
+    }
+    if (s.body.length && !s.won && (s.ph === "go" || (s.ph === "wake" && s.t > 0.75))) snakeBodyDraw(s, clampK((s.t - (s.ph === "wake" ? 0.75 : -9)) / 0.4));
+    s.bits.forEach((b, i) => { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = snkCss(s.red); g.fillRect(-b.w / 2, -b.w / 2, b.w, b.w); if (!i && b.w) snakeEyes(s, g, 0, 0, [1, 0], 1, true); g.restore(); });
+  }
+  // The body is one band as wide as a square, along the middles of the squares it's on, cut into days
+  function snakeBodyDraw(s, grown) {
+    const q = s.q, k = s.dpr, L = s.body.length, f = s.stuck != null ? 0.12 : s.f, P = (c, dx, dy) => [((c % s.C) + (dx || 0)) * s.stepX + s.w / 2 + 6, (Math.floor(c / s.C) + (dy || 0)) * s.stepY + s.h / 2 + 6];
+    // Every step it's on, from the head back: where from, which way, and how much of it is covered
+    const legs = [], D = SNK_DIR[s.dir]; legs.push({ c: s.body[0], v: D, a: 0, b: f}); // the head, on its way off its square
+    const way = (a, b) => Object.keys(SNK_DIR).find((d) => snkAtN(s, b, d) === a); // from square b on to a
+    for (let i = 1; i < L; i++) legs.push({ c: s.body[i], v: SNK_DIR[way(s.body[i - 1], s.body[i])], a: i === L - 1 ? (s.fed ? 1 : f) : 0, b: 1 });
+    q.setTransform(k, 0, 0, k, 0, 0); q.clearRect(0, 0, s.lay.width, s.lay.height); q.save(); q.beginPath(); q.rect(6 - (s.stepX - s.w) / 2, 6 - (s.stepY - s.h) / 2, s.stepX * s.C, s.stepY * (s.n / s.C)); q.clip();
+    const w = s.w, wraps = (l) => { const x = l.c % s.C + l.v[0], y = Math.floor(l.c / s.C) + l.v[1]; return x < 0 || x >= s.C || y < 0 || y >= s.n / s.C; };
+    const pos = (l, t, far) => { const to = far ? snkNext(s, l.c, l.v[0] > 0 ? "r" : l.v[0] < 0 ? "l" : l.v[1] > 0 ? "d" : "u") % s.n : l.c; return far ? P(to, -l.v[0] * (1 - t), -l.v[1] * (1 - t)) : P(l.c, l.v[0] * t, l.v[1] * t); };
+    const seg = (l, a, b, far, wide) => { const A = pos(l, a, far), B = pos(l, b, far), e = wide / 2, x0 = Math.min(A[0], B[0]) - e, y0 = Math.min(A[1], B[1]) - e, x1 = Math.max(A[0], B[0]) + e, y1 = Math.max(A[1], B[1]) + e; q.fillRect(x0, y0, x1 - x0, y1 - y0); };
+    const both = (l, fn) => { fn(false); if (wraps(l)) fn(true); };
+    for (let i = L - 1; i >= 0; i--) { q.fillStyle = snkCss(s.mix(s.red, s.off.bg, (i / Math.max(10, L)) * 0.42 * grown)); both(legs[i], (far) => seg(legs[i], legs[i].a, legs[i].b, far, w)); }
+    // The cuts between the days, and what it's swallowed on its way down: both at a distance from the head
+    const at = (d) => { let r = d; for (const l of legs) { const len = l.b; if (r <= len + 1e-6) return { l, t: l.b - r }; r -= len; } return null; };
+    s.bumps.forEach((b) => { const p = at(b.d); if (p && p.t >= p.l.a) both(p.l, (far) => { q.fillStyle = snkCss(s.mix(s.red, s.off.bg, (legs.indexOf(p.l) / Math.max(10, L)) * 0.42)); const A = pos(p.l, p.t, far), z = w * (1 + 0.26 * Math.min(1, (L - b.d) / 2 + 0.3)); q.fillRect(A[0] - z / 2, A[1] - z / 2, z, z); }); });
+    q.globalCompositeOperation = "source-atop"; q.strokeStyle = snkCss(s.wall, 0.85 - 0.45 * grown); q.lineWidth = (s.stepX - s.w) * (1 - 0.35 * grown);
+    for (let i = 0; i < L - 1; i++) {
+      const p = at(i + 0.5); if (!p) break;
+      const n = legs.indexOf(p.l), other = p.t < 0.5 ? legs[n + 1] : legs[n - 1]; let ang = Math.atan2(p.l.v[1], p.l.v[0]);
+      if (other && (other.v[0] !== p.l.v[0] || other.v[1] !== p.l.v[1])) { const o = Math.atan2(other.v[1], other.v[0]); let df = o - ang; while (df > Math.PI) df -= 2 * Math.PI; while (df < -Math.PI) df += 2 * Math.PI; ang += df * (0.5 - Math.min(0.5, Math.abs(p.t < 0.5 ? p.t : 1 - p.t))); }
+      both(p.l, (far) => { const A = pos(p.l, p.t, far), r = w / 2 * (1 + 0.42 * Math.abs(Math.sin(2 * ang))), x = Math.cos(ang + Math.PI / 2) * r, y = Math.sin(ang + Math.PI / 2) * r; q.beginPath(); q.moveTo(A[0] - x, A[1] - y); q.lineTo(A[0] + x, A[1] + y); q.stroke(); });
+    }
+    q.globalCompositeOperation = "source-over"; both(legs[0], (far) => { const A = pos(legs[0], f, far); snakeEyes(s, q, A[0], A[1], D, grown); });
+    q.restore(); s.g.drawImage(s.lay, 0, 0, s.lay.width, s.lay.height, s.ox - 6, s.oy - 6, s.lay.width / k, s.lay.height / k);
+  }
+  // Two square eyes, looking where it's going, and at the next one when there is one
+  function snakeEyes(s, g, x, y, v, open, dead) {
+    const w = s.w, e = w * 0.27, side = [-v[1], v[0]], shut = s.blink < 0 && !dead ? 0.15 : open, food = s.food >= 0 ? s.cells[s.food] : null; let lx = v[0], ly = v[1];
+    if (food) { const h = s.body[0], dx = food.i % s.C - h % s.C, dy = Math.floor(food.i / s.C) - Math.floor(h / s.C), m = Math.hypot(dx, dy) || 1; lx = dx / m; ly = dy / m; }
+    if (s.ph === "wake") { const t = s.t; lx = t < 1.12 ? 0 : t < 1.27 ? -1 : t < 1.42 ? 1 : v[0]; ly = 0; }
+    [-1, 1].forEach((m) => {
+      const cx = x + v[0] * w * 0.17 + side[0] * w * 0.21 * m, cy = y + v[1] * w * 0.17 + side[1] * w * 0.21 * m, h = Math.max(1.5, e * shut);
+      g.fillStyle = "#FFFFFF"; g.fillRect(cx - e / 2, cy - h / 2, e, h);
+      if (shut > 0.4) { const p = e * 0.52, r = (e - p) / 2; g.fillStyle = "#0B0B0C"; if (dead) g.fillRect(cx - e / 2, cy - 1, e, 2); else g.fillRect(cx - p / 2 + lx * r, cy - Math.min(p, h) / 2 + ly * r * shut, p, Math.min(p, h)); }
+    });
+  }
+  function snakeFrame(t) {
+    const s = snk; if (!s) return; requestAnimationFrame(snakeFrame);
+    if (view !== "history" || histOpen !== "days" || !sheet.hidden) { snakeEnd(); return; } // left by the arrow at the top, or something opened
+    const dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0; s.last = t; if (document.hidden) { s.held = s.ph === "go"; return; }
+    snakeStep(s, dt); if (snk) snakeDraw(s);
+  }
+  function snakeEnd() { const s = snk; if (!s) return; snk = null; s.box.classList.add("out"); setTimeout(() => s.box.remove(), s.ph === "arm" || s.ph === "calm" ? 0 : 200); }
+  // The finger: it steers from wherever it is, as often as it changes its mind
+  function snakeFinger(el, x, y) {
+    let o = x == null ? null : [x, y];
+    const move = (ev) => {
+      const s = snk, t = ev.touches[0]; if (!s || !t) return; if (ev.cancelable) ev.preventDefault();
+      if (!o) o = [t.clientX, t.clientY]; const dx = t.clientX - o[0], dy = t.clientY - o[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+      o = [t.clientX, t.clientY]; s.held = false; if (s.ph === "go" || s.ph === "wake") snakeTurn(s, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "r" : "l") : dy > 0 ? "d" : "u");
+    };
+    el.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; o = t ? [t.clientX, t.clientY] : null; if (snk) snk.held = false; }, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    return move;
+  }
+  main.addEventListener("touchstart", (ev) => {
+    clearTimeout(snkT); const t = ev.touches[0], el = ev.target; if (snk || reduceMotion || view !== "history" || histOpen !== "days" || ev.touches.length !== 1 || !sheet.hidden || !el.closest("button") || !el.closest("button").parentElement || el.closest("button").parentElement.children.length < 40) return;
+    const x = t.clientX, y = t.clientY; let on = true;
+    const move = (e) => { const q = e.touches[0]; if (snk && snk.ph !== "arm") return; if (q && Math.hypot(q.clientX - x, q.clientY - y) > 10) { on = false; clearTimeout(snkT); if (snk) snk.ph = "calm"; } else if (snk && e.cancelable) e.preventDefault(); };
+    const up = (e) => { clearTimeout(snkT); el.removeEventListener("touchmove", move); el.removeEventListener("touchend", up); el.removeEventListener("touchcancel", up); if (snk && snk.ph === "arm") snk.ph = "calm"; else if (snk && snk.ph !== "calm" && e.cancelable) e.preventDefault(); };
+    el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", up, { passive: false }); el.addEventListener("touchcancel", up, { passive: false });
+    snkT = setTimeout(() => {
+      snk = snakeArm(el, x, y); if (!snk) return; const s = snk; buzz("tick"); requestAnimationFrame(snakeFrame);
+      snkT = setTimeout(() => { if (!on || snk !== s) return; s.t = 0; s.box.classList.add("on"); snakeGo(s); snakeFinger(el, x, y); snakeFinger(s.box); s.box.addEventListener("click", (e) => { if (snk !== s || s.ph !== "over" || !s.again) return; if (e.target.closest(".snk-again")) { s.box.classList.remove("again"); snakeGo(s); } else snakeEnd(); }); }, 560);
+    }, 440);
+  }, { passive: true });
+  document.addEventListener("keydown", (ev) => { const d = { ArrowRight: "r", ArrowLeft: "l", ArrowUp: "u", ArrowDown: "d" }[ev.key]; if (snk && d) { ev.preventDefault(); snakeTurn(snk, d); } });
   /*<EGGS*/
   // Long-press menus and text selection are for web pages; keep them only where you type.
   document.addEventListener("contextmenu", (ev) => { if (!ev.target.closest("input, textarea")) ev.preventDefault(); });
