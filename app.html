@@ -12645,7 +12645,10 @@ window.FX = (function () {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     x.on = true; if (back) { Promise.resolve(window.MOVE.ask ? window.MOVE.ask() : true).catch(() => false).then((ok) => { if (rep !== x) return; if (ok) hipsOn(); else { x.on = false; repStart(); } }); return; }
     if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); return; }
-    const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.party) moveOn(); else { x.on = false; repType(); } });
+    const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.kind !== "jump") moveOn(); else repUnfelt(); }); // the phone said no: a tap on the screen counts each one
+  }
+  // A jump can only be felt, so without readings there's nothing to count: its page says what to do about it
+  function repUnfelt() { repQuiet(); Object.assign(rep, { ph: "ready", from: 0, on: false, unfelt: true }); repDraw();
   }
   // A plank with the phone on the lower back (MOVE.plank): it starts by itself after two still seconds, feels the hips
   // drop, says so and buzzes, and stops when they go down or take the phone off. Without readings it's the clock.
@@ -12686,6 +12689,7 @@ window.FX = (function () {
       if (!rep.from) return;
       const left = 3 - Math.floor((now - rep.from) / 1000);
       if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
+      if (rep.kind === "jump" && !rep.felt) { repUnfelt(); return; }
       rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(t, x), depth: repDepth, note: repNote });
       say(rep.kind === "jump" ? "Jump" : "Go"); repBuzz(); repDraw(); return;
     }
@@ -12951,6 +12955,7 @@ window.FX = (function () {
   }
   // The figures, all the same person seen from the side: on the page before a set (it moves twice, then holds still) and on
   // the training sheet's squares. repPose(k, t): t = 0 where a rep begins, 1 at its other end.
+  const NO_FEEL = "The phone didn't let the app feel it move. Close the app, open it again and allow it.";
   const PIC = { // box = the page's picture, tile = the same figure cut out for a square, at t, say = what it shows
     push: { box: "0 0 340 150", tile: "8 6 262 134", at: 0, ms: 1250, say: "The phone lies on the floor under your chest", under: '<rect class="ph" x="150" y="126" width="62" height="6" rx="2"/><rect class="sc" x="154" y="124.5" width="54" height="2.5" rx="1"/>' },
     squat: { box: "0 0 340 262", tile: "38 74 262 186", at: 1, ms: 1500, say: "You hold the phone against your chest" },
@@ -13029,7 +13034,7 @@ window.FX = (function () {
       foot = '<div class="rep-pick">' + [["back", "hips", "On your back", "It feels your hips drop"], ["", "plank", "In front of you", "You watch the time"]].map(([w, p, n, t]) => '<button data-action="rep-start" data-w="' + w + '">' + repPic(p, true) + "<b>" + n + "</b><span>" + t + "</span></button>").join("") + '</div><button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
       const T = { push: ["Lay it under your nose", "Touch the screen on each one."], squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "Three jumps, the highest counts."] }[rep.kind];
-      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
+      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : rep.unfelt ? "<p>" + NO_FEEL + "</p>" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n && rep.kind !== "jump" ? '<button class="rep-no" data-action="rep-type">Type it in instead</button>' : "");
     } else if (P === "ready" && !rep.from) {
       main = '<div class="rep-how">' + repPic("push") + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2><p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + rep.best + "</b>." : "Each rep fills the screen.") + "</p><p>Pick it up when you're done.</p></div>";
@@ -13229,7 +13234,7 @@ window.FX = (function () {
   }
   // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
   function pPassHTML() {
-    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Under your nose: touch the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: "Hold it to your chest, jump three times" }[rep.kind];
+    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Under your nose: touch the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it", jump: rep.unfelt ? NO_FEEL : "Hold it to your chest, jump three times" }[rep.kind];
     return '<div class="pp">' + (m ? '<div class="pp-m" style="' + pVars(m.c) + '"><b>' + esc(m.n) + '</b><em class="num">' + repShow(m.v) + "</em></div>" : "") + '<div class="pp-n"><b class="pfit" data-h="' + Math.round(innerHeight * (rep.name.includes(" ") ? 0.15 : 0.26)) + '">' + pBig(rep.name) + '</b></div><div class="pp-h">' + repPic(rep.kind) + "<p>" + T + "</p></div></div>";
   }
   // The others across the screen, at what they did: a line behind the number, and a tab in front of it (tabs), side by side
