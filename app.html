@@ -8051,7 +8051,8 @@ window.FX = (function () {
   }
   const weekSeen = () => { try { localStorage.setItem("hundred-days-hard.weekSeen", addDays(lbWeek().week, -7)); } catch (e) { /* ignore */ } drawStrip(); };
   // Only with nothing else going on. If something is, the strip says the week is over until it's been seen.
-  function lbMaybe() { if (weekNews() && sheet.hidden && (view === "today" || view === "race") && !np && !document.hidden && !redHold) lbGo("replay"); }
+  const elsewhere = () => !!(rep || pEl() || trayOpen() || tear); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
+  function lbMaybe() { if (weekNews() && sheet.hidden && !elsewhere() && (view === "today" || view === "race") && !np && !document.hidden && !redHold) lbGo("replay"); }
   let replayT = [];
   const youFirst = (rows) => ["me", "them"].map((p) => rows.find((x) => x.p === p)); // you first, whoever won
   function lbReplay() {
@@ -8118,7 +8119,7 @@ window.FX = (function () {
   // ---------- back after two days or more away: the hundred, and nothing about what was missed ----------
   function backAgain() {
     const t = todayISO(); let was = ""; try { was = localStorage.getItem("hundred-days-hard.lastOpen") || ""; localStorage.setItem("hundred-days-hard.lastOpen", t); } catch (e) { return; }
-    if (S().setupDone && !roundSetup && was && diffDays(was, t) >= 3 && dayNum(t) <= TOTAL() && sheet.hidden && view === "today") lbGo("back");
+    if (S().setupDone && !roundSetup && was && diffDays(was, t) >= 3 && dayNum(t) <= TOTAL() && sheet.hidden && !elsewhere() && view === "today") lbGo("back");
   }
   function lbBackAgain() {
     const N = TOTAL(), t = todayISO(), cells = [];
