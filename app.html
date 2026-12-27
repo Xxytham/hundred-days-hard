@@ -12639,8 +12639,9 @@ window.FX = (function () {
     sayReady(); repGrow(btn, true);
   }
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
+  let readyT = 0;
   function repReady() {
-    if (!rep) return; if (rep.hold || rep.typed || !rep.n) repForget();
+    if (!rep) return; { const x = rep; clearTimeout(readyT); readyT = setTimeout(() => { if (rep === x && x.ph === "ready" && !x.from) repAwake(false); }, 5 * 60000); } // forgotten on its page: the screen may go dark after 5 minutes, and that closes it if (rep.hold || rep.typed || !rep.n) repForget();
     if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
@@ -12660,7 +12661,7 @@ window.FX = (function () {
     const now = Date.now();
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } return; } // no accelerometer: just start
-      if (!rep.from) { rep.from = now; rep.left = 5; repDraw(); }
+      if (!rep.from) { rep.from = now; rep.left = 5; repAwake(true); repDraw(); }
       const left = 5 - Math.floor((now - rep.from) / 1000);
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); say("Go"); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
@@ -12766,7 +12767,8 @@ window.FX = (function () {
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n; if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
+    rep.n = n; if (n >= 3599) { repDone(); return; } // an hour: it was forgotten
+    if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
     repPaint();
   }
   // The screen stays on while a hold is timed
