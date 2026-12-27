@@ -11900,6 +11900,14 @@ window.FX = (function () {
   const pAt = (r) => ({ getBoundingClientRect: () => r, querySelector: () => null, matches: () => false, textContent: "" }); // where a button was, once it's gone
 
   document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
+  // A finished set waits for Save. If the phone closes the app meanwhile (locked, put aside, another app), it's kept anyway
+  const LEFT_KEY = "hundred-days-hard.repLeft";
+  function repLeft() { try { if (document.hidden && rep && rep.quick && !rep.party && !rep.typed && rep.ph === "done" && rep.n) localSet(LEFT_KEY, JSON.stringify({ k: rep.kind, n: rep.n, d: todayISO(), at: Date.now() })); else localStorage.removeItem(LEFT_KEY); } catch (e) { /* ignore */ } }
+  document.addEventListener("visibilitychange", repLeft);
+  function repFound() {
+    let x = null; try { x = JSON.parse(localStorage.getItem(LEFT_KEY)); localStorage.removeItem(LEFT_KEY); } catch (e) { /* ignore */ } if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return;
+    const id = uid(); quickAdd(x.d, x.k, { id, n: Math.round(x.n), at: +x.at || 0, auto: true }); save(x.d); render(true); toast(kindN(x.k, x.n) + " kept", () => quickDel(x.d, id));
+  }
 
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
@@ -13351,6 +13359,7 @@ window.FX = (function () {
   setTimeout(takeTicks, 500); // once Now is drawn, so a day they finish is crossed off while you watch
   pushWidget();
   try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }
+  if (localGet(LEFT_KEY)) setTimeout(repFound, 600);
   { const p = partyLoad(); if (p && p.ph === "stand" && p.turns.length && Date.now() - p.at < 15 * 60000) setTimeout(() => { if (!rep && !pEl() && sheet.hidden) partyOpen(null); }, 400); } // a party the phone cut short is back at once
 })();
 </script>
