@@ -12752,7 +12752,8 @@ window.FX = (function () {
   }
   // The band you're earning fills as you go down (or up), and waits there until you're back
   function repDepth(p) {
-    if (!rep) return; if (Math.abs(p - rep.dp) > 0.03) { rep.dp = p; rep.dpAt = Date.now(); if (p > 0.12) rep.still = 0; }
+    if (!rep) return; const now = Date.now(), l = rep.dl || (rep.dl = []); l.push([now, p]); while (now - l[0][0] > 300) l.shift(); if (Math.abs(p - l[0][1]) > 0.12) rep.dpAt = now; // on the way down or up. Lowering it to look at it settles slowly, and isn't
+    if (Math.abs(p - rep.dp) > 0.03) { rep.dp = p; if (p > 0.12) rep.still = 0; }
     if (rep.back) { if (p > 0.08 && p < rep.back + 0.12) { rep.back = Math.min(rep.back, p); return; } rep.back = 0; } // a sit-up counts halfway down: the rest of the way isn't the next one
     if (p > rep.mx) rep.mx = p; else if (p < 0.05) rep.mx = 0;
     if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
@@ -14651,7 +14652,7 @@ window.FX = (function () {
       case "party-else": party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
       case "rep-start": repStart(el.dataset.w === "back"); break;
-      case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 400) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
+      case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 150 && !(Date.now() - rep.brush < 3000)) { rep.brush = Date.now(); break; } repDone(); break; // held to the chest, a thumb can land on it mid-rep; a second tap means it
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;
