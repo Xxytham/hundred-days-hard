@@ -8,7 +8,7 @@ Writes:
   drawable/ic_stat.xml         notification icon (the same single colour shape, filling 24dp)
   drawable/ic_splash.xml       launch screen: a small whole sheet hanging on the wall (light)
   drawable-night/ic_splash.xml the same in dark mode (the room goes dark, the paper stays paper)
-  font/bodoni.ttf              Bodoni Moda 900, digits and letters, for the widget's and notifications' figures (widgets can't
+  font/bodoni.ttf              Bodoni Moda 900, digits, letters and a name's marks, for the widget's and notifications' figures (widgets can't
                                use web fonts, so Widget.java draws them as pictures with this file)
   <preview>.svg                preview of the icon in a circle, a rounded square and themed
   <preview>-icon.svg           the full-bleed square icon (rendered to PNG for web/icons/)
@@ -139,7 +139,7 @@ open(OUT_SVG.replace(".svg", "-icon.svg"), "w").write(
 from fontTools import subset
 fig = instancer.instantiateVariableFont(TTFont(FONT), {"wght": 900, "opsz": 11})
 sub = subset.Subsetter(subset.Options())
-sub.populate(text="0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
+sub.populate(text="0123456789,. ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-\u2013'\u2019&+!?:/")
 sub.subset(fig)
 fig.flavor = None
 os.makedirs(OUT_RES + "/font", exist_ok=True)
