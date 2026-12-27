@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
+    private MoveSensor moves; // the same for squats and sit-ups
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -187,6 +188,7 @@ public class MainActivity extends Activity {
         super.onPause();
         visible = false;
         if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
+        if (moves != null) moves.stop();
     }
 
     @Override
@@ -732,6 +734,20 @@ public class MainActivity extends Activity {
         public void repStop() {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
         }
+
+        /** Squats and sit-ups: how the phone moves, to window.__move, and the screen kept on, until moveStop(). */
+        @JavascriptInterface
+        public void moveStart() {
+            runOnUiThread(() -> { if (moves == null) moves = new MoveSensor(MainActivity.this, MainActivity.this::js); moves.start(); });
+        }
+
+        @JavascriptInterface
+        public void moveStop() {
+            runOnUiThread(() -> { if (moves != null) moves.stop(); });
+        }
+
+        @JavascriptInterface
+        public boolean canMove() { return MoveSensor.has(MainActivity.this); }
 
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface
