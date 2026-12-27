@@ -2833,6 +2833,7 @@ body.on-today #main { gap: 16px; }
     const due = backupDue || changed.size > 0;
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
+    liveLeave(); // a workout going: its next sets to the lock screen
   };
   document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
   window.addEventListener("pagehide", leaving);
@@ -3188,6 +3189,7 @@ body.on-today #main { gap: 16px; }
     clearTimeout(notifT); notifT = setTimeout(() => { try { notifT = -Date.now(); bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
   }
   window.__onResume = function () {
+    takeLive(); // sets logged on the lock screen, before anything else looks at the workout
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
     updateBack(); alertsRead();
@@ -4402,6 +4404,7 @@ body.on-today #main { gap: 16px; }
       stGroup("Notifications", [
         row("notifs", "goals", "Goals", "When you reach your steps" + (foodOn() ? ", protein, calories" : "") + " or sleep, and when every task is done.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
         row("evening", "evening", "Evening reminder", "What's left of your tasks, once, about 3 hours before bed.", { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false }),
+        bridge && bridge.live ? row("livenote", "live", "Workout", "Your next set on the lock screen while you lift, to log from there.", { action: "live-notif", v: s.liveNotif !== false ? "0" : "1", on: s.liveNotif !== false }) : "",
         row("upnote", "updates", "Updates", "When there's a new version."),
       ], last ? "Last checked while closed: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
   }
@@ -8255,7 +8258,7 @@ body.on-today #main { gap: 16px; }
   // Which page a row is on (a link to a row opens its page with that row open). These three pages are one row, already open.
   const SET_ALONE = ["share", "backup", "updates"];
   function setPageOf(k) {
-    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
+    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "livenote", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
   }
   function setGo(page, row) {
     if (page === "notes" || !page) alertsRead();
@@ -9760,7 +9763,7 @@ body.on-today #main { gap: 16px; }
     return '<div class="wl-donecard">' + (c ? '<b class="wl-big ' + c.st + '">' + c.pct + "</b><span>" + (c.st === "same" ? "Matches last time." : "on last time.") + "</span>" : '<b class="wl-big">' + n + "</b><span>" + (n === 1 ? "set" : "sets") + " done. Today sets the mark.</span>") + "</div>";
   }
   const restTxt = () => { const s = Math.max(0, Math.floor((Date.now() - wRest.at) / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-  const elapsedTxt = (w) => { if (!w || !w.startedAt || w.saved) return ""; const m = Math.floor((Date.now() - w.startedAt) / 60000); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " m"; };
+  const elapsedTxt = (w) => { if (!w || !w.startedAt || w.saved) return ""; const m = Math.max(0, Math.floor((Date.now() - w.startedAt) / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0") + " m"; };
   // The rest timer counts up from the set you just finished; the header's time from when the workout started
   let wTick = null;
   function wlTick() {
@@ -10075,7 +10078,7 @@ body.on-today #main { gap: 16px; }
   }
   // The log was opened again: rest goes on from the last set ticked
   function restBack(w) {
-    let last = null; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && (!last || x.t > last.x.t)) last = { e, x }; }));
+    const last = lastLogged(w);
     if (last && (!wRest || Math.abs(wRest.at / 1000 - last.x.t) > 2) && Date.now() - last.x.t * 1000 < 15 * 60000 && last.x.t * 1000 <= Date.now()) restStart(last.e, last.x, last.x.t * 1000);
   }
   const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest">Rest <b class="num">' + restTxt() + "</b></span>" : "");
@@ -10083,6 +10086,82 @@ body.on-today #main { gap: 16px; }
     if (!resting(w) || !wRest.need) return "";
     const gone = (Date.now() - wRest.at) / 1000;
     return '<i class="wl-gauge' + (restedUp() ? " ready" : "") + '" aria-hidden="true"><i style="animation-duration:' + wRest.need + "s;animation-delay:" + -gone.toFixed(2) + "s;transform:scaleX(" + Math.min(1, gone / wRest.need).toFixed(3) + ')"></i></i>';
+  }
+  // ---------- the lock screen (installed app, Live.java) ----------
+  // While a workout's going and the app isn't on screen, one notification holds the next set, the rest running and a button
+  // that logs the set as planned. The page is asleep then, so as it leaves it hands over every set still to come, in the
+  // order the log would offer them; the phone writes down what was logged, and the page takes it in when it's back.
+  const LIVE_FOR = 90 * 60000; // untouched this long, the workout isn't going any more
+  const liveOn = () => !!(bridge && bridge.live) && S().liveNotif !== false;
+  const lastLogged = (w) => { let l = null; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && (!l || x.t > l.x.t)) l = { e, x }; })); return l; };
+  const liveTxt = (x, e) => {
+    const wt = x.w > 0 ? fmtW(x.w) + " " + e.unit : "";
+    return isIso(e.name) ? (wt ? wt + ", " : "") + fmtSec(x.r) + " hold" : isAssisted(e.name) && wt ? wt + " assist × " + x.r : wt ? (isBodyMove(e.name) ? "+" : "") + wt + " × " + x.r : x.r + (x.r === 1 ? " rep" : " reps");
+  };
+  // Every set still to do: the exercise you're on, the rest of its group, then the other groups
+  function liveSets(w) {
+    const own = groupsFor(w.type), gs = sheetGroups(w).map((g) => w.exercises.filter((e) => inGroup(e, g, own))).filter((l) => l.length), last = lastLogged(w), out = [];
+    const at = w.exercises.find((e) => e.id === wFocus && !exFinished(e)) || (last && last.e), gi = Math.max(0, gs.findIndex((l) => l.includes(at)));
+    const turn = (l, i) => l.slice(i).concat(l.slice(0, i));
+    turn(gs, gi).flatMap((l) => turn(l, Math.max(0, l.indexOf(at)))).forEach((e) => {
+      if (exFinished(e)) return;
+      const c = { ...e, setList: ensureSets(e).map((x) => ({ ...x })) }; fillRows(c);
+      const l = c.setList, n = l.filter((x) => x.kind !== "warm").length, fresh = !(e.last || []).length && !doneSets(e).length && !l.some((x) => x.w > 0) && !isBodyMove(e.name) && !isIso(e.name);
+      l.forEach((x, k) => { if (!isDone(x) && out.length < 80) out.push({ e: e.id, k, n: e.name, g: e.group, u: e.unit, w: x.w, r: x.r, ...(x.kind ? { kind: x.kind } : {}), t: fresh ? e.name : liveTxt(x, e), s: fresh ? "First time. Tap to log it" : e.name + (x.kind === "warm" ? ", warm-up" : ", set " + l.slice(0, k + 1).filter((y) => y.kind !== "warm").length + " of " + n), ...(fresh ? { ask: 1 } : {}), need: x.kind === "warm" ? 0 : restFor(e), ex: e }); });
+    });
+    return out;
+  }
+  // The bar as it's loaded for a set, square, for beside the words
+  function barShot(e, w) {
+    const b = barOf(e); if (b == null) return "";
+    try {
+      const A = (bar && bar.art) || barArt(43, 3, "\"Schibsted Grotesk\""), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"], cv = document.createElement("canvas"), to = document.createElement("canvas");
+      let x = 0; const ps = barLoad(w, b, e.unit).map((k) => { const p = A.pl[e.unit + k] || (A.pl[e.unit + k] = barPlate(P.find((q) => q[0] === k), A.u, A.dpr, A.font)), o = { p, x }; x += p.t; return o; });
+      const side = Math.max(A.u * 2 + 6, x + 34); cv.width = cv.height = Math.round(side * A.dpr); barPaint(cv, A, side + 40, side, ps, (side - x) / 2 + 5);
+      to.width = to.height = 168; const g = to.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, 168, 168); return to.toDataURL("image/png").split(",")[1];
+    } catch (err) { return ""; }
+  }
+  function liveLeave() {
+    if (!bridge || !bridge.live || !S().setupDone) return;
+    takeLive();
+    const d = todayISO(), w = peekDay(d).workout, last = w && lastLogged(w), touched = w ? Math.max(w.startedAt || 0, last ? last.x.t * 1000 : 0) : 0;
+    try {
+      if (!liveOn() || practice || !w || w.saved || Date.now() - touched > LIVE_FOR) { bridge.liveEnd(); return; }
+      restKnown = null;
+      const sets = liveSets(w), pics = {}; let np0 = 0;
+      sets.forEach((x) => { const e = x.ex, b = barOf(e); delete x.ex; if (b == null) return; const k = e.unit + b + "-" + barLoad(x.w, b, e.unit).join("-"); if (pics[k] == null && np0 < 6) { np0++; pics[k] = barShot(e, x.w); } if (pics[k]) x.p = k; });
+      bridge.live(JSON.stringify({ id: w.startedAt || 0, d, y: w.type, name: typeName(w.type) + " day", at: last ? last.x.t * 1000 : 0, need: last && last.x.kind !== "warm" ? restFor(last.e) : 0, till: touched + LIVE_FOR, sets, pics }));
+    } catch (err) { /* the app itself has everything */ }
+  }
+  // The sets logged there, into the workout they belong to: each in the row it was shown for, else the next one free, else
+  // one more. A set carries the second it was logged (t), so the same one is never taken in twice.
+  function takeLive() {
+    let l = []; try { l = bridge && bridge.liveLog ? JSON.parse(bridge.liveLog() || "[]") : []; } catch (e) { return; }
+    if (!Array.isArray(l) || !l.length || !S().setupDone) return;
+    const days = new Set(); let lastEx = null;
+    l.forEach((x) => {
+      if (!x || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(x.t > 0) || !(+x.r > 0) || !x.n) return;
+      const day = getDay(x.d), w = day.workout || (day.workout = { type: x.y || "other", saved: false, savedAt: null, startedAt: x.id || x.t * 1000, exercises: [] });
+      if (w.exercises.some((e) => (e.setList || []).some((y) => y.t === x.t))) return; // it's in already
+      let e = w.exercises.find((y) => y.id === x.e) || w.exercises.find((y) => exKey(y.name) === exKey(x.n));
+      if (!e) { e = { id: String(x.e || uid()), name: x.n, unit: x.u === "kg" ? "kg" : "lb", group: validGroup(x.g) ? x.g : groupFor(x.n, w.type), last: [], setList: [], filled: true }; w.exercises.push(e); }
+      else if (!w.saved) fillRows(e);
+      const set = e.setList, put = { w: e.unit === x.u ? +x.w || 0 : half(toUnit(+x.w || 0, x.u, e.unit)), r: +x.r, t: x.t, ...(x.kind ? { kind: x.kind } : {}) };
+      const open = (y) => y && !isDone(y) && (y.kind === "warm") === (x.kind === "warm"), k = open(set[x.k]) ? x.k : set.findIndex(open);
+      if (k >= 0) { const { done, ...was } = set[k]; set[k] = { ...was, ...put }; } else set.push(put);
+      syncEx(e, bodyFinder()(x.d)); days.add(x.d); lastEx = e;
+    });
+    days.forEach((d) => { const day = getDay(d); if (day.workout.saved) autoMetricHabits(day, d); save(d); });
+    writeNew(); try { bridge.liveTaken(JSON.stringify(l)); } catch (e) { /* asked again next time; they're known by then */ }
+    if (!days.size) return;
+    render();
+    const w = peekDay(viewDate).workout;
+    if (!sheet.hidden && !sheetMode && w && !w.saved && days.has(viewDate)) {
+      if (np && np.t === "set") np = null;
+      Object.keys(curSet).forEach((k) => delete curSet[k]);
+      if (exFinished(lastEx)) { const nx = liveSets(w)[0]; wFocus = nx ? nx.e : lastEx.id; wGroup = null; } else { wFocus = lastEx.id; wGroup = null; }
+      restBack(w); drawWorkout();
+    }
   }
   // ---------- a new best, the moment it's logged ----------
   // The set's row is run through with the highlighter; as the stroke lands the bar comes down, its plates go gold, sparks fly
@@ -10188,7 +10267,11 @@ body.on-today #main { gap: 16px; }
   // Last time's sets that aren't in today's list yet become rows to tick (pending, done: false)
   function fillPlanned(e) {
     const w = peekDay(viewDate).workout;
-    if (!w || w.saved || !findEx(e.id) || e.filled) return;
+    if (!w || w.saved || !findEx(e.id)) return;
+    fillRows(e);
+  }
+  function fillRows(e) {
+    if (e.filled) return;
     e.filled = true; // once: a set you remove stays removed
     const l = ensureSets(e), last = lastPlan(e), plan = plannedSets(e);
     for (let i = l.length; i < plan; i++) { const x = last[i] || l[l.length - 1] || { w: 0, r: 10 }; l.push({ w: x.w, r: x.r, done: false, ...(x.kind ? { kind: x.kind } : {}) }); }
@@ -11639,6 +11722,10 @@ body.on-today #main { gap: 16px; }
         S().evening = el.dataset.v === "1"; save("settings"); render(true);
         if (S().evening && alertsWhy() === "off") alertsFix();
         break;
+      case "live-notif":
+        S().liveNotif = el.dataset.v === "1" ? undefined : false; if (S().liveNotif == null) delete S().liveNotif; save("settings"); render(true);
+        if (liveOn() && alertsWhy() === "off") alertsFix();
+        break;
       case "goal-notifs": {
         S().goalNotifs = el.dataset.v === "1"; save("settings"); render(true);
         if (S().goalNotifs && alertsWhy() === "off") alertsFix();
@@ -11647,6 +11734,7 @@ body.on-today #main { gap: 16px; }
       case "alerts-fix": alertsFix(el.dataset.k); break;
       case "alerts-show":
         if (alertsWhy() === "off") { alertsFix(); break; }
+        if (el.dataset.k === "live") { const kg = S().unit === "kg", e = { id: "", name: "Bench press", unit: kg ? "kg" : "lb", setList: [{ w: kg ? 85 : 185, r: 8 }], last: [] }; bridge.liveShow(JSON.stringify({ id: 1, name: "Push day", at: Date.now() - 48000, till: Date.now() + 300000, sets: [{ t: liveTxt(e.setList[0], e), s: "Bench press, set 3 of 4", p: "a" }], pics: { a: barShot(e, e.setList[0].w) } })); break; }
         bridge.alertsShow(el.dataset.k, update || bridge.appVersion(), update ? updateName : mineName, update ? updateAbout : mineAbout);
         toast("Swipe down to see it"); break;
       case "note-x": noteOut(el.closest(".nt")); break;
@@ -11959,6 +12047,11 @@ body.on-today #main { gap: 16px; }
       updateWant = true; lastUpdateCheck = 0; checkForUpdate(); return;
     }
     if (type === "pushups") { trayGo(false); repQuick(null); return; } // over whatever is open
+    if (type === "workout") { // tapped the workout on the lock screen: its log, where it was left
+      if (!S().setupDone || rep) return; const w = peekDay(todayISO()).workout; if (!sheet.hidden && viewDate === todayISO() && !sheetMode) return;
+      trayGo(false); if (!sheet.hidden) closeSheet(); view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
+      if (w) { if (w.saved) showBreakdown(viewDate); else openWorkout(); } return;
+    }
     if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;
     trayGo(false);
     if (!sheet.hidden) closeSheet();
@@ -11979,6 +12072,7 @@ body.on-today #main { gap: 16px; }
   render(true);
   healthSync();
   scheduleFileBackup();
+  takeLive(); // sets logged on the lock screen while the app was closed
   regroupOnce(); othersOnce(); closeOldDrafts(false);
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
   setTimeout(whatsNew, 700);

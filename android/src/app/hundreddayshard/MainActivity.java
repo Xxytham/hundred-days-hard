@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
                 pushInsets();
-                io.execute(() -> { Note.channels(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
+                io.execute(() -> { Note.channels(MainActivity.this); Live.channel(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -164,7 +164,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if (d.getHost() != null && d.getHost().matches("today|update|race")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
+        if (d.getHost() != null && d.getHost().matches("today|update|race|workout")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
@@ -190,9 +190,16 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (!loaded) io.execute(() -> Live.back(this)); // gone before the page could say what's going
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         visible = true;
+        io.execute(() -> Live.away(this)); // the workout's own screen has it now
         if (loaded) js("window.__onResume && window.__onResume()");
     }
 
@@ -489,6 +496,23 @@ public class MainActivity extends Activity {
         /** The page has saved these. */
         @JavascriptInterface
         public void ticksTaken(String json) { Left.taken(MainActivity.this, json); }
+
+        /** The workout on the lock screen (Live): the page leaves with one going, none is, sets logged there, and those it has saved. */
+        @JavascriptInterface
+        public void live(String json) { Live.from(MainActivity.this, json, visible); }
+
+        @JavascriptInterface
+        public void liveEnd() { Live.end(MainActivity.this); }
+
+        @JavascriptInterface
+        public String liveLog() { return Live.log(MainActivity.this); }
+
+        @JavascriptInterface
+        public void liveTaken(String json) { Live.taken(MainActivity.this, json); }
+
+        /** One to look at, from Settings. */
+        @JavascriptInterface
+        public void liveShow(String json) { Live.show(MainActivity.this, json); }
 
         @JavascriptInterface
         public String goalsSent() {
