@@ -2357,7 +2357,7 @@ body.on-today #main { gap: 16px; }
 .lb-h h2 { font-size: min(38px, 15vw / var(--tz)); }
 .rw-tb b { font-size: min(52px, 17vw / var(--tz)); } .rw-sep { font-size: min(44px, 14vw / var(--tz)); }
 .big .day { grid-template-columns: minmax(0, 1fr); }
-.big .daynum { max-width: 100%; } .big .pad-h small i { display: none; } .big .daynum .of { white-space: nowrap; }
+.big .daynum { max-width: 100%; } .big .pad-h small i { display: none; } .big .daynum .of { white-space: nowrap; } .big .daynum .of.far { white-space: normal; }
 .big .sh-top > span, .big .sh-date { flex-wrap: wrap; column-gap: 6px; }
 .big .habit.task { grid-template-columns: 44px minmax(0, 1fr); padding: 10px 0; }
 .big .habit.task .l { grid-row: 1 / span 2; }
@@ -6734,7 +6734,7 @@ window.FX = (function () {
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<div class="daynum"><button data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : rd ? "Day " + rd.n + " of round " + rd.r : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span></button>" +
-          '<div class="of">' + of + marks + "</div></div>" +
+          '<div class="of' + (inRange || rd ? "" : " far") + '">' + of + marks + "</div></div>" +
         (isToday ? countdownHTML() : "") +
       "</div>" +
       '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
@@ -11608,7 +11608,6 @@ window.FX = (function () {
     delete state.days[PRACTICE_DATE];
     viewDate = PRACTICE_DATE;
     openPlan(type);
-    toast("Practice run. Nothing you do is saved.");
   }
   function practiceEnd() {
     if (!practice) return;
