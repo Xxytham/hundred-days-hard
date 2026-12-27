@@ -12388,7 +12388,7 @@ window.FX = (function () {
   // gets the calm scenes, whose own light stays within a quarter.
   function repSense(onRep) {
     const STEP = Math.log(1.6), GAP = 450, SETTLE = 200; // away for SETTLE ms before a near is over: the sensor flickers at its edge
-    let near = false, off = 0, up = true, ext = null, nearIn = false, last = -1e9, until = 0, top = 0;
+    let near = false, off = 0, up = true, ext = null, nearIn = false, last = -1e9, from = 0, until = 0, top = 0;
     const by = { near: 0, light: 0 }, deep = [], needsLight = () => by.light * 4 >= by.near;
     const hit = (t, how) => { if (t - last < GAP) return; last = t; by[how]++; onRep(t, how); };
     const mine = () => { const l = deep.slice(-7).sort((a, b) => a - b); return by.light && (l.length > 2 || needsLight()) ? Math.max(STEP * 1.35, l.length ? l[l.length >> 1] * 0.6 : 0) : 0; };
@@ -12397,14 +12397,14 @@ window.FX = (function () {
       if (isNear) { near = true; off = 0; }
       else if (near) { if (!off) off = t; else if (t - off >= SETTLE) { near = false; off = 0; hit(t, "near"); } }
       if (lux < 0) return;
-      const x = Math.log(lux + 2), lit = t < until, S = lit ? mine() : STEP;
+      const x = Math.log(lux + 2), lit = t >= from && t < until, S = lit ? mine() : STEP;
       if (ext == null) ext = x;
       if (!S) { up = true; ext = x; return; }
       if (up) { if (x > ext) ext = x; else if (x < ext - S) { up = false; top = ext; ext = x; nearIn = near || t - last < 300; } }
       else if (x < ext) ext = x;
       else if (x > ext + S) { up = true; if (!lit) deep.push(top - ext); ext = x; if (!nearIn) hit(t, "light"); }
     };
-    feed.play = (t, ms) => (until = t + ms + 400); feed.needsLight = needsLight;
+    feed.play = (t, ms) => { from = t; until = t + ms + 400; }; feed.needsLight = needsLight;
     return feed;
   }
   // The most reps (or seconds) ever in one set of an exercise: what the counter fills up to
@@ -12463,8 +12463,8 @@ window.FX = (function () {
       if (left <= 0) { rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.up = 0; rep.sense = repSense(repHit); say("Go"); repBuzz(); repDraw(); }
       else if (left !== rep.left) { rep.left = left; repDraw(); }
     } else if (rep.ph === "count") {
-      const sh = rep.shake || 0; // until then a celebration's blow shakes the phone, which can read as tilted: it takes much longer to be sure
-      if (rep.flat === 0) { if (!rep.up) rep.up = now; else if (now < sh ? now - rep.up > 1500 : now - Math.max(rep.up, sh) > 350) repLifted(rep.up); }
+      const sh = rep.shake || 0, seen = rep.read || now; // sh: until then a celebration's blow shakes the phone, which can read as tilted: it takes much longer to be sure
+      if (rep.flat === 0) { if (!rep.up) rep.up = rep.tilt || now; if (seen < sh ? seen - rep.up > 1500 : seen - Math.max(rep.up, sh) > 350) repLifted(rep.up); }
       else rep.up = 0;
       if (rep && rep.ph === "count" && !rep.n && !rep.hint && now - rep.t0 > 12000) { rep.hint = true; repDraw(); }
       if (rep && rep.ph === "count" && now - Math.max(rep.t0, rep.at[rep.at.length - 1] || 0) > 180000) { if (rep.n) repDone(); else repClose(); } // forgotten on the floor
@@ -12491,7 +12491,7 @@ window.FX = (function () {
     const g = rep.g, G = Math.hypot(gx, gy, gz) || 1, u = [gx / G, gy / G, gz / G];
     if (!g || u[0] * g[0] + u[1] * g[1] + u[2] * g[2] < 0.997 || Math.hypot(ax, ay, az) > 1.6) { rep.stir = Date.now(); rep.g = u; } // still = within 4 degrees and no push
     rep.gy = u[1]; rep.gz = u[2]; rep.felt = true;
-    if (rep.ph === "count" && rep.move) rep.move(t, gx, gy, gz, ax, ay, az);
+    if (rep.ph === "count" && rep.move && t >= rep.t0) rep.move(t, gx, gy, gz, ax, ay, az); // one from before "go" that arrives late isn't part of the set
   }
   function moveTick() {
     const now = Date.now(); if (!rep) return;
@@ -12504,7 +12504,7 @@ window.FX = (function () {
       if (!rep.from) return;
       const left = 3 - Math.floor((now - rep.from) / 1000);
       if (left > 0) { if (left !== rep.left) { rep.left = left; buzz("tick"); repDraw(); } return; }
-      rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(Date.now(), x), depth: repDepth, note: repNote });
+      rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(t, x), depth: repDepth, note: repNote });
       say(rep.kind === "jump" ? "Jump" : "Go"); repBuzz(); repDraw(); return;
     }
     if (rep.ph !== "count") return;
@@ -12567,7 +12567,7 @@ window.FX = (function () {
   const repBuzz = () => { try { if (bridge && bridge.repBuzz) bridge.repBuzz(); } catch (e) { /* ignore */ } };
   // Every tenth, and the one that draws level with your best, knock twice
   function repHit(t, info) {
-    const x = rep; if (!x || x.ph !== "count" || (x.up && !(Date.now() < x.shake))) return;
+    const x = rep; if (!x || x.ph !== "count" || (x.up && t >= x.up && !(t < x.shake))) return;
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0; x.back = x.dp > 0.08 ? x.dp : 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
@@ -12706,13 +12706,22 @@ window.FX = (function () {
       }, 110);
     }, 420);
   }
-  function repFeed() {
+  // Every reading carries the time it was made (at, the phone's clock; a touch its own), because the page can be busy for a
+  // second, making a celebration ready, and then gets a whole push-up at once. The two clocks are matched by the smallest
+  // difference seen: a reading is never early, only late. An older app sends no time: then it's the moment it arrives.
+  function repFeed(t) {
     if (!rep || rep.ph !== "count" || !rep.sense) return;
-    const n = rep.near || rep.touch, left = rep.was && !n; rep.was = n;
-    rep.sense(Date.now(), n, rep.lux);
-    if (left) setTimeout(repFeed, 210); // so a rep shows as soon as it has settled, not at the next reading
+    const n = rep.near || rep.touch, left = rep.was && !n; rep.was = n; t = t || Date.now(); if (t < rep.t0) return; // made before "go"
+    rep.sense(t, n, rep.lux);
+    if (left) setTimeout(() => { if (rep && !rep.near && !rep.touch) repFeed(t + 210); }, 210); // so a rep shows as soon as it has settled, not at the next reading
   }
-  window.__rep = (near, lux, flat) => { if (!rep) return; rep.near = near === 1; rep.lux = lux; rep.flat = flat; rep.blind = near < 0 && lux < 0; repFeed(); };
+  window.__rep = (near, lux, flat, at) => {
+    if (!rep) return; const now = Date.now(); let t = now;
+    if (at > 0) { if (rep.clock == null || now - at < rep.clock) rep.clock = now - at; t = at + rep.clock; }
+    if (flat === 0 && rep.flat !== 0) rep.tilt = t;
+    rep.near = near === 1; rep.lux = lux; rep.flat = flat; rep.read = t; rep.blind = near < 0 && lux < 0; repFeed(t);
+  };
+  const touchAt = (ev) => (ev.timeStamp > 0 && ev.timeStamp <= performance.now() ? Date.now() - (performance.now() - ev.timeStamp) : Date.now()); // when a finger (or a nose) came down, on the same clock
   // One red band per rep, stacked from the floor. The top of the screen is your best ever; past it everything is gold, the
   // bands get thinner so they still fit, and a black line stays where the old best was. The countdown is the same stack in
   // grey, running down.
@@ -12802,8 +12811,8 @@ window.FX = (function () {
       o.innerHTML = '<div class="rep-top"></div><div class="rep-body"><div class="rep-in"></div><div class="rep-fx" aria-hidden="true"></div></div>'; // .rep-fx: the celebrations' canvas, over the room
       document.body.appendChild(o);
       // Touching the screen counts too (chest, or a hand when the sensors can't see you): down is near, up is a rep
-      o.addEventListener("pointerdown", (ev) => { if (rep && rep.tap && rep.ph === "count" && !ev.target.closest("button") && Date.now() - (rep.at[rep.at.length - 1] || 0) > 250) repHit(Date.now()); });
-      const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(); };
+      o.addEventListener("pointerdown", (ev) => { if (rep && rep.tap && rep.ph === "count" && !ev.target.closest("button") && touchAt(ev) - (rep.at[rep.at.length - 1] || 0) > 250) repHit(touchAt(ev)); });
+      const t = (ev) => { if (!rep) return; rep.touch = ev.type === "touchstart" ? !ev.target.closest("button") : ev.touches.length > 0 && rep.touch; repFeed(touchAt(ev)); };
       ["touchstart", "touchend", "touchcancel"].forEach((x) => o.addEventListener(x, t, { passive: true }));
       o.addEventListener("touchmove", (ev) => { if (rep) ev.preventDefault(); }, { passive: false });
       // Holding − or + repeats, getting quicker
