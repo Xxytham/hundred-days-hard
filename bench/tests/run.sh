@@ -7,6 +7,7 @@
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
+#   snd1, snd2   every sound by itself, and each at its moment
 #   pair, saved (in bench/)   two phones and the server, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
 cat > "$OUT/list" <<L
@@ -34,6 +35,8 @@ data data.mjs
 note note.mjs
 blocker blocker.mjs
 tabs tabs.mjs
+snd1 snd.mjs each,count
+snd2 snd.mjs test,quiet
 pair ../pair.mjs
 saved ../saved.mjs
 L

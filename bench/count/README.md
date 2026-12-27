@@ -1,6 +1,6 @@
 # Does the counting hold? Made-up people and phones, and what to try with a real one
 
-Run from here: `node sim.mjs squat 400`, `node sim.mjs situp 400` (sets counted out of `app.html`; `MOVE=file` tries another copy), `node light.mjs` (push-ups by light and proximity, with the celebrations' own light from `light.json`), `node chair.mjs` (the test's chair stands). `body.mjs` is the made-up person and phone; `squats`, `situps`, `other` (plank, jump), `nothing` (what must not count) and `hard` (styles kept apart from tuning) are what they do. `test-model.js` is the crowd the test's number was checked on.
+Run from here: `node sim.mjs squat 400`, `node sim.mjs situp 400` (sets counted out of `app.html`; `MOVE=file` tries another copy), `node light.mjs` (push-ups by light and proximity, with the celebrations' own light from `light.json`). `body.mjs` is the made-up person and phone; `squats`, `situps`, `other` (plank, jump), `nothing` (what must not count) and `hard` (styles kept apart from tuning) are what they do. `test-model.js` is the crowd the test's number was checked on.
 The real recordings it was tried on are MM-Fit's (a public dataset, 21 workouts, a sensor in the ear); its gyroscope numbers are twice too big and its samples come late and in bunches.
 
 ## Thresholds

@@ -34,9 +34,9 @@ Whether notifications can get through, the screen that fixes it, and one of each
 
 The workout on the lock screen (see The workout on the lock screen). A receiver: the page's hand-over (`from()`, `files/live.json`), sets logged there (`liveLog` in the preferences, written down before anything else happens), the buzz when the rest is over, and the notification (id 10, channel `live`, "Workout"; 11 = one to look at). It's never up while the app is on screen: everything that puts it there or takes it away later than it was asked for looks at `MainActivity.visible` first (the page's process dying restarts the app, and the old screen's `onStop` comes after the new one is up).
 
-## `android/src/.../MoveSensor.java`, `Voice.java`
+## `android/src/.../MoveSensor.java`
 
-The movement readings (gravity and linear acceleration, about 50 a second, sent in batches as `window.__move([...])`) and the voice that counts (Android's own TextToSpeech). See `counter.md`.
+The movement readings (gravity and linear acceleration, about 50 a second, sent in batches as `window.__move([...])`). See `counter.md`.
 
 ## `android/src/.../PrivacyActivity.java`
 

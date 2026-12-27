@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.14 · The Sound update: plates, paper, bells and thunder
+- Push-ups, squats and sit-ups: every rep has a note, and it climbs as you get close to your best. Past it, each celebration has its own sound.
+- Plates clank onto the bar, a new best slams, a bell rings when you're rested, and the stamp on the Leaderboard thumps.
+- Cross off a day and you hear the marker. Tear one off and you hear the paper.
+- On vibrate only the counter, Party and the test make sounds. Settings, Look and sound turns them all off.
+- The voice is gone.
+- The test is push-ups and sit-ups now, 3 minutes. No more chair stands.
+
 ## v1.13.1 · The Party update: pass the phone around, and more that counts itself
 - Push-ups: every rep past your best gets its own celebration, bigger each time.
 - The phone also counts squats, sit-ups, planks and jumps, out loud if you like. Tap Now again to find them.

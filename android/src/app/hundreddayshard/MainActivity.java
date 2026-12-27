@@ -73,7 +73,6 @@ public class MainActivity extends Activity {
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
     private MoveSensor moves; // the same for squats and sit-ups
-    private Voice voice; // counts out loud
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -146,6 +145,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // a cheer that was waiting lands by itself, and is heard
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC); // the volume keys are for the app's own sounds
         web.addJavascriptInterface(new Bridge(), "AndroidBridge");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -210,7 +211,6 @@ public class MainActivity extends Activity {
         visible = false;
         if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
         if (moves != null) moves.stop();
-        if (voice != null) voice.release();
     }
 
     @Override
@@ -811,19 +811,11 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** Says a number or a word out loud, cutting off the one before; "" only gets the voice ready. */
+        /** Whether the phone rings out loud, not on silent or vibrate: the small sounds are only made when it does. */
         @JavascriptInterface
-        public void say(String text) {
-            runOnUiThread(() -> { if (!visible) return; if (voice == null) voice = new Voice(MainActivity.this); voice.say(text == null ? "" : text); });
+        public boolean loud() {
+            try { return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getRingerMode() == android.media.AudioManager.RINGER_MODE_NORMAL; } catch (Exception e) { return true; }
         }
-
-        @JavascriptInterface
-        public void quiet() {
-            runOnUiThread(() -> { if (voice != null) voice.quiet(); });
-        }
-
-        @JavascriptInterface
-        public boolean canSay() { return Voice.has(MainActivity.this); }
 
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface

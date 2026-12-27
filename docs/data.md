@@ -26,7 +26,7 @@ goals:    { updatedAt, list: [{ id, name, focus, group?, steps: [{ id, text, don
 days["YYYY-MM-DD"]: {
   kcal, protein, kcalSrc: null|"manual"|"health", weight, weightUnit? ("lb"|"kg", the unit it was made in, v1.11), habits: {habitId: bool},
   health: null | { steps, sleepMin, deepMin?, remMin?, lightMin?, sleepStart?, sleepEnd? (epoch ms, v1.1), bodyFat?, bmr?, restHr?, sleepHr?, hrv?, vo2?, spo2?, burned?, active?, nutr?: { fiber, sodium, vitC, … }, sessions?: [{ name, strength, start, min, sec?, kcal?, auto, walk?, miles?, steps?, row?, m?, water?, hr?, hrMax? }], meals?: [{ t, meal? (1–4), kcal?, protein?, name? }] (v1.1, today's and yesterday's food entries) },   (older days may also hold an unused waterL)
-  test?: { at, push?, stand?, sit?, knee? },   the fitness test, how many of each (v1.13; the number itself is never stored, `test.md`)
+  test?: { at, push?, sit?, knee? },   the fitness test, how many of each (v1.13; the number itself is never stored, `test.md`)
   moves?: [{ id, k: "squat"|"situp"|"plank"|"jump", n, at, auto? }],   the other counters' sets on the fly (v1.13; n = reps, seconds or cm; an unknown k is kept as it is)
   pushups?: [{ id, n, at, auto? }],   push-up sets on the fly, outside a workout (v1.9; auto = counted by the app)
   rows?: [{ id, m, sec, water?, iv?, src?, c2?, ses? }],   rowing times typed in or imported from a Concept2 logbook (v1.6/1.7); synced rows are sessions with row, sec, m and water
@@ -38,4 +38,4 @@ days["YYYY-MM-DD"]: {
 ```
 Backup file: `{ app: "100-days-hard", format: 1, exportedAt, settings, goals, days }`.
 
-On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `party`, `partyWho`, `voice`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.
+On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `party`, `partyWho`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.
