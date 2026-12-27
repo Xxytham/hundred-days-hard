@@ -41,7 +41,7 @@ async function walk(browser, url, opt) {
   const line = async (k) => { await p.page.evaluate(() => { const b = document.querySelector(".hp-back"); if (b) b.click(); }); await tap(`[data-action="hist"][data-k="${k}"]`, 120); }, day = async (n) => { await tab("history"); await line("days"); await p.page.evaluate((n) => { const l = [...document.querySelectorAll('.grid100 [data-action="open-day"]')]; l[Math.max(0, l.length - 1 - n)].click(); }, n); await wait(60); await look("day -" + n); };
   await each('.wk7 [data-action="open-day"]:not(:disabled)', 20); for (let i = 1; i < 9; i++) await day(i);
   await tab("today"); await tap('[data-action="now-done"]'); await tap('[data-action="now-done"]');
-  await tab("history"); for (const k of ["body", "heart", "sleep", "food", "energy"]) { await line(k); await tap('[data-action="stat-more"]'); await each('.body-tile', 30); }
+  await tab("history"); for (const k of ["body", "heart", "sleep", "food", "energy"]) { await line(k); await tap('[data-action="stat-more"]'); await each('.body-tile, .cells2 .hg', 30); }
   await line("strength"); await tap('[data-p="pull"]'); await each('[data-action="str-sel"]', 20); await tap('[data-p="cmp"]'); await each('[data-action="cmp-sel"]', 20);
   await line("energy"); await tap('[data-p="fuel"]');
   await line("rounds"); await each('[data-action="round-view"]'); await tap('[data-action="close-sheet"]', 500);

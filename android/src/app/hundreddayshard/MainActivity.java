@@ -749,6 +749,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean canMove() { return MoveSensor.has(MainActivity.this); }
 
+        /** Where the charts are on the screen, [[top, bottom], ...] in the page's own pixels: a swipe from the edge there is theirs, not Back. */
+        @JavascriptInterface
+        public void edges(String json) {
+            if (Build.VERSION.SDK_INT < 29) return;
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray l = new org.json.JSONArray(json);
+                    float d = getResources().getDisplayMetrics().density;
+                    java.util.List<android.graphics.Rect> r = new java.util.ArrayList<>();
+                    for (int i = 0; i < l.length(); i++) r.add(new android.graphics.Rect(0, (int) (l.getJSONArray(i).getInt(0) * d), web.getWidth(), (int) (l.getJSONArray(i).getInt(1) * d)));
+                    web.setSystemGestureExclusionRects(r);
+                } catch (Exception ignored) { }
+            });
+        }
+
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface
         public void setTheme(String t) {

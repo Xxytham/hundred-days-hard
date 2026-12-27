@@ -133,7 +133,7 @@ public class Widget extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_side, list ? View.VISIBLE : View.GONE);
         v.setViewVisibility(R.id.w_tasks, tasks > 0 && !low ? View.VISIBLE : View.GONE);
         if (tasks > 0) {
-            v.setImageViewBitmap(R.id.w_tasks, Art.marks(c, done, tasks, k, Math.min(10f, 92f / (Math.min(12, tasks) * 1.28f)), false));
+            v.setImageViewBitmap(R.id.w_tasks, Art.marks(c, done, tasks, k, Math.min(10f, 92f / (Math.min(12, tasks) * 1.28f))));
             v.setContentDescription(R.id.w_tasks, done + " of " + tasks + " tasks done");
         }
 

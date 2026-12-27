@@ -7,6 +7,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.service.notification.StatusBarNotification;
 import android.view.View;
@@ -19,9 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The notifications, laid out by the app (v1.10): the number that matters in Bodoni, what it means beside it, and opened
- * up, a bar against the goal and what's left today. Tasks the app can't tick by itself can be ticked right there. Three
- * kinds: a goal reached (or the calorie range passed), every task done, and an update. One of the first two at a time.
+ * The notifications, laid out by the app (v1.10): a picture that says it (Paper), a few words, and opened up, what's left
+ * today. Tasks the app can't tick by itself can be ticked right there. Four kinds: a goal reached (or the calorie range
+ * passed), every task done, the evening's reminder, and an update. One of the first two at a time.
  */
 final class Note {
     private Note() { }
@@ -31,12 +34,13 @@ final class Note {
 
     static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
 
+    interface Draw { Bitmap draw(); }
+
     /** The small one and the opened one, from the same parts. */
     static final class Parts {
-        String[] fig;                       // figure runs, or
-        String word;                        // a word in Bodoni
-        String title, small, big;           // beside it: the unit, and a few words; big = the line under the bar once it's opened
-        android.graphics.Bitmap bar, marks; // under it when it's opened
+        Draw pic, open;                     // the picture, closed and opened
+        String says, shows = "";            // the same in words: read out, and shown when it can't be drawn; and what else the opened one shows
+        String title, small, big;           // beside it, closed: two short lines; big = the line under it once it's opened
         List<Left.Row> rows = new ArrayList<>();
         boolean boxes = true;               // the rows can be ticked right there
         int most = 3;                       // rows shown
@@ -87,7 +91,7 @@ final class Note {
      *  a tap opens Now. */
     static void evening(Context c, JSONObject s, boolean quietly) {
         if (!may(c)) return;
-        Parts p = eveningParts(s);
+        Parts p = eveningParts(c, s);
         PendingIntent open = open(c, 7, "today");
         Notification.Builder b = new Notification.Builder(c, channel(c, "evening"));
         int n = p.rows.size();
@@ -97,12 +101,14 @@ final class Note {
         send(c, EVENING, b, p);
     }
 
-    static Parts eveningParts(JSONObject s) {
+    static Parts eveningParts(Context c, JSONObject s) {
         Parts p = new Parts();
         p.rows = Left.tasks(s);
         p.boxes = false; p.most = 6;
-        p.fig = new String[] {String.valueOf(p.rows.size())};
-        p.title = "left today";
+        int left = p.rows.size(), total = Math.max(left, Left.total(s));
+        p.title = "left today"; p.says = left + " left today"; p.shows = "of " + total;
+        p.pic = () -> Paper.left(c, left);
+        p.open = () -> Paper.leftBig(c, left, total, "left today");
         StringBuilder t = new StringBuilder();
         for (Left.Row r : p.rows) t.append(t.length() > 0 ? ", " : "").append(r.name);
         p.small = p.rows.size() == 1 && !p.rows.get(0).togo.isEmpty() ? t + ", " + p.rows.get(0).togo : t.toString();
@@ -124,15 +130,22 @@ final class Note {
 
     static void update(Context c, String version, String name, String about) {
         if (!may(c)) return;
-        Parts p = new Parts();
-        if (name.isEmpty()) p.fig = new String[] {version}; else p.word = name;
-        p.title = "is ready";
-        p.small = "Tap to install"; p.big = about.isEmpty() ? "Version " + version : about;
+        Parts p = updateParts(c, version, name, about);
         PendingIntent open = open(c, 4, "update");
         Notification.Builder b = new Notification.Builder(c, channel(c, "updates"));
         b.setContentTitle((name.isEmpty() ? "Version " + version : name) + " is ready").setContentText(about.isEmpty() ? "Tap to install" : about).setContentIntent(open).setAutoCancel(true);
         b.addAction(new Notification.Action.Builder(null, "Install", open).build());
         send(c, UPDATE, b, p);
+    }
+
+    static Parts updateParts(Context c, String version, String name, String about) {
+        Parts p = new Parts();
+        String what = name.isEmpty() ? version : name;
+        p.title = "is ready"; p.says = (name.isEmpty() ? "Version " + version : name) + " is ready";
+        p.small = "Tap to install"; p.big = about.isEmpty() ? "Version " + version : about;
+        p.pic = () -> Paper.update(c, what);
+        p.open = () -> Paper.updateBig(c, what, "is ready");
+        return p;
     }
 
     static Parts goalParts(Context c, JSONObject s, List<String> goals, boolean over) {
@@ -142,37 +155,41 @@ final class Note {
         String first = order.isEmpty() ? "calories" : order.get(0);
         boolean build = "build".equals(s.optString("aim"));
         double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 0);
-        Art.Look k = Art.Look.note();
-        int blueOver = 0xFF8A8A8A;
+        String[] fig;
+        double at, lo, hi = 0, end; // where it stands on a scale, the goal on it (or the range's two ends), and how long the scale is
+        boolean past = false;
         switch (first) {
             case "steps": {
-                double v = Today.num(s, "steps"), t = s.optDouble("stepsTarget", 1);
-                p.fig = new String[] {Today.fmt(v)}; p.title = "steps"; p.small = "Goal reached";
-                p.bar = Art.bar(v, t, 0, Math.max(v, t * 1.1), Art.GREEN, k);
+                at = Today.num(s, "steps"); lo = s.optDouble("stepsTarget", 1); end = Math.max(at, lo * 1.1);
+                fig = new String[] {Today.fmt(at)}; p.title = "steps"; p.small = "Goal reached";
                 break;
             }
             case "protein": {
-                double v = Today.num(s, "protein"), t = s.optDouble("proteinGoal", 1);
-                p.fig = new String[] {Today.fmt(v), " g"}; p.title = "of protein"; p.small = "Goal reached";
-                p.bar = Art.bar(v, t, 0, Math.max(v, t * 1.1), Art.GREEN, k);
+                at = Today.num(s, "protein"); lo = s.optDouble("proteinGoal", 1); end = Math.max(at, lo * 1.1);
+                fig = new String[] {Today.fmt(at), " g"}; p.title = "of protein"; p.small = "Goal reached";
                 break;
             }
             case "sleep": {
-                double v = Today.num(s, "sleepMin"), t = s.optDouble("sleepTarget", 8) * 60;
-                long m = Math.round(v);
-                p.fig = new String[] {String.valueOf(m / 60), " h ", String.valueOf(m % 60), " m"}; p.title = "of sleep"; p.small = "Goal reached"; p.big = "Past your " + Today.hours(t / 60) + " h goal";
-                p.bar = Art.bar(v, t, 0, Math.max(v, t * 1.1), Art.GREEN, k);
+                at = Today.num(s, "sleepMin"); lo = s.optDouble("sleepTarget", 8) * 60; end = Math.max(at, lo * 1.1);
+                long m = Math.round(at);
+                fig = new String[] {String.valueOf(m / 60), " h ", String.valueOf(m % 60), " m"}; p.title = "of sleep"; p.small = "Goal reached"; p.big = "Past your " + Today.hours(lo / 60) + " h goal";
                 break;
             }
             default: {
-                double lo = goal - 100, hi = goal + 100;
-                boolean past = !build && kcal > hi;
-                p.fig = new String[] {Today.fmt(kcal)}; p.title = "kcal";
-                p.small = build ? "Goal reached" : past ? "Over by " + Today.fmt(kcal - hi) : "In your range";
-                if (!build) p.big = past ? "Over your range by " + Today.fmt(kcal - hi) : hi - kcal >= 1 ? "In your range, with room for " + Today.fmt(hi - kcal) + " more" : "At the top of your range";
-                p.bar = build ? Art.bar(kcal, goal, 0, Math.max(kcal, goal * 1.1), Art.GREEN, k) : Art.bar(kcal, lo, hi, Math.max(kcal, hi * 1.1), past ? blueOver : Art.GREEN, k);
+                double top = goal + 100;
+                at = kcal; lo = build ? goal : goal - 100; hi = build ? 0 : top; end = Math.max(at, (build ? goal : top) * 1.1);
+                past = !build && kcal > top;
+                fig = new String[] {Today.fmt(kcal)}; p.title = "kcal";
+                p.small = build ? "Goal reached" : past ? "Over by " + Today.fmt(kcal - top) : "In your range";
+                if (!build) p.big = past ? "Over your range by " + Today.fmt(kcal - top) : top - kcal >= 1 ? "In your range, with room for " + Today.fmt(top - kcal) + " more" : "At the top of your range";
             }
         }
+        double a = at, l = lo, h = hi, e = end;
+        boolean met = !past;
+        String unit = p.title;
+        p.says = String.join("", fig) + " " + unit; p.shows = a + " " + l + " " + h + " " + e + " " + met;
+        p.pic = () -> Paper.goal(c, fig, met);
+        p.open = () -> Paper.goalBig(c, fig, unit, met, a, l, h, e);
         if (order.size() > 1) {
             List<String> also = new ArrayList<>();
             for (String g : order.subList(1, order.size())) also.add("protein".equals(g) ? "protein" : "calories".equals(g) ? "calories" : "steps".equals(g) ? "steps" : "sleep");
@@ -199,32 +216,44 @@ final class Note {
     static Parts dayParts(Context c, JSONObject s) {
         Parts p = new Parts();
         int streak = s.optInt("streak", 0) + 1; // the snapshot's run goes through yesterday until today is crossed off
-        p.fig = new String[] {String.valueOf(Math.max(1, Today.dayNumber(s)))};
-        p.title = "Every task is done"; p.small = "Tap to cross it off";
+        int day = Math.max(1, Today.dayNumber(s)), left = Math.max(0, s.optInt("total", 100) - day), n = Math.max(1, Left.total(s));
+        p.title = "Every task is done"; p.small = "Tap to cross it off"; p.says = "Day " + day + ". " + p.title; p.shows = left + " " + n;
         p.big = streak == 1 ? "Your first day crossed off" : "Makes " + streak + " in a row";
-        int n = Math.max(1, Left.total(s));
-        p.marks = Art.marks(c, n, n, Art.Look.note(), 20, true);
+        p.pic = () -> Paper.day(c, day);
+        p.open = () -> Paper.dayBig(c, day, left, n, p.title);
         return p;
     }
 
-    /** The two layouts, filled in. */
+    /** The two layouts, filled in. The opened picture is as wide as the notification, so it's sent small (a photo's kind of
+     *  file) and grows to fit; the closed one is sent as it is, because its size on the screen has to be exact. */
     static RemoteViews view(Context c, Parts p, boolean big) {
         RemoteViews v = new RemoteViews(c.getPackageName(), big ? R.layout.note_big : R.layout.note_small);
-        float h = big ? 46 : 27;
-        v.setImageViewBitmap(R.id.n_fig, p.word != null ? Art.word(c, p.word, h * 0.92f, Art.WHITE) : Art.figure(c, p.fig, h, Art.WHITE));
-        v.setTextViewText(R.id.n_title, p.title);
-        // The words stand on the number's line, not on the end of its comma
-        if (big) v.setViewPadding(R.id.n_title, 0, 0, 0, Math.round(Art.tail(c, p.fig, h) * c.getResources().getDisplayMetrics().density));
+        boolean drawn = false;
+        try {
+            if (big) v.setImageViewIcon(R.id.n_pic, opened(c, p)); else v.setImageViewBitmap(R.id.n_pic, p.pic.draw());
+            v.setContentDescription(R.id.n_pic, p.says);
+            drawn = true;
+        } catch (Throwable ignored) { v.setViewVisibility(R.id.n_pic, View.GONE); } // no room to draw it in: the words say it all
+        if (big) v.setViewVisibility(R.id.n_title, drawn ? View.GONE : View.VISIBLE);
+        v.setTextViewText(R.id.n_title, drawn ? p.title : p.says);
         v.setTextViewText(R.id.n_text, big ? p.big : p.small);
-        if (big) v.setViewVisibility(R.id.n_text, p.big == null ? View.GONE : View.VISIBLE);
+        if (!big && Paper.narrow(c) && c.getResources().getConfiguration().fontScale > 1) { Tick.size(v, R.id.n_title, 14); Tick.size(v, R.id.n_text, 13); } // whole words beat large ones cut off
         if (!big) return v;
-        v.setViewVisibility(R.id.n_bar, p.bar != null ? View.VISIBLE : View.GONE);
-        if (p.bar != null) v.setImageViewBitmap(R.id.n_bar, p.bar);
-        v.setViewVisibility(R.id.n_marks, p.marks != null ? View.VISIBLE : View.GONE);
-        if (p.marks != null) v.setImageViewBitmap(R.id.n_marks, p.marks);
+        v.setViewVisibility(R.id.n_text, p.big == null ? View.GONE : View.VISIBLE);
         v.setViewVisibility(R.id.rows, p.rows.isEmpty() ? View.GONE : View.VISIBLE);
         Tick.list(c, v, p.rows, p.most, Art.Look.note(), false, p.boxes);
         return v;
+    }
+
+    private static volatile Object[] last = {"", null}; // the opened picture made last, and what it shows
+
+    /** Ticking a task under a picture leaves the picture as it was, so it isn't drawn again (packing it takes a tenth of a second). */
+    private static Icon opened(Context c, Parts p) {
+        Configuration f = c.getResources().getConfiguration();
+        String key = p.says + "|" + p.shows + "|" + f.uiMode + "|" + f.fontScale + "|" + f.densityDpi;
+        Object[] l = last;
+        if (!key.equals(l[0])) last = l = new Object[] {key, Paper.small(p.open.draw())};
+        return (Icon) l[1];
     }
 
     private static void send(Context c, int id, Notification.Builder b, Parts p) {
