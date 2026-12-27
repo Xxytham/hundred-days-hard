@@ -12912,7 +12912,7 @@ window.FX = (function () {
   // grey, running down.
   const repTo = () => rep.test && rep.marks.length ? Math.max(rep.marks[0].v + Math.max(2, Math.round(rep.marks[0].v * 0.15)), repNow()) : rep.party ? (rep.best ? Math.max(rep.best, repNow()) : rep.kind === "jump" ? Math.max(40, repNow()) : Math.ceil((repNow() + 1) / (rep.hold ? 30 : 10)) * (rep.hold ? 30 : 10)) : ( // Party: the one in front; with nobody to beat, the next ten
     rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : rep.kind === "jump" ? 40 : 10), repNow())); // a finished set always fills the screen
-  const isBest = () => rep.best > 0 && repNow() > rep.best;
+  const shownN = (k, n) => (k === "jump" ? cmTxt(n) : n), isBest = () => rep.best > 0 && shownN(rep.kind, repNow()) > shownN(rep.kind, rep.best); // a jump is compared as it reads: 51 cm isn't past 50 where both say 20 in
   function repStack() {
     const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : rep.ph === "done" ? Math.max(1, n) : Math.min(150, Math.max(n, repTo() / u)); // done: whole bands, up to the very top
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
@@ -12936,7 +12936,7 @@ window.FX = (function () {
     const l = x.past || (x.past = repPast(x)), t = todayISO(), J = x.kind === "jump", U = (v) => (x.hold ? fmtSec(v) : J ? cmTxt(v) + cmUnit() : fmt(v)), top = (y) => Math.max(...y.l), sum = (a) => a.reduce((s, y) => s + y.l.reduce((p, v) => p + v, 0), 0);
     if (x.good != null && n === x.count && x.good >= n - 1 && n > 9) return "Straight the whole way";
     if (!l.length) return x.hold ? "Your first one" : J ? "Your first jumps" : "Your first set";
-    if (n === x.best) return "Level with your best";
+    if (shownN(x.kind, n) === shownN(x.kind, x.best)) return "Level with your best";
     const as = l.filter((y) => top(y) >= n).pop(), since = as ? l.filter((y) => y.d > as.d).length : 0, gap = as ? diffDays(as.d, t) : 0; // when you last did this many
     if (since > 1 && gap >= 14) return gap >= 60 ? "Best in " + Math.floor(gap / 30) + " months" : "Best in " + Math.floor(gap / 7) + " weeks";
     const days = new Set(l.map((y) => y.d).concat([t])); let run = 0; while (days.has(addDays(t, -run))) run++;
@@ -13095,7 +13095,7 @@ window.FX = (function () {
       const d = x.d || todayISO(), id = uid(); if (!(x.n > 0)) return;
       quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm");
-      toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
+      toast((x.best > 0 && shownN(x.kind, x.n) > shownN(x.kind, x.best) ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
       return;
     }
     const e = findEx(x.id); let k = x.k; if (!e) return;
@@ -13270,7 +13270,7 @@ window.FX = (function () {
   function partySkip() { const nx = partyNext(); if (!nx) return; const x = rep; repClose(true); party.turns.push({ p: x.p, n: 0, at: [], skip: true }); party.ph = "stand"; partySave(); partyDraw(); }
   // ---- the end. Everybody's band grows at once, from nothing, and stops at what they did; the one still growing has won
   // and floods the screen. Then their name, and something good and true about everyone else.
-  const pWinners = () => { const s = party.who.map((x, i) => pSum(i)), top = Math.max(...s); return top ? s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0) : []; };
+  const pWinners = () => { const s = party.who.map((x, i) => shownN(party.k, pSum(i))), top = Math.max(...s); return top ? s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0) : []; };
   function partyEnd() {
     const o = pEl(), s = party.who.map((x, i) => pSum(i)), max = Math.max(...s), W = pWinners();
     if (party.seen || reduceMotion || !W.length || !o.animate) { party.seen = true; partySave(); pResult(); return; }
