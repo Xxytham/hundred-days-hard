@@ -1217,6 +1217,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--sat) +
 .bk-due.bad { background: var(--ink); color: var(--sheet); }
 .tk { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; max-width: 120px; }
 .tk i { width: 12px; height: 12px; background: var(--sq); }
+.tk.one { flex-wrap: nowrap; align-items: flex-start; } .tk.one i { flex: 0 1 12px; min-width: 0; height: auto; aspect-ratio: 1; } /* up to 7 stay in one row beside a wide number like 80 */
 .tk i.on { background: var(--red); }
 .dsheet { padding-bottom: 18px; }
 .xmark path { stroke-width: 12; }
@@ -2059,7 +2060,7 @@ html.big .wl-rest span { display: none; }
 .su-sheet b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
-body.setup .toast { bottom: calc(var(--sab) + 150px); }
+body.setup .toast { bottom: auto; top: calc(var(--sat) + 10px); } /* Next and Back are at the bottom */
 /* Progress: Push / Pull / Legs as words on a rule */
 .secs.types { justify-content: flex-start; gap: 22px; margin-top: -4px; }
 .secs.types button[aria-pressed="true"] { color: var(--ink); font-weight: 800; }
@@ -6305,7 +6306,7 @@ window.FX = (function () {
     toast("Day 1 of round " + (r + 1));
     setTimeout(() => coachWrite(), 400); // the coach's first note of the new round
   }
-  const numWide = (v) => Math.max(2, String(v).length) * 0.68 + 0.5 + "em"; // as wide as its digits
+  const numWide = (v) => "calc(" + (Math.max(2, String(v).length) * 0.68 + 0.5) + "em * var(--tz, 1))"; // as wide as its digits, at the phone's text size
   const inlineNum = (id, val, max, label) => '<input class="inline-num num" style="width:' + numWide(val) + '" id="' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" value="' + val + '" aria-label="' + label + '">';
   function renderSetup() {
     const steps = setupSteps(), key = steps[Math.min(setupStep, steps.length - 1)];
@@ -6723,7 +6724,7 @@ window.FX = (function () {
     const of = inRange ? "<b>Day</b>of " + N : rd ? "<b>Day</b>of round " + rd.r : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
     // One square per task beside the number, filling red as they're done (the line through the number says the rest). Only
     // your own: the score is on the binding, and what the points are made of is on the Leaderboard (v1.10.1).
-    const marks = tasks.length ? '<span class="tk" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h, i) => "<i" + (i < done ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
+    const marks = tasks.length ? '<span class="tk' + (tasks.length < 8 ? " one" : "") + '" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h, i) => "<i" + (i < done ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
     // Backup: nothing while it's fine; a word to tap once a copy is due
     const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + "Back up" + "</button>" : "";
     const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / (rd ? rd.N : N)) * 20)); // the block: about 20 px at the start, one page edge at the end
@@ -9648,6 +9649,7 @@ window.FX = (function () {
   function statHero(b) {
     const m = b.m, name = lowName(m.name);
     if (m.kind === "line") return { v: lineTxt(m, b.last.v), s: name + (b.note ? ", asleep" : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
+    if (b.avg == null && !m.signed && b.dates[b.dates.length - 1] === todayISO() && b.vals[b.vals.length - 1] != null) return { v: m.show(b.vals[b.vals.length - 1]), s: name + " today", tone: "" }; // the first day: no average yet
     return { v: b.avg == null ? "–" : m.show(b.avg), s: m.total ? name + " this week" : "average " + name + (/sleep/i.test(m.name) ? " a night" : " a day"), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
   }
   // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
@@ -11867,8 +11869,9 @@ window.FX = (function () {
   // The Food zone's week (no coach): the last 7 days as squares, red where food was logged
   function logWeekHTML(date) {
     const days = [...Array(7)].map((_, i) => addDays(date, i - 6)), on = days.filter((x) => peekDay(x).kcal > 0).length, n = logStreak(date) || logStreak(addDays(date, -1));
-    if (!on) return ""; // nothing yet: nothing to count
-    const text = n >= 2 ? "Logged " + n + " days in a row" : on + " of the last 7 days logged";
+    const m = (S().rounds || []).length ? 7 : Math.min(7, dayNum(date)); // the first week isn't measured against days before day 1
+    if (!on || m < 2) return ""; // nothing yet: nothing to count
+    const text = n >= 2 ? "Logged " + n + " days in a row" : on + " of " + (m < 7 ? m : "the last 7") + " days logged";
     return '<div class="logwk" role="img" aria-label="' + text + '"><span class="logwk-sq">' + days.map((x) => '<i class="' + (peekDay(x).kcal > 0 ? "on" : "") + (x === date ? " now" : "") + '"></i>').join("") + "</span><span>" + text + "</span></div>";
   }
   // Where a workout sits: "Your 9th workout this round, and the 3rd this week."
@@ -13743,7 +13746,7 @@ window.FX = (function () {
         if (key === "goals") {
           if (draft.mode === "suggest") {
             const t = suggestTargets();
-            if (!t) { toast("Still need: " + suggestCheck().need.join(", ")); break; }
+            if (!t) { const e = main.querySelector(".su-need"); if (!e) break; buzz("tick"); e.scrollIntoView({ block: "nearest" }); if (!reduceMotion) e.animate([{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 240, easing: "ease-in-out" }); break; } // it says right there what's missing
             draft.kcal = t.kcal; draft.protein = t.protein;
           } else {
             if (!AIMS[draft.aim]) { toast("Pick a calorie goal: Lose fat or Build muscle"); break; }
@@ -13753,7 +13756,7 @@ window.FX = (function () {
           }
         }
         if (key === "done") { finishSetup(); break; }
-        setupStep++; render(true); window.scrollTo(0, 0);
+        hideToast(); setupStep++; render(true); window.scrollTo(0, 0);
         break;
       }
       case "setup-back": if (roundSetup && setupStep === 0) { exitRoundSetup(); break; } setupStep = Math.max(0, setupStep - 1); render(true); break;
