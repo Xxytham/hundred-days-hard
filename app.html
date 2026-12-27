@@ -11053,14 +11053,14 @@ window.FX = (function () {
   // neither is a rep.
   // A celebration (repFx()) lights the room up by itself, so play(t, ms) says when one runs. Until its light has settled a
   // dip has to be one of yours: at least 60% as deep as the ones you've made so far in this set (kept in deep), and never
-  // under 2.2x. If proximity has seen every rep so far, light just waits. A phone that goes by the light (needsLight())
+  // under 1.9x. If proximity has seen every rep so far, light just waits. A phone that goes by the light (needsLight())
   // gets the calm scenes, whose own light stays within a quarter.
   function repSense(onRep) {
     const STEP = Math.log(1.6), GAP = 450, SETTLE = 200; // away for SETTLE ms before a near is over: the sensor flickers at its edge
     let near = false, off = 0, up = true, ext = null, nearIn = false, last = -1e9, until = 0, top = 0;
     const by = { near: 0, light: 0 }, deep = [], needsLight = () => by.light * 4 >= by.near;
     const hit = (t, how) => { if (t - last < GAP) return; last = t; by[how]++; onRep(t, how); };
-    const mine = () => { const l = deep.slice(-7).sort((a, b) => a - b); return by.light && (l.length > 2 || needsLight()) ? Math.max(STEP * 1.7, l.length ? l[l.length >> 1] * 0.6 : 0) : 0; };
+    const mine = () => { const l = deep.slice(-7).sort((a, b) => a - b); return by.light && (l.length > 2 || needsLight()) ? Math.max(STEP * 1.35, l.length ? l[l.length >> 1] * 0.6 : 0) : 0; };
     const feed = (t, isNear, lux) => {
       if (isNear) nearIn = true;
       if (isNear) { near = true; off = 0; }
@@ -11558,7 +11558,7 @@ window.FX = (function () {
     let p = null; try { p = JSON.parse(localStorage.getItem(PARTY_KEY)); } catch (e) { /* ignore */ }
     if (!p || !KIND[p.k] || !Array.isArray(p.who) || !p.who.length || !Array.isArray(p.turns) || !(Date.now() - p.at < 12 * 36e5)) return null;
     p.who = p.who.filter((x) => x && x.n).slice(0, PMAX).map((x) => ({ n: String(x.n), c: PCOL[x.c] ? x.c : 0, ...(x.me ? { me: true } : {}) })); p.turns = p.turns.filter((t) => t && p.who[t.p]);
-    if (p.cur) { const c = p.cur; delete p.cur; if (c.n > 0 && p.who[c.p]) { p.turns.push(c); p.ph = "stand"; } } // the phone went off in the middle of a turn: what was counted stands
+    if (p.cur) { const c = p.cur; delete p.cur; if (c.n > 0 && p.who[c.p]) { p.turns.push(c); p.ph = "stand"; p.late = c; } } // the phone went off in the middle of a turn: what was counted stands
     return p;
   }
   const partyNew = () => { const w = partyKnown(); return { k: w.k, rounds: w.rounds, who: [{ n: w.me, c: 0, me: true }].concat(w.last.slice(0, PMAX - 1).map((n, i) => ({ n, c: i + 1 }))), turns: [], ph: "who" }; };
@@ -11574,7 +11574,7 @@ window.FX = (function () {
 
   function partyOpen(btn) {
     if (rep || pEl() || !S().setupDone) return;
-    party = partyLoad() || partyNew(); pAdd = null;
+    party = partyLoad() || partyNew(); pAdd = null; if (party.late) { const t = party.late; delete party.late; pMine(t, true); partySave(); }
     const o = document.createElement("div"); o.id = "party"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Party");
     document.body.appendChild(o); partyDraw(); repGrow(btn, true, o);
   }
@@ -11608,14 +11608,14 @@ window.FX = (function () {
     return pTop(x ? "" : "Who's in?", "party-ok", "Done") + '<div class="pa" style="' + pVars(c) + '"><input id="pa-in" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="go" aria-label="Name" placeholder="Name" value="' + (x ? esc(x.n) : "") + '"></div><div class="pa-l">' + (x ? "" : pAddList()) + "</div>";
   }
   function pAddList() {
-    const known = partyKnown().all.filter((n) => !party.who.some((y) => y.n.toLowerCase() === n.toLowerCase()));
+    const w = partyKnown(), known = (party.who.some((y) => y.me) ? [] : [w.me]).concat(w.all).filter((n) => !party.who.some((y) => y.n.toLowerCase() === n.toLowerCase()));
     return '<div class="pa-in">' + party.who.map((y) => '<span style="' + pVars(y.c) + '">' + esc(y.n) + "</span>").join("") + "</div>" + known.map((n) => '<button data-action="party-known" data-keepfocus data-n="' + esc(n) + '"><b>' + esc(n) + "</b>" + WL_IC.plus + "</button>").join("");
   }
   function pName() { const i = document.getElementById("pa-in"); return i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; }
   // Puts a name in. more = stay for another one (the box stays the same element, so the keyboard doesn't flinch)
   function pTake(n, more) {
     const same = (y) => y.n.toLowerCase() === n.toLowerCase(), x = party.who[pAdd];
-    if (n && !party.who.some((y) => y !== x && same(y))) { if (x) x.n = n; else party.who.push({ n, c: pFree() }); partyKeep(); }
+    if (n && !party.who.some((y) => y !== x && same(y))) { if (x) x.n = n; else party.who.push(Object.assign({ n, c: pFree() }, !party.who.some((y) => y.me) && n === partyKnown().me ? { me: true } : {})); partyKeep(); }
     if (more && n && !x && party.who.length < PMAX) { document.getElementById("pa-in").value = ""; document.querySelector("#party .pa").style.cssText = pVars(pFree()); document.querySelector("#party .pa-l").innerHTML = pAddList(); return; }
     const a = document.activeElement; if (a && a.id === "pa-in") a.blur(); pAdd = null; partyDraw();
   }
@@ -11623,7 +11623,7 @@ window.FX = (function () {
   // ---- the standings: a band each, as long as their total. Whoever just had a turn grows and moves to their place, and
   // can set the number right before the phone goes on
   function pStandHTML() {
-    const T = party.turns, last = T[T.length - 1], nx = partyNext(), max = Math.max(1, ...party.who.map((x, i) => pSum(i))), K = KIND[party.k], had = new Set(T.map((t) => t.p));
+    const T = party.turns, last = T[T.length - 1], nx = partyNext(), max = Math.max(1, ...party.who.map((x, i) => pSum(i))), K = KIND[party.k], had = new Set(T.filter((t) => !t.skip).map((t) => t.p));
     const order = party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b), r = nx ? nx.r + 1 : party.rounds;
     return pTop(party.rounds > 1 ? "Round " + (last && T.length % party.who.length === 0 ? T.length / party.who.length : r) + "" : "Party") + '<div class="ps">' + order.map((i) => { const x = party.who[i], v = pSum(i), now = last && last.p === i;
       return '<div class="ps-p' + (now ? " now" : "") + (had.has(i) ? "" : " wait") + '" data-i="' + i + '" style="' + pVars(x.c) + ";--w:" + (v / max).toFixed(4) + '"><i></i><div class="ps-t"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + '</em></div><div class="ps-t in" aria-hidden="true"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + "</em></div>" +
@@ -11639,7 +11639,7 @@ window.FX = (function () {
       if (d) { e.style.zIndex = e.classList.contains("now") ? 2 : 1; e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 420, delay: 900, fill: "backwards", easing: "cubic-bezier(0.3, 0.8, 0.2, 1)" }); } });
     if (at(party.turns[party.turns.length - 1].p) < was.indexOf(party.turns[party.turns.length - 1].p)) setTimeout(() => buzz("confirm"), 1150);
   }
-  const pNow = () => { const max = Math.max(1, ...party.who.map((x, i) => pSum(i))), had = new Set(party.turns.map((t) => t.p)); return { w: party.who.map((x, i) => pSum(i) / max), order: party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b) }; };
+  const pNow = () => { const max = Math.max(1, ...party.who.map((x, i) => pSum(i))), had = new Set(party.turns.filter((t) => !t.skip).map((t) => t.p)); return { w: party.who.map((x, i) => pSum(i) / max), order: party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b) }; };
   // ---- a turn: the counter, in their colour
   function partyTurn(btn) {
     const nx = partyNext(); if (!nx || rep) return;
@@ -11686,7 +11686,7 @@ window.FX = (function () {
   }
   function partyFix(d) {
     const t = party.turns[party.turns.length - 1]; if (!t || party.ph !== "stand") return; const v = Math.max(0, Math.min(999, t.n + d)); if (v === t.n) return;
-    const from = pNow(); t.n = v; pMine(t); partySave(); partyDraw(); const to = pNow(); if (String(from.order) !== String(to.order)) pMoveUp(from);
+    const from = pNow(); t.n = v; delete t.skip; pMine(t); partySave(); partyDraw(); const to = pNow(); if (String(from.order) !== String(to.order)) pMoveUp(from);
   }
   function partySkip() { const nx = partyNext(); if (!nx) return; const x = rep; repClose(true); party.turns.push({ p: x.p, n: 0, at: [], skip: true }); party.ph = "stand"; partySave(); partyDraw(); }
   // ---- the end. Everybody's band grows at once, from nothing, and stops at what they did; the one still growing has won
