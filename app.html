@@ -436,7 +436,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 /* The app's own notification (v1.12): it comes in from the top of Now for an update, or when notifications can't get through */
 .nt { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; min-height: 68px; padding: 14px; background: var(--note); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1), 0 10px 28px rgba(0, 0, 0, 0.13); touch-action: pan-y; font-size: min(16px, 18px / var(--tz)); }
 .nt-i { flex: none; width: 40px; height: 40px; } .nt-i svg { display: block; width: 100%; height: 100%; }
-.nt-t { flex: 999 1 9.6em; min-width: 0; font-weight: 650; line-height: 1.3; } .nt-t em { font: 800 1.44em/1 var(--font-display); letter-spacing: -0.01em; margin-right: 1px; } .nt-t small { display: block; margin-top: 3px; font-size: max(13px, 0.88em); font-weight: 500; line-height: 1.35; color: var(--dim); }
+.nt-t { flex: 999 1 9.6em; min-width: 0; font-weight: 650; line-height: 1.3; } .nt-t em { font: 800 1.44em/1 var(--font-display); letter-spacing: -0.01em; margin-right: 1px; } .nt-t span { white-space: nowrap; } .nt-t small { display: block; margin-top: 3px; font-size: max(13px, 0.88em); font-weight: 500; line-height: 1.35; color: var(--dim); }
 /* Beside the words when there's room, else a line of its own, as wide as the note */
 .nt-b { flex: 1 0 auto; display: flex; flex-wrap: wrap; gap: 10px; } .nt-b .btn { flex: 1 0 auto; min-height: 44px; padding: 0 16px; font-size: 1em; font-weight: 750; } .nt.low .nt-b { flex-basis: 100%; } .nt.low .btn { min-height: 48px; }
 .nt.x { padding-right: 46px; } .nt.x.low { padding-right: 14px; } .nt.x.low .nt-t { padding-right: 32px; }
@@ -448,7 +448,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 /* Share */
 .share { display: grid; justify-items: center; text-align: center; gap: 8px; padding-top: 14px; } .share-qr { width: min(78vw, 330px); background: #FFFFFF; } .share-qr svg { width: 100%; display: block; }
 .share h2 { margin-top: 18px; font-size: min(28px, 8vw / var(--tz)); } .share p { margin: 0; color: var(--dim); font-size: 16px; } .share .btn-row { width: 100%; margin-top: 16px; } .share .btn { flex: 1; min-height: 52px; }
-.alone .st-line .st-title { display: none; } .alone .st-line .st-main { padding: 18px 0 4px; pointer-events: none; } .alone .st-line .st-val { margin: 0; font-size: 22px; font-weight: 750; color: var(--ink); }
+.alone .st-line .st-title { display: none; } .alone .st-line .st-main { padding: 18px 0 4px; pointer-events: none; } .alone .st-line .st-val { margin: 0; font-size: 22px; font-weight: 750; color: var(--ink); flex: 1 1 auto; min-width: 0; white-space: normal; text-align: left; text-decoration: none; line-height: 1.25; } .alone .st-val em { font: 800 1.5em/1.08 var(--font-display); letter-spacing: -0.01em; } .alone .st-val span { white-space: nowrap; }
 
 /* First-time setup */
 body.setup .nav, body.setup .top { display: none; }
@@ -4262,6 +4262,7 @@ body.on-today #main { gap: 16px; }
   const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").trim();
   // Every update has a name since v1.9.1, a metal: "v1.9.1 · Gold: push-ups in the Workout menu"
   const relParts = (rel) => { const t = relAbout(rel), m = t.match(/^([A-Z][A-Za-z]+): ?(.*)$/), a = m ? m[2] : t; return { name: m ? m[1] : "", about: a.charAt(0).toUpperCase() + a.slice(1) }; };
+  const relName = (n) => "<em>" + esc(n).replace(/\S+-\S+/g, "<span>$&</span>") + "</em>"; // printed large, and never broken at a hyphen
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
     const apk = assets.find((a) => a.name === "100-days-hard-v" + v + ".apk") || assets.find((a) => a.name === "100-days-hard.apk");
@@ -4300,13 +4301,13 @@ body.on-today #main { gap: 16px; }
     (o.bar != null ? '<span class="update-bar" role="progressbar" aria-valuenow="' + o.bar + '"><i style="transform:scaleX(' + (o.bar / 100).toFixed(2) + ')"></i></span>' : "") +
     (o.x ? '<button class="nt-x" data-action="note-x" aria-label="Put away"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>' : "") + "</div>";
   function updateNote() {
-    const what = updateName ? "<em>" + esc(updateName) + "</em>" : "Version " + esc(update), st = upd.state, o = { k: "update " + update };
+    const long = updateName.includes(" "), what = updateName ? relName(updateName) : "Version " + esc(update), st = upd.state, o = { k: "update " + update }; // several words take the whole width, with the button under them
     if (st === "starting" || st === "downloading") return { ...o, t: "Getting " + what, bar: Math.max(0, upd.pct || 0) };
     if (st === "blocked") return { ...o, t: upd.sure ? "Auto Blocker stopped the update" : what + " wasn't installed", s: blockerTxt(upd), b: upd.sure ? [["open-blocker", "Open Auto Blocker"], ["get-update", "Try again", 1]] : [["get-update", "Try again"], ["open-blocker", "Auto Blocker", 1]] };
     if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" ? "Opening the installer" : upd.back ? "Installing " + what : "Tap Update on Android's prompt" };
     if (st === "permission") return { ...o, t: "Allow 100 Days Hard to install updates, then come back", s: upd.pause == null ? "" : "Can't switch it on? Turn off Auto Blocker" + (upd.pause ? " for 30 minutes" : "") + " first", b: [["get-update", "Try again"]].concat(upd.pause == null ? [] : [["open-blocker", "Auto Blocker", 1]]), low: true };
     if (st === "failed") return { ...o, t: ["cancelled", "closed"].includes(upd.error) ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", b: [["get-update", "Try again"]] };
-    return { ...o, t: what + " is ready", s: esc(updateAbout), b: [["get-update", "Update"]] };
+    return { ...o, t: what + " <span>is ready</span>", s: esc(updateAbout), b: [["get-update", "Update"]], low: long };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
   function topNote() {
@@ -8217,7 +8218,7 @@ body.on-today #main { gap: 16px; }
       ["you", "The challenge", "Day " + day, you],
       ["share", "Share", "", shareRow()],
       ["backup", "Backup", backupState() && backupState().level !== "ok" ? "Due" : "", '<div class="st-group alone">' + backupRow() + "</div>"],
-      bridge && upRow && ["updates", "Updates", update ? (updateName ? esc(updateName) : esc(update)) + " is ready" : bridge ? esc(bridge.appVersion ? bridge.appVersion() : "") : "", '<div class="st-group alone">' + upRow + "</div>"],
+      bridge && upRow && ["updates", "Updates", update ? "Ready" : bridge ? esc(bridge.appVersion ? bridge.appVersion() : "") : "", '<div class="st-group alone">' + upRow + "</div>"],
     ].filter(Boolean), at = pages.find(([k]) => k === setPage);
     if (!at) return '<nav class="set-home" aria-label="Settings">' + pages.map(([k, name, v]) => '<button class="tr-row" data-action="set-page" data-p="' + k + '"><b>' + name + '</b><small class="num">' + v + "</small></button>").join("") + "</nav>";
     return '<header class="hp-top"><button class="hp-back" data-action="set-page" data-p="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + at[1] + "</h1></header>" + at[3].replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
@@ -8235,11 +8236,11 @@ body.on-today #main { gap: 16px; }
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
     const ver = bridge.appVersion();
-    return stRow("updates", "Updates", update ? (updateName ? esc(updateName) : "Version " + esc(update)) + " is ready" : updateFailed ? "Couldn't check" : (mineName ? esc(mineName) + ", version " : "Version ") + esc(ver),
+    return stRow("updates", "Updates", update ? (updateName ? relName(updateName) : "Version " + esc(update)) + " <span>is ready</span>" : updateFailed ? "Couldn't check" : mineName ? relName(mineName) + " <span>version " + esc(ver) + "</span>" : "Version " + esc(ver),
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
       (upd.state === "blocked" ? stDesc((upd.sure ? "Auto Blocker stopped the update. " : "It wasn't installed. ") + blockerTxt(upd) + ".") + '<div class="btn-row"><button class="btn' + (upd.sure ? "" : " secondary") + '" data-action="open-blocker">Open Auto Blocker</button><button class="btn' + (upd.sure ? " secondary" : "") + '" data-action="get-update">Try again</button></div>'
         : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : upd.back ? "Installing…" : "Opening the installer…")
-        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to " + (updateName ? esc(updateName) : "version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
+        : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update" : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
   function shareRow() {
