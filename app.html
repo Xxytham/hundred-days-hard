@@ -3224,7 +3224,7 @@ body.on-today #main { gap: 16px; }
   let places = {}, placeOn = null;
   const placeKey = () => (view === "settings" || (view === "today" && viewDate !== todayISO()) ? null : view);
   function placeGo(to) {
-    histFrom = 0; dayFrom = ""; viewDate = todayISO(); view = to; render(true);
+    dayFrom = ""; viewDate = todayISO(); view = to; render(true);
     window.scrollTo(0, places[to] || 0);
   }
   function render(force) {
@@ -3233,6 +3233,7 @@ body.on-today #main { gap: 16px; }
     deferred = false;
     const pk = placeKey();
     if (placeOn && placeOn !== pk) places[placeOn] = window.scrollY; // the page still on screen, before the next one takes over
+    if (placeOn === "history" && pk !== "history" && histFrom) { histFrom = 0; histOpen = null; places.history = 0; } // opened from a number on Now, that was a look aside: History stays on its first page
     placeOn = pk;
     applyTheme();
     const inSetup = (!S().setupDone && setupReady) || roundSetup;
@@ -10713,7 +10714,7 @@ body.on-today #main { gap: 16px; }
       case "hist-go": histFrom = 1 + window.scrollY; histGo(el.dataset.k, el.dataset.sel); slideIn(1); break; // from a number on Now: Back returns there
       case "hist-all": histAll = !histAll; render(true); break;
       case "stat-more": statMore = true; render(true); break;
-      case "food-type": histFrom = 0; view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); npOpen({ t: "kcal" }); break;
+      case "food-type": view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); npOpen({ t: "kcal" }); break;
       case "now-done": { const y0 = el.getBoundingClientRect().top; doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"); if (e) window.scrollBy(0, e.getBoundingClientRect().top - y0); break; }
       case "now-lift": { const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
       case "moved-ok": movedSeen(); render(true); break;
@@ -11471,7 +11472,7 @@ body.on-today #main { gap: 16px; }
     if (view === "settings" && setOpen && !SET_ALONE.includes(setPage)) { setOpen = null; render(true); return true; }
     if (view === "settings" && setPage) { setGo(null); slideIn(-1); return true; }
     if (view === "history" && (editingGoal || openGoal || strSel)) { editingGoal = confirmDelete = openGoal = strSel = null; render(true); return true; }
-    if (view === "history" && histFrom) { const y = histFrom - 1; histFrom = 0; view = "today"; render(true); window.scrollTo(0, y); slideIn(-1); return true; } // opened from a number on Now
+    if (view === "history" && histFrom) { const y = histFrom - 1; placeGo("today"); window.scrollTo(0, y); slideIn(-1); return true; } // opened from a number on Now
     if (view === "history" && histOpen) { histGo(null); slideIn(-1); return true; }
     if (view === "today" && viewDate !== todayISO() && dayFrom) { dayFrom = ""; histGo("days"); slideIn(1); return true; }
     if (view === "settings" && setFrom) { placeGo(setFrom); return true; } // back where it was opened
