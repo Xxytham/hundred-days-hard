@@ -3219,10 +3219,21 @@ body.on-today #main { gap: 16px; }
   let lastScroll = 0;
   window.addEventListener("scroll", () => (lastScroll = Date.now()), { passive: true });
 
+  // The three places keep what they show while you're in another one: where you had scrolled to and the page that was
+  // open. Coming back by a tab puts it all there at once, and nothing slides or plays again. A new day starts them afresh.
+  let places = {}, placeOn = null;
+  const placeKey = () => (view === "settings" || (view === "today" && viewDate !== todayISO()) ? null : view);
+  function placeGo(to) {
+    histFrom = 0; dayFrom = ""; viewDate = todayISO(); view = to; render(true);
+    window.scrollTo(0, places[to] || 0);
+  }
   function render(force) {
     const a = document.activeElement;
     if (!force && a && main.contains(a) && (a.tagName === "INPUT" || a.tagName === "SELECT")) { deferred = true; return; }
     deferred = false;
+    const pk = placeKey();
+    if (placeOn && placeOn !== pk) places[placeOn] = window.scrollY; // the page still on screen, before the next one takes over
+    placeOn = pk;
     applyTheme();
     const inSetup = (!S().setupDone && setupReady) || roundSetup;
     document.body.classList.toggle("setup", inSetup);
@@ -5918,16 +5929,18 @@ body.on-today #main { gap: 16px; }
     if (who) { const wide = Math.max(...[...who.children].map((e) => e.getBoundingClientRect().width)), room = who.clientWidth; if (wide > room) who.style.fontSize = Math.floor((parseFloat(who.style.fontSize) * room) / wide) + "px"; }
     if (lb.page === "replay" && !quiet) replayRun();
   }
-  function lbOpen() {
+  function lbOpen(tab) {
     trayGo(false);
     if (lbOn() && weekNews()) { lbGo("replay"); return; }
-    raceGo(); lbSend();
+    if (tab && raceOnce) placeGo("race"); else raceGo(tab);
+    lbSend();
   }
   // The leaderboard is a place of its own, like Now and History
-  function raceGo() {
+  let raceOnce = false; // it's been open since the app started: a tab brings it back as you left it
+  function raceGo(tab) {
     const from = view; lb.stack = []; lb.page = ""; if (!sheet.hidden) closeSheet();
-    view = "race"; viewDate = todayISO(); raceDay = null; raceMore = false; raceIn = true; render(true); raceIn = false; window.scrollTo(0, 0);
-    slideIn(from === "today" ? 1 : from === "history" ? -1 : 0);
+    view = "race"; viewDate = todayISO(); raceDay = null; raceMore = false; raceIn = !raceOnce; raceOnce = true; render(true); raceIn = false; window.scrollTo(0, 0);
+    if (!tab) slideIn(from === "today" ? 1 : from === "history" ? -1 : 0);
   }
 
   // ---------- the leaderboard ----------
@@ -8227,7 +8240,9 @@ body.on-today #main { gap: 16px; }
   function setPageOf(k) {
     return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
   }
+  let setFrom = ""; // the place Settings was opened from
   function setGo(page, row) {
+    if (view !== "settings") setFrom = placeKey() || "";
     if (page === "notes" || !page) alertsRead();
     setPage = page || null; setOpen = row || (SET_ALONE.includes(page) ? page : null); view = "settings"; render(true); window.scrollTo(0, 0);
   }
@@ -10672,12 +10687,12 @@ body.on-today #main { gap: 16px; }
         const from = view, to = el.dataset.tab;
         if (trayHeld) { trayHeld = false; break; } // the hold opened a practice run
         if (to === "today" && canTrain()) { trayGo(!trayOpen()); break; } // the place you're in: what you can train
-        if (from === to && window.scrollY > 0 && to !== "today" && !(to === "history" && histOpen)) { window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" }); break; } // the place you're in: back to its top
-        if (to === "race") { lbOpen(); break; }
-        histFrom = 0; dayFrom = ""; doneOpen = false; viewDate = todayISO();
-        if (to === "history") { movedSeen(); histGo(null); } else { view = "today"; render(true); }
-        window.scrollTo(0, 0);
-        slideIn(from === to || from === "settings" ? 0 : to === "history" ? 1 : -1);
+        if (to === "history") movedSeen();
+        if (from !== to) { if (to === "race") lbOpen(true); else placeGo(to); break; } // another place, as you left it
+        if (to === "history" && histOpen) { histFrom = 0; histGo(null); slideIn(-1); break; } // the place you're in: its first page, then its top
+        if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+        if (to === "race") lbSend();
+        else if (to === "today") { viewDate = todayISO(); doneOpen = false; render(true); window.scrollTo(0, 0); } // from another day, back to this one
         break;
       }
       case "go-today": view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); break;
@@ -11459,7 +11474,9 @@ body.on-today #main { gap: 16px; }
     if (view === "history" && histFrom) { const y = histFrom - 1; histFrom = 0; view = "today"; render(true); window.scrollTo(0, y); slideIn(-1); return true; } // opened from a number on Now
     if (view === "history" && histOpen) { histGo(null); slideIn(-1); return true; }
     if (view === "today" && viewDate !== todayISO() && dayFrom) { dayFrom = ""; histGo("days"); slideIn(1); return true; }
-    if (view !== "today" || viewDate !== todayISO()) { view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); return true; }
+    if (view === "settings" && setFrom) { placeGo(setFrom); return true; } // back where it was opened
+    if (view !== "today") { placeGo("today"); return true; }
+    if (viewDate !== todayISO()) { viewDate = todayISO(); render(true); window.scrollTo(0, 0); return true; }
     return false;
   };
 
@@ -11573,7 +11590,7 @@ body.on-today #main { gap: 16px; }
   // Roll over to the new day if the app stays open past midnight.
   let lastToday = todayISO();
   // What's still being typed belongs to the day it was typed on, and a running count finishes first (it's asked again in a minute)
-  function dayCheck() { const t = todayISO(); if (t !== lastToday && !rep) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
+  function dayCheck() { const t = todayISO(); if (t !== lastToday && !rep) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); places = {}; } }
   setInterval(dayCheck, 60000);
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
