@@ -2547,7 +2547,7 @@ body.on-today #main { gap: 16px; }
       const g = [m[0], m[1], m[2]], u = unit(g), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], dt = STEP / 1000;
       const a = dot(f, u) - G; // along the vertical
       Q += a * a; V += a * dt; X += V * dt; live(a, dt);
-      fell = Math.sqrt(dot(f, f)) < 1.6 ? fell + 1 : 0; if (fell > 2) { end = t + 900; ready = null; } // in the air: a and its landing isn't a squat
+      fell = Math.sqrt(dot(f, f)) < 1.6 ? fell + 1 : 0; if (fell > 2) { end = t + 900; ready = null; } // in the air: a jump, and its landing isn't a squat
       // Steps: the body bobs, twice a second or so, over and over
       { const q = h[h.length - 5]; if (q) soft = (V - q.v) / 0.2 - off; } if (soft > E.c && sgn <= 0 || soft < -E.c && sgn >= 0) { sgn = soft > 0 ? 1 : -1; flips.push(t); }
       while (flips.length && t - flips[0] > 2400) flips.shift();
@@ -2675,6 +2675,32 @@ body.on-today #main { gap: 16px; }
     });
   }
 
+  // ---------- a jump, the phone held to the chest ----------
+  // In the air nothing pushes on the phone. How long that lasts gives the height, but legs bent on landing make it last
+  // longer than the jump deserves; the speed it left the ground with, added up from the moments before, evens that out.
+  function jump(on) {
+    const l = [], EDGE = 4.5; let off = 0, n = 0, last = 0, air = 0, u0 = null;
+    return (t, gx, gy, gz, ax, ay, az) => {
+      if (!isFinite(t + gx + gy + gz + ax + ay + az) || (last && t <= last)) return; if (last && t - last > 400) { l.length = 0; air = 0; } last = t;
+      const u = unit([gx, gy, gz]), f = [gx + ax, gy + ay, gz + az], F = Math.sqrt(dot(f, f)), a = dot(f, u) - G;
+      l.push([t, F, a, u]); while (t - l[0][0] > 4000) l.shift();
+      if (Math.abs(a) < 1) { n++; off += (a - off) / Math.min(n, 300); }
+      const k = l.length - 1; if (k < 5) return;
+      if (F < 3) { if (!air) { air = k; u0 = u; } return; }
+      if (!air || F < EDGE) return;
+      // Landed (or it never was in the air). The edges, to a fraction of a sample: where the force meets nothing
+      let i = k - 1; while (i > 0 && l[i][1] < EDGE) i--; air = 0;
+      const p = l[i], q = l[i + 1], r = l[k - 1], s = l[k];
+      const t1 = p[0] + (q[0] - p[0]) * clamp((p[1] - EDGE) / Math.max(0.5, p[1] - q[1]), 0, 1), t2 = r[0] + (s[0] - r[0]) * clamp((EDGE - r[1]) / Math.max(0.5, s[1] - r[1]), 0, 1), T = (t2 - t1) / 1000 + 0.008;
+      if (T < 0.24 || T > 1.05 || angle(r[3], u0) > 50) return;
+      // Its speed at take-off: added up since they last stood still
+      let v = 0, w = 0, j = i, calm = 0; while (j > 0 && t1 - l[j][0] < 2500) { const d = (l[j + 1][0] - l[j][0]) / 1000; w += ((l[j][2] + l[j + 1][2]) / 2 - off) * (j === i ? clamp((t1 - l[j][0]) / 1000 / d, 0, 1) : 1) * d; calm = Math.abs(l[j][2] - off) < 0.5 ? calm + d : 0; if (calm > 0.2 || t1 - l[j][0] > 1200) break; j--; }
+      v = w; if (v < 0.5 * G * T / 2) return; // it fell: nobody pushed off
+      const air1 = (G * T * T / 2 - 0.06) / T, both = Math.abs(v - air1) > 0.6 ? air1 : air1 * 0.6 + v * 0.4, cm = both * both / (2 * G) * 100;
+      if (cm >= 6) on.jump && on.jump(cm, t2);
+    };
+  }
+
   // ---------- the phone ----------
   const B = () => window.AndroidBridge, native = () => !!(B() && B().moveStart), DM = window.DeviceMotionEvent;
   const iPhone = /Apple/.test(navigator.vendor || ""); // reports every direction the other way round
@@ -2717,7 +2743,7 @@ body.on-today #main { gap: 16px; }
     const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
     return feed;
   }
-  window.MOVE = { sense, plank, listen, stop, ask, get can() { return can(); } };
+  window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
 })();
 </script>
 
