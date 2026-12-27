@@ -2628,14 +2628,14 @@ body.on-today #main { gap: 16px; }
 
   // ---------- the phone ----------
   const B = () => window.AndroidBridge, native = () => !!(B() && B().moveStart), DM = window.DeviceMotionEvent;
-  const iPhone = !!(DM && DM.requestPermission); // reports every direction the other way round, and asks first
+  const iPhone = /Apple/.test(navigator.vendor || ""); // reports every direction the other way round
   let recent = [], hear = null;
   function can() {
     try { if (native()) return !B().canMove || !!B().canMove(); } catch (e) { return false; }
-    return !!DM && (iPhone || (window.isSecureContext !== false && (navigator.maxTouchPoints || 0) > 0));
+    return !!DM && window.isSecureContext !== false && (navigator.maxTouchPoints || 0) > 0;
   }
-  function ask() { // from a tap: an iPhone shows its question; everywhere else the answer is ready
-    if (native() || !iPhone) return Promise.resolve(can());
+  function ask() { // from a tap: an iPhone (and some browsers) shows its question; everywhere else the answer is ready
+    if (native() || !DM || !DM.requestPermission) return Promise.resolve(can());
     return DM.requestPermission().then((x) => x === "granted", () => false);
   }
   function stop() {
