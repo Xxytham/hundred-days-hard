@@ -157,7 +157,7 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-cs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 0 14px; }
 .tr-c { position: relative; min-width: 0; height: clamp(84px, 12.4vh, 112px); padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
 .tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 8px; font-size: min(16px, 3.9vw / var(--tz)); line-height: 1.2; font-weight: 750; white-space: nowrap; } .tr-c em { position: absolute; right: 9px; bottom: 7px; font-style: normal; font-size: min(20px, 4.9vw / var(--tz)); line-height: 1.1; font-weight: 900; letter-spacing: -0.03em; }
-.tr-pty { grid-column: span 2; } .tr-pty.one { grid-column: auto; } .tr-pty.one em { display: none; } .pt-b { position: absolute; left: 0; right: 0; top: 0; bottom: 34px; display: grid; gap: 2px; }
+.tr-pty { grid-column: span 2; } .tr-pty.one { grid-column: auto; } .pt-b { position: absolute; left: 0; right: 0; top: 0; bottom: 34px; display: grid; gap: 2px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: hidden; }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
@@ -10064,7 +10064,7 @@ window.FX = (function () {
   // What the phone counts, in a square each: its figure and today's number. Red once there's one today.
   function trayTiles() {
     const t = todayISO();
-    return '<div class="tr-cs">' + countShown().map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + '<button class="tr-c tr-pty' + (countShown().length > 4 ? " one" : "") + '" data-action="party-open"><span class="pt-b" aria-hidden="true">' + PCOL.slice(0, 5).map((c, i) => '<i style="background:' + c[0] + ";width:" + [92, 74, 58, 40, 24][i] + '%"></i>').join("") + "</span><b>Party</b>" + (partyLoad() ? "<em>Carry on</em>" : "") + "</button></div>";
+    return '<div class="tr-cs">' + countShown().map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + '<button class="tr-c tr-pty' + (countShown().length > 4 ? " one" : "") + '" data-action="party-open"><span class="pt-b" aria-hidden="true">' + PCOL.slice(0, 5).map((c, i) => '<i style="background:' + c[0] + ";width:" + [92, 74, 58, 40, 24][i] + '%"></i>').join("") + "</span><b>" + (partyLoad() ? '<span class="vh">Party: </span>Carry on' : "Party") + "</b></button></div>";
   }
   function trayHTML(prac) {
     const now = viewDate === todayISO(), w = prac ? null : peekDay(viewDate).workout, plan = plannedFor(viewDate), note = (t) => '<p class="tr-note">' + t + "</p>";
