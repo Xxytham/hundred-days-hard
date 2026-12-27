@@ -185,7 +185,7 @@ public class Live extends BroadcastReceiver {
         b.setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_WORKOUT).setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentTitle(x != null ? x.optString("t") : "Every set is done").setContentText(x != null ? x.optString("s") : "Tap to finish " + s.optString("name", "the workout").toLowerCase(java.util.Locale.US))
                 .setContentIntent(open(c)).setTimeoutAfter(Math.max(1000, s.optLong("till") - System.currentTimeMillis()));
-        if (at > 0) b.setWhen(at).setShowWhen(true).setUsesChronometer(true); else b.setShowWhen(false);
+        if (at > 0 && x != null) b.setWhen(at).setShowWhen(true).setUsesChronometer(true); else b.setShowWhen(false);
         if (x != null) {
             Bitmap pic = pic(s.optJSONObject("pics"), x.optString("p"));
             if (pic != null) { pic.setDensity(c.getResources().getDisplayMetrics().densityDpi); b.setLargeIcon(pic); }

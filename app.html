@@ -1592,8 +1592,10 @@ div.st-main { cursor: default; }
 .wl-gauge i { position: absolute; inset: 0; transform-origin: 0 50%; background: linear-gradient(to top, var(--blue) 4px, var(--w1) 4px); animation: wl-gauge linear both; }
 .wl-gauge.ready i { animation: none; background: linear-gradient(to top, var(--green) 4px, transparent 4px); }
 @keyframes wl-gauge { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.wl-head .wl-rest { height: auto; padding: 0 4px 0 0; background: none; align-items: baseline; font-size: 14px; font-weight: 500; color: var(--dim); }
-.wl-rest b { font-size: 24px; font-weight: 750; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wl5 .wl-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; } .wl5 .wl-head:has(.wl-rest) h2 { font-size: min(26px, 7.4vw / var(--tz, 1)); }
+html.big .wl-rest span { display: none; }
+.wl-head .wl-rest { height: auto; padding: 0 4px 0 0; background: none; align-items: baseline; font-size: min(14px, 4.4vw / var(--tz, 1)); font-weight: 500; color: var(--dim); }
+.wl-rest b { font-size: min(24px, 7vw / var(--tz, 1)); font-weight: 750; letter-spacing: -0.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .wl-gauge i { animation: none; } }
 .wl-rest.ready b { color: var(--green); }
 .wl-time { font-size: 14px; color: var(--dim); padding-right: 2px; white-space: nowrap; }
@@ -1743,7 +1745,8 @@ div.st-main { cursor: default; }
 .wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
 .wl5-menu.bars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 /* A new best: the highlighter runs through the row (winPlay()), and stays under "New best" */
-.wl5-best { font-weight: 700; color: var(--ink); padding: 0 4px; margin-left: -4px; background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 94%, transparent 94%); }
+.wl5-p:has(.wl5-best) { overflow: visible; }
+.wl5-best { font-size: min(15px, 4.1vw / var(--tz, 1)); font-weight: 700; color: var(--ink); padding: 0 4px; margin-left: -4px; background: linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 94%, transparent 94%); }
 :root[data-onyx] .wl5-best { background: var(--yellow); color: #000000; }
 .wl5-row.win { z-index: 1; }
 .wl5-hl { position: absolute; inset: -5px -16px; z-index: -1; overflow: hidden; animation: wl5-hlout 300ms 880ms ease-in forwards; }
@@ -9586,6 +9589,7 @@ body.on-today #main { gap: 16px; }
     sheet.hidden = backdrop.hidden = false;
     drawPlan();
     sheet.scrollTop = 0;
+    if (all.some((x) => isBarbell(x.name))) setTimeout(barWarm, 350);
   }
   function planPicked() {
     return planD.groups.flatMap((g) => planCands(planD.type, g).filter((x) => planD.picks[exKey(x.name)]).map((x) => ({ ...x, group: g === OTHER ? x.group : g })));
@@ -9835,7 +9839,7 @@ body.on-today #main { gap: 16px; }
   const BAR_RX = 0.24; // how far round to its end you're looking: a plate's face is this wide for its height
   const BAR_GOLD = [268, 200, 74]; // polished, for a new best
   function barShade(nx, ny, nz, col, x, y, grit, satin) { // light on one point: [r, g, b]. col null = steel, which mirrors a bright ceiling, a dark wall and a pale floor
-    const g = grit ? (Math.sin(x * 127.1 + y * 311.7) * 43758.5453 % 1) * grit : 0;
+    let g = 0; if (grit) { const q = x * 12.9898 + y * 78.233; g = (((q * q) % 7) / 3.5 - 1) * grit; }
     if (!col || col === BAR_GOLD) {
       const ry = 2 * nz * ny, rx = 2 * nz * nx, up = -ry; // where it mirrors
       const s = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -9890,15 +9894,15 @@ body.on-today #main { gap: 16px; }
     return { c, w, h, xi, xo, rx, t, R };
   }
   function barArt(u, dpr, font) {
-    const rs = 0.118 * u, rb = 0.076 * u, rc = 0.2 * u, cw = 20 * (u / 43), shaft = 170, sleeve = 420;
+    const rs = 0.118 * u, rb = 0.076 * u, rc = 0.2 * u, cw = 20 * (u / 43), shaft = 12 * Math.PI / 1.45, end0 = 17, sleeve = 10 * Math.PI / 1.2; // tiles that repeat: a dozen rows of knurling, ten grooves
     const cyl = (r, x, y, tip) => { const v = y / r; if (v <= -1 || v >= 1) return null; return unitV(tip || 0, v, Math.sqrt(1 - v * v)); };
-    // the shaft, knurled; a tile that repeats
-    const knurl = barPic(shaft, 2 * rb + 2, dpr, (x, y) => {
+    // the shaft: knurled, and smooth where it meets the collar
+    const rod = (plain) => (x, y) => {
       const yy = y - rb - 1, v = yy / rb; if (v <= -1 || v >= 1) return null;
-      const th = Math.asin(v) * rb * 1.5, f = 2.9, plain = x > shaft - 17 && x < shaft + 1, k = plain ? 0 : 0.5;
+      const th = Math.asin(v) * rb * 1.5, f = 2.9, k = plain ? 0 : 0.5;
       const a = Math.sin((x + th) * f), b = Math.sin((x - th) * f), n = unitV((a + b) * k * 0.5, v + (a - b) * k * 0.45, Math.sqrt(1 - v * v) + 0.12);
       const o = barShade(n[0], n[1], n[2], null, x, y, 0.03), m = plain ? 0.96 : 0.86; return [o[0] * m, o[1] * m, o[2] * m];
-    });
+    }, knurl = barPic(shaft, 2 * rb + 2, dpr, rod(false)), plain = barPic(end0, 2 * rb + 2, dpr, rod(true));
     const tube = barPic(sleeve, 2 * rs + 2, dpr, (x, y) => {
       const n = cyl(rs, x, y - rs - 1, Math.sin(x * 2.4) * 0.16); return n && barShade(n[0], n[1], n[2], null, x, y, 0.02);
     });
@@ -9915,17 +9919,18 @@ body.on-today #main { gap: 16px; }
       const dx = x - erx - 1, dy = y - rs - 1, q = Math.hypot(dx / erx, dy / rs); if (q > 1) return null;
       return q < 0.42 ? [16, 16, 18] : barFace(dx, dy, rs, (z) => (z > 0.8 ? 0.9 : z < 0.5 ? -0.9 : 0), null, 0.02);
     });
-    return { u, dpr, font, rs, rb, rc, cw, crx, erx, shaft, sleeve, knurl, tube, cc, end, pl: {} };
+    return { u, dpr, font, rs, rb, rc, cw, crx, erx, end0, knurl, plain, tube, cc, end, pl: {} };
   }
   // Draws one frame: ps = [{ p, x (where its inner side sits, from the collar out), a }], inner ones first
   function barPaint(cv, A, W, H, ps, x0) {
     const g = cv.getContext("2d"), d = A.dpr, cy = H / 2, xe = Math.min(W - 26, x0 + 246 * (A.u / 43));
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
     const put = (c, x, y) => g.drawImage(c, Math.round(x * d), Math.round(y * d));
-    for (let x = x0 - A.shaft; x > -A.shaft; x -= A.shaft) put(A.knurl, x, cy - A.rb - 1);
+    const run = (c, from, to, y) => { for (let x = Math.round(from * d), e = Math.round(to * d); x < e; x += c.width) { const w = Math.min(c.width, e - x); g.drawImage(c, 0, 0, w, c.height, x, Math.round(y * d), w, c.height); } };
+    run(A.knurl, 0, x0 - A.end0, cy - A.rb - 1); put(A.plain, x0 - A.end0, cy - A.rb - 1);
     put(A.cc, x0 - A.cw - A.crx - 1, cy - A.rc - 1);
     // the sleeve from here on, in front of what's been laid so far
-    const tube = (from) => { if (from >= xe) return; const sx = Math.round((from - x0) * d), w = Math.round((xe - from) * d), h = A.tube.height; if (sx >= 0) g.drawImage(A.tube, sx, 0, w, h, Math.round(from * d), Math.round((cy - A.rs - 1) * d), w, h); put(A.end, xe - A.erx - 1, cy - A.rs - 1); };
+    const tube = (from) => { if (from >= xe) return; run(A.tube, from, xe, cy - A.rs - 1); put(A.end, xe - A.erx - 1, cy - A.rs - 1); };
     tube(x0);
     ps.forEach((q) => { const s = q.p, x = x0 + q.x; g.globalAlpha = q.a == null ? 1 : q.a; put(s.c, x - s.xi, cy - s.R - 1); if (q.g > 0 && q.gold) { g.globalAlpha = q.g; put(q.gold.c, x - s.xi, cy - s.R - 1); } g.globalAlpha = 1; tube(x + s.t); });
   }
@@ -9972,13 +9977,23 @@ body.on-today #main { gap: 16px; }
     return '<div class="wl5-menu bars" role="menu"><span class="wl5-mh">Bar</span>' + BARS.map((x) => item(x[0], x[0] ? x[kg ? 1 : 0] + (kg ? " kg" : " lb") : "Only plates", b === x[kg ? 1 : 0])).join("") + item(-1, "None", b == null) + "</div>";
   }
   let wBarMenu = null;
+  const barU = () => (innerHeight <= 860 ? 80 : 94) / 2 - 3, barDpr = () => Math.min(3.5, window.devicePixelRatio || 1); // as .wl5-bar's height
+  const barFont = () => { const f = "\"Schibsted Grotesk\""; return document.fonts && document.fonts.check && document.fonts.check("800 16px " + f) ? f : "sans-serif"; };
+  // The pictures, made one at a time while a workout's being planned, so its log opens at once
+  function barWarm() {
+    if (!bar) bar = { cv: document.createElement("canvas"), ps: [] };
+    const u = barU(), dpr = barDpr(), font = barFont(), unit = S().unit === "kg" ? "kg" : "lb", P = BAR_PL[unit].slice(0, 6);
+    if (!bar.art || bar.art.u !== u || bar.art.dpr !== dpr || bar.art.font !== font) { bar.art = barArt(u, dpr, font); bar.id = null; }
+    const A = bar.art, next = () => { const p = bar && bar.art === A && P.find((q) => !A.pl[unit + q[0]]); if (!p) return; A.pl[unit + p[0]] = barPlate(p, A.u, A.dpr, A.font); setTimeout(next, 40); };
+    setTimeout(next, 40);
+  }
   // The one bar on screen. Its canvas is kept and moved into each redraw, so nothing flickers.
   let bar = null; // { cv, art, id, unit, set: what it's loaded with, ps: [{ p, w, x, from, to, t0, dur, out }], hit: when a plate last landed, raf, W, H, at }
   const barSeen = new Set();
   function barAttach() {
     const slot = sheet.querySelector(".wl5-bar"), e = slot && findShown(slot.dataset.id);
     if (!e) { if (bar) { cancelAnimationFrame(bar.raf); clearTimeout(bar.wait); bar.raf = 0; bar.id = null; } return; }
-    const W = slot.clientWidth, H = slot.clientHeight, u = H / 2 - 3, dpr = Math.min(3.5, window.devicePixelRatio || 1), face = "\"Schibsted Grotesk\"", font = document.fonts && document.fonts.check && document.fonts.check("800 16px " + face) ? face : "sans-serif";
+    const W = slot.clientWidth, H = slot.clientHeight, u = barU(), dpr = barDpr(), font = barFont();
     if (!bar) bar = { cv: document.createElement("canvas"), ps: [] };
     if (!bar.art || bar.art.u !== u || bar.art.dpr !== dpr || bar.art.font !== font) { bar.art = barArt(u, dpr, font); bar.id = null; }
     if (bar.W !== W || bar.H !== H) { bar.W = W; bar.H = H; bar.cv.width = Math.round(W * dpr); bar.cv.height = Math.round(H * dpr); bar.cv.style.width = W + "px"; bar.cv.style.height = H + "px"; }
@@ -10081,7 +10096,7 @@ body.on-today #main { gap: 16px; }
     const last = lastLogged(w);
     if (last && (!wRest || Math.abs(wRest.at / 1000 - last.x.t) > 2) && Date.now() - last.x.t * 1000 < 15 * 60000 && last.x.t * 1000 <= Date.now()) restStart(last.e, last.x, last.x.t * 1000);
   }
-  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest">Rest <b class="num">' + restTxt() + "</b></span>" : "");
+  const restHTML = (w) => (resting(w) ? '<span class="wl-rest' + (restedUp() ? " ready" : "") + '" id="wl-rest"><span>Rest</span> <b class="num">' + restTxt() + "</b></span>" : "");
   function gaugeHTML(w) {
     if (!resting(w) || !wRest.need) return "";
     const gone = (Date.now() - wRest.at) / 1000;
@@ -10177,9 +10192,9 @@ body.on-today #main { gap: 16px; }
     if (plainPush(e.name)) Object.keys(state.days).forEach((d) => { const l = d <= viewDate && state.days[d].pushups; if (l && l.length) { o.n++; l.forEach((x) => { o.v = Math.max(o.v, setScore(e.name, 0, x.n, bw(d))); }); } }); // the ones on the fly
     return (bestSeen[at] = o);
   }
-  const winBy = (e, x) => { const b = bestWas(e); if (b.n < 2 || !(b.v > 0) || x.kind === "warm" || !isDone(x) || !(+x.r > 0)) return 0; const v = setScore(e.name, toUnit(+x.w || 0, e.unit || S().unit, S().unit), +x.r, bodyFinder()(viewDate)); return v > b.v * 1.005 ? (v / b.v - 1) * 100 : 0; };
+  const winBy = (e, x, bw) => { const b = bestWas(e); if (b.n < 2 || !(b.v > 0) || x.kind === "warm" || !isDone(x) || !(+x.r > 0)) return 0; const v = setScore(e.name, toUnit(+x.w || 0, e.unit || S().unit, S().unit), +x.r, bw || bodyFinder()(viewDate)); return v > b.v * 1.005 ? (v / b.v - 1) * 100 : 0; };
   // The set that's the best ever, if one of today's is
-  function winSet(e) { let k = -1, top = 0; ensureSets(e).forEach((x, i) => { const v = winBy(e, x); if (v > top) { top = v; k = i; } }); return k; }
+  function winSet(e) { let k = -1, top = 0; const bw = bodyFinder()(viewDate); ensureSets(e).forEach((x, i) => { const v = winBy(e, x, bw); if (v > top) { top = v; k = i; } }); return k; }
   function winNow(e, k) {
     const x = ensureSets(e)[k], by = x ? winBy(e, x) : 0;
     if (!by || by > 60 || winHad.has(e.id) || (x.auto && x.auto === x.r) || ensureSets(e).some((y, i) => i !== k && winBy(e, y))) return false; // over 60% is a slip of the finger; one the app counted had its gold there
