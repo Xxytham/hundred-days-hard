@@ -11302,7 +11302,7 @@ window.FX = (function () {
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
-    say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count") repBuzz(); }, 140);
+    say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
     repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : rep.kind === "jump" ? String(cmTxt(n)) : String(n));
@@ -11677,6 +11677,10 @@ window.FX = (function () {
     if (rep || pEl() || !S().setupDone) return;
     party = partyLoad() || partyNew(); pAdd = null; if (party.late) { const t = party.late; delete party.late; pMine(t, true); partySave(); }
     const o = document.createElement("div"); o.id = "party"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Party");
+    // Holding − or + repeats, getting quicker. The button is drawn afresh each time, so letting go is watched for everywhere
+    let hs = 0; const stop = () => clearTimeout(hs);
+    o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="party-fix"]'); stop(); if (!b) return; const d = +b.dataset.d; let k = 0; const go = () => { if (!pEl() || rep) return; k++; partyFix(d); buzz("tick"); hs = setTimeout(go, Math.max(60, 150 - k * 8)); }; hs = setTimeout(go, 380); });
+    ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, stop));
     document.body.appendChild(o); partyDraw(); repGrow(btn, true, o);
   }
   // Left at any point: it's still there next time, unless it's over or nobody has had a turn
