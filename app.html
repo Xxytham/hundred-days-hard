@@ -2225,6 +2225,7 @@ body.on-today #main { gap: 16px; }
 /* The day sheet as paper that comes off (window.PAPER), over the whole screen while it's in your hand; under it, the next day's sheet */
 .tear { position: fixed; inset: 0; z-index: 80; touch-action: none; }
 .tear-un { position: absolute; display: block; } .tear-un > .dsheet { height: 100%; }
+.tear-end { background: color-mix(in srgb, var(--sheet-edge) 60%, var(--wall)); } /* under the last day there's only the board */
 .tear-cv { position: absolute; z-index: 2; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 /* The hundred, awake: a canvas over the page of days, and how many it's got in a row under it */
 .snk { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
@@ -2484,7 +2485,7 @@ window.PAPER = (function () {
   var F_BLUR = "precision mediump float;uniform sampler2D uT;uniform vec2 uO;uniform float uA;varying vec2 vU;void main(){float s=0.,w=0.;for(int i=-5;i<=5;i++){float g=exp(-float(i*i)*.09);s+=texture2D(uT,vU+uO*float(i)).a*g;w+=g;}s=s/w*uA;gl_FragColor=vec4(0.,0.,0.,s);}";
   var N = 16;
 
-  // o: { host, W, H, r: {x, y, w, h}, front: canvas, paper: [r, g, b], black: bool, broke(i, left), free(), gone(), caught(i, left), done() }
+  // o: { host, W, H, r: {x, y, w, h}, front: canvas, paper: [r, g, b], black: bool, broke(i, left), free(), gone(), caught(i, left), done(), alive() }
   function open(o) {
     var cv = document.createElement("canvas"), dpr = Math.min(3.5, window.devicePixelRatio || 1), W = o.W, H = o.H;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.className = "tear-cv";
@@ -2523,7 +2524,7 @@ window.PAPER = (function () {
       g.uniform1f(u.uK, o.black ? 1 : 0); g.uniform1f(u.uB, o.back || 0); g.uniform1f(u.uI, o.black ? 0.45 : 0.4); g.uniform2f(u.uH, nx - 1, o.r.h); feed(bP, 0, 3); feed(bN, 1, 3); feed(bU, 2, 2); g.bindTexture(3553, tex); g.drawElements(4, idx.length, 5123, 0);
     }
     function frame(t) {
-      if (dead) return; requestAnimationFrame(frame);
+      if (dead) return; if (g.isContextLost() || !o.alive()) { o.done(); return; } requestAnimationFrame(frame);
       var dt = last ? Math.min(0.034, (t - last) / 1000) : 0; last = t; clock += dt; if (!gone) acc += dt;
       if (sim.left || sim.hand || sim.mode === "home") sim.wind = [0, 0, 0]; else { var mx = 0; for (var q = 0; q < n; q += 7) mx += sim.p[q * 3]; mx /= Math.ceil(n / 7); sim.wind = [(W / 2 - mx) * 2.2 + Math.sin(clock * 2.1) * 90, 0, Math.sin(clock * 3.3 + 1) * 90]; }
       if (!gone) { while (acc > 1 / HZ) { acc -= 1 / HZ; sim.step(); if (dead) return; } draw(); }
@@ -12146,7 +12147,7 @@ window.PAPER = (function () {
       gone: () => {
         if (early) c.after(0.8, () => c.back()); else tearEnd();
       },
-      done: () => tearEnd(),
+      done: () => tearEnd(), alive: () => view === "today" && sheet.hidden && !rep,
     });
     if (!c) { box.remove(); return false; }
     tear = { c, box, off: false }; c.grab(x, y); buzz("start");
@@ -12162,7 +12163,7 @@ window.PAPER = (function () {
   function tearEnd() { if (!tear) return; const t = tear; tear = null; t.c.end(); t.box.remove(); }
   main.addEventListener("touchstart", (ev) => {
     clearTimeout(tearT); tearAt = null; const t = ev.touches[0], sh = view === "today" && !reduceMotion && ev.touches.length === 1 && !redHold && !np && !trayOpen() && sheet.hidden && main.querySelector("#day-sheet .dsheet"); if (!sh || tear) return;
-    const b = sh.getBoundingClientRect(); if (t.clientX < b.left || t.clientX > b.right || t.clientY < b.bottom - 52 || t.clientY > b.bottom + 30) return;
+    const b = sh.getBoundingClientRect(); if (!ev.target.closest(".block") || t.clientY < b.bottom - 52) return;
     if (!grain) { const u = getComputedStyle(document.documentElement).getPropertyValue("--grain").match(/url\("(.*)"\)/); if (u) { grain = new Image(); grain.src = u[1]; } } // the paper's own grain, ready by the time it's held
     tearAt = { x: t.clientX, y: t.clientY }; tearT = setTimeout(() => { const a = tearAt; tearAt = null; if (a && tearStart(ev.target, a.x, a.y)) swipe = ptr = null; }, 350);
   }, { passive: true });
@@ -12333,7 +12334,7 @@ window.PAPER = (function () {
   }
   function snakeFrame(t) {
     const s = snk; if (!s) return; requestAnimationFrame(snakeFrame);
-    if (view !== "history" || histOpen !== "days" || !sheet.hidden) { snakeEnd(); return; } // left by the arrow at the top, or something opened
+    if (view !== "history" || histOpen !== "days" || !sheet.hidden || rep) { snakeEnd(); return; } // left by the arrow at the top, or something opened
     const dt = s.last ? Math.min(0.05, (t - s.last) / 1000) : 0; s.last = t; if (document.hidden) { s.held = s.ph === "go"; return; }
     snakeStep(s, dt); if (snk) snakeDraw(s);
   }
