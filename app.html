@@ -1739,7 +1739,7 @@ html.big .wl-rest span { display: none; }
 .wl5-aim small { font-size: 12px; color: var(--dim); }
 /* The bar: one end of it across the screen, loaded for the set you're on (barAttach()). While the pad is up it has the groups' place. */
 .wl5-barw { position: relative; margin: 12px -16px 0; }
-.wl5-bar { display: block; width: 100%; height: 94px; border: 0; padding: 0; background: none; }
+.wl5-bar { display: block; width: 100%; border: 0; padding: 0; background: none; }
 .wl5-bar canvas { display: block; pointer-events: none; }
 .wl5-barw .wl5-menu { right: 16px; }
 .wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
@@ -2039,7 +2039,6 @@ html.big .wl-rest span { display: none; }
 .wl5-ask { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--w0); box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.12); padding: 26px 16px calc(20px + var(--sab, 0px)); display: grid; gap: 12px; animation: wl-in 200ms var(--ease); }
 .wl5-ask p { margin: 0; font-size: 16px; line-height: 1.45; }
 .wl5-ask .wl-btns { padding-top: 8px; }
-@media (max-height: 860px) { .wl5-bar { height: 80px; } .wl5-barw { margin-top: 8px; } }
 @media (max-height: 800px) {
   .wl5-g { min-height: 72px; } .wl5-gc b { font-size: 24px; } .wl5-sec { padding-top: 16px; } .wl5-th { padding-top: 14px; } .wl5-rows { gap: 8px; }
   .sheet .wl5-pm { width: 48px; height: 48px; } .wl5-rv b { font-size: 40px; } .wl5-keys { grid-auto-rows: minmax(44px, auto); } .wl5-pad { gap: 8px; }
@@ -9952,7 +9951,7 @@ body.on-today #main { gap: 16px; }
     if (p != null) return p < 0 ? null : in2(p);
     if (!isBarbell(e.name)) return null;
     const b = in2(/\bez\b/i.test(e.name) ? 25 : 45), top = Math.max(0, ...ensureSets(e).concat(e.last || []).map((x) => +x.w || 0));
-    if (top > 0 && top < b && !barOn.has(e.id)) return null; // lighter than the bar itself: it isn't on one
+    if (!barOn.has(e.id) && (top > 0 ? top < b : (e.last || []).length > 0)) return null; // lighter than the bar itself, or always done with nothing: it isn't on one
     barOn.add(e.id); return b;
   }
   // The plates for one side, biggest first: the nearest load that can be made
@@ -9969,7 +9968,7 @@ body.on-today #main { gap: 16px; }
   }
   function barHTML(e) {
     if (barOf(e) == null) return "";
-    return '<div class="wl5-barw"><button class="wl5-bar" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
+    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + barH() + 'px" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
   }
   function barMenu(e) {
     if (wBarMenu !== e.id) return "";
@@ -9977,7 +9976,7 @@ body.on-today #main { gap: 16px; }
     return '<div class="wl5-menu bars" role="menu"><span class="wl5-mh">Bar</span>' + BARS.map((x) => item(x[0], x[0] ? x[kg ? 1 : 0] + (kg ? " kg" : " lb") : "Only plates", b === x[kg ? 1 : 0])).join("") + item(-1, "None", b == null) + "</div>";
   }
   let wBarMenu = null;
-  const barU = () => (innerHeight <= 860 ? 80 : 94) / 2 - 3, barDpr = () => Math.min(3.5, window.devicePixelRatio || 1); // as .wl5-bar's height
+  const barH = () => (Math.max(kbFull || 0, innerHeight) <= 860 ? 80 : 94), barU = () => barH() / 2 - 3, barDpr = () => Math.min(3.5, window.devicePixelRatio || 1); // the keyboard coming up doesn't make it smaller
   const barFont = () => { const f = "\"Schibsted Grotesk\""; return document.fonts && document.fonts.check && document.fonts.check("800 16px " + f) ? f : "sans-serif"; };
   // The pictures, made one at a time while a workout's being planned, so its log opens at once
   function barWarm() {
@@ -9993,7 +9992,7 @@ body.on-today #main { gap: 16px; }
   function barAttach() {
     const slot = sheet.querySelector(".wl5-bar"), e = slot && findShown(slot.dataset.id);
     if (!e) { if (bar) { cancelAnimationFrame(bar.raf); clearTimeout(bar.wait); bar.raf = 0; bar.id = null; } return; }
-    const W = slot.clientWidth, H = slot.clientHeight, u = barU(), dpr = barDpr(), font = barFont();
+    const W = slot.clientWidth, H = barH(), u = barU(), dpr = barDpr(), font = barFont();
     if (!bar) bar = { cv: document.createElement("canvas"), ps: [] };
     if (!bar.art || bar.art.u !== u || bar.art.dpr !== dpr || bar.art.font !== font) { bar.art = barArt(u, dpr, font); bar.id = null; }
     if (bar.W !== W || bar.H !== H) { bar.W = W; bar.H = H; bar.cv.width = Math.round(W * dpr); bar.cv.height = Math.round(H * dpr); bar.cv.style.width = W + "px"; bar.cv.style.height = H + "px"; }
@@ -10086,7 +10085,7 @@ body.on-today #main { gap: 16px; }
   const restedUp = () => !!wRest && wRest.need > 0 && Date.now() - wRest.at >= wRest.need * 1000 - 50;
   // Usually ready by now. If the phone was away (the screen off, another app), it's been said there: never late
   function restReady() {
-    const w = peekDay(viewDate).workout; if (!wRest || !w || w.saved || !w.exercises.some((e) => !exFinished(e)) || document.hidden || Date.now() - wRest.at > wRest.need * 1000 + 3000) return;
+    const w = peekDay(viewDate).workout; if (!wRest || !w || w.saved || !w.exercises.some((e) => !exFinished(e)) || document.hidden || rep || Date.now() - wRest.at > wRest.need * 1000 + 3000) return; // nor while the counter is counting the next one
     boomBuzz(0.2);
     sheet.querySelectorAll(".wl-rest, .wl-gauge").forEach((el) => el.classList.add("ready"));
     const b = sheet.querySelector(".wl-rest b"); if (b && !reduceMotion) b.animate([{ transform: "scale(1)" }, { transform: "scale(1.16)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
