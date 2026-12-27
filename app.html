@@ -684,7 +684,6 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 @keyframes tnt-in { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 1; transform: none; } }
 @keyframes tnt-in-part { from { opacity: 0; transform: translateY(6px) scale(0.95); } to { opacity: 0.35; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tnt-anim .m-row, .tnt-anim .tnt-row .tnt-i { animation: none; } }
-.body-detail { margin: 0; padding: 12px; display: grid; gap: 6px; }
 .mini-stats { display: flex; gap: 8px; }
 .mini-stats span { flex: 1; min-width: 0; background: var(--bg); border-radius: 10px; padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--muted); display: grid; }
 .mini-stats b { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1; color: var(--ink); }
@@ -1230,8 +1229,8 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--sat) +
 .s-hero b.up { color: var(--green); }
 .s-hero span { padding-bottom: 8px; font-size: 15px; font-weight: 500; color: var(--dim); }
 /* Tiles become printed cells: two across, split by hairlines; the open one sits on a square of --sq */
-.body-detail { padding: 14px 0 6px; border-bottom: 1px solid var(--hair); }
-.body-detail.tick-focus, .tick-focus { margin: 0; padding: 14px 0 8px; border-radius: 0; box-shadow: none; background: none; animation: none; }
+.s-detail .body-detail { display: block; padding: 0; box-shadow: none; } .s-detail .body-detail > .panel-head { display: none; }
+.tick-focus { margin: 0; padding: 14px 0 8px; border-radius: 0; box-shadow: none; background: none; animation: none; }
 .food-split { margin: 0; font-size: 15px; }
 /* The coach under a section, like Today's: no card, no avatar */
 .coach-card.stat-coach { padding: 14px 0 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
@@ -2133,6 +2132,7 @@ body.on-today #main { gap: 16px; }
 .ch { position: relative; touch-action: pan-y; }
 .ch-p { position: relative; }
 .ch.line .ch-p { margin: calc(24px * var(--tz)) 0; }
+.ch.line.flat .ch-p { margin-bottom: 14px; }
 .ch.line .ch-n::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); }
 .ch svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; transition: opacity 120ms ease; }
 .ch path { vector-effect: non-scaling-stroke; fill: none; stroke-linejoin: round; }
@@ -2147,12 +2147,13 @@ body.on-today #main { gap: 16px; }
 .ch .c { fill: var(--ink); } .ch .c.met { fill: var(--green); } .ch .c.under { fill: var(--blue); } .ch .c.now { fill: var(--dim); }
 .ch-v { position: absolute; font-size: 14px; font-weight: 700; line-height: 1; white-space: nowrap; transform: translate(calc(-1 * var(--x)), calc(-100% - 10px)); color: var(--ink); }
 .ch-v.low { transform: translate(calc(-1 * var(--x)), 10px); }
-.ch-n { position: relative; height: calc(30px * var(--tz)); font-size: 13px; line-height: 1; color: var(--dim); }
+.ch-n { position: relative; height: calc(30px * var(--tz)); font-size: min(13px, 4.6vw / var(--tz)); line-height: 1; color: var(--dim); }
 .ch-n > * { position: absolute; top: 12px; transform: translateX(-50%); white-space: nowrap; }
-.ch-t { padding: 0 6px; background: var(--wall); color: var(--ink); font-weight: 800; transition: transform 200ms var(--ease); }
+.ch-t { color: var(--ink); font-weight: 800; transition: transform 200ms var(--ease); }
 .ch-t::before { content: ""; position: absolute; left: 50%; top: -12px; width: 20px; height: 4px; margin-left: -10px; background: var(--red); }
 .ch-c, .ch-d { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
 .ch-c { height: 1000px; transform-origin: 0 0; background: var(--ink); } .ch-c.met { background: var(--green); } .ch-c.under { background: var(--blue); }
+.ch.line.flat .ch-c { height: calc(100% + 14px + 24px * var(--tz)); }
 .ch.line .ch-c { top: calc(-24px * var(--tz)); height: calc(100% + 48px * var(--tz)); width: 2px; margin-left: -1px; background: var(--ink); }
 .ch-d { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--wall); } .ch-d.up { background: var(--green); }
 .ch.on svg { opacity: 0.4; } .ch.on .ch-v { opacity: 0; } .ch.on .ch-c, .ch.on .ch-d { opacity: 1; } .ch.on .ch-t { transition: none; }
@@ -6037,7 +6038,7 @@ body.on-today #main { gap: 16px; }
     let days = "";
     if (o.marks) days = o.marks.filter(([i]) => Math.abs(i - o.now) > near).map(([i, t]) => mark(i, t)).join("");
     else for (let n = Math.max(1, o.n0); n < o.n0 + o.cols; n = n < step ? step : n + step) if (Math.abs(n - o.n0 - o.now) > near && n < o.n0 + o.now) days += mark(n - o.n0, n);
-    return '<div class="ch' + (o.line ? " line" : "") + '" data-ch="' + k + '" role="img" aria-label="' + esc(o.label) + '"><div class="ch-p" style="height:' + o.h + 'px">' +
+    return '<div class="ch' + (o.line ? " line" : "") + (o.line && !/ low"/.test(o.over) ? " flat" : "") + '" data-ch="' + k + '" role="img" aria-label="' + esc(o.label) + '"><div class="ch-p" style="height:' + o.h + 'px">' +
       '<svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="chf" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="1000"><stop offset=".35" class="s0"/><stop offset=".97" class="s1"/></linearGradient></defs>' + o.svg + "</svg>" + (o.over || "") + '<i class="ch-c"></i>' + (o.line ? '<i class="ch-d"></i>' : "") + "</div>" +
       '<div class="ch-n num">' + days + mark(o.now, o.nowT || (now && now.n) || o.n0 + o.now, ' class="ch-t"') + "</div></div>";
   }
@@ -6075,7 +6076,7 @@ body.on-today #main { gap: 16px; }
   function barChart(m, b) {
     const H = 170, vals = b.vals, dates = b.dates, cols = Math.max(14, vals.length), near = 1 + (m.near || 0), lose = calAim() === "lose", t = todayISO();
     const goalOn = (d) => (m.cal ? (lose ? calRange(d)[1] : TG(d).calorieGoal) : m.goal ? m.goal(d) : 0), gs = dates.map(goalOn), have = vals.filter((v) => v != null), goal = goalOn(t);
-    const full = vals.filter((v, i) => v != null && !(m.past && dates[i] === t)), hi = Math.max(1, ...have, ...gs) * 1.02, least = full.length > 2 ? Math.min(...full, ...gs.filter((x) => x > 0)) : 0, up = least - (hi - least) * 1.1, cut = !m.signed && up > hi * 0.3, lo = cut ? up : Math.min(0, ...have) * 1.02, Y = (v) => Math.min(1, (hi - v) / (hi - lo)), X = (i) => (i / cols) * 1000, w = 1000 / cols, g = w * (cols > 60 ? 0.12 : 0.1), zero = Y(Math.max(0, lo)) * 1000, cap = 5000 / H;
+    const full = vals.filter((v, i) => v != null && !(m.past && dates[i] === t)), hi = Math.max(1, ...have, ...gs) * 1.02, least = full.length > 2 ? Math.min(...full, ...gs.filter((x) => x > 0)) : 0, up = least - (hi - least) * 1.1, cut = !m.signed && up > hi * 0.3, lo = cut ? up : Math.min(0, ...(full.length ? full : have)) * 1.02, Y = (v) => Math.min(1, (hi - v) / (hi - lo)), X = (i) => (i / cols) * 1000, w = 1000 / cols, g = w * (cols > 60 ? 0.12 : 0.1), zero = Y(Math.max(0, lo)) * 1000, cap = 5000 / H;
     const met = (v, d) => (m.cal ? calStatus(v, d).state === "met" : m.signed ? v * m.better() >= 0 : m.limit ? v <= m.goal(d) * near : v * near >= m.goal(d));
     const tone = (v, d) => (m.past && d === t ? "now" : !(m.cal || m.signed || m.goal) ? "" : met(v, d) ? "met" : m.limit || m.signed || (m.cal && calStatus(v, d).state === "over") ? "over" : "under"); // food today is still filling
     let body = ""; const caps = {}, at = [];
@@ -7550,13 +7551,9 @@ body.on-today #main { gap: 16px; }
   ];
   const nutrOf = (d) => hOf(d).nutr || {};
   const nfmt = (v) => (v < 10 ? fmtW(v) : fmt(v));
-  const niceStep = (x) => { const p = 10 ** Math.floor(Math.log10(Math.max(x, 1e-6))); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((v) => v >= x); };
-  const NUTR_FOOT = "";
   const nutrStat = ([key, name, unit, g]) => ({
     k: "n-" + key, cat: "food", name, kind: "bar", nutr: key, unit, val: (d) => nutrOf(d)[key], show: (v) => nfmt(v) + " " + unit, past: true, near: 0.03,
-    goal: g.min || g.max, limit: !!g.max, foot: () => NUTR_FOOT,
-    step: (vals, goal) => niceStep((goal || Math.max(0, ...vals.filter((v) => v != null))) / 2 || 1),
-    axis: (v) => (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "k" : String(+v.toFixed(2))),
+    goal: g.min || g.max, limit: !!g.max,
   });
   const STATS = [
     { k: "weight", cat: "body", name: "Body weight", kind: "line", val: weightOf, unit: () => " " + S().unit, dec: 1, better: () => (calAim() === "build" ? 1 : -1) },
@@ -7568,17 +7565,17 @@ body.on-today #main { gap: 16px; }
     { k: "hrv", cat: "heart", name: "Heart rate variability", kind: "line", val: (d) => hOf(d).hrv, unit: () => " ms", dec: 0, better: () => 1 },
     { k: "vo2", cat: "heart", name: "VO2 max", kind: "line", val: (d) => hOf(d).vo2, unit: () => "", dec: 1, better: () => 1, clean: steadyVo2 },
     { k: "spo2", cat: "heart", name: "Blood oxygen", kind: "line", val: (d) => hOf(d).spo2, unit: () => "%", dec: 1, better: () => 1 },
-    { k: "sleep", cat: "sleep", name: "Sleep", kind: "bar", val: (d) => hOf(d).sleepMin, show: hm, aim: () => S().sleepTarget + " h", axis: (v) => Math.round(v / 60) + "h", step: 120, goal: (date) => TG(date).sleepTarget * 60 },
-    { k: "deep", cat: "sleep", name: "Deep sleep", kind: "bar", val: (d) => hOf(d).deepMin, show: hm, axis: (v) => (v / 60).toFixed(v % 60 ? 1 : 0) + "h", step: 30 },
-    { k: "rem", cat: "sleep", name: "REM sleep", kind: "bar", val: (d) => hOf(d).remMin, show: hm, axis: (v) => (v / 60).toFixed(v % 60 ? 1 : 0) + "h", step: 30 },
-    { k: "light", cat: "sleep", name: "Light sleep", kind: "bar", val: (d) => hOf(d).lightMin, show: hm, axis: (v) => Math.round(v / 60) + "h", step: 60 },
-    { k: "kcal", cat: "food", name: "Calories eaten", kind: "bar", past: true, val: (d) => d.kcal, show: (v) => fmt(v) + " kcal", step: 500, cal: true },
-    { k: "protein", cat: "food", name: "Protein", kind: "bar", past: true, val: (d) => d.protein, show: (v) => fmt(v) + " g", step: 50, goal: (date) => TG(date).proteinGoal },
-    { k: "burned", cat: "energy", name: "Calories burned", kind: "bar", past: true, val: burnedOf, show: (v) => fmt(v) + " kcal", step: 500, foot: burnFoot },
-    { k: "balance", cat: "energy", name: "Eaten − burned", kind: "bar", past: true, val: (d, date) => { const b = burnedOf(d, date); return d.kcal != null && b ? d.kcal - b : null; }, show: (v) => signed(v, 0, " kcal"), step: 250, signed: true,
+    { k: "sleep", cat: "sleep", name: "Sleep", kind: "bar", val: (d) => hOf(d).sleepMin, show: hm, aim: () => S().sleepTarget + " h", goal: (date) => TG(date).sleepTarget * 60 },
+    { k: "deep", cat: "sleep", name: "Deep sleep", kind: "bar", val: (d) => hOf(d).deepMin, show: hm },
+    { k: "rem", cat: "sleep", name: "REM sleep", kind: "bar", val: (d) => hOf(d).remMin, show: hm },
+    { k: "light", cat: "sleep", name: "Light sleep", kind: "bar", val: (d) => hOf(d).lightMin, show: hm },
+    { k: "kcal", cat: "food", name: "Calories eaten", kind: "bar", past: true, val: (d) => d.kcal, show: (v) => fmt(v) + " kcal", cal: true },
+    { k: "protein", cat: "food", name: "Protein", kind: "bar", past: true, val: (d) => d.protein, show: (v) => fmt(v) + " g", goal: (date) => TG(date).proteinGoal },
+    { k: "burned", cat: "energy", name: "Calories burned", kind: "bar", past: true, val: burnedOf, show: (v) => fmt(v) + " kcal", foot: burnFoot },
+    { k: "balance", cat: "energy", name: "Eaten − burned", kind: "bar", past: true, val: (d, date) => { const b = burnedOf(d, date); return d.kcal != null && b ? d.kcal - b : null; }, show: (v) => signed(v, 0, " kcal"), signed: true,
       better: () => (calAim() === "build" ? 1 : -1), foot: burnFoot },
-    { k: "steps", cat: "energy", name: "Steps", kind: "bar", past: true, val: (d) => hOf(d).steps, show: (v) => fmt(v), step: 2000, goal: (date) => TG(date).stepsTarget },
-    { k: "active", cat: "energy", name: "Workout minutes", kind: "bar", val: workoutMin, show: (v) => fmt(v) + " min", step: 30, total: true },
+    { k: "steps", cat: "energy", name: "Steps", kind: "bar", past: true, val: (d) => hOf(d).steps, show: (v) => fmt(v), goal: (date) => TG(date).stepsTarget },
+    { k: "active", cat: "energy", name: "Workout minutes", kind: "bar", val: workoutMin, show: (v) => fmt(v) + " min", total: true },
   ].concat(NUTRIENTS.map(nutrStat));
   // VO2 max readings without one-off jumps. Samsung Health's estimate moves a little at a time; a reading far from the
   // ones before it (another app's guess after a bike ride came in at 42.2 among 38s) that the next reading doesn't back
@@ -7905,7 +7902,7 @@ body.on-today #main { gap: 16px; }
   }
 
   // One upbeat line over the chart: what you've gained, or your best to aim for.
-  function strengthNote(m, bw, unit, pct) {
+  function strengthNote(m, unit, pct) {
     const all = m.pts, first = all[0], last = all[all.length - 1];
     const best = all.reduce((b, p) => (p.score > b.score ? p : b), first);
     if (pct) { // bodyweight and assisted moves: in % since the first session
@@ -7918,7 +7915,7 @@ body.on-today #main { gap: 16px; }
         : "Level with " + dayRef(first.date) + ". " + (last.kind === "assist" ? "A little less assist moves it up." : last.iso ? "A few more seconds moves it up." : "One more rep moves it up.");
       return msg;
     }
-    const u = bw ? " reps" : " " + unit, gain = Math.round(last.score - first.score);
+    const u = " " + unit, gain = Math.round(last.score - first.score);
     let msg;
     if (all.length === 1) msg = "First one logged. Beat <b>" + Math.round(last.score) + u + "</b> next time.";
     else if (last.score >= best.score && gain > 0) msg = "<b>Best yet.</b> Up <b>" + gain + u + "</b> since " + dayRef(first.date) + ".";
@@ -7941,7 +7938,7 @@ body.on-today #main { gap: 16px; }
       : viaBody ? "Counts your body weight that day (" + fmtW(last.bw) + " " + unit + " on " + dayRef(last.date) + ")" + (last.kind === "assist" ? " minus the assist. As you get lighter the same assist lifts less, so less assist is how this goes up" : last.w > 0 ? " plus the added weight" : ", so the same reps count for a little less as you get lighter") + ". Weigh in now and then to keep it right."
       : "Measured by the most you could lift once, worked out from the weight and the reps: about " + Math.round(last.score) + " " + unit + " now, " + Math.round(m.pts[0].score) + " " + unit + " on " + dayRef(m.pts[0].date) + ".";
     return '<div class="tick-detail" data-action="str-sel" data-k="' + esc(m.k) + '"><div class="s-hero sm"><b class="num">' + unitSmall(esc(ptText(last, unit))) + "</b><span>" + esc(cap1(dayRef(last.date))) + "</span></div>" + chart +
-      chFoot("lift", strengthNote(m, false, unit, viaBody), how) + '<ul class="sessions">' + rows + "</ul></div>";
+      chFoot("lift", strengthNote(m, unit, viaBody), how) + '<ul class="sessions">' + rows + "</ul></div>";
   }
   // A set in a few letters, for the chart: "150×8", "+25×8", "−40×6", "22 reps", "1:15"
   const setShort = (p) => (p.kind === "body" && !(p.w > 0) ? (p.iso ? fmtSec(p.r) : p.r + " reps") : (p.kind === "assist" ? "−" : p.kind === "body" ? "+" : "") + fmtW(p.w) + (p.iso ? " for " + fmtSec(p.r) : "×" + p.r));
