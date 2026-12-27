@@ -154,11 +154,12 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-row.go b, .tr-row.due b { display: flex; align-items: center; gap: 12px; } .tr-row.go b::before, .tr-row.due b::before { content: ""; width: 5px; height: 0.8em; background: var(--red); } .tr-row.due b::before { background: var(--blue); }
 .set-home { display: grid; margin-top: -6px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); } .set-home .tr-row { min-height: clamp(50px, 7.9vh, 64px); } .set-home .tr-row:first-child { border-top: 0; } .tr-row .st-u { margin-left: 4px; }
 /* What the phone counts: small windows into the counter's black room */
-.tr-cs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 12px 0 14px; }
-.tr-c { position: relative; min-width: 0; height: 104px; padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
-.tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 7px; font-size: min(14px, 3.5vw); font-weight: 750; } .tr-c em { position: absolute; right: 9px; top: 6px; font-style: normal; font-size: 20px; font-weight: 900; letter-spacing: -0.03em; }
+.tr-cs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 12px 0 14px; }
+.tr-c { position: relative; min-width: 0; height: clamp(84px, 12.4vh, 112px); padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
+.tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 8px; font-size: min(16px, 3.9vw / var(--tz)); line-height: 1.2; font-weight: 750; white-space: nowrap; } .tr-c em { position: absolute; right: 9px; bottom: 7px; font-style: normal; font-size: min(20px, 4.9vw / var(--tz)); line-height: 1.1; font-weight: 900; letter-spacing: -0.03em; }
+.tr-pty { grid-column: span 2; } .pt-b { position: absolute; left: 0; right: 0; top: 0; bottom: 34px; display: grid; gap: 2px; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.tr-c .rep-pic { position: absolute; left: 8px; right: 8px; bottom: 30px; width: auto; height: 56px; }
+.tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: hidden; }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
 @media (prefers-reduced-motion: reduce) { .tray, .tray-wrap.open .tray, .tray-scrim, .tr-row b { transition: none; } }
 .w-status { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1827,6 +1828,42 @@ div.st-main { cursor: default; }
 /* A squat's or sit-up's own band: it fills as you go down and lights up when you're back */
 .rep-nx { position: absolute; left: 0; right: 0; height: calc(100% / var(--of)); background: #6E1118; border-top: 2px solid transparent; background-clip: padding-box; transform: scaleX(0); transition: transform 60ms linear; } .gold .rep-nx { display: none; }
 .repx.flip .rep-main > *, .repx.flip .rep-fx { rotate: 180deg; } .rep-k.lg { min-height: 88px; font-size: 24px; }
+/* Party: one phone passed round. The counter's black world, with a strong colour for each player: --pc, printed in --pi */
+.pty { user-select: none; } .pty .rep-st:not(.wait) i { background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 72%, #FFFFFF), var(--pc) 16%, var(--pc) 74%, color-mix(in srgb, var(--pc) 72%, #000000)) padding-box; }
+.pty .rep-st:not(.wait) i.over { background: linear-gradient(180deg, #FFFFFF, color-mix(in srgb, var(--pc) 62%, #FFFFFF) 20%, color-mix(in srgb, var(--pc) 72%, #FFFFFF) 78%, var(--pc)) padding-box; } .pty .rep-nx { background-color: color-mix(in srgb, var(--pc) 45%, #000000); }
+.rep-dup { position: absolute; inset: 0; display: flex; flex-direction: column; color: var(--pi); pointer-events: none; } .rep-dup .rep-foot { visibility: hidden; }
+.pl-l { position: absolute; left: 0; right: 0; height: 0; border-top: 6px solid var(--pc); margin-bottom: -3px; color: var(--pi); font-weight: 800; } .pl-l span { position: absolute; top: -6px; max-width: 48%; padding: 4px 12px 5px; background: var(--pc); font-size: min(20px, 5vw / var(--tz)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl-l span.r { right: 0; } .pl-l span.l { left: 0; } .pl-l em { font-style: normal; font-weight: 900; }
+.pl-s { position: absolute; z-index: 1; width: 50%; height: 7px; background: var(--pc); color: var(--pi); font-style: normal; } .pl-s.l { left: 0; transform-origin: 20% 50%; } .pl-s.r { right: 0; transform-origin: 80% 50%; } .pl-s span { position: absolute; right: 0; top: 0; max-width: 96%; padding: 4px 12px 5px; background: var(--pc); font-size: min(20px, 5vw / var(--tz)); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pfit { display: inline-block; white-space: nowrap; font-family: var(--font-body); font-weight: 900; letter-spacing: -0.055em; line-height: 0.92; }
+/* whose turn it is */
+.repx.pass { background: var(--pc) !important; color: var(--pi); } .pass .rep-top small { margin-left: 0; color: inherit; font-weight: 700; } .pass .rep-main { justify-content: stretch; } .pass .rep-mark { display: none; } .pass .rep-no { color: inherit; }
+.pp { flex: 1; min-height: 0; display: flex; flex-direction: column; } .pp-m { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px max(16px, var(--sar)) 9px max(16px, var(--sal)); background: var(--pc); color: var(--pi); font-size: min(30px, 7.4vw / var(--tz)); line-height: 1.15; } .pp-m b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pp-m em { font-style: normal; font-weight: 900; font-size: 1.35em; letter-spacing: -0.04em; }
+.pp-n { flex: 1; min-height: 0; display: grid; align-items: center; justify-items: start; padding: 0 max(16px, var(--sar)) 0 max(14px, var(--sal)); }
+.pp-h { flex: none; padding: 0 max(16px, var(--sar)) 14px max(16px, var(--sal)); } .pp-h p { margin: 18px 0 0; font-size: min(28px, 6.9vw / var(--tz)); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+.pp-h .rep-pic { width: 86%; margin: 0; max-height: 26vh; stroke: var(--pi); } .pp-h .rep-pic circle { fill: var(--pi); } .pp-h .rep-pic .fl { stroke: var(--pi); opacity: 0.35; } .pp-h .rep-pic .ph { fill: var(--pi); } .pp-h .rep-pic .sc { fill: var(--pc); }
+/* the standings */
+.ps { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; } .ps-p { position: relative; flex: 1 1 0; min-height: 0; max-height: 132px; overflow: hidden; background: #1B1B1B; } .ps-p.now { flex-grow: 1.7; max-height: 210px; }
+.ps-p > i { position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 80%, #FFFFFF), var(--pc) 8%, var(--pc) 88%, color-mix(in srgb, var(--pc) 76%, #000000)); transform: scaleX(var(--w)); transform-origin: 0 50%; }
+.ps-t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 0 max(16px, var(--sar)) 0 max(14px, var(--sal)); font-size: min(34px, 8.2vw / var(--tz), 5.4vh); line-height: 1; } .ps-t b { min-width: 0; padding: 0.1em 0; font-weight: 850; letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ps-t em { flex: none; font-style: normal; font-weight: 900; font-size: 1.25em; letter-spacing: -0.05em; }
+.ps-t.in { color: var(--pi); clip-path: inset(0 calc(100% - var(--w) * 100%) 0 0); } .ps-p.now .ps-t { bottom: 58px; } .ps-p.wait .ps-t b { color: var(--dim); }
+.ps-fix { position: absolute; right: max(12px, var(--sar)); bottom: 10px; display: flex; align-items: center; gap: 4px; background: #000000; color: #FFFFFF; } .ps-fix button { width: 56px; height: 48px; border: 0; background: none; color: inherit; } .ps-fix svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; vertical-align: middle; } .ps-fix span { min-width: 48px; text-align: center; font-size: 22px; font-weight: 900; }
+.ps-f { flex: none; padding: 12px 0 0; display: grid; } .ps-f .rep-k { margin: 0 max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); } .ps-f .rep-no { margin-bottom: calc(6px + var(--sab)); }
+.ps-n { min-height: 112px; border: 0; padding: 12px max(16px, var(--sar)) 14px max(16px, var(--sal)); background: var(--pc); color: var(--pi); text-align: left; display: grid; justify-items: start; align-content: center; gap: 2px; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.2); } .ps-n small { font-size: min(18px, 4.6vw / var(--tz)); font-weight: 750; } .ps-n:active b { transform: translateX(8px); } .ps-n b { transition: transform 120ms ease; }
+.pe { position: absolute; inset: 0; } .pe .ps-p { max-height: none; } .pe-f { position: absolute; inset: 0; z-index: 1; } .pe-f > div { position: absolute; left: 0; right: 0; padding: 0 16px; background: var(--pc); color: var(--pi); display: grid; align-items: center; justify-items: center; transform-origin: 50% 0; }
+/* the end */
+.pr-w { flex: none; background: var(--pc); color: var(--pi); } .pr-n { background: var(--pc); color: var(--pi); display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px 14px; } .pr-n em { font-style: normal; font-weight: 900; font-size: min(64px, 15vw / var(--tz)); line-height: 1; letter-spacing: -0.05em; } .pr-w.two .pr-n { padding-top: 14px; } .pr-w.two .pr-n em { font-size: 34px; }
+.pr-l { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; } .pr-p { display: grid; gap: 2px; padding: 12px max(16px, var(--sar)) 13px max(16px, var(--sal)); border-left: 14px solid var(--pc); border-bottom: 3px solid #000000; background: #1B1B1B; } .pr-p b { font-size: min(24px, 6vw / var(--tz)); line-height: 1.1; font-weight: 850; letter-spacing: -0.02em; } .pr-p span { font-size: min(18px, 4.6vw / var(--tz)); line-height: 1.3; font-weight: 550; color: #D9D7D2; }
+.pr-f { flex: none; display: grid; gap: 4px; padding: 14px max(16px, var(--sar)) calc(8px + var(--sab)) max(16px, var(--sal)); } .pr-t { margin: 0 0 12px; font-size: min(26px, 6.4vw / var(--tz)); line-height: 1; font-weight: 800; letter-spacing: -0.02em; } .pr-t b { font-size: 2em; font-weight: 900; letter-spacing: -0.05em; }
+/* who's in */
+.pw { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 0 max(16px, var(--sar)) calc(16px + var(--sab)) max(16px, var(--sal)); } .pw button { border: 0; font-family: inherit; }
+.pw-k { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .pw-k button { position: relative; min-width: 0; height: 92px; padding: 0; background: #1B1B1B; color: #FFFFFF; overflow: hidden; --pb: #1B1B1B; } .pw-k b { position: absolute; left: 0; right: 0; bottom: 8px; font-size: min(15px, 3.6vw / var(--tz)); font-weight: 750; white-space: nowrap; } .pw-k .rep-pic { position: absolute; left: 6px; top: 8px; width: calc(100% - 12px); height: calc(100% - 38px); max-height: none; overflow: hidden; }
+.pw-k [aria-pressed="true"] { background: #FFFFFF; color: #121212; --pb: #FFFFFF; } .pw-k [aria-pressed="true"] .rep-pic { stroke: #121212; } .pw-k [aria-pressed="true"] .rep-pic circle { fill: #121212; }
+.pw-l { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 3px; } .pw-p { flex: 1 1 0; min-height: 0; max-height: 92px; display: flex; background: var(--pc); color: var(--pi); } .pw-p button { background: none; color: inherit; } .pw-p > button:first-child { flex: 1; min-width: 0; padding: 0 14px; text-align: left; } .pw-p b, .pw-add b { display: block; font-size: min(34px, 8.2vw / var(--tz), 5vh); line-height: 1.1; font-weight: 900; letter-spacing: -0.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-x { flex: none; width: 60px; display: grid; place-items: center; } .pw-x svg, .pw-add svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; } .pw-add { flex: 1 1 0; min-height: 0; max-height: 92px; padding: 0 16px 0 14px; background: #1B1B1B; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+.pw-r { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; } .pw-r button { min-width: 0; height: 60px; padding: 0 4px; background: #1B1B1B; color: #FFFFFF; font-size: min(16px, 3.9vw / var(--tz)); font-weight: 650; white-space: nowrap; } .pw-r b { font-size: 1.5em; font-weight: 900; } .pw-r [aria-pressed="true"] { background: #FFFFFF; color: #121212; }
+.pa { flex: none; padding: 18px 14px 20px; background: var(--pc); } .pa input { width: 100%; box-sizing: border-box; border: 0; border-radius: 0; padding: 0; background: none; color: var(--pi); caret-color: var(--pi); font-family: var(--font-body); font-size: min(56px, 12.5vw / var(--tz)); line-height: 1.15; font-weight: 900; letter-spacing: -0.05em; outline: 0; user-select: text; } .pa input::placeholder { color: var(--pi); opacity: 0.35; }
+.pa-in { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 16px; } .pa-in span { padding: 5px 10px 6px; background: var(--pc); color: var(--pi); font-size: 17px; font-weight: 800; } .pa-l { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; } .pa-l button { width: 100%; min-height: 60px; border: 0; border-top: 1px solid #2B2B2B; padding: 0 16px; background: none; color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; text-align: left; } .pa-l button b { font-size: min(26px, 6.4vw / var(--tz)); font-weight: 800; letter-spacing: -0.02em; } .pa-l svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; }
+.rep-skin.dark { background: #121212; } .rep-skin > .tr-c { position: absolute; }
 /* The button it opened from, laid over it as it grows out of that button and shrinks back into it */
 .rep-skin { position: absolute; inset: 0; z-index: 2; background: #FFFFFF; opacity: 0; pointer-events: none; }
 .rep-skin span { position: absolute; display: grid; place-items: center; color: #121212; font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -8854,7 +8891,7 @@ body.on-today #main { gap: 16px; }
   // What the phone counts, in a square each: its figure and today's number. Red once there's one today.
   function trayTiles() {
     const t = todayISO();
-    return '<div class="tr-cs">' + COUNTS.map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + "</div>";
+    return '<div class="tr-cs">' + COUNTS.map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + '<button class="tr-c tr-pty" data-action="party-open"><span class="pt-b" aria-hidden="true">' + PCOL.slice(0, 5).map((c, i) => '<i style="background:' + c[0] + ";width:" + [92, 74, 58, 40, 24][i] + '%"></i>').join("") + "</span><b>Party</b>" + (partyLoad() ? "<em>Carry on</em>" : "") + "</button></div>";
   }
   function trayHTML(prac) {
     const now = viewDate === todayISO(), w = prac ? null : peekDay(viewDate).workout, plan = plannedFor(viewDate), note = (t) => '<p class="tr-note">' + t + "</p>";
@@ -9997,13 +10034,13 @@ body.on-today #main { gap: 16px; }
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     x.on = true;
     if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); if (x.best) fxDo("warm"); return; }
-    const M = window.MOVE; Promise.resolve(M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok) moveOn(); else { x.on = false; repType(); } });
+    const M = x.kind === "push" ? null : window.MOVE; Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.party) moveOn(); else { x.on = false; repType(); } });
   }
   // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
   // when MOVE says it's gone still or the phone's been taken away.
   function moveOn() {
     Object.assign(rep, { from: rep.kind === "situp" ? 0 : Date.now(), left: 3, t0: Date.now(), g: null, stir: Date.now(), dp: 0, mx: 0, still: 0, info: [], move: null });
-    repAwake(true); try { window.MOVE.listen(moved); } catch (e) { /* no sensors: a tap counts */ } clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
+    repAwake(true); if (rep.kind !== "push") try { window.MOVE.listen(moved); } catch (e) { /* no sensors: a tap counts */ } clearInterval(rep.tick); rep.tick = setInterval(moveTick, 100);
     repDraw(); if (rep.best) fxDo("warm");
   }
   function moved(t, gx, gy, gz, ax, ay, az) {
@@ -10018,8 +10055,8 @@ body.on-today #main { gap: 16px; }
     if (rep.ph === "ready") {
       if (rep.kind === "situp") {
         const flat = Math.abs(rep.gz || 0), t = now - rep.t0;
-        if (!rep.from && ((t > 1500 && flat > 0.7 && now - rep.stir > 700) || t > 15000)) { rep.from = now; rep.left = 3; repDraw(); buzz("tick"); }
-        else if (rep.from && flat < 0.45 && t < 15000) { rep.from = 0; repDraw(); }
+        if (!rep.from && ((t > 1500 && flat > 0.7 && now - rep.stir > 700) || t > (rep.felt ? 15000 : 2500))) { rep.from = now; rep.left = 3; repDraw(); buzz("tick"); }
+        else if (rep.from && rep.felt && flat < 0.45 && t < 15000) { rep.from = 0; repDraw(); }
       }
       if (!rep.from) return;
       const left = 3 - Math.floor((now - rep.from) / 1000);
@@ -10080,6 +10117,7 @@ body.on-today #main { gap: 16px; }
     const x = rep; if (!x || x.ph !== "count" || x.up) return;
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
+    if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
     repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count") repBuzz(); }, 140);
     repPaint();
   }
@@ -10089,7 +10127,8 @@ body.on-today #main { gap: 16px; }
   function repPaint() {
     const hint = rep.hint, b = document.querySelector("#rep .rep-n"); rep.hint = false;
     if (rep.ph === "count" && isBest() && repFx()) { rep.beat = true; return; }
-    if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; repBeat(); return; }
+    if (rep.party && pPass()) return;
+    if (rep.ph === "count" && isBest() && !rep.beat) { rep.beat = true; if (rep.party) thud(0.45); else { repBeat(); return; } }
     if (hint || (rep.ph === "count" && rep.n === 1) || !b) { repDraw(); return; }
     const was = document.querySelectorAll("#rep .rep-st i").length;
     repNums();
@@ -10103,8 +10142,8 @@ body.on-today #main { gap: 16px; }
   function repNums() {
     const o = document.getElementById("rep"), b = o && o.querySelector(".rep-n"); if (!b) return;
     const v = repShow(repNow()), sv = o.querySelector('[data-action="rep-save"]');
-    b.textContent = v; b.className = "rep-n num w" + v.length; o.classList.toggle("gold", rep.ph !== "ready" && isBest());
-    o.querySelector(".rep-st").outerHTML = repStack(); o.querySelector(".rep-mark").innerHTML = repMark(); o.querySelector(".rep-won").innerHTML = repWon();
+    o.querySelectorAll(".rep-n").forEach((x) => { x.textContent = v; x.className = "rep-n num w" + v.length; }); o.classList.toggle("gold", !rep.party && rep.ph !== "ready" && isBest());
+    o.querySelector(".rep-st").outerHTML = repStack(); o.querySelector(".rep-mark").innerHTML = repMark(); o.querySelectorAll(".rep-won").forEach((x) => (x.innerHTML = repWon())); repInk();
     if (sv) { sv.textContent = "Save " + repTxt(rep); sv.disabled = !rep.n; }
   }
   // ---- past your best: every rep plays a celebration of its own (window.FX, a script of its own above this one), over the
@@ -10135,7 +10174,7 @@ body.on-today #main { gap: 16px; }
   function repFx() {
     const by = rep.n - rep.best, over = rep.hold ? (by === 1 ? 1 : by % 5 ? 0 : 1 + by / 5) : by; if (!over || !fxOk() || document.hidden) return false;
     if (document.querySelector("#rep .rep-n")) repNums(); else repDraw();
-    const r = fxDo("play", { over, text: repShow(rep.n), color: GOLD, calm: !!rep.sense && rep.sense.needsLight(), big: !rep.hold && rep.n % 10 === 0 }); if (!r) return false;
+    const r = fxDo("play", { over, text: repShow(rep.n), color: rep.party ? pRgb(rep.c) : GOLD, calm: !!rep.sense && rep.sense.needsLight(), big: !rep.hold && rep.n % 10 === 0 }); if (!r) return false;
     if (rep.sense) rep.sense.play(Date.now(), r.ms);
     return fxShow(r);
   }
@@ -10205,15 +10244,16 @@ body.on-today #main { gap: 16px; }
   // One red band per rep, stacked from the floor. The top of the screen is your best ever; past it everything is gold, the
   // bands get thinner so they still fit, and a black line stays where the old best was. The countdown is the same stack in
   // grey, running down.
-  const repTo = () => (rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : 10), repNow())); // a finished set always fills the screen
+  const repTo = () => rep.party ? (rep.best ? Math.max(rep.best, repNow()) : Math.ceil((repNow() + 1) / (rep.hold ? 30 : 10)) * (rep.hold ? 30 : 10)) : ( // Party: the one in front; with nobody to beat, the next ten
+    rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : 10), repNow())); // a finished set always fills the screen
   const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
     const wait = rep.ph === "ready", u = !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
-    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (!wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
+    return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + '" aria-hidden="true">' + h + (rep.party && !wait ? pLines() : !wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
   }
-  const repMark = () => (!isBest() && rep.best && rep.ph !== "done" ? "Best " + repShow(rep.best) : "");
-  const repWon = () => (isBest() ? "New best<em>+" + repShow(repNow() - rep.best) + "</em>" : rep.ph === "done" && rep.n ? "<span>" + esc(repGood(rep, rep.n)) + "</span>" : "");
+  const repMark = () => (!rep.party && !isBest() && rep.best && rep.ph !== "done" ? "Best " + repShow(rep.best) : "");
+  const repWon = () => (isBest() ? (rep.party ? (rep.marks.length ? "Ahead" : "Best turn") : "New best") + "<em>+" + repShow(repNow() - rep.best) + "</em>" : rep.ph === "done" && rep.n && !rep.party ? "<span>" + esc(repGood(rep, rep.n)) + "</span>" : "");
   // Every set ends on something good, and true: how far it is from your best is never the first thing you read. All sets
   // of this exercise before it: [{ d, l: [reps of each set] }], oldest first, today's with the ones from a workout still going.
   function repPast(x) {
@@ -10304,10 +10344,13 @@ body.on-today #main { gap: 16px; }
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
-    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "");
+    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() && !rep.party ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "") + (rep.party ? " pty" + (rep.ph === "ready" && !rep.from ? " pass" : "") : "") + (o.classList.contains("flip") && rep.n ? " flip" : "");
+    o.style.cssText = rep.party ? pVars(rep.c) : "";
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
-    if (P === "ready" && !rep.from && (rep.mv || H)) {
+    if (P === "ready" && !rep.from && rep.party) {
+      main = pPassHTML(); foot = rep.on ? "" : (rep.mv || H ? '<button class="rep-k lg" data-action="rep-start">Start</button>' : "") + '<button class="rep-no" data-action="party-skip">Skip ' + esc(rep.name) + "</button>";
+    } else if (P === "ready" && !rep.from && (rep.mv || H)) {
       const T = { squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."] }[rep.kind];
       main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n ? '<button class="rep-no" data-action="rep-type">Type it in instead</button>' : "");
@@ -10324,22 +10367,25 @@ body.on-today #main { gap: 16px; }
       foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Time it instead" : "Count them instead") : H ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.querySelector(".rep-top").innerHTML = "<span>" + esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + " of " + party.rounds + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>")) + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + '</div></div><div class="rep-foot">' + foot + "</div></div>";
+    if (rep.party) { repInk(); pFit(o); }
     repMove();
   }
   function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repNums(); }
   const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
   // It grows out of the button that opened it, and shrinks back into it
-  function repGrow(btn, open) {
-    const o = document.getElementById("rep"); if (!o) return;
+  function repGrow(btn, open, o, who) {
+    o = o || document.getElementById("rep"); if (!o) return;
     if (!open) { o.id = ""; o.style.pointerEvents = "none"; }
     const r = btn && btn.getBoundingClientRect(), fits = r && r.width > 0 && r.bottom > 0 && r.top < innerHeight;
     if (reduceMotion || !o.animate) { if (!open) o.remove(); return; }
     if (!fits) { const x = o.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { duration: 160, fill: "forwards" }); if (!open) x.onfinish = () => o.remove(); return; }
     const small = "inset(" + [r.top, innerWidth - r.right, innerHeight - r.bottom, r.left].map((v) => Math.max(0, v) + "px").join(" ") + ")", full = "inset(0px 0px 0px 0px)";
-    const skin = document.createElement("div"), lab = document.createElement("span"); skin.className = "rep-skin";
-    lab.textContent = (btn.querySelector("b, span") || btn).textContent.trim(); lab.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; skin.appendChild(lab); o.appendChild(skin);
+    const skin = document.createElement("div"), lab = document.createElement("span"); skin.className = "rep-skin"; who = who || rep;
+    if (who && who.party) skin.style.background = PCOL[who.c][0]; else if (btn.matches(".tr-c")) { skin.classList.add("dark"); lab.innerHTML = btn.innerHTML; lab.className = btn.className; }
+    else lab.textContent = (btn.querySelector("b, span") || btn).textContent.trim();
+    lab.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px"; skin.appendChild(lab); o.appendChild(skin);
     const how = { duration: open ? 380 : 280, easing: open ? "cubic-bezier(0.3, 0.7, 0.1, 1)" : "cubic-bezier(0.4, 0, 0.2, 1)", fill: open ? "none" : "forwards" };
     const x = o.animate(open ? [{ clipPath: small }, { clipPath: full }] : [{ clipPath: full }, { clipPath: small }], how);
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
@@ -10348,7 +10394,8 @@ body.on-today #main { gap: 16px; }
   function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
-    if (rep.fx) fxEnd(); rep.ph = "done"; rep.count = rep.n; buzz("end");
+    if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); const was = partyDone(x); repClose(true); pMoveUp(was); return; }
+    rep.ph = "done"; rep.count = rep.n; buzz("end");
     if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
     repDraw(); if (from < 1) repRise(from);
   }
@@ -10356,6 +10403,7 @@ body.on-today #main { gap: 16px; }
   function repClose(quiet) {
     const x = rep; if (!x) return;
     repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off) window.FX.off(); rep = null;
+    if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
     if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
   }
@@ -10381,6 +10429,212 @@ body.on-today #main { gap: 16px; }
     const [x] = day[f].splice(day[f].findIndex((y) => y.id === id), 1); if (!day[f].length) delete day[f];
     save(d); render(true); return x;
   }
+  // ---------- Party (one phone, passed round) ----------
+  // Two to eight people take turns at the same thing on this phone. A turn is the counter in the player's colour
+  // (rep.party); between turns the standings are up. Nothing leaves the phone. party = { k, rounds, who: [{ n, c (its place
+  // in PCOL), me? }], turns: [{ p (whose), n, at: [when each came, ms from the start], id?, d? }], cur? (a turn that's
+  // running), ph: "who" | "stand" | "end", at }, kept in PARTY_KEY from one tap to the next, so a call or a restart in the
+  // middle costs nothing. The turns of whoever's phone it is (me) are saved in their day like any other set (id, d).
+  const PARTY_KEY = "hundred-days-hard.party", PWHO_KEY = "hundred-days-hard.partyWho", PMAX = 8;
+  const PCOL = [["#D3142A", 1], ["#1433DC", 1], ["#FFDF1A"], ["#2DB38A"], ["#F77A0C"], ["#9A5CFB", 1], ["#86F0FF"], ["#F592DC"]]; // told apart with any kind of colour blindness too; 1 = white print on it, else black
+  const pInk = (c) => (PCOL[c][1] ? "#FFFFFF" : "#121212"), pRgb = (c) => [1, 3, 5].map((i) => parseInt(PCOL[c][0].slice(i, i + 2), 16) / 255), pVars = (c) => "--pc:" + PCOL[c][0] + ";--pi:" + pInk(c) + ";--pb:" + PCOL[c][0];
+  let party = null, pAdd = null; // pAdd = whose name is being typed: a place in who, or -1 for a new one
+  const pEl = () => document.getElementById("party");
+  function partySave() { if (!party) { try { localStorage.removeItem(PARTY_KEY); } catch (e) { /* ignore */ } return; } party.at = Date.now(); localSet(PARTY_KEY, JSON.stringify(party)); }
+  // The names this phone knows, and how the last one was set up
+  function partyKnown() { let w = null; try { w = JSON.parse(localStorage.getItem(PWHO_KEY)); } catch (e) { /* ignore */ } w = w && typeof w === "object" ? w : {}; return { all: Array.isArray(w.all) ? w.all.map(String) : [], last: Array.isArray(w.last) ? w.last.map(String) : [], me: w.me ? String(w.me) : S().duoName || "You", k: KIND[w.k] ? w.k : "push", rounds: w.rounds >= 1 && w.rounds <= 3 ? w.rounds : 2 }; }
+  function partyKeep() { const w = partyKnown(), names = party.who.filter((x) => !x.me).map((x) => x.n), me = party.who.find((x) => x.me); localSet(PWHO_KEY, JSON.stringify({ all: names.concat(w.all.filter((n) => !names.includes(n))).slice(0, 24), last: names, me: me ? me.n : w.me, k: party.k, rounds: party.rounds })); }
+  // The one that's going, if it was left in the last 12 hours
+  function partyLoad() {
+    let p = null; try { p = JSON.parse(localStorage.getItem(PARTY_KEY)); } catch (e) { /* ignore */ }
+    if (!p || !KIND[p.k] || !Array.isArray(p.who) || !p.who.length || !Array.isArray(p.turns) || !(Date.now() - p.at < 12 * 36e5)) return null;
+    p.who = p.who.filter((x) => x && x.n).slice(0, PMAX).map((x) => ({ n: String(x.n), c: PCOL[x.c] ? x.c : 0, ...(x.me ? { me: true } : {}) })); p.turns = p.turns.filter((t) => t && p.who[t.p]);
+    if (p.cur) { const c = p.cur; delete p.cur; if (c.n > 0 && p.who[c.p]) { p.turns.push(c); p.ph = "stand"; } } // the phone went off in the middle of a turn: what was counted stands
+    return p;
+  }
+  const partyNew = () => { const w = partyKnown(); return { k: w.k, rounds: w.rounds, who: [{ n: w.me, c: 0, me: true }].concat(w.last.slice(0, PMAX - 1).map((n, i) => ({ n, c: i + 1 }))), turns: [], ph: "who" }; };
+  const pSum = (i, l) => (l || party.turns).reduce((a, t) => a + (t.p === i ? t.n : 0), 0);
+  // Whose turn is next: the first round as they sat down, after that the last goes first and the leader last
+  function partyNext() {
+    const N = party.who.length, T = party.turns.length, r = Math.floor(T / N); if (r >= party.rounds) return null;
+    const seen = party.turns.slice(0, r * N), order = party.who.map((x, i) => i); if (r) order.sort((a, b) => pSum(a, seen) - pSum(b, seen) || b - a);
+    return { p: order[T % N], r };
+  }
+  // The others, as they stand against this player's turn: how many it takes to draw level with each
+  const pMarks = (i) => party.who.map((x, j) => ({ j, v: pSum(j) - pSum(i), c: x.c, n: x.n })).filter((x) => x.j !== i && x.v > 0).sort((a, b) => a.v - b.v);
+
+  function partyOpen(btn) {
+    if (rep || pEl() || !S().setupDone) return;
+    party = partyLoad() || partyNew(); pAdd = null;
+    const o = document.createElement("div"); o.id = "party"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Party");
+    document.body.appendChild(o); partyDraw(); repGrow(btn, true, o);
+  }
+  // Left at any point: it's still there next time, unless it's over or nobody has had a turn
+  function partyClose() {
+    const o = pEl(); if (!o) return; if (window.FX && window.FX.off && !rep) window.FX.off(); clearTimeout(pT); cancelAnimationFrame(pRaf);
+    if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
+    party = null; pAdd = null; repGrow(nowTab, false, o); render(true);
+  }
+  let pT = 0, pRaf = 0;
+  const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + '</span><button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
+  function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
+  // A name as big as it goes: every .pfit is set as wide as its box (and no taller than its data-h share of it)
+  function pFit(o) {
+    o.querySelectorAll(".pfit").forEach((e) => { e.style.fontSize = "100px"; const w = e.scrollWidth || 1, B = e.parentNode, bw = B.clientWidth - parseFloat(getComputedStyle(B).paddingLeft) - parseFloat(getComputedStyle(B).paddingRight), z = parseFloat(getComputedStyle(e).fontSize) / 100 || 1; e.style.fontSize = Math.min((100 * bw) / w, (+e.dataset.h || 1e4) / z).toFixed(1) + "px"; });
+  }
+  // ---- who's in, what, and how many rounds
+  function pWhoHTML() {
+    const N = party.who.length;
+    return pTop("Party") + '<div class="pw"><div class="pw-k" role="group" aria-label="What">' + COUNTS.map((k) => '<button data-action="party-k" data-k="' + k + '" aria-pressed="' + (party.k === k) + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b></button>").join("") + "</div>" +
+      '<div class="pw-l">' + party.who.map((x, i) => '<div class="pw-p" style="' + pVars(x.c) + '"><button data-action="party-add" data-i="' + i + '"><b>' + esc(x.n) + "</b></button>" + (N > 1 ? '<button class="pw-x" data-action="party-del" data-i="' + i + '" aria-label="Take ' + esc(x.n) + ' out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : "") + "</div>").join("") +
+      (N < PMAX ? '<button class="pw-add" data-action="party-add" data-i="-1">' + WL_IC.plus + "<b>" + (N < 2 ? "Who else?" : "Add") + "</b></button>" : "") + "</div>" +
+      '<div class="pw-r" role="group" aria-label="Rounds">' + [1, 2, 3].map((r) => '<button data-action="party-r" data-r="' + r + '" aria-pressed="' + (party.rounds === r) + '"><b class="num">' + r + "</b>" + (r === 1 ? " round" : " rounds") + "</button>").join("") + "</div>" +
+      '<button class="rep-k lg" data-action="party-go"' + (N < 2 ? " disabled" : "") + ">Start</button></div>";
+  }
+  // ---- a name: typed at the very top, in the colour it'll have, so the keyboard covers nothing and nothing moves. Enter takes the next one
+  const pFree = () => { const used = party.who.map((x) => x.c); return PCOL.findIndex((x, i) => !used.includes(i)); };
+  function pAddHTML() {
+    const x = party.who[pAdd], c = x ? x.c : pFree();
+    return pTop(x ? "" : "Who's in?", "party-ok", "Done") + '<div class="pa" style="' + pVars(c) + '"><input id="pa-in" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="words" enterkeyhint="go" aria-label="Name" placeholder="Name" value="' + (x ? esc(x.n) : "") + '"></div><div class="pa-l">' + (x ? "" : pAddList()) + "</div>";
+  }
+  function pAddList() {
+    const known = partyKnown().all.filter((n) => !party.who.some((y) => y.n.toLowerCase() === n.toLowerCase()));
+    return '<div class="pa-in">' + party.who.map((y) => '<span style="' + pVars(y.c) + '">' + esc(y.n) + "</span>").join("") + "</div>" + known.map((n) => '<button data-action="party-known" data-keepfocus data-n="' + esc(n) + '"><b>' + esc(n) + "</b>" + WL_IC.plus + "</button>").join("");
+  }
+  function pName() { const i = document.getElementById("pa-in"); return i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; }
+  // Puts a name in. more = stay for another one (the box stays the same element, so the keyboard doesn't flinch)
+  function pTake(n, more) {
+    const same = (y) => y.n.toLowerCase() === n.toLowerCase(), x = party.who[pAdd];
+    if (n && !party.who.some((y) => y !== x && same(y))) { if (x) x.n = n; else party.who.push({ n, c: pFree() }); partyKeep(); }
+    if (more && n && !x && party.who.length < PMAX) { document.getElementById("pa-in").value = ""; document.querySelector("#party .pa").style.cssText = pVars(pFree()); document.querySelector("#party .pa-l").innerHTML = pAddList(); return; }
+    const a = document.activeElement; if (a && a.id === "pa-in") a.blur(); pAdd = null; partyDraw();
+  }
+  document.addEventListener("keydown", (ev) => { if (ev.target.id === "pa-in" && ev.key === "Enter") { ev.preventDefault(); pTake(pName(), true); } });
+  // ---- the standings: a band each, as long as their total. Whoever just had a turn grows and moves to their place, and
+  // can set the number right before the phone goes on
+  function pStandHTML() {
+    const T = party.turns, last = T[T.length - 1], nx = partyNext(), max = Math.max(1, ...party.who.map((x, i) => pSum(i))), K = KIND[party.k], had = new Set(T.map((t) => t.p));
+    const order = party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b), r = nx ? nx.r + 1 : party.rounds;
+    return pTop(party.rounds > 1 ? "Round " + (last && T.length % party.who.length === 0 ? T.length / party.who.length : r) + "<small>of " + party.rounds + "</small>" : "Party") + '<div class="ps">' + order.map((i) => { const x = party.who[i], v = pSum(i), now = last && last.p === i;
+      return '<div class="ps-p' + (now ? " now" : "") + (had.has(i) ? "" : " wait") + '" data-i="' + i + '" style="' + pVars(x.c) + ";--w:" + (v / max).toFixed(4) + '"><i></i><div class="ps-t"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + '</em></div><div class="ps-t in" aria-hidden="true"><b>' + esc(x.n) + '</b><em class="num">' + (had.has(i) ? kindTxt(party.k, v) : "") + "</em></div>" +
+        (now ? '<div class="ps-fix"><button data-action="party-fix" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><span class="num">' + (last.n ? "+" : "") + kindTxt(party.k, last.n) + '</span><button data-action="party-fix" data-d="1" aria-label="One more">' + WL_IC.plus + "</button></div>" : "") + "</div>"; }).join("") + "</div>" +
+      '<div class="ps-f">' + (nx ? '<button class="ps-n" data-action="party-turn" style="' + pVars(party.who[nx.p].c) + '"><small>Next</small><b class="pfit" data-h="64">' + esc(party.who[nx.p].n) + "</b></button>" + (T.length ? '<button class="rep-no" data-action="party-end">End it here</button>' : "") : '<button class="rep-k lg" data-action="party-end">Who won?</button>') + "</div>";
+  }
+  // From where everyone was before the last turn to where they are now
+  function pMoveUp(from) {
+    const o = pEl(); if (!o || reduceMotion || !o.animate) return;
+    const rows = [...o.querySelectorAll(".ps-p")], was = from.order, H = rows.map((e) => e.offsetTop), at = (i) => rows.findIndex((e) => +e.dataset.i === i);
+    rows.forEach((e, k) => { const i = +e.dataset.i, b = e.querySelector("i"), w = +e.style.getPropertyValue("--w"), d = (H[was.indexOf(i)] || H[k]) - H[k], w0 = from.w[i];
+      if (Math.abs(w - w0) > 0.001) { const f = [{ transform: "scaleX(" + w0 + ")" }, { transform: "scaleX(" + w + ")" }], c = [{ clipPath: "inset(0 " + (100 - w0 * 100) + "% 0 0)" }, { clipPath: "inset(0 " + (100 - w * 100) + "% 0 0)" }], t = { duration: 620, delay: 260, fill: "backwards", easing: "cubic-bezier(0.3, 0.7, 0.1, 1)" }; b.animate(f, t); e.querySelector(".in").animate(c, t); }
+      if (d) { e.style.zIndex = e.classList.contains("now") ? 2 : 1; e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 420, delay: 900, fill: "backwards", easing: "cubic-bezier(0.3, 0.8, 0.2, 1)" }); } });
+    if (at(party.turns[party.turns.length - 1].p) < was.indexOf(party.turns[party.turns.length - 1].p)) setTimeout(() => buzz("confirm"), 1150);
+  }
+  const pNow = () => { const max = Math.max(1, ...party.who.map((x, i) => pSum(i))), had = new Set(party.turns.map((t) => t.p)); return { w: party.who.map((x, i) => pSum(i) / max), order: party.who.map((x, i) => i).sort((a, b) => pSum(b) - pSum(a) || (had.has(b) ? 1 : 0) - (had.has(a) ? 1 : 0) || a - b) }; };
+  // ---- a turn: the counter, in their colour
+  function partyTurn(btn) {
+    const nx = partyNext(); if (!nx || rep) return;
+    const i = nx.p, x = party.who[i], K = KIND[party.k], M = pMarks(i), lead = M.length ? M[M.length - 1].v : Math.max(0, ...party.turns.filter((t) => t.p === i).map((t) => t.n)); // already ahead: their own best turn is the one to beat
+    const hand = party.k === "push" ? !canCount : !K.hold; // started with a tap: by movement, or a tap on the screen for each one where the phone can't count
+    rep = { party: true, p: i, r: nx.r, quick: true, id: "", k: -1, hold: !!K.hold, kind: party.k, mv: hand, name: x.n, c: x.c, marks: M, set: 0, last: 0, best: lead, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
+    repReady(); repGrow(btn, true);
+  }
+  // Whose turn it is: their colour, their name as big as it goes, and the one to beat as a band across the top
+  function pPassHTML() {
+    const M = rep.marks, m = M[M.length - 1], T = { push: rep.mv ? "Tap the screen on each one" : "Lay it down to start", squat: "Hold it to your chest", situp: rep.on ? "Lie down" : "Lie down, phone on your chest", plank: "Put it where you can see it" }[rep.kind];
+    return '<div class="pp">' + (m ? '<div class="pp-m" style="' + pVars(m.c) + '"><b>' + esc(m.n) + '</b><em class="num">' + repShow(m.v) + "</em></div>" : "") + '<div class="pp-n"><b class="pfit" data-h="' + Math.round(innerHeight * 0.26) + '">' + esc(rep.name) + '</b></div><div class="pp-h">' + repPic(rep.kind) + "<p>" + T + "</p></div></div>";
+  }
+  // The others across the screen, at what they did. A tab each, side by side where two are close
+  function pLines() {
+    const to = repTo(), H = 850, used = [];
+    return rep.marks.filter((m) => m.v >= repNow() && m.v > 0).map((m) => { const y = m.v / to; let col = 0; while (used.some((u) => u.col === col && Math.abs(u.y - y) * H < 38)) col++; used.push({ y, col }); return '<b class="pl-l" data-v="' + m.v + '" style="' + pVars(m.c) + ";bottom:" + (100 * y).toFixed(2) + '%">' + (col < 2 ? '<span class="' + (col ? "l" : "r") + '">' + esc(m.n) + ' <em class="num">' + repShow(m.v) + "</em></span>" : "") + "</b>"; }).join("");
+  }
+  // A line you've just gone past snaps
+  function pPass() {
+    const room = document.querySelector("#rep .rep-room"), gone = rep.marks.filter((m) => m.v > 0 && m.v === rep.n - 1); if (!room || !gone.length) return false;
+    const at = [...room.querySelectorAll(".pl-l")].filter((e) => +e.dataset.v === rep.n - 1).map((e) => e.getBoundingClientRect().top - room.getBoundingClientRect().top); repNums(); thud(0.3);
+    if (reduceMotion || !room.animate) return true;
+    gone.forEach((m, k) => ["l", "r"].forEach((s) => { const h = document.createElement("i"), d = s === "l" ? -1 : 1; h.className = "pl-s " + s; h.style.cssText = pVars(m.c) + ";top:" + (at[k] || 0) + "px"; h.innerHTML = s === "r" ? "<span>" + esc(m.n) + "</span>" : ""; room.appendChild(h);
+      h.animate([{ transform: "none", opacity: 1 }, { transform: "translate(" + 30 * d + "px, " + (-26 - 14 * k) + "px) rotate(" + 9 * d + "deg)", opacity: 1, offset: 0.25 }, { transform: "translate(" + 120 * d + "px, 420px) rotate(" + 58 * d + "deg)", opacity: 0.9 }], { duration: 760, easing: "cubic-bezier(0.3, 0.2, 0.7, 0.6)" }).onfinish = () => h.remove(); }));
+    return true;
+  }
+  // Black print on a light colour, white above it: a second copy of the number, showing only where the colour has reached
+  function repInk() {
+    const room = document.querySelector("#rep .rep-room"); if (!rep.party || !room || rep.ph !== "count" || PCOL[rep.c][1]) return;
+    let d = room.querySelector(".rep-dup"); if (!d) { d = document.createElement("div"); d.className = "rep-dup"; d.setAttribute("aria-hidden", "true"); [".rep-mark", ".rep-main", ".rep-foot"].forEach((q) => d.appendChild(room.querySelector(q).cloneNode(true))); d.querySelectorAll("button").forEach((b) => (b.tabIndex = -1)); room.insertBefore(d, room.querySelector(".rep-foot")); }
+    d.style.clipPath = "inset(" + (100 - (100 * repNow()) / repTo()).toFixed(2) + "% 0 0 0)";
+  }
+  // It's over: into the standings, and into the day of whoever's phone it is
+  function partyDone(x) {
+    const t = { p: x.p, n: x.n, at: x.hold ? [] : x.at.map((v) => Math.round(v - x.t0)) }, was = pNow(); delete party.cur;
+    party.turns.push(t); party.ph = "stand"; pMine(t, x.n === x.count); partySave(); partyDraw(); return was;
+  }
+  function pMine(t, auto) {
+    if (!party.who[t.p].me) return; const day = t.id ? state.days[t.d] : null, f = party.k === "push" ? "pushups" : "moves", y = day && (day[f] || []).find((z) => z.id === t.id);
+    if (y && t.n > 0) { y.n = t.n; delete y.auto; } else if (y) { day[f].splice(day[f].indexOf(y), 1); if (!day[f].length) delete day[f]; } else if (t.n > 0) { t.d = t.d || todayISO(); t.id = t.id || uid(); quickAdd(t.d, party.k, Object.assign({ id: t.id, n: t.n, at: Date.now() }, auto ? { auto: true } : {})); } else return;
+    save(t.d);
+  }
+  function partyFix(d) {
+    const t = party.turns[party.turns.length - 1]; if (!t || party.ph !== "stand") return; const v = Math.max(0, Math.min(999, t.n + d)); if (v === t.n) return;
+    const from = pNow(); t.n = v; pMine(t); partySave(); partyDraw(); const to = pNow(); if (String(from.order) !== String(to.order)) pMoveUp(from);
+  }
+  function partySkip() { const nx = partyNext(); if (!nx) return; const x = rep; repClose(true); party.turns.push({ p: x.p, n: 0, at: [], skip: true }); party.ph = "stand"; partySave(); partyDraw(); }
+  // ---- the end. Everybody's band grows at once, from nothing, and stops at what they did; the one still growing has won
+  // and floods the screen. Then their name, and something good and true about everyone else.
+  const pWinners = () => { const s = party.who.map((x, i) => pSum(i)), top = Math.max(...s); return top ? s.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0) : []; };
+  function partyEnd() {
+    const o = pEl(), s = party.who.map((x, i) => pSum(i)), max = Math.max(...s), W = pWinners();
+    if (party.seen || reduceMotion || !W.length || !o.animate) { party.seen = true; partySave(); pResult(); return; }
+    o.innerHTML = pTop("") + '<div class="rep-body"><div class="rep-in"><div class="rep-room"><div class="ps pe">' + party.who.map((x, i) => '<div class="ps-p" data-i="' + i + '" style="' + pVars(x.c) + ';--w:0"><i></i><div class="ps-t"><b>' + esc(x.n) + '</b><em class="num"></em></div><div class="ps-t in" aria-hidden="true"><b>' + esc(x.n) + '</b><em class="num"></em></div></div>').join("") + '</div></div></div><div class="rep-fx" aria-hidden="true"></div></div>';
+    if (fxOk()) try { window.FX.warm(o.querySelector(".rep-fx")); } catch (e) { /* without */ }
+    const rows = [...o.querySelectorAll(".ps-p")].map((e) => ({ e, em: e.querySelectorAll("em"), on: true })), T = 2600 + Math.min(1800, max * 40); let t0 = 0, lastN = 0;
+    const step = (t) => {
+      if (pEl() !== o || party.ph !== "end") return; if (!t0) t0 = t + 500; const x = Math.min(1, Math.max(0, (t - t0) / T)), v = max * (1 - Math.pow(1 - x, 2.1));
+      rows.forEach((r, i) => { if (!r.on) return; const u = Math.min(s[i], v), n = u >= s[i] || x >= 1 ? s[i] : Math.floor(u); r.e.style.setProperty("--w", (Math.min(s[i], x >= 1 ? max : v) / max).toFixed(4)); r.em.forEach((e) => { const k = kindTxt(party.k, n); if (e.textContent !== k) e.textContent = k; }); if (u >= s[i] || x >= 1) { r.on = false; if (!W.includes(i)) buzz("confirm"); } });
+      const n = Math.floor(v); if (n !== lastN && x < 1) { lastN = n; buzz("tick"); }
+      if (x < 1) pRaf = requestAnimationFrame(step); else pT = setTimeout(() => pFlood(o, rows.filter((r, i) => W.includes(i)).map((r) => r.e), W), 420);
+    };
+    pRaf = requestAnimationFrame(step);
+  }
+  // The winner's band grows over everything, then the biggest celebration there is, with their name
+  function pFlood(o, bands, W) {
+    if (pEl() !== o) return; const room = o.querySelector(".rep-room"), R = room.getBoundingClientRect(), names = W.map((i) => party.who[i].n), c = party.who[W[0]].c, f = document.createElement("div");
+    f.className = "pe-f"; f.innerHTML = W.map((i, k) => '<div style="' + pVars(party.who[i].c) + ";top:" + (100 * k) / W.length + "%;height:" + 100 / W.length + '%"><b class="pfit" data-h="' + Math.round((R.height * 0.5) / W.length) + '">' + esc(party.who[i].n) + "</b></div>").join(""); room.appendChild(f); pFit(f); thud(0.7);
+    [...f.children].forEach((e, k) => { const r = bands[k].getBoundingClientRect(), q = e.getBoundingClientRect(); e.animate([{ transform: "translateY(" + (r.top - q.top) + "px) scaleY(" + r.height / q.height + ")" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.6, 0, 0.1, 1)" }); e.firstChild.animate([{ opacity: 0, transform: "scale(0.8)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 240, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
+    const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
+    pT = setTimeout(() => {
+      if (pEl() !== o) return; let r = null; if (fxOk()) try { r = window.FX.finale({ over: 10, text: names.join("\n"), color: pRgb(c) }); } catch (e) { r = null; }
+      if (r) { const h = o.querySelector(".rep-fx"); h.classList.add("on"); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: (r.hits || []).map(([at, p]) => setTimeout(() => thud(p), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { thud(1); pT = setTimeout(end, 1500); }
+    }, 700);
+    room.parentNode.parentNode.onclick = (ev) => { if (!ev.target.closest("button")) end(); }; // a tap skips to what's next
+  }
+  // What's true and good about each of the others, a different thing for each. Never where they came.
+  function pTruths(W) {
+    const N = party.who.length, own = (i) => party.turns.filter((t) => t.p === i && t.n > 0), gaps = (t) => t.at.slice(1).map((v, k) => v - t.at[k]), mean = (l) => l.reduce((a, b) => a + b, 0) / l.length, all = party.turns.reduce((a, t) => a + t.n, 0), out = {}, K = KIND[party.k];
+    const G = party.who.map((x, i) => own(i).flatMap(gaps)), U = (n) => kindTxt(party.k, n);
+    const best = (f, txt) => { let b = null; for (let i = 0; i < N; i++) { const v = own(i).length ? f(i) : null; if (v == null || !isFinite(v)) continue; if (!b || v > b.v) b = { i, v }; else if (v === b.v) b.tie = true; } if (b && !b.tie && !W.includes(b.i) && !out[b.i]) out[b.i] = txt(b.v, b.i); };
+    if (party.rounds > 1) best((i) => { const l = own(i), d = l.length > 1 ? l[l.length - 1].n - l[0].n : 0; return d > 0 ? d : null; }, (v) => "Up " + U(v) + " since the first turn");
+    best((i) => (G[i].length > 3 ? -Math.sqrt(mean(G[i].map((g) => (g - mean(G[i])) ** 2))) / mean(G[i]) : null), () => "The steadiest pace");
+    best((i) => (G[i].length > 3 ? -mean(G[i]) : null), (v) => "The fastest, one every " + (-v / 1000).toFixed(1) + " s");
+    best((i) => { const l = own(i).filter((t) => t.at.length > 7).map((t) => mean(gaps(t)) / mean(gaps(t).slice(-3))); return l.length ? Math.max(...l) : null; }, () => "The strongest finish");
+    best((i) => Math.max(...own(i).map((t) => t.n)), (v) => "The biggest single turn, " + U(v));
+    best((i) => own(i).reduce((a, t) => a + (t.at.length > 1 ? t.at[t.at.length - 1] - t.at[0] : 0), 0) || null, (v) => "The longest at it, " + fmtSec(Math.round(v / 1000)));
+    const f = party.turns.find((t) => !t.skip); if (f && !W.includes(f.p) && !out[f.p]) out[f.p] = "Went first, with nothing to go by";
+    party.who.forEach((x, i) => { if (!W.includes(i) && !out[i]) out[i] = pSum(i) ? U(pSum(i)) + " of the " + U(all) : "Here for it"; });
+    return out;
+  }
+  function pResult(land) {
+    const o = pEl(), W = pWinners(), tr = pTruths(W), K = KIND[party.k], all = party.turns.reduce((a, t) => a + t.n, 0), rest = party.who.map((x, i) => i).filter((i) => !W.includes(i)).sort((a, b) => party.who[a].n.localeCompare(party.who[b].n));
+    const first = W.length ? party.who[W[0]] : party.who[0];
+    o.style.cssText = pVars(first.c); o.innerHTML = '<div class="pr-w' + (W.length > 1 ? " two" : "") + '">' + pTop("") + (W.length ? W : [0]).map((i) => '<div class="pr-n" style="' + pVars(party.who[i].c) + '"><b class="pfit" data-h="' + (W.length > 1 ? 74 : 150) + '">' + esc(party.who[i].n) + '</b><em class="num">' + (W.length ? kindTxt(party.k, pSum(i)) : "") + "</em></div>").join("") + "</div>" +
+      '<div class="pr-l">' + rest.map((i) => '<div class="pr-p" style="' + pVars(party.who[i].c) + '"><b>' + esc(party.who[i].n) + "</b><span>" + esc(tr[i]) + "</span></div>").join("") + "</div>" +
+      '<div class="pr-f"><p class="pr-t"><b class="num">' + (K.hold ? fmtSec(all) : fmt(all)) + "</b> " + (K.hold ? "held" : K.one + (all === 1 ? "" : "s")) + ' together</p><button class="rep-k lg" data-action="party-again">Play again</button><button class="rep-no" data-action="party-x">Done</button></div>';
+    pFit(o);
+    if (land && !reduceMotion && o.animate) { [...o.querySelectorAll(".pr-p, .pr-f")].forEach((e, k) => e.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 200 + k * 130, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
+  }
+  // The same people once more; the next one starts
+  function partyAgain(btn) { party.who.push(party.who.shift()); party.turns = []; delete party.seen; party.ph = "stand"; partySave(); const r = btn.getBoundingClientRect(); partyDraw(); partyTurn(pAt(r)); }
+  const pAt = (r) => ({ getBoundingClientRect: () => r, querySelector: () => null, matches: () => false, textContent: "" }); // where a button was, once it's gone
+
   document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
 
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
@@ -10869,7 +11123,7 @@ body.on-today #main { gap: 16px; }
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -11352,6 +11606,20 @@ body.on-today #main { gap: 16px; }
       case "push-del": { const d = el.dataset.d, k = el.dataset.k || "push", x = quickDel(d, el.dataset.id); if (x) toast(kindN(k, x.n) + " removed", () => { quickAdd(d, k, x); save(d); render(true); }); break; }
       case "rep-type": repType(); break;
       case "rep-go": repReady(); break;
+      case "party-open": partyOpen(el); trayGo(false); break;
+      case "party-x": partyClose(); break;
+      case "party-ok": pTake(pName()); break;
+      case "party-known": pTake(el.dataset.n, true); if (party.who.length >= PMAX && pAdd != null) pTake(""); break;
+      case "party-k": party.k = el.dataset.k; partyKeep(); partyDraw(); break;
+      case "party-r": party.rounds = +el.dataset.r; partyKeep(); partyDraw(); break;
+      case "party-add": pAdd = +el.dataset.i; partyDraw(); { const i = document.getElementById("pa-in"); i.focus(); i.setSelectionRange(99, 99); } break;
+      case "party-del": party.who.splice(+el.dataset.i, 1); partyKeep(); partyDraw(); break;
+      case "party-go": { party.ph = "stand"; party.turns = []; partySave(); const r = el.getBoundingClientRect(); partyDraw(); partyTurn(pAt(r)); break; }
+      case "party-turn": partyTurn(el); break;
+      case "party-skip": partySkip(); break;
+      case "party-fix": partyFix(+el.dataset.d); break;
+      case "party-end": if (pWinners().length) { party.ph = "end"; partySave(); partyDraw(); } else { party.turns = []; partyClose(); } break;
+      case "party-again": partyAgain(el); break;
       case "rep-start": repStart(); break;
       case "rep-done": if (rep && rep.mv && rep.dp > 0.25) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
@@ -11660,6 +11928,7 @@ body.on-today #main { gap: 16px; }
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
     if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
+    if (pEl()) { if (pAdd != null) pTake(pName()); else partyClose(); return true; }
     if (np && np.t !== "set") { npClose(); return true; } // Back puts Today's number pad away first (keeping what you typed)
     if (trayOpen()) { trayGo(false); return true; }
     const cm = document.querySelector(".coach-card.menu-open");
@@ -11793,7 +12062,7 @@ body.on-today #main { gap: 16px; }
   // Roll over to the new day if the app stays open past midnight.
   let lastToday = todayISO();
   // What's still being typed belongs to the day it was typed on, and a running count finishes first (it's asked again in a minute)
-  function dayCheck() { const t = todayISO(); if (t !== lastToday && !rep) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
+  function dayCheck() { const t = todayISO(); if (t !== lastToday && !rep && !pEl()) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; closeOldDrafts(true); if (viewDate === was) viewDate = t; render(); } }
   setInterval(dayCheck, 60000);
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
@@ -11816,5 +12085,6 @@ body.on-today #main { gap: 16px; }
   setTimeout(takeTicks, 500); // once Now is drawn, so a day they finish is crossed off while you watch
   pushWidget();
   try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }
+  { const p = partyLoad(); if (p && p.ph === "stand" && p.turns.length && Date.now() - p.at < 15 * 60000) setTimeout(() => { if (!rep && !pEl() && sheet.hidden) partyOpen(null); }, 400); } // a party the phone cut short is back at once
 })();
 </script>
