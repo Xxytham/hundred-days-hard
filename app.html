@@ -3913,7 +3913,7 @@ window.FX = (function () {
 <script>/* MOVE: the phone counts squats and sit-ups by how it moves. Pure counting (sense), and the sensors behind it (listen). Nothing runs until it's asked to. */
 (function () {
   "use strict";
-  const G = 9.80665, STEP = 40; // everything is worked out 25 times a second
+  const G = 9.80665, LIM = 3.5, STEP = 40; // everything is worked out 25 times a second
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const median = (l) => { const s = l.slice().sort((a, b) => a - b), n = s.length; return n ? (n % 2 ? s[n >> 1] : (s[n / 2 - 1] + s[n / 2]) / 2) : 0; };
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -3921,17 +3921,19 @@ window.FX = (function () {
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const angle = (a, b) => Math.acos(clamp(dot(a, b), -1, 1)) * 57.29578;
 
-  // Uneven samples in, even steps out: the mean of what came in since the last step
+  // Uneven samples in, even steps out: the mean of what came in since the last step, and whether the phone's own buzz was in
+  // it (nobody's body changes its pull that fast from one sample to the next)
   function even(out) {
-    let t0 = 0, n = 0, s = [0, 0, 0, 0, 0, 0], was = null, at = 0;
+    let t0 = 0, n = 0, s = [0, 0, 0, 0, 0, 0], was = null, at = 0, last = null, buzz = 0;
     return (t, gx, gy, gz, ax, ay, az) => {
       const v = [gx, gy, gz, ax, ay, az];
       if (!(t > at) || v.some((x) => !isFinite(x)) || gx * gx + gy * gy + gz * gz < 1) return; // out of order, or nothing in it
       const gap = at && t - at > 1000;
       if (!at || gap) { t0 = t; n = 0; s = [0, 0, 0, 0, 0, 0]; was = v; if (gap) out(t, null); }
-      at = t; n++; for (let i = 0; i < 6; i++) s[i] += v[i];
+      if (last && !gap) { const x = ax - last[3], y = ay - last[4], z = az - last[5], c = LIM + (t - at) * 0.06; if (x * x + y * y + z * z > c * c) buzz = 1; }
+      last = v; at = t; n++; for (let i = 0; i < 6; i++) s[i] += v[i];
       while (t - t0 >= STEP) {
-        const m = n ? s.map((x) => x / n) : v;
+        const m = n ? s.map((x) => x / n) : v.slice(); m.push(buzz); buzz = 0;
         t0 += STEP; n = 0; s = [0, 0, 0, 0, 0, 0]; was = m; out(t0, m);
       }
     };
@@ -3942,11 +3944,14 @@ window.FX = (function () {
   // trusted for long: a rep is a stretch of time that begins and ends at rest, at the same height, with a dip between.
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
-    const LONG = 620, tell = watch(on), h = []; // the last 25 s: { t, v, x, bad }
-    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
-    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
+    const LONG = 620, tell = watch(on), h = []; // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
+    // Its numbers, all from made-up and real recordings (docs/counter.md). The ones to turn first on a real phone: m the least depth
+    // (m), ty the least share of their usual depth, e the least share of their usual time between two, s and s0 the extra depth
+    // asked of very slow ones, a the lean that lets those off, n steps in 2.4 s that mean walking, L the longest rep (steps of 40 ms).
+    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    let V = 0, X = 0, Q = 0, gaps = [], was = 0, shook = 0, held = 0, owed = 0, calmA = 0, ready = null, tick = 0, line = { t: 0, v: 0, b: 0, s: 99 }, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
     let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
-    const typ = () => (deep.length ? median(deep.slice(-5)) : 0);
+    const typ = () => (deep.length ? median(deep.slice(-5)) : 0), full = () => deep.slice(-6).sort((a, b) => b - a)[Math.min(E.fi, deep.length - 1)] || 0; // full = how deep they really go: the third deepest of the last six
     // Kalman filter for the live depth: height, speed and the sensor's offset
     function fix(H, r, z) { // one reading of state H with variance r
       const PH = [0, 1, 2].map((i) => P[i][0] * H[0] + P[i][1] * H[1] + P[i][2] * H[2]);
@@ -3972,6 +3977,7 @@ window.FX = (function () {
       const stt = m * (m * m - 1) / 12, sl = stv / stt, r = Math.max(0, svv / m - (sv / m) * (sv / m) - sl * sl * stt / m), W = m * STEP / 1000; // sl is per step
       const b = sl * 1000 / STEP, v = 12 * (r + 0.0004) / (W * W * Math.max(1, W / 1.5)) + 0.0003, p = 0.0064;
       off = b * p / (p + v); offV = p * v / (p + v);
+      line = { t: h[a].t + mt * STEP, v: v0 + sv / m, b, s: E.g * E.g + E.gw / (W * W) };
     }
     function steps() { // a bob now and then is nothing; a run of them, with no big move in it, is walking
       if (flips.length < E.n) return false;
@@ -3979,9 +3985,10 @@ window.FX = (function () {
       return hi - lo < 1;
     }
     function look(k) { // the best stretch that ends at step k
-      const e = h[k], least = Math.max(E.m, typ() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
+      const e = h[k], least = Math.max(E.m, full() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
       for (let i = k - 16; i >= Math.max(0, k - E.L); i -= k - i > 60 ? 2 : 1) {
         const s = h[i]; if (s.t < end) break;
+        if (angle(s.u, e.u) > 40) continue; // held another way than before: put away, not back up
         const T = (e.t - s.t) / 1000; if (T > slow) break; // far longer than the ones before
         const A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
         const sv = 1 / (Math.pow(0.03 + 0.05 / T, 2) + q2 * E.v), sx = 1 / (Math.pow(0.03 + 0.018 * T, 2) + q2 * E.x), sb = 1 / (offV + 0.0004 + q2 * E.b);
@@ -3990,7 +3997,8 @@ window.FX = (function () {
         const r1 = -A * sv - C * T * sx, r2 = A * T * sv + C * T2 * sx + off * sb, det = m11 * m22 - m12 * m12;
         const u = (r1 * m22 - m12 * r2) / det, b = (m11 * r2 - m12 * r1) / det;
         const ve = A - b * T + u, xe = C - b * T2 + u * T;
-        const J = (u * u + ve * ve) * sv + xe * xe * sx + (b - off) * (b - off) * sb;
+        const slip = u - (s.v - line.v - line.b * (s.t - line.t) / 1000); // it has to begin at rest by the long view too, not halfway down
+        const J = (u * u + ve * ve) * sv + xe * xe * sx + (b - off) * (b - off) * sb + slip * slip / (line.s + q2 * E.gq);
         if (J > E.J) continue;
         // A quick look at a few places first: no dip, no rep
         let dip = false; for (let c = 1; c < 8 && !dip; c++) { const q = h[i + Math.round((k - i) * c / 8)], d = (q.t - s.t) / 1000; dip = q.x - s.x - s.v * d - b * d * d / 2 + u * d < -least * 0.6; }
@@ -4022,7 +4030,12 @@ window.FX = (function () {
     function step(t, m) {
       if (!m) { h.length = 0; end = 0; kx = kv = 0; return; } // a gap: start over
       const g = [m[0], m[1], m[2]], u = unit(g), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], dt = STEP / 1000;
-      const a = dot(f, u) - G; // along the vertical
+      let a = dot(f, u) - G; // along the vertical
+      // While the phone buzzes (at every rep) it says nothing true: held at what it was, and evened out once it's quiet again
+      if (m[6]) { // a long one: its own mean is truer than a guess, so what was held back is given back
+        if (!shook) { held = calmA; owed = 0; } if (shook < 3) { owed += a - held; a = held; } else if (shook === 3) a += owed; shook++;
+      }
+      else { if (shook && shook < 4) { const T = shook * dt, d = a - held; V += d * T / 2; X += d * T * T / 6; kv += d * T / 2; } shook = 0; calmA = a; }
       Q += a * a; V += a * dt; X += V * dt; live(a, dt);
       fell = Math.sqrt(dot(f, f)) < 1.6 ? fell + 1 : 0; if (fell > 2) { end = t + 900; ready = null; } // in the air: a jump, and its landing isn't a squat
       // Steps: the body bobs, twice a second or so, over and over
@@ -4041,10 +4054,12 @@ window.FX = (function () {
       if (w && (!ready || w.score < ready.score - 0.04)) ready = w;
       const go = ready && (t - ready.te >= (ready.J < 1.2 ? 60 + E.w * ready.T : ready.J < 4 ? 160 : 320)) ? ready : null; if (go) ready = null;
       if (go) {
-        w = go; end = w.te - STEP; n++; deep.push(w.D); beat.push(w.T);
+        w = go; end = w.te - STEP;
+        // Much too soon after the one before: the rest of that one (a bounce at the bottom, getting off a chair)
+        const extra = gaps.length > 1 && t - was < median(gaps.slice(-5)) * E.e; if (!extra) { if (n) gaps.push(t - was); was = t; n++; deep.push(w.D); beat.push(w.T); }
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
-        on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
+        if (!extra) on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
       }
       const p = clamp(-kx / (D0 || 0.4), 0, 1); shown += (p - shown) * 0.45; on.depth(shown < 0.02 ? 0 : shown);
     }
