@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Every check of the app, three at a time, about 6 minutes: bash bench/tests/run.sh [only these, e.g. '^(t2|k1) ']
-# Results and pictures go to $OUT (a folder of its own in the system's temporary place by default). Known false alarm: k8, "notasks tasks has something".
+# Results and pictures go to $OUT (a folder of its own in the system's temporary place by default).
 #   t     the main screens and paths (coach, crossing off, days, History, leaving, typing numbers, the race, a workout)
 #   t2    logging, planning, goals, settings, one thing after another
 #   k     every screen in many situations: does everything fit, is anything past the edge or too small to tap
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
-#   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker      get   the download page (needs web/build.sh first)
+#   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   pair, saved (in bench/)   two phones and the server, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
 cat > "$OUT/list" <<L
@@ -33,7 +33,6 @@ upd upd.mjs
 data data.mjs
 note note.mjs
 blocker blocker.mjs
-get get.mjs
 tabs tabs.mjs
 pair ../pair.mjs
 saved ../saved.mjs

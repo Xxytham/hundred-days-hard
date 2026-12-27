@@ -87,6 +87,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private boolean loaded = false;
+    private static long goneAt = -60000; // when the page's own process last died
     private String shortcut = ""; // workout type from a home-screen shortcut, waiting for the page
 
     @Override
@@ -152,6 +153,25 @@ public class MainActivity extends Activity {
                 loaded = true;
                 pushInsets();
                 io.execute(() -> { Note.channels(MainActivity.this); Live.channel(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
+            }
+
+            /** The page's own process died: the phone ran out of memory, or its graphics did. Without this Android closes the
+             *  whole app. It starts again at once, and the page offers back what was being counted. Twice within a minute it's
+             *  left to close, or it could go round for ever. */
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail why) {
+                long now = SystemClock.elapsedRealtime();
+                if (now - goneAt < 60000) return false;
+                goneAt = now;
+                boolean seen = visible;
+                loaded = false;
+                if (reps != null) reps.stop();
+                if (moves != null) moves.stop();
+                root.removeView(web);
+                web.destroy();
+                if (seen) startActivity(new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                else finish(); // not on screen: it opens afresh next time
+                return true;
             }
         });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
