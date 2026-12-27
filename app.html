@@ -2435,9 +2435,9 @@ body.on-today #main { gap: 16px; }
 
 <script type="x-shader/x-fragment" id="fx-glsl">
 @lib
-uniform vec2 R, O; uniform float T, L, Q, V, CM; uniform vec3 C; uniform vec4 E, H, G, K; uniform sampler2D S, Z;
+uniform vec2 R, O; uniform float T, L, Q, V, CM, MK, OV; uniform vec3 C; uniform vec4 E, H, G, K; uniform sampler2D S, Z;
 // R the picture in pixels, O the number's middle in it. T seconds, L how long it lasts, Q how far past the best (0 to 1.5), V a number of its own per play.
-// C the colour as light, E the picture's edges and H the number (half its field, half its ink), all in picture widths from the number's middle, y up. K the camera.
+// C the colour as light, E the picture's edges and H the number (half its field, half its ink), all in picture widths from the number's middle, y up. K the camera. MK: 1 while the number stands where it belongs, so what's behind it can be hidden by its shape. OV: 1 for what flies over another scene.
 const float PI = 3.14159265, EYE = 2.3; // EYE: how far the camera is from the number's face
 float sat(float x) { return clamp(x, 0., 1.); }
 float ss(float a, float b, float x) { float t = sat((x - a) / (b - a)); return t * t * (3. - 2. * t); }
@@ -2911,13 +2911,13 @@ void main() {
     float x = T - float(e) * .012; vec3 q = vec3(c0.x + (t0 - x) * .25 * (c0.x > 0. ? -1. : 1.), mix(c0.y, -H.w, pw(sat((t0 - x) / .14), 1.5)), c0.z); if (i > 5u) { gone(); return; } vec2 u = q.xy * per(q.z); vq = vec2(sd2, 1. - e / 6.); vc = vec4(vec3(1., .8, .5) * .6, 0.); vz = -1.; gl_Position = vec4(scr(u + vec2(sd2 * .003, 0.)), 0., 1.); return; }
   if (t < 0. || t > life) { gone(); return; }
   float cz = a.x * 2. - 1., an = a.y * 2. * PI, k = sqrt(1. - cz * cz); vec3 d = vec3(k * cos(an), k * sin(an), cz) * (.93 + .12 * a.z); float dr = 3.4, x = max(t - e * (.028 + .012 * t) * mix(.35, 1., 1. - t / life), 0.), v = (1. - exp(-dr * x)) / dr, v0 = max(t - 6. * .035, 0.); vec3 q = c0 + d * v * 1.75 * big + vec3(0., -.62 * x * x, 0.);
-  float x1 = max(x - .015, 0.), w1 = (1. - exp(-dr * x1)) / dr; vec3 q1 = c0 + d * w1 * 1.75 * big + vec3(0., -.62 * x1 * x1, 0.); if (water) { float fl = -H.w - .03; float wob = (n2(vec2(q.x * 9., q.y * 14. + T * 3.)).x - .5) * .03; q.y = 2. * fl - q.y; q1.y = 2. * fl - q1.y; q.x += wob; q1.x += wob; if (q.y > fl) { gone(); return; } }
+  float x1 = max(x - .015, 0.), w1 = (1. - exp(-dr * x1)) / dr; vec3 q1 = c0 + d * w1 * 1.75 * big + vec3(0., -.62 * x1 * x1, 0.); if (water && OV > .5) { gone(); return; } if (water) { float fl = -H.w - .03; float wob = (n2(vec2(q.x * 9., q.y * 14. + T * 3.)).x - .5) * .03; q.y = 2. * fl - q.y; q1.y = 2. * fl - q1.y; q.x += wob; q1.x += wob; if (q.y > fl) { gone(); return; } }
   q.z = min(q.z, 1.9); q1.z = min(q1.z, 1.9); vec2 u = q.xy * per(q.z), u1 = q1.xy * per(q1.z), dd = u - u1; dd = length(dd) > 1e-5 ? normalize(dd) : vec2(0., 1.); float h = 1. - t / life, z = per(q.z); vq = vec2(sd2, 1. - e / 6.); vz = q.z; float tw = h < .45 ? .35 + 1.3 * step(.45, fract(sin(floor(T * 34.) * 12.9 + a.x * 78.) * 4375.)) : 1.;
   vc = vec4(mix(col, vec3(1., .95, .85), .55 * ss(.55, 1., h)) * (.2 + 3.4 * h * h) * tw * (water ? .28 : 1.) * ss(0., .02, t), 0.); gl_Position = vec4(scr(u + vec2(-dd.y, dd.x) * sd2 * (.0034 + .0026 * b.x) * z * (1. - .6 * e / 6.)), 0., 1.); if (v0 < 0.) gone();
 }
 #fragment
 in vec2 vq; in vec4 vc; in float vz; out vec4 o;
-void main() { float x = 1. - vq.x * vq.x; float hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * vq.y * vq.y * hide, 0.); }
+void main() { float x = 1. - vq.x * vq.x; float hide = vz < -.05 ? 1. - MK * sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * vq.y * vq.y * hide, 0.); }
 @molten
 #use cam
 // The number is a hollow in black sand. Metal pours into it, boils up to the brim, and goes under steam as it sets
@@ -3036,7 +3036,7 @@ void main() {
 }
 #fragment
 in vec2 vq; in vec4 vc; in float vz; out vec4 o;
-void main() { float x = 1. - vq.x * vq.x, hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * vq.y * hide, 0.); }
+void main() { float x = 1. - vq.x * vq.x, hide = vz < -.05 ? 1. - MK * sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * vq.y * hide, 0.); }
 @eclipse
 #use stage
 #use space
@@ -3070,7 +3070,7 @@ vec3 cut(vec2 p, float k, float tip, out float edge) { // a pattern of flat face
   edge = sqrt(d2) - sqrt(d1); vec2 t = fract(sin(vec2(dot(id, vec2(12.98, 78.23)), dot(id, vec2(39.35, 11.13)))) * 43758.5) - .5; return normalize(vec3(t * tip, 1.));
 }
 vec3 stone(vec3 q, vec3 n, vec3 v) {
-  float e1, e2; vec3 f1 = cut(q.xy, 11., 1.05, e1), nn = normalize(vec3(n.xy * 1.2 + f1.xy * max(n.z, 0.), n.z + .15)); vec3 c = vec3(0.), tn = mix(vec3(1.), C / max(max(C.r, C.g), C.b), ss(.5, .2, C.b / max(C.r, .01)) * ss(.4, .6, C.g / max(C.r, .01)) > .5 ? .30 : .86);
+  float e1, e2; vec3 f1 = cut(q.xy, 11., 1.05, e1), nn = normalize(vec3(n.xy * 1.2 + f1.xy * max(n.z, 0.), n.z + .15)); vec3 c = vec3(0.), tn = mix(vec3(1.), C / max(max(C.r, C.g), C.b), ss(.5, .2, C.b / max(C.r, .01)) * ss(.4, .6, C.g / max(C.r, .01)) > .5 ? .30 : .96); if (C.b > C.r * .3 || C.g < C.r * .4) tn *= sqrt(tn);
   for (int i = 0; i < 3; i++) { vec3 r = refract(v, nn, 1. / (2.25 + .16 * float(i))); vec2 b = q.xy + r.xy / max(-r.z, .2) * .30; vec3 f2 = cut(b + 7., 7., 1.7, e2), k = reflect(r, f2), a = lamps(vec3(k.xy * 1.3, abs(k.z))); float edge = ss(.0, .10, e2); a = a * (.35 + .65 * edge) ; c[i] = i == 0 ? a.r : i == 1 ? a.g : a.b; }
   float fr = .10 + .9 * pw(1. - sat(-dot(v, nn)), 4.); c = c * tn * 1.05 + room(reflect(v, nn)) * fr * .8; c += vec3(.5) * ss(.05, .0, e1) * ss(.9, .5, abs(n.x) + abs(n.y)) * .35 * (.3 + tn); return c;
 }
@@ -3101,7 +3101,7 @@ void main() {
 #fragment
 #use cam
 flat in vec3 vn; in vec3 vw; in vec4 vc;
-void main() { float t = vc.x; vec3 n = normalize(vn), v = normalize(vw - vec3(0., 0., EYE)), l = normalize(vec3(0., 0., -.2) - vw); vec3 c = vec3(.016, .016, .018) * (sat(dot(n, normalize(vec3(-.4, 1., .8)))) + .1) + room(reflect(v, n)) * .10 + mix(vec3(1.), C, .3) * .30 * exp(-t * 2.) * sat(dot(n, l) + .1) + heat(.95 * exp(-t * 3.)) * .3; o = vec4(c, 1.); }
+void main() { float t = vc.x; vec3 n = normalize(vn), v = normalize(vw - vec3(0., 0., EYE)), l = normalize(vec3(0., 0., -.2) - vw); vec3 c = vec3(.016, .016, .018) * (sat(dot(n, normalize(vec3(-.4, 1., .8)))) + .1) + min(room(reflect(v, n)), .7) * .07 + mix(vec3(1.), C, .3) * .30 * exp(-t * 2.) * sat(dot(n, l) + .1) + heat(.95 * exp(-t * 3.)) * .3; o = vec4(c, 1.); }
 @launch
 #use stage
 #use space
@@ -3163,7 +3163,7 @@ void main() {
 }
 #fragment
 in vec2 vq; in vec4 vc; in float vz; out vec4 o;
-void main() { float x = 1. - vq.x * vq.x, e = vq.y, hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * ss(0., .5, e) * ss(1., .9, e) * hide, 0.); }
+void main() { float x = 1. - vq.x * vq.x, e = vq.y, hide = vz < -.05 ? 1. - MK * sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * ss(0., .5, e) * ss(1., .9, e) * hide, 0.); }
 @blackhole
 #use stage
 #use space
@@ -3175,7 +3175,7 @@ vec3 ground(vec3 w, vec3 v, vec3 back, float d) { return vec3(0.); }
 void main() {
   vec2 p = at(); dt = T - HIT; FL = 90.; AT = vec3(0., 0., dt < 0. ? -400. : mix(-7., 0., out3(dt * 5.4)) + .34 * exp(-sq((dt - .19) * 9.)) - TH); float a = dt < 0. ? 0. : -.7 * exp(-dt * 6.) * cos(dt * 10.); M = mat3(1., 0., 0., 0., cos(a), sin(a), 0., -sin(a), cos(a)); o = stage(p); vec4 f = soft(VO, gl_FragCoord.xy / R); o.rgb = mix(o.rgb * (1. - f.a) + f.rgb, o.rgb + f.rgb * .04, o.a);
   if (dt < 0.) { // on its way in: the picture of it is wound round the hole and drawn out thin
-    float k = sat(T / .66), pull = pw(k, 2.3), r = length(p) + 1e-4, s = 0.; float tw = pull * 1.15 / (r + .09) * .32 + pull * pull * 1.6 * exp(-r * 3.); vec2 q = rot(tw) * p; float gr = 1. + pull * (.045 / (r * r + .012)) * .55 + pw(k, 6.) * 5.; q *= gr; float cv = ink(q) * ss(1., .93, k); vec2 e = vec2(.003, 0.); float d = sd(q), x = sat(-d / .022); vec2 g = vec2(sd(q + e.xy) - sd(q - e.xy), sd(q + e.yx) - sd(q - e.yx)) / (2. * e.x); vec3 n = normalize(vec3(g * (1. - x), sqrt(1. - (1. - x) * (1. - x)) + .001)); vec3 c = polish(vec3(q, 0.), n, normalize(vec3(p, -EYE)), .5 - k * .8) * (.8 + .3 * k); float hot = ss(.34, .06, r) * pull; c = mix(c, heat(.75 + .6 * hot), hot); float thr = ss(.16, .10, r) * k; o.rgb = mix(o.rgb, c, cv * (1. - thr)); o.a = cv * (1. - thr) * (1. - .8 * k); }
+    float k = sat(T / .66), pull = pw(k, 2.3), r = length(p) + 1e-4, s = 0.; float tw = pull * 1.15 / (r + .09) * .32 + pull * pull * 1.6 * exp(-r * 3.); vec2 q = rot(tw) * p; float gr = 1. + pull * (.045 / (r * r + .012)) * .55 + pw(k, 6.) * 5.; q *= gr; float cv = ink(q) * ss(1., .93, k); vec2 e = vec2(.003, 0.); float d = sd(q), x = sat(-d / .022); vec2 g = vec2(sd(q + e.xy) - sd(q - e.xy), sd(q + e.yx) - sd(q - e.yx)) / (2. * e.x); vec3 n = normalize(vec3(g * (1. - x), sqrt(1. - (1. - x) * (1. - x)) + .001)); vec3 c = polish(vec3(q, 0.), n, normalize(vec3(p, -EYE)), .5 - k * .8) * (.8 + .3 * k); float hot = ss(.34, .06, r) * pull; c = mix(c, heat(.75 + .6 * hot), hot); float thr = ss(.16, .10, r) * k; o.rgb = mix(o.rgb, c, cv * (1. - thr)); o.a = cv * (1. - thr); }
 }
 @blackholev
 #use cam
@@ -3210,7 +3210,8 @@ void main() {
 }
 #fragment
 in vec2 vq; in vec4 vc; in float vz; out vec4 o;
-void main() { float x = 1. - vq.x * vq.x, e = vq.y, hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; o = vec4(vc.rgb * x * x * ss(0., .4, e) * ss(1., .7, e) * hide, 0.); }
+float numz() { float dt = T - .72; return dt < 0. ? -1.6 * (1. - ss(0., .72, T) * .75) : -.4 * exp(-dt * 15.) + .34 * exp(-dt * 6.) * sin(dt * 14.); } // where the number is, as in the scene
+void main() { float x = 1. - vq.x * vq.x, e = vq.y, hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z / per(numz())) / px()) : 1.; o = vec4(vc.rgb * x * x * ss(0., .4, e) * ss(1., .7, e) * hide, 0.); }
 @bigbang
 #use stage
 #use space
@@ -3238,7 +3239,8 @@ void main() {
 }
 #fragment
 in vec2 vq; in vec4 vc; in float vz; in float vk; out vec4 o;
-void main() { float hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z) / px()) : 1.; if (vk > .5) { float r = length(vq); if (r > 1.) discard; float an = atan(vq.y, vq.x), ar = sq(.5 + .5 * cos(2. * an + log(r + .05) * 5. + vk)); o = vec4(vc.rgb * (exp(-r * 11.) * 3.4 + ar * exp(-r * 3.1) * 1.2 + .1 * exp(-r * 4.)) * ss(1., .5, r) * hide, 0.); } else { float x = 1. - vq.x * vq.x, e = vq.y; o = vec4(vc.rgb * x * x * ss(0., .5, e) * ss(1., .8, e) * hide, 0.); } }
+float numz() { float dt = T - .56; return mix(-12., 0., out3(max(dt - .06, 0.) * 3.6)) + .36 * exp(-sq((dt - .36) * 8.)); } // where the number is, as in the scene
+void main() { float hide = vz < -.05 ? 1. - sat(.5 - sd(((gl_FragCoord.xy - O) / R.x - K.xy) / K.z / per(numz())) / px()) : 1.; if (vk > .5) { float r = length(vq); if (r > 1.) discard; float an = atan(vq.y, vq.x), ar = sq(.5 + .5 * cos(2. * an + log(r + .05) * 5. + vk)); o = vec4(vc.rgb * (exp(-r * 11.) * 3.4 + ar * exp(-r * 3.1) * 1.2 + .1 * exp(-r * 4.)) * ss(1., .5, r) * hide, 0.); } else { float x = 1. - vq.x * vq.x, e = vq.y; o = vec4(vc.rgb * x * x * ss(0., .5, e) * ss(1., .8, e) * hide, 0.); } }
 @show
 // The programme of the last night: when each shell goes off, where, how big, and what kind. 0 a ball, 1 a ring, 2 a willow, 3 a palm, 4 a mine off the water.
 // A run of them, a moment of nothing, then everything there is (ALL), and the number is struck on a medal (MED)
@@ -3296,7 +3298,7 @@ void main() {
 #fragment
 #use show
 in vec2 vq; in vec4 vc; in float vz; out vec4 o;
-void main() { float x = 1. - vq.x * vq.x, gl = fract(sin(floor(vq.y * 11. + fract(vc.a) * 9.) * 12.9 + vc.a * 78.) * 4375.5); if (vc.a > 0.) x *= mix(.12 + 2.4 * step(.66, gl), 1., ss(.86, 1., vq.y)); vec2 p = ((gl_FragCoord.xy - O) / R.x - K.xy) / K.z; float hide = vz < -.05 ? 1. - sat(.5 - sd(p) / px()) : 1., mz = medz(); if (vz < mz + .1) hide *= ss(-.004, .004, length(p) - RM * per(mz)); if (vz > -.1) hide *= 1. - .85 * ss(MED, MED + .45, T); o = vec4(vc.rgb * x * x * vq.y * vq.y * hide, 0.); }
+void main() { float x = 1. - vq.x * vq.x, gl = fract(sin(floor(vq.y * 11. + fract(vc.a) * 9.) * 12.9 + vc.a * 78.) * 4375.5); if (vc.a > 0.) x *= mix(.12 + 2.4 * step(.66, gl), 1., ss(.86, 1., vq.y)); vec2 p = ((gl_FragCoord.xy - O) / R.x - K.xy) / K.z; float hide = vz < -.05 ? 1. - MK * sat(.5 - sd(p) / px()) : 1., mz = medz(); if (vz < mz + .1) hide *= ss(-.004, .004, length(p) - RM * per(mz)); if (vz > -.1) hide *= 1. - .85 * ss(MED, MED + .45, T); o = vec4(vc.rgb * x * x * vq.y * vq.y * hide, 0.); }
 @rush
 #use show
 // Sparks: drawn in to where it will land and thrown out as it does; drawn in again through the silence; and off the rim of the medal as it's struck
@@ -3331,7 +3333,7 @@ window.FX = (function () {
     eclipse: { tier: 3, ms: 1700, hits: [[520, 0.8]], parts: [], back: 1 },
     press: { tier: 3, ms: 1750, hits: [[215, 0.4], [600, 1]], parts: [["coal", 260, 200, 24, 1]] },
     launch: { tier: 3, ms: 1900, hits: [[300, 0.8], [560, 0.45]], vol: "launchv", parts: [] },
-    supernova: { tier: 4, ms: 1800, hits: [[580, 1]], parts: [["ejecta", 620, 600]], back: 1 },
+    supernova: { tier: 4, ms: 1800, hits: [[580, 1]], rest: 780, parts: [["ejecta", 620, 600]], back: 1 },
     blackhole: { tier: 4, ms: 1800, hits: [[800, 1]], vol: "blackholev", vs: 0.62, parts: [], back: 1 },
     galaxy: { tier: 4, ms: 1800, hits: [[720, 0.9]], parts: [["stars", 12000, 6000]], back: 1 },
     bigbang: { tier: 4, ms: 1800, hits: [[560, 1], [900, 0.6]], parts: [["matter", 3200, 3600]], back: 1 },
@@ -3463,7 +3465,7 @@ window.FX = (function () {
     return { px: 0, x: 0, y: (X / W) * 0.04 };
   }
   function glyph(t) {
-    const pl = place(t), key = t + "|" + pl.px.toFixed(3), old = glyphs.find((g) => g.key === key);
+    const pl = place(t), key = t + "|" + pl.px.toFixed(3) + (document.fonts && document.fonts.check && !document.fonts.check("900 100px \"Schibsted Grotesk\"") ? "|not yet" : ""), old = glyphs.find((g) => g.key === key);
     if (old) { old.x = pl.x; old.y = pl.y; return old; }
     const K = 360, c = document.createElement("canvas"), x = c.getContext("2d", { willReadFrequently: true }), F = (n) => { x.font = "900 " + n + "px " + FONT; };
     let lines = t.split("\n").slice(0, 3); if (lines.length < 2 && t.length > 6 && t.indexOf(" ") > 0) lines = [t.slice(0, t.lastIndexOf(" ")), t.slice(t.lastIndexOf(" ") + 1)]; // two words are bigger on two lines
@@ -3519,7 +3521,7 @@ window.FX = (function () {
   function use(name, c, t, cam, to) {
     const x = ready(begin(name)); if (!x) return null; const u = x.u, w = to.w, h = to.h, g = c.g, ox = (0.5 + g.x) * w, oy = h / 2 + g.y * w, f1 = (k, v) => { if (u[k]) gl.uniform1f(u[k], v); }; gl.useProgram(x.p);
     if (u.R) gl.uniform2f(u.R, w, h); if (u.O) gl.uniform2f(u.O, ox, oy); if (u.E) gl.uniform4f(u.E, -ox / w, -oy / w, (w - ox) / w, (h - oy) / w); if (u.K) gl.uniform4fv(u.K, cam.k); if (u.C) gl.uniform3fv(u.C, c.color);
-    if (u.H) gl.uniform4f(u.H, g.w, g.h, g.hw, g.half); if (u.G) gl.uniform4fv(u.G, g.mid); f1("T", t / 1000); f1("L", c.ms / 1000); f1("Q", c.grow); f1("V", c.seed); f1("CM", c.calm ? 1 : 0);
+    if (u.H) gl.uniform4f(u.H, g.w, g.h, g.hw, g.half); if (u.G) gl.uniform4fv(u.G, g.mid); f1("T", t / 1000); f1("L", c.ms / 1000); f1("Q", c.grow); f1("V", c.seed); f1("CM", c.calm ? 1 : 0); f1("OV", c.over ? 1 : 0); f1("MK", c.rest == null || t > c.rest ? 1 : 0);
     tex(0, g.tex, u.S); tex(1, noise, u.Z); if (u.PG) tex(2, sheets(c.text), u.PG); if (u.VO) tex(3, tg.v.t, u.VO); return x;
   }
   const tri = () => gl.drawArrays(gl.TRIANGLES, 0, 3), onto = (b) => { gl.bindFramebuffer(gl.FRAMEBUFFER, b.f); gl.viewport(0, 0, b.w, b.h); };
@@ -3532,7 +3534,7 @@ window.FX = (function () {
     onto(tg.a); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!use(c.name, c, t, cam, tg.a)) return false; tri();
     c.parts.forEach((a) => {
-      const x = use(a[0], c, t, cam, tg.a), n = Math.round(a[1] + a[2] * c.grow), v = a[3] || 4; if (!x) return;
+      c.over = a[5]; const x = use(a[0], c, t, cam, tg.a), n = Math.round(a[1] + a[2] * c.grow), v = a[3] || 4; if (!x) return;
       gl.enable(gl.BLEND); if (a[4]) { gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); } else { gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE); gl.disable(gl.DEPTH_TEST); }
       gl.drawArraysInstanced(v % 6 === 0 ? gl.TRIANGLES : gl.TRIANGLE_STRIP, 0, v, n);
     });
@@ -3591,9 +3593,9 @@ window.FX = (function () {
   const lin = (c) => (c && c.length === 3 ? c : [0.965, 0.769, 0.11]).map((v) => { v = Math.max(0, Math.min(1, v)); return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   function start(o, name) {
     if (!cv || !cv.parentNode || !make(null)) return null;
-    const over = Math.max(1, o.over || 1), S = SC[name], g = growth(over), c = { name, text: String(o.text == null ? "" : o.text), ms: S.ms, grow: g, color: lin(o.color), calm: !!o.calm, seed: o.seed != null ? o.seed : Math.random() * 100, n: 0, at: 0, t0: 0, g: null, vol: S.vol || "", parts: S.parts.slice(), hits: S.hits.slice(), two: "" };
-    if (S.back && (o.with || (tierOf(over) >= 5 && !o.scene))) { const l = NAMES.filter((n) => SC[n].over && n !== name && SC[n].parts.every((a) => has(a[0]))), n = o.with || l[Math.floor(Math.random() * l.length)]; if (n && SC[n]) { c.two = n; c.parts = c.parts.concat(SC[n].parts); c.hits = c.hits.concat(SC[n].hits); c.ms = Math.max(c.ms, SC[n].ms); } }
-    c.hits = c.hits.map((h) => [h[0], Math.min(1, h[1] * (0.72 + 0.28 * Math.min(1, g)) + (o.big ? 0.1 : 0))]).sort((a, b) => a[0] - b[0]); if (!size()) return null; c.g = glyph(c.text); return c;
+    const over = Math.max(1, o.over || 1), S = SC[name], g = growth(over), c = { name, text: String(o.text == null ? "" : o.text), ms: S.ms, grow: g, color: lin(o.color), calm: !!o.calm, seed: o.seed != null ? o.seed : Math.random() * 100, n: 0, at: 0, t0: 0, g: null, vol: S.vol || "", parts: S.parts.slice(), hits: S.hits.slice(), two: "", rest: S.rest };
+    if (S.back && (o.with || (tierOf(over) >= 5 && !o.scene))) { const l = NAMES.filter((n) => SC[n].over && n !== name && SC[n].parts.every((a) => has(a[0]))), n = o.with || l[Math.floor(Math.random() * l.length)]; if (n && SC[n]) { c.two = n; c.rest = c.hits[c.hits.length - 1][0] + 140; c.parts = c.parts.concat(SC[n].parts.map((a) => [a[0], a[1], a[2], a[3], a[4], true])); c.hits = c.hits.concat(SC[n].hits); c.ms = Math.max(c.ms, SC[n].ms); } }
+    c.hits = c.hits.map((h) => [h[0], Math.min(1, h[1] * (0.8 + 0.2 * Math.min(1, g)) + (o.big ? 0.1 : 0))]).sort((a, b) => a[0] - b[0]); if (!size()) return null; c.g = glyph(c.text); return c;
   }
   function run(o, name) {
     if (!gl && !make(null)) return null;
