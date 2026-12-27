@@ -1675,6 +1675,7 @@ html.big .wl-rest span { display: none; }
 /* A squat's or sit-up's own band: it fills as you go down and lights up when you're back */
 .rep-nx { position: absolute; left: 0; right: 0; height: calc(100% / var(--of)); background: #6E1118; border-top: 2px solid transparent; background-clip: padding-box; transform: scaleX(0); transition: transform 60ms linear; } .gold .rep-nx { display: none; }
 .repx.flip .rep-main > *, .repx.flip .rep-fx { rotate: 180deg; } .rep-k.lg { min-height: 88px; font-size: 24px; }
+.rep-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .rep-pick button { min-width: 0; border: 0; padding: 14px 12px 14px; background: #1F1F1F; color: #FFFFFF; --pb: #1F1F1F; font-family: inherit; text-align: left; display: grid; gap: 4px; align-content: start; } .rep-pick .rep-pic { overflow: hidden; height: 96px; margin-bottom: 10px; } .rep-pick b { font-size: min(20px, 4.9vw / var(--tz)); line-height: 1.15; font-weight: 850; letter-spacing: -0.02em; } .rep-pick span { font-size: min(16px, 4vw / var(--tz)); line-height: 1.3; font-weight: 550; color: #D9D7D2; } .rep-pick button:active { transform: scale(0.97); }
 /* Party: one phone passed round. The counter's black world, with a strong colour for each player: --pc, printed in --pi */
 .pty { user-select: none; } .pty .rep-st:not(.wait) i { background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 72%, #FFFFFF), var(--pc) 16%, var(--pc) 74%, color-mix(in srgb, var(--pc) 72%, #000000)) padding-box; }
 .pty .rep-st:not(.wait) i.over { background: linear-gradient(180deg, #FFFFFF, color-mix(in srgb, var(--pc) 62%, #FFFFFF) 20%, color-mix(in srgb, var(--pc) 72%, #FFFFFF) 78%, var(--pc)) padding-box; } .pty .rep-nx { background-color: color-mix(in srgb, var(--pc) 45%, #000000); }
@@ -3921,8 +3922,8 @@ window.FX = (function () {
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
     const LONG = 620, tell = watch(on), h = []; // the last 25 s: { t, v, x, bad }
-    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.014, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, n: 8, c: 0.9 };
-    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], n = 0;
+    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
     let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
     const typ = () => (deep.length ? median(deep.slice(-5)) : 0);
     // Kalman filter for the live depth: height, speed and the sensor's offset
@@ -3957,10 +3958,11 @@ window.FX = (function () {
       return hi - lo < 1;
     }
     function look(k) { // the best stretch that ends at step k
-      const e = h[k], least = Math.max(0.16, typ() * 0.55); let best = null;
-            for (let i = k - 16; i >= Math.max(0, k - 200); i -= k - i > 60 ? 2 : 1) {
+      const e = h[k], least = Math.max(E.m, typ() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
+      for (let i = k - 16; i >= Math.max(0, k - E.L); i -= k - i > 60 ? 2 : 1) {
         const s = h[i]; if (s.t < end) break;
-        const T = (e.t - s.t) / 1000, A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
+        const T = (e.t - s.t) / 1000; if (T > slow) break; // far longer than the ones before
+        const A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
         const sv = 1 / (Math.pow(0.03 + 0.05 / T, 2) + q2 * E.v), sx = 1 / (Math.pow(0.03 + 0.018 * T, 2) + q2 * E.x), sb = 1 / (offV + 0.0004 + q2 * E.b);
         // the start's speed u and the offset b that make the ends rest at the same height
         const m11 = 2 * sv + T * T * sx, m12 = -T * sv - T * T2 * sx, m22 = T * T * sv + T2 * T2 * sx + sb;
@@ -3983,11 +3985,16 @@ window.FX = (function () {
         if (!top) continue;
         const D = Math.min(0, xe) - lo, up = hi - Math.max(0, xe);
         if (bad || D < least || up > 0.04 + D * 0.3 || path > 2 * D * 1.4 || path - 2 * D > Math.max(0.12, E.f * T)) continue; // to and fro on the way: walking, shaking
-        if (D < 0.16 + E.s * Math.max(0, T - 3) || vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
+        if (vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
         const lr = Math.log(-vu / vd); if (J + E.r * lr * lr > E.j0 + E.j1 * D / T + 200 * Math.max(0, D / T - 0.15)) continue;
         if (h[at].t - s.t < 250 || e.t - h[at].t < 250) continue;
+        // Very slow and shallow: only if the body leans on the way down, as it does. Breathing and a drifting sensor don't lean.
+        if (D < E.m + E.s * Math.max(0, T - E.s0)) {
+          const c = h[at].u, e1 = s.u, e2 = e.u, tilt = angle(c, unit([e1[0] + e2[0], e1[1] + e2[1], e1[2] + e2[2]]));
+          if (tilt < E.a || angle(e1, e2) > tilt) continue;
+        }
         const score = J - D * E.d + T * E.t;
-        if (!best || score < best.score) best = { score, D, J, T, te: e.t, far: path / (2 * D), k, ve, i, at, b, vd, vu, up, down: (h[at].t - s.t) / 1000 };
+        if (!best || score < best.score) best = { score, D, J, T, te: e.t, ve, b };
       }
       return best;
     }
@@ -4000,8 +4007,12 @@ window.FX = (function () {
       // Steps: the body bobs, twice a second or so, over and over
       { const q = h[h.length - 5]; if (q) soft = (V - q.v) / 0.2 - off; } if (soft > E.c && sgn <= 0 || soft < -E.c && sgn >= 0) { sgn = soft > 0 ? 1 : -1; flips.push(t); }
       while (flips.length && t - flips[0] > 2400) flips.shift();
-      h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || steps() }); if (h.length > LONG) h.shift();
-      if (++tick % 5 === 0) { learn(); fix([0, 0, 1], offV * 10, off); }
+      h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || Math.abs(a) > 17 || steps() }); if (h.length > LONG) h.shift();
+      if (++tick % 5 === 0) {
+        learn(); fix([0, 0, 1], offV * 10, off);
+        // Holding still, at the top or at the bottom: no speed (only the live height uses it)
+        const c = h[h.length - 16]; let far = 0; if (c) { for (let j = h.length - 15; j < h.length; j++) far = Math.max(far, Math.abs(h[j].v - c.v - off * (h[j].t - c.t) / 1000)); if (far < E.z && angle(u, c.u) < E.za) fix([0, 1, 0], 0.002, 0); }
+      }
       lv = lv * 0.995 + (a - off) * dt; if (!quiet) tell(t, u, lv, a, h[h.length - 1].bad && fell < 3, false);
       if (quiet) return;
       const k = h.length - 1, D0 = typ(); let w = look(k); 
@@ -4009,7 +4020,7 @@ window.FX = (function () {
       if (w && (!ready || w.score < ready.score - 0.04)) ready = w;
       const go = ready && (t - ready.te >= (ready.J < 1.2 ? 60 + E.w * ready.T : ready.J < 4 ? 160 : 320)) ? ready : null; if (go) ready = null;
       if (go) {
-        w = go; end = w.te - STEP; n++; deep.push(w.D);
+        w = go; end = w.te - STEP; n++; deep.push(w.D); beat.push(w.T);
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
         on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
@@ -4081,6 +4092,71 @@ window.FX = (function () {
     };
   }
 
+  // ---------- a plank, the phone lying on the back ----------
+  // Hips that drop (or rise) tilt the back under the phone, and quick moves show as height too. The straight position is
+  // learned over the first two calm seconds. It's over when the phone is taken off.
+  function plank(on) {
+    const o = { start: on.start || (() => {}), sag: on.sag || (() => {}), up: on.up || (() => {}), end: on.end || (() => {}) }, h = [];
+    let ref = null, slow = null, sum = [0, 0, 0], calm = 0, t0 = 0, V = 0, off = 0, n = 0, bad = false, since = 0, good = 0, fell = 0, then = 0, dipped = false, said = 0, over = false, turned = 0;
+    // Up or down since a moment of rest T steps ago, if it's at rest again now (metres)
+    function moved(k, N) {
+      const a = h[k - N], e = h[k]; if (!a || !a.rest || !e.rest) return 0;
+      const T = N * STEP / 1000, b = (e.v - a.v) / T; if (Math.abs(b - off) > 0.12) return 0; // speeds up without slowing down: not from rest to rest
+      let x = 0, top = 0; for (let j = k - N + 1; j <= k; j++) { const v = h[j].v - a.v - b * (j - k + N) * STEP / 1000; x += v * STEP / 1000; top = Math.max(top, Math.abs(v)); } return top > 0.17 ? x : 0; // slower than that is breathing
+    }
+    return even((t, m) => {
+      if (over) return; if (!m) { h.length = 0; calm = 0; return; }
+      const u = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, u) - G; V += a * STEP / 1000;
+      n++; off += (a - off) / Math.min(n, 250);
+      const q = h[h.length - 8], jerk = q ? Math.abs((V - q.raw) / 0.32 - off) : 1; h.push({ t, v: (V + (h.length > 3 ? h[h.length - 1].raw + h[h.length - 2].raw + h[h.length - 3].raw : 3 * V)) / 4, raw: V, g: good, rest: jerk < 0.12 }); if (h.length > 90) h.shift(); // (speed without the shaking)
+      slow = slow ? unit([0, 1, 2].map((i) => slow[i] + (u[i] - slow[i]) * 0.06)) : u;
+      if (!ref) { // getting there: flat enough, and two calm seconds
+        const flat = Math.abs(u[2]) > 0.75, c = calm ? unit(sum) : u;
+        if (!flat || jerk > 0.35 || angle(u, c) > 5) { calm = 0; return; }
+        if (!calm) { calm = t; sum = [0, 0, 0]; } sum = sum.map((x, i) => x + u[i]);
+        if (t - calm >= 2000) { ref = unit(sum); slow = ref; t0 = calm; good = t - calm; since = 0; said = 0; o.start(); }
+        return;
+      }
+      const k = h.length - 1; let z = 0; for (const N of [12, 18, 25, 32, 40]) { const x = moved(k, N); if (Math.abs(x) > Math.abs(z)) z = x; }
+      // They were still lying there, and only now push up: it starts over from here
+      if (z < -0.05 || bad) dipped = true;
+      if (z > 0.12 && t - t0 < 15000 && !dipped) { ref = null; calm = 0; h.length = 0; if (said) o.sag(0); return; }
+      const ang = angle(slow, ref); turned = angle(u, ref) > 28 ? turned + STEP : 0;
+      if (z < -0.13 && !fell) { const c = h[Math.max(0, k - 25)]; fell = c.t; then = c.g; } else if (fell && (z > 0.05 || t - fell > 7500)) fell = 0;
+      // Only the phone being taken ends it, never a guess; the time runs to when they went down just before
+      if (turned > 400) {  over = true; const e = Math.max(0, (fell || t - 900) - t0); o.end(e, { good: clamp(fell ? then : good - 900, 0, e) }); return; }
+      const level = Math.round(clamp((ang - 3) / 6, 0, 1) * 20) / 20; if (level !== said) { said = level; o.sag(level); }
+      if (ang > 6 !== bad) { since += STEP; if (since > (bad ? 300 : 700)) { bad = !bad; since = 0; if (!bad) o.up(); else good -= 700; } } else since = 0;
+      if (!bad) good += STEP;
+    });
+  }
+
+  // ---------- a jump, the phone held to the chest ----------
+  // In the air nothing pushes on the phone. How long that lasts gives the height, but legs bent on landing make it last
+  // longer than the jump deserves; the speed it left the ground with, added up from the moments before, evens that out.
+  function jump(on) {
+    const l = [], EDGE = 4.5; let off = 0, n = 0, last = 0, air = 0, u0 = null;
+    return (t, gx, gy, gz, ax, ay, az) => {
+      if (!isFinite(t + gx + gy + gz + ax + ay + az) || (last && t <= last)) return; if (last && t - last > 400) { l.length = 0; air = 0; } last = t;
+      const u = unit([gx, gy, gz]), f = [gx + ax, gy + ay, gz + az], F = Math.sqrt(dot(f, f)), a = dot(f, u) - G;
+      l.push([t, F, a, u]); while (t - l[0][0] > 4000) l.shift();
+      if (Math.abs(a) < 1) { n++; off += (a - off) / Math.min(n, 300); }
+      const k = l.length - 1; if (k < 5) return;
+      if (F < 3) { if (!air) { air = k; u0 = u; } return; }
+      if (!air || F < EDGE) return;
+      // Landed (or it never was in the air). The edges, to a fraction of a sample: where the force meets nothing
+      let i = k - 1; while (i > 0 && l[i][1] < EDGE) i--; air = 0;
+      const p = l[i], q = l[i + 1], r = l[k - 1], s = l[k];
+      const t1 = p[0] + (q[0] - p[0]) * clamp((p[1] - EDGE) / Math.max(0.5, p[1] - q[1]), 0, 1), t2 = r[0] + (s[0] - r[0]) * clamp((EDGE - r[1]) / Math.max(0.5, s[1] - r[1]), 0, 1), T = (t2 - t1) / 1000 + 0.008;
+      if (T < 0.24 || T > 1.05 || angle(r[3], u0) > 50) return;
+      // Its speed at take-off: added up since they last stood still
+      let v = 0, w = 0, j = i, calm = 0; while (j > 0 && t1 - l[j][0] < 2500) { const d = (l[j + 1][0] - l[j][0]) / 1000; w += ((l[j][2] + l[j + 1][2]) / 2 - off) * (j === i ? clamp((t1 - l[j][0]) / 1000 / d, 0, 1) : 1) * d; calm = Math.abs(l[j][2] - off) < 0.5 ? calm + d : 0; if (calm > 0.2 || t1 - l[j][0] > 1200) break; j--; }
+      v = w; if (v < 0.5 * G * T / 2) return; // it fell: nobody pushed off
+      const air1 = (G * T * T / 2 - 0.06) / T, both = Math.abs(v - air1) > 0.6 ? air1 : air1 * 0.6 + v * 0.4, cm = both * both / (2 * G) * 100;
+      if (cm >= 6) on.jump && on.jump(cm, t2);
+    };
+  }
+
   // ---------- the phone ----------
   const B = () => window.AndroidBridge, native = () => !!(B() && B().moveStart), DM = window.DeviceMotionEvent;
   const iPhone = /Apple/.test(navigator.vendor || ""); // reports every direction the other way round
@@ -4116,6 +4192,21 @@ window.FX = (function () {
     window.addEventListener("devicemotion", hear);
   }
 
+  // Out loud, for when the screen can't be seen: the phone's own voice, each word cutting off the one before. say("") gets
+  // the voice ready, so the first number isn't late (on an iPhone it has to come from a tap).
+  let voice = null; // whether there is one, asked once
+  function talks() { try { return voice != null ? voice : voice = B() ? !!(B().say && (!B().canSay || B().canSay())) : !!(window.speechSynthesis && window.SpeechSynthesisUtterance); } catch (e) { return false; } }
+  function say(text) {
+    const w = String(text == null ? "" : text); if (!talks()) return;
+    try {
+      if (B()) { B().say(w); return; }
+      const S = window.speechSynthesis, m = new window.SpeechSynthesisUtterance(w); if (S.speaking || S.pending) S.cancel();
+      const l = S.getVoices().filter((x) => /^en[-_]US/.test(x.lang) && x.localService), v = l.find((x) => x.default) || l[0];
+      m.lang = "en-US"; m.rate = 1.1; if (!w) m.volume = 0; if (v) m.voice = v; S.speak(m);
+    } catch (e) { /* ignore */ }
+  }
+  function hush() { try { if (B()) { if (B().quiet) B().quiet(); } else if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+
   function sense(kind, on) {
     const o = { rep: on.rep || (() => {}), depth: on.depth || (() => {}), note: on.note || (() => {}) };
     if (kind === "situp") return even(situp(o));
@@ -4123,7 +4214,7 @@ window.FX = (function () {
     const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
     return feed;
   }
-  window.MOVE = { sense, listen, stop, ask, get can() { return can(); } };
+  window.MOVE = { sense, plank, jump, listen, stop, ask, say, quiet: hush, get can() { return can(); }, get canSay() { return talks(); } };
 })();
 </script>
 
@@ -4241,6 +4332,16 @@ window.FX = (function () {
     return day;
   }
 
+  // A saved day, ready to use, or null when it isn't one: every screen reads every day, so a single one with a workout
+  // that has no list of exercises would keep the whole app from opening
+  function readDay(raw) {
+    const obj = (x) => !!x && typeof x === "object";
+    try {
+      const d = normalizeDay(raw), w = d.workout, h = d.health;
+      return (!w || (Array.isArray(w.exercises) && w.exercises.every((e) => obj(e) && e.name != null && Array.isArray(e.setList) && e.setList.every(obj)))) && (!h || !h.sessions || (Array.isArray(h.sessions) && h.sessions.every(obj))) ? d : null;
+    } catch (e) { return null; }
+  }
+
   const state = { settings: defaultSettings(), days: {}, goals: defaultGoals() };
   let weighted = false; // names of exercises ever done with weight, see everWeighted(); false while saved days are being read in
   const sessionSeen = new Map(); // date -> its workout's points, see sessionPts()
@@ -4248,7 +4349,9 @@ window.FX = (function () {
   // time's numbers and the breakdown use your real history), and is never stored, synced or backed up.
   const PRACTICE_DATE = "2999-01-01";
   let practice = null, practiceHold = false;
-  const stored = () => (state.days[PRACTICE_DATE] ? { ...state, days: Object.fromEntries(Object.entries(state.days).filter(([k]) => k !== PRACTICE_DATE)) } : state);
+  // Days that can't be read (see readDay()): out of everything's way, and written back as they were with every copy
+  const odd = {};
+  const stored = () => (state.days[PRACTICE_DATE] || Object.keys(odd).length ? { ...state, days: { ...odd, ...Object.fromEntries(Object.entries(state.days).filter(([k]) => k !== PRACTICE_DATE)) } } : state);
   let editingGoal = null, confirmDelete = null;
   let view = "today";
   let viewDate = todayISO();
@@ -4280,7 +4383,8 @@ window.FX = (function () {
     if (saved && saved.settings) {
       state.settings = { ...defaultSettings(), ...saved.settings };
       // A day that can't be read is kept as it is: one odd day never costs the others
-      Object.keys(saved.days || {}).forEach((k) => { try { state.days[k] = normalizeDay(saved.days[k]); } catch (e) { state.days[k] = saved.days[k]; } });
+      Object.keys(saved.days || {}).forEach((k) => { const d = readDay(saved.days[k]); if (d) state.days[k] = d; else odd[k] = saved.days[k]; });
+      if (Object.keys(odd).length) try { localStorage.setItem(LOCAL_KEY + ".odd", JSON.stringify(odd)); } catch (e) { /* no room: the whole copy has them */ } // and once more beside it, in case that day is logged again
       if (saved.goals && Array.isArray(saved.goals.list)) state.goals = saved.goals;
       if (state.settings.setupDone === undefined) state.settings.setupDone = true; // already using the app before setup existed
     }
@@ -4452,7 +4556,7 @@ window.FX = (function () {
   }
   function setWeight(day, w) { day.weight = w || null; if (w) day.weightUnit = S().unit; else delete day.weightUnit; }
   function setUnit(u) { const s = S(); if (u !== s.unit && !s.weighUnit) s.weighUnit = s.unit; s.unit = u; }
-  const isLogged = (day) => !!day && (day.kcal != null || day.protein != null || !!day.workout || !!day.weight || Object.values(day.habits || {}).some(Boolean));
+  const isLogged = (day) => !!day && (day.kcal != null || day.protein != null || !!day.workout || !!day.weight || [day.pushups, day.moves, day.rows].some((l) => Array.isArray(l) && l.length > 0) || Object.values(day.habits || {}).some(Boolean));
   const hasAnyData = () => Object.values(state.days).some(isLogged) || state.goals.updatedAt > 0;
   const docBody = (id) => (id === "settings" ? state.settings : id === "goals" ? state.goals : state.days[id]);
 
@@ -4484,7 +4588,7 @@ window.FX = (function () {
     if (!changed.size) return;
     if (!rev || changed.size > 30) { foldIn(); return; }
     const n = { rev, days: {} };
-    changed.forEach((id) => { if (id === "settings" || id === "goals") n[id] = state[id]; else if (state.days[id]) n.days[id] = state.days[id]; });
+    changed.forEach((id) => { if (id === "settings" || id === "goals") n[id] = state[id]; else if (state.days[id] || odd[id]) n.days[id] = state.days[id] || odd[id]; });
     try { localStorage.setItem(NEW_KEY, JSON.stringify(n)); } catch (e) { foldIn(); }
   }
   // Everything into the whole copy. The newer pieces are only cleared once it's written.
@@ -4664,7 +4768,7 @@ window.FX = (function () {
           if (!busy) { state.settings = { ...defaultSettings(), ...doc.data() }; if (state.settings.setupDone === undefined) state.settings.setupDone = true; }
         }
         else if (doc.id === "goals") { gotGoals = true; const g = doc.data(); if (!busy && g && Array.isArray(g.list)) state.goals = g; }
-        else if (/^\d{4}-\d\d-\d\d$/.test(doc.id) && !busy) state.days[doc.id] = normalizeDay(doc.data());
+        else if (/^\d{4}-\d\d-\d\d$/.test(doc.id) && !busy) { const d = readDay(doc.data()); if (d) state.days[doc.id] = d; }
       });
       if (first) {
         first = false;
@@ -4704,6 +4808,17 @@ window.FX = (function () {
     try { return JSON.parse(bridge.backupInfo() || "{}"); } catch (e) { return {}; }
   }
 
+  // Something you did or typed that day, not just what the watch sent
+  const byHand = (d) => !!d && (!!d.workout || (d.kcal != null && d.kcalSrc !== "health") || [d.pushups, d.moves, d.rows].some((l) => Array.isArray(l) && l.length > 0) || Object.keys(d.habits || {}).some((k) => d.habits[k] && !(d.autoTicks || {})[k] && !METRICS[k] && k !== "protein"));
+  // A backup's day over one that only the watch has filled in here: a phone set up and synced before its backup was found
+  // has every day already, newer than the backup's, with nothing you did in it. The watch's numbers here stay.
+  function overWatch(mine, d) {
+    const on = {}; Object.keys(mine.habits || {}).forEach((k) => { if (mine.habits[k]) on[k] = true; });
+    if (mine.health) d.health = { ...(d.health || {}), ...mine.health };
+    d.habits = { ...(d.habits || {}), ...on }; d.autoTicks = { ...(mine.autoTicks || {}), ...(d.autoTicks || {}) };
+    if (mine.weight) { d.weight = mine.weight; if (mine.weightUnit) d.weightUnit = mine.weightUnit; else delete d.weightUnit; }
+    if (mine.kcal != null && (d.kcal == null || d.kcalSrc === "health")) { d.kcal = mine.kcal; d.protein = mine.protein; d.kcalSrc = mine.kcalSrc; }
+  }
   function restoreFrom(text) {
     let b;
     try { b = JSON.parse(text); } catch (e) { toast("That file isn't a 100 Days Hard backup"); return; }
@@ -4723,10 +4838,10 @@ window.FX = (function () {
     // Merge: keep whichever copy of each day was changed most recently.
     Object.keys(b.days).forEach((d) => {
       if (!/^\d{4}-\d\d-\d\d$/.test(d)) return;
-      const incoming = normalizeDay(b.days[d]);
-      const local = state.days[d];
-      if (!isLogged(incoming)) return;
-      if (!local || !isLogged(local) || (incoming.updatedAt || 0) > (local.updatedAt || 0)) {
+      const incoming = readDay(b.days[d]), local = state.days[d];
+      if (!incoming || (!isLogged(incoming) && (local || !incoming.health))) return; // only what the watch saw: when there's nothing here for that day
+      const watch = byHand(incoming) && isLogged(local) && !byHand(local); if (watch) overWatch(local, incoming);
+      if (!local || !isLogged(local) || watch || (incoming.updatedAt || 0) > (local.updatedAt || 0)) {
         state.days[d] = incoming;
         save(d, { keepStamp: true });
         restored++;
@@ -7278,7 +7393,7 @@ window.FX = (function () {
     const num = (v, max) => (Number.isFinite(+v) ? Math.max(-max, Math.min(max, +v)) : 0), int = (v, max) => Math.max(0, Math.floor(num(v, max))), date = (x) => (/^\d{4}-\d\d-\d\d$/.test(x) ? x : ""), obj = (x) => (x && typeof x === "object" ? x : {});
     const days = (l) => [0, 1, 2, 3, 4, 5, 6].map((i) => { const x = obj(obj(l)[i]), t = int(x[1], 40); return [Math.min(t, int(x[0], 40)), t, int(x[2], 1), int(x[3], 9)]; });
     const wins = (l) => (Array.isArray(l) ? l : []).slice(0, 40).filter((w) => w && ["best", "row", "weight", "run"].includes(w.k)).map((w) => ({ k: w.k, n: String(w.n == null ? "" : w.n).slice(0, 60), v: num(w.v, 1e6), r: int(w.r, 1e4), u: /^((assist )?(lb|kg)|s|reps|days)$/.test(w.u) ? w.u : "", d: date(w.d) }));
-    const stakes = {}; Object.keys(obj(T.stakes)).filter(date).slice(-3).forEach((k) => { const x = obj(T.stakes[k]), t = String(x.t == null ? "" : x.t).trim().slice(0, 60); if (t) stakes[k] = { t, by: int(x.by, 1) }; });
+    const stakes = {}; Object.keys(obj(T.stakes)).filter(date).slice(-3).forEach((k) => { const x = obj(T.stakes[k]), t = String(x.t == null ? "" : x.t).trim().slice(0, 60); if (t) stakes[k] = { t, by: int(x.by, 1), ...(x.ok ? { ok: 1 } : {}) }; });
     const con = (c) => (c && Object.keys(CONTESTS).includes(c.k) ? { k: c.k, v: int(c.v, 1e5), a: !!c.a } : null), past = {}, sc = {}, cheers = {};
     Object.keys(obj(T.past)).filter(date).slice(-10).forEach((k) => { const x = obj(T.past[k]); past[k] = { d: days(x.d), w: wins(x.w), c: con(x.c) }; });
     Object.keys(obj(T.sc)).filter(date).forEach((k) => (sc[k] = int(T.sc[k], 100))); Object.keys(obj(T.cheers)).slice(0, 200).forEach((k) => (cheers[k] = num(T.cheers[k], 1e14)));
@@ -7395,6 +7510,7 @@ window.FX = (function () {
   // A week that's over is written down the first time the app sees it closed, and never changes again
   function closeWeeks() {
     const W = lbWeek(), M = duo.mine; let did = false;
+    if (lb.at) Object.keys(M.sc).filter((k) => k >= W.week).forEach((k) => { delete M.sc[k]; delete M.past[k]; did = true; }); // closed while this phone's clock was ahead: it isn't over (only once the server has said what time it is, or a clock that's behind would open weeks that are done)
     for (let i = 8; i >= 1; i--) {
       const week = addDays(W.week, -7 * i); if (M.sc[week] != null || addDays(week, 6) < duo.since) continue;
       const x = weekData(week, W.no - i); M.past[week] = { d: x.days, w: shared(x.wins), c: x.contest }; M.sc[week] = lbPoints(x.days); did = true;
@@ -7447,7 +7563,7 @@ window.FX = (function () {
     lb.fail = !r.ok;
     if (r.gone) { duoOver(themName() + " left the head to head"); return r; }
     if (r.ok) {
-      lb.at = Date.now(); lb.skew = Math.abs(r.now - Date.now()) > 20000 ? r.now - Date.now() : 0; lbWk = null;
+      lb.at = Date.now(); lb.skew = Math.abs(r.now - Date.now()) > 20000 ? r.now - Date.now() : 0; lbWk = null; if (lbWeek().week !== m.week) lb.again = true; // the clock here was off: that was the wrong week's box
       if (box) { D.n++; D.wrote = Date.now(); lbSent = sig; }
       const T = r.box ? cleanBox(unseal(from64(D.key), r.box)) : null;
       if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { D.them = T; D.name = T.name; delete D.wait; stakeSettle(); } // an older box handed over again is ignored
@@ -7954,18 +8070,25 @@ window.FX = (function () {
   // ---------- what's at stake ----------
   // One line for the week's loser, written by either of you and agreed by the other. Each phone keeps its own copy, by
   // week, and shares this week's and last week's: { week: { t, by } }, by = whose words they are (0 or 1, as in the box).
-  // Writing puts your own line there; agreeing copies theirs. The same line in both boxes is agreed, and stays put (ok).
+  // Writing puts your own line there; agreeing copies theirs. The same line in both boxes is agreed, and stays put (ok, which
+  // is shared too: the other phone may have moved on before it heard).
   function stakeOf(w) {
     const a = (duo.mine.stakes || {})[w], b = ((duo.them || {}).stakes || {})[w];
     if (a && (a.ok || (b && a.t === b.t && a.by === b.by))) return { t: a.t, by: a.by, ok: true };
     return b && b.by !== duo.s ? { t: b.t, by: b.by } : a && a.by === duo.s ? { t: a.t, by: a.by } : null;
   }
-  // After news from the other phone. Both agreed to each other's line at the same moment: the first box's words count.
+  // After news from the other phone, so both always end up with the same line, whatever was tapped where while neither had
+  // heard the other. What one of them has as agreed goes; both have, but not the same one, or both have just agreed to each
+  // other's: the first box's words. They agreed to a line of yours you've changed since: that line.
   function stakeSettle() {
-    const all = duo.mine.stakes || {}, T = (duo.them || {}).stakes || {};
-    Object.keys(all).forEach((w) => { const a = all[w], b = T[w]; if (a.ok || !b) return; if (a.t === b.t && a.by === b.by) a.ok = 1; else if (a.by !== duo.s && b.by === duo.s && a.by !== 0) { all[w] = { t: b.t, by: b.by }; lb.again = true; } });
+    const T = (duo.them || {}).stakes || {}, all = duo.mine.stakes || {};
+    Object.keys(T).forEach((w) => {
+      const a = all[w], b = T[w], same = a && a.t === b.t && a.by === b.by, first = a && (b.by < a.by || (b.by === a.by && b.t < a.t));
+      if (same) { a.ok = 1; return; }
+      if (a && a.ok ? b.ok && first : b.ok || (a && b.by === duo.s && (a.by === duo.s || a.by !== 0))) { (duo.mine.stakes || (duo.mine.stakes = all))[w] = { t: b.t, by: b.by, ...(b.ok ? { ok: 1 } : {}) }; lb.again = true; }
+    });
   }
-  const stakeShare = () => { const W = lbWeek(), o = {}, all = duo.mine.stakes || {}; [addDays(W.week, -7), W.week].forEach((w) => { if (all[w]) o[w] = { t: all[w].t, by: all[w].by }; }); return Object.keys(o).length ? { stakes: o } : {}; };
+  const stakeShare = () => { const W = lbWeek(), o = {}, all = duo.mine.stakes || {}; [addDays(W.week, -7), W.week].forEach((w) => { if (all[w]) o[w] = { t: all[w].t, by: all[w].by, ...(all[w].ok ? { ok: 1 } : {}) }; }); return Object.keys(o).length ? { stakes: o } : {}; };
   function stakeSet(t) {
     const w = lbWeek().week, all = duo.mine.stakes || (duo.mine.stakes = {}), x = stakeOf(w); if (x && x.ok) return;
     if (t) all[w] = t; else delete all[w]; duoKeep(); lbSend(true);
@@ -12385,7 +12508,7 @@ window.FX = (function () {
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
       const first = !w.exercises.some((y) => doneSets(y).length);
-      delete x.done; if (!was) { x.t = Math.round(Date.now() / 1000); restStart(e, x, Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
+      delete x.done; if (!was) { x.t = Math.floor(Date.now() / 1000); restStart(e, x, Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
       if (first && noCoach() && !practice && !winBy(e, x)) setTimeout(() => toast(pickOne(["First set in. Showing up was the hard part.", "First set logged. The rest will follow.", "And you're off. First set in."], seedOf(viewDate))), 50);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
       buzz("confirm");
@@ -12407,6 +12530,7 @@ window.FX = (function () {
   // Squats and sit-ups are counted by movement (window.MOVE, a script of its own above this one), on any phone that has it.
   // A phone without the sensors for push-ups (iPhone, a browser) counts a touch on the screen for each: with your nose.
   const canCount = !!(bridge && bridge.repStart), canKind = (k) => (k === "push" || k === "plank" || !!(window.MOVE && window.MOVE.can && (k !== "jump" || window.MOVE.jump)));
+  const canHips = () => !!(window.MOVE && window.MOVE.can && window.MOVE.plank); // a plank with the phone on your back, which feels the hips drop
   const countShown = () => COUNTS.filter((k) => k !== "jump" || canKind(k)); // a jump can't be typed in: only where the phone can measure it
   const REP_STACK = '<i class="rb-s" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></i>'; // the counter's own mark: a small stack with a best on top
   function isPushup(name) { const n = String(name); return /\b(push|press)[- ]?ups?\b/i.test(n) && !/hand.?stand|pike|wall|plank/i.test(n) && !isIso(n); }
@@ -12458,7 +12582,7 @@ window.FX = (function () {
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
     rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    repReady(); repGrow(btn, true);
+    repReady(); sayReady(); repGrow(btn, true);
   }
   // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
   // workout. A phone that can't count it goes straight to the number.
@@ -12467,13 +12591,13 @@ window.FX = (function () {
     const l = kindDays(kind).flatMap((x) => x.quick), best = kindBest(kind);
     rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind === "push" ? !canCount : !K.hold, name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     if (canKind(kind)) repReady(); else repType();
-    repGrow(btn, true);
+    sayReady(); repGrow(btn, true);
   }
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   function repReady() {
-    if (!rep) return;
+    if (!rep) return; if (rep.hold || rep.typed || !rep.n) repForget();
     if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
-    if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
+    if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 3; rep.from = Date.now(); rep.beat = false; repShowOff();
       repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); repDraw(); return;
@@ -12504,11 +12628,22 @@ window.FX = (function () {
     }
   }
   // Start, on the page of a kind that has one. The tap is also what an iPhone needs before it lets the app feel movement.
-  function repStart() {
+  function repStart(back) {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
-    x.on = true;
+    x.on = true; if (back) { Promise.resolve(window.MOVE.ask ? window.MOVE.ask() : true).catch(() => false).then((ok) => { if (rep !== x) return; if (ok) hipsOn(); else { x.on = false; repStart(); } }); return; }
     if (x.hold) { x.left = x.in = 5; x.from = Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); repDraw(); return; }
     const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.party) moveOn(); else { x.on = false; repType(); } });
+  }
+  // A plank with the phone on the lower back (MOVE.plank): it starts by itself after two still seconds, feels the hips
+  // drop, says so and buzzes, and stops when they go down or take the phone off. Without readings it's the clock.
+  function hipsOn() {
+    const x = rep; Object.assign(x, { hips: true, info: null, sag: 0, told: 0, good: null }); moveHear(); repAwake(true); repDraw();
+    x.move = window.MOVE.plank({
+      start: () => { if (rep !== x || x.ph === "done") return; const go = x.ph !== "count"; clearInterval(x.tick); Object.assign(x, { ph: "count", from: 0, t0: Date.now() - 2000, n: 0, beat: false }); if (go) say("Go"); repBuzz(); repDraw(); x.tick = setInterval(repTime, 100); },
+      sag: (v) => { if (rep !== x || x.ph !== "count") return; const was = x.sag > 0.5; x.sag = v; if (v > 0.5 && Date.now() - x.told > 4000) { x.told = Date.now(); say("Hips up"); repBuzz(); setTimeout(() => { if (rep === x) repBuzz(); }, 160); } if (was !== v > 0.5) { const p = document.querySelector("#rep .rep-hip"); if (p) p.textContent = v > 0.5 ? "Hips up" : ""; } },
+      up: () => { if (rep === x && x.ph === "count") { say("Good"); buzz("tick"); } },
+      end: (ms, d) => { if (rep !== x || x.ph !== "count") return; x.n = Math.floor(ms / 1000); x.good = d && d.good >= 0 ? Math.floor(d.good / 1000) : null; repDone(); } });
+    clearInterval(x.tick); const t0 = Date.now(); x.tick = setInterval(() => { if (rep !== x || x.ph !== "ready") return; if (!x.felt && Date.now() - t0 > 3000) { x.hips = x.on = false; x.move = null; repStart(); } else if (Date.now() - t0 > 180000) repClose(); }, 500);
   }
   // Squats and sit-ups: 3 seconds to get set (a sit-up's once you lie still), then MOVE counts. It ends with a tap on Done,
   // when MOVE says it's gone still or the phone's been taken away.
@@ -12520,7 +12655,8 @@ window.FX = (function () {
     repDraw();
   }
   function moveFeel(t, gx, gy, gz, ax, ay, az) {
-    if (!rep || !rep.mv) return;
+    if (!rep || !(rep.mv || rep.hips)) return;
+    if (rep.hips) { rep.felt = true; if (rep.move) rep.move(t, gx, gy, gz, ax, ay, az); return; }
     const g = rep.g, G = Math.hypot(gx, gy, gz) || 1, u = [gx / G, gy / G, gz / G];
     if (!g || u[0] * g[0] + u[1] * g[1] + u[2] * g[2] < 0.997 || Math.hypot(ax, ay, az) > 1.6) { rep.stir = Date.now(); rep.g = u; } // still = within 4 degrees and no push
     rep.gy = u[1]; rep.gz = u[2]; rep.felt = true;
@@ -12548,7 +12684,7 @@ window.FX = (function () {
   // Three jumps, and the highest counts. The screen shows each one as you land
   function repJump(cm) {
     const x = rep; if (!x || x.ph !== "count" || !(cm > 0)) return;
-    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; say(cmTxt(x.cur)); repBuzz();
+    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; repAside(); say(cmTxt(x.cur)); repBuzz();
     if (x.party) { party.cur = { p: x.p, n: x.n, at: [] }; partySave(); }
     const done = x.tries.length > 2; repDraw(); { const s = document.querySelector("#rep .rep-st"); if (s && !reduceMotion && s.animate) s.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1.03)", offset: 0.7 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }); } if (!(isBest() && x.cur === x.n && repFx()) && isBest()) thud(0.45);
     if (done) { x.ph = "land"; setTimeout(() => { if (rep !== x || x.ph !== "land") return; x.ph = "count"; x.cur = null; repDone(); }, x.fx ? 2600 : 1500); }
@@ -12581,7 +12717,7 @@ window.FX = (function () {
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n; if (n % 10 === 0) say(sayN(n));
+    rep.n = n; if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -12606,7 +12742,7 @@ window.FX = (function () {
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0; x.back = x.dp > 0.08 ? x.dp : 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party && !x.test) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
-    if (!(x.hush > Date.now())) say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
+    repAside(); if (!(x.hush > Date.now())) say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
     repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : rep.kind === "jump" ? String(cmTxt(n)) : String(n));
@@ -12647,6 +12783,7 @@ window.FX = (function () {
   const VOICE_KEY = "hundred-days-hard.voice", canSay = () => !!(window.MOVE && window.MOVE.canSay);
   const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? !/push|log-plank/.test(k) : !!v; }, voiceKey = () => (rep.test ? "test" : rep.party ? "party" : (rep.quick ? "" : "log-") + rep.kind);
   function say(t, k) { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
+  const sayReady = (k) => { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(""); } catch (e) { /* silent */ } }; // from the tap that opens it (an iPhone wants one), so the first number isn't late
   const sayN = (n) => (!rep.hold ? (KIND[rep.kind].max ? cmTxt(n) : n) : n < 60 ? n : Math.floor(n / 60) + (n < 120 ? " minute" : " minutes") + (n % 60 ? " " + (n % 60) : ""));
   const voiceBtn = (k) => (canSay() ? '<button class="rep-x rep-v" data-action="rep-voice" data-k="' + k + '" aria-pressed="' + voiceOn(k) + '" aria-label="Count out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (voiceOn(k) ? '<path d="M15.500 9.200a4 4 0 010 5.600M18 6.700a7.500 7.500 0 010 10.600"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg></button>" : "");
   // Shows a scene: its blows go into the hand as they land, and when it's over the room is back. A blow shakes the phone,
@@ -12764,7 +12901,7 @@ window.FX = (function () {
     rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : rep.kind === "jump" ? 40 : 10), repNow())); // a finished set always fills the screen
   const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
-    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
+    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : rep.ph === "done" ? Math.max(1, n) : Math.min(150, Math.max(n, repTo() / u)); // done: whole bands, up to the very top
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
     return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + (of > 45 ? ";--gap:1px" : "") + '" aria-hidden="true">' + h + (rep.party && !wait ? pLines() : !wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
   }
@@ -12784,6 +12921,7 @@ window.FX = (function () {
   }
   function repGood(x, n) {
     const l = x.past || (x.past = repPast(x)), t = todayISO(), J = x.kind === "jump", U = (v) => (x.hold ? fmtSec(v) : J ? cmTxt(v) + cmUnit() : fmt(v)), top = (y) => Math.max(...y.l), sum = (a) => a.reduce((s, y) => s + y.l.reduce((p, v) => p + v, 0), 0);
+    if (x.good != null && n === x.count && x.good >= n - 1 && n > 9) return "Straight the whole way";
     if (!l.length) return x.hold ? "Your first one" : J ? "Your first jumps" : "Your first set";
     if (n === x.best) return "Level with your best";
     const as = l.filter((y) => top(y) >= n).pop(), since = as ? l.filter((y) => y.d > as.d).length : 0, gap = as ? diffDays(as.d, t) : 0; // when you last did this many
@@ -12806,7 +12944,8 @@ window.FX = (function () {
     stand: { box: "0 0 340 262", tile: "38 74 262 186", at: 0.86, ms: 1500, say: "You sit down on a chair and stand up again, the phone against your chest", under: '<path class="ch" d="M71 203V128M66 203H132M73 206V245M126 206V245"/>' },
     situp: { box: "0 0 340 150", tile: "34 10 262 134", at: 0.72, ms: 1700, say: "You lie on your back with the phone on your chest" },
     jump: { box: "0 0 340 300", tile: "28 12 284 252", at: 1, ms: 1100, say: "You jump with the phone held to your chest" },
-    plank: { box: "0 0 340 150", tile: "8 20 296 120", at: 0, ms: 0, say: "The phone lies on the floor in front of you", under: '<rect class="ph" x="268" y="126" width="62" height="6" rx="2"/><rect class="sc" x="272" y="124.5" width="54" height="2.5" rx="1"/>' },
+    hips: { box: "0 0 340 150", tile: "14 20 274 120", at: 0, ms: 0, say: "The phone lies on your lower back" },
+    plank: { box: "0 0 340 150", tile: "14 14 318 126", at: 0, ms: 0, say: "The phone lies on the floor in front of you", under: '<rect class="ph" x="268" y="126" width="62" height="6" rx="2"/><rect class="sc" x="272" y="124.5" width="54" height="2.5" rx="1"/>' },
   };
   const knee = (a, b, l1, l2, side) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.min(l1 + l2 - 0.1, Math.hypot(dx, dy)), m = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - m * m)) * side; return [a[0] + (dx * m - dy * h) / d, a[1] + (dy * m + dx * h) / d]; }; // where two bones of those lengths meet
   function repPose(k, t) {
@@ -12821,13 +12960,13 @@ window.FX = (function () {
       const H = [186, 119], a = (3 + 57 * t) * Math.PI / 180, u = [-Math.cos(a), -Math.sin(a)], v = [Math.sin(a), -Math.cos(a)], S = [H[0] + 92 * u[0], H[1] + 92 * u[1]], A = [262, 124], b = a + 0.16 + 0.2 * t, P = [H[0] + 60 * u[0] + 17 * v[0], H[1] + 60 * u[1] + 17 * v[1]], hand = [P[0] - 10 * u[0] + 3 * v[0], P[1] - 10 * u[1] + 3 * v[1]];
       return line("lg", A, knee(A, H, 56, 56, 1), H) + line("ft", A, [A[0] + 22, 128]) + line("bd", H, S) + head([S[0] - 31 * Math.cos(b), S[1] - 31 * Math.sin(b)]) + phone(P, a * 180 / Math.PI + 0, 50) + arm(S, knee(S, hand, 32, 32, 1), hand);
     }
-    const pl = k === "plank", g = (pl ? 7.5 : 17 - 11.4 * t) * Math.PI / 180, X = 32, Y = 124, at = (l) => [X + l * Math.cos(g), Y - l * Math.sin(g)], S = at(206), H = at(106), hd = at(238);
+    const pl = k === "plank" || k === "hips", g = (pl ? 7.5 : 17 - 11.4 * t) * Math.PI / 180, X = 32, Y = 124, at = (l) => [X + l * Math.cos(g), Y - l * Math.sin(g)], S = at(206), H = at(106), hd = at(238);
     const limb = pl ? [S, [S[0] - 2, 127], [S[0] + 40, 128]] : [S, knee(S, [232, 129], 31.5, 31.5, 1), [232, 129]];
-    return line("lg", [X, Y], H) + line("ft", [X, Y], [X - 2, 130]) + line("bd", H, S) + head([hd[0], hd[1] - 3]) + arm(...limb);
+    return line("lg", [X, Y], H) + line("ft", [X, Y], [X - 2, 130]) + line("bd", H, S) + (k === "hips" ? phone([at(122)[0] - 15 * Math.sin(g), at(122)[1] - 15 * Math.cos(g)], -g * 180 / Math.PI, 50) : "") + head([hd[0], hd[1] - 3]) + arm(...limb);
   }
-  const repPic = (k, tile) => { const p = PIC[k]; return '<svg class="rep-pic' + (tile ? " tile" : "") + '" viewBox="' + (tile ? p.tile : p.box) + '"' + (tile ? ' aria-hidden="true"' : ' role="img" aria-label="' + p.say + '"') + '><path class="fl" d="M6 ' + (k === "squat" || k === "stand" ? 246 : k === "jump" ? 284 : 133) + "H334" + '"/>' + (p.under || "") + '<g class="me">' + repPose(k, tile ? p.at : 0) + "</g></svg>"; };
+  const repPic = (k, tile) => { const p = PIC[k]; return '<svg data-k="' + k + '" class="rep-pic' + (tile ? " tile" : "") + '" viewBox="' + (tile ? p.tile : p.box) + '"' + (tile ? ' aria-hidden="true"' : ' role="img" aria-label="' + p.say + '"') + '><path class="fl" d="M6 ' + (k === "squat" || k === "stand" ? 246 : k === "jump" ? 284 : 133) + "H334" + '"/>' + (p.under || "") + '<g class="me">' + repPose(k, tile ? p.at : 0) + "</g></svg>"; };
   function repMove() {
-    const g = document.querySelector("#rep .rep-pic .me"), k = rep.pic || rep.kind, ms = PIC[k] ? PIC[k].ms : 0; if (!g) return;
+    const s = document.querySelector("#rep .rep-pic:not(.tile)"), g = s && s.querySelector(".me"), k = s && s.dataset.k, ms = PIC[k] ? PIC[k].ms : 0; if (!g) return;
     g.innerHTML = repPose(k, 0); if (reduceMotion || !g.animate || !ms) return;
     let t0 = 0, n = 0; const step = (t) => {
       if (!g.isConnected) return;
@@ -12870,6 +13009,11 @@ window.FX = (function () {
     let main, foot = "", stack = "", mark = "";
     if (P === "ready" && !rep.from && rep.party) {
       main = rep.test ? testPassHTML() : pPassHTML(); foot = rep.on ? "" : (rep.test === "push" ? testKnee() : "") + (rep.mv || H ? '<button class="rep-k lg" data-action="rep-start">Start</button>' : "") + '<button class="rep-no" data-action="' + (rep.test ? "test-skip" : "party-skip") + '">Skip</button>';
+    } else if (P === "ready" && rep.hips) {
+      main = '<div class="rep-how">' + repPic("hips") + "<h2>Lay it on your lower back</h2><p>It starts once you hold still.</p></div>";
+    } else if (P === "ready" && !rep.from && H && rep.quick && canHips()) {
+      main = '<div class="rep-how"><h2>Where does the phone go?</h2>' + (rep.best ? "<p>Your best is&nbsp;<b>" + repShow(rep.best) + "</b>.</p>" : "") + "</div>";
+      foot = '<div class="rep-pick">' + [["back", "hips", "On your back", "It feels your hips drop"], ["", "plank", "In front of you", "You watch the time"]].map(([w, p, n, t]) => '<button data-action="rep-start" data-w="' + w + '">' + repPic(p, true) + "<b>" + n + "</b><span>" + t + "</span></button>").join("") + '</div><button class="rep-no" data-action="rep-type">Type it in instead</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
       const T = { push: ["Lay it under your nose", "Touch the screen on each one."], squat: ["Hold it to your chest", "It stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "It stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "Three jumps, the highest counts."] }[rep.kind];
       main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : "<p>" + (rep.best ? "Fill the screen to beat your best of&nbsp;<b>" + repShow(rep.best) + "</b>." : H ? "It fills as long as you hold." : rep.kind === "jump" ? "The screen fills as high as you jump." : "Each rep fills the screen.") + "</p><p>" + T[1] + "</p>") + "</div>";
@@ -12880,7 +13024,7 @@ window.FX = (function () {
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
     } else if (P === "count" || P === "land") {
-      stack = repStack(); mark = repMark(); main = (rep.kind === "jump" && !rep.tries ? '<div class="rep-go">Jump</div>' : !H && !rep.n ? '<div class="rep-go go">Go</div>' : big(repNow())) + (rep.kind === "jump" ? '<p class="rep-say">' + (rep.tries ? ["", "Two more", "One more", ""][rep.tries.length] : "") + "</p>" : rep.blind || rep.hint || (rep.tap && rep.n < 2) ? '<p class="rep-say">Tap the screen on each rep</p>' : "");
+      stack = repStack(); mark = repMark(); main = (rep.kind === "jump" && !rep.tries ? '<div class="rep-go">Jump</div>' : !H && !rep.n ? '<div class="rep-go go">Go</div>' : big(repNow())) + (rep.kind === "jump" ? '<p class="rep-say">' + (rep.tries ? ["", "Two more", "One more", ""][rep.tries.length] : "") + "</p>" : rep.blind || rep.hint || (rep.tap && rep.n < 2) ? '<p class="rep-say">Tap the screen on each rep</p>' : rep.hips ? '<p class="rep-say rep-hip"></p>' : "");
       foot = rep.kind === "jump" ? "" : rep.mv ? '<button class="rep-k' + (rep.kind === "push" ? "" : " lg") + '" data-action="rep-done">Done</button>' : H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
     } else {
       stack = repStack(); mark = repMark(); main = big(repNow());
@@ -12893,7 +13037,7 @@ window.FX = (function () {
     if (P === "ready" && !rep.warm && (rep.best || rep.party)) { rep.warm = true; const x = rep; setTimeout(() => { if (rep === x) fxDo("warm"); }, reduceMotion ? 0 : 450); } // while its page is up, once it has grown open: the first ones take a phone a moment to make ready
     repMove();
   }
-  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.kind === "jump" ? pJump(rep.n, d) : rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repNums(); }
+  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.kind === "jump" ? pJump(rep.n, d) : rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repAside(); repNums(); }
   const pJump = (n, d) => (S().unit === "kg" ? n + d : Math.round((cmTxt(n) + d) * 2.54)); // an inch, or a centimetre
 
   const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.kind === "jump" ? kindTxt("jump", x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
@@ -12914,17 +13058,17 @@ window.FX = (function () {
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (rep.test) { testDone(); return; } if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
-    rep.ph = "done"; rep.count = rep.n; buzz("end");
+    rep.ph = "done"; rep.count = rep.n; repAside(); buzz("end");
     if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
     repDraw(); if (from < 1) repRise(from);
   }
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
-    const x = rep; if (!x) return;
+    const x = rep; if (!x) return; if (!x.party) repForget();
     repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off && !x.party) window.FX.off(); if (window.MOVE && window.MOVE.quiet) window.MOVE.quiet(); rep = null;
     if (x.test) { repGrow(null, false, null, x); if (!quiet) testClose(); return; }
     if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
@@ -12935,7 +13079,7 @@ window.FX = (function () {
   // Into the set it was started for (or a new one), ticked
   function repKeep(x) {
     if (x.quick) {
-      const d = todayISO(), id = uid(); if (!(x.n > 0)) return;
+      const d = x.d || todayISO(), id = uid(); if (!(x.n > 0)) return;
       quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm");
       toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
@@ -12994,10 +13138,8 @@ window.FX = (function () {
     if (party.ph === "who" && !partyKnown().named) pAdd = 0;
     const o = document.createElement("div"); o.id = "party"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Party");
     // Holding − or + repeats, getting quicker. The button is drawn afresh each time, so letting go is watched for everywhere
-    let hs = 0; const stop = () => clearTimeout(hs);
-    o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="party-fix"]'); stop(); if (!b) return; const d = +b.dataset.d; let k = 0; const go = () => { if (!pEl() || rep) return; k++; partyFix(d); buzz("tick"); hs = setTimeout(go, Math.max(60, 150 - k * 8)); }; hs = setTimeout(go, 380); });
-    ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, stop));
-    document.body.appendChild(o); partyDraw(); repGrow(btn, true, o); if (pAdd != null) document.getElementById("pa-in").focus();
+    o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="party-fix"]'); clearTimeout(pHold); if (!b) return; const d = +b.dataset.d; let k = 0; const go = () => { if (!pEl() || rep) return; k++; partyFix(d); buzz("tick"); pHold = setTimeout(go, Math.max(60, 150 - k * 8)); }; pHold = setTimeout(go, 380); });
+    document.body.appendChild(o); partyDraw(); repGrow(btn, true, o); sayReady("party"); if (pAdd != null) document.getElementById("pa-in").focus();
   }
   // Left at any point: it's still there next time, unless it's over or nobody has had a turn
   function partyClose() {
@@ -13005,7 +13147,8 @@ window.FX = (function () {
     if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
     party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true);
   }
-  let pT = 0, pRaf = 0, pWake = 0;
+  let pT = 0, pRaf = 0, pWake = 0, pHold = 0;
+  ["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, () => clearTimeout(pHold)));
   function pAwake(on) { clearTimeout(pWake); if (on && !pEl()) return; repAwake(on); if (on) pWake = setTimeout(() => { if (!rep) repAwake(false); }, 5 * 60000); } // the screen stays on between turns, for 5 minutes at most
   const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + "</span>" + (party.ph === "stand" && !act ? voiceBtn("party") : "") + '<button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
   function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); setTimeout(() => pAwake(true), 0); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
@@ -13391,15 +13534,24 @@ window.FX = (function () {
       '<table class="tt-t num"><tr><th></th>' + cols.map((x) => "<th>" + dayRef(x.d, true) + "</th>").join("") + "</tr>" + TT.map((T) => "<tr><td>" + T.name + "</td>" + cols.map((x) => "<td" + (x.r[T.k] && !x.from[T.k] ? ">" + x.r[T.k] : ' class="no">–') + "</td>").join("") + "</tr>").join("") + "</table>" + go + "</div>";
   }
   document.addEventListener("visibilitychange", () => { if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; } if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
-  // A finished set waits for Save. If the phone closes the app meanwhile (locked, put aside, another app), it's kept anyway
+  // The count is written down as it goes (each rep; a hold every 3 seconds), so a phone that closes the app in the middle, or
+  // before Save, loses nothing: opened again within two hours, the finished page is back with the number and Save, once.
+  // Saving, closing or starting over forgets it. Party keeps its own (party.cur), a practice run nothing.
   const KEPT_KEY = "hundred-days-hard.repLeft";
-  function repLeft() { try { if (document.hidden && rep && rep.quick && !rep.party && !rep.typed && rep.ph === "done" && rep.n) localSet(KEPT_KEY, JSON.stringify({ k: rep.kind, n: rep.n, d: todayISO(), at: Date.now() })); else localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
-  document.addEventListener("visibilitychange", repLeft);
-  function repFound() {
-    let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return;
-    const id = uid(); quickAdd(x.d, x.k, { id, n: Math.round(x.n), at: +x.at || 0, auto: true }); save(x.d); render(true); toast(kindN(x.k, x.n) + " kept", () => quickDel(x.d, id));
+  function repAside() {
+    if (!rep || rep.party || rep.typed || practice) return;
+    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? {} : { id: rep.id, s: rep.k }))); else repForget();
   }
-
+  function repForget() { try { localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
+  function repFound() {
+    if (rep || pEl()) return; let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); } catch (e) { /* ignore */ } repForget();
+    if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(Math.abs(Date.now() - x.at) < 2 * 36e5)) return;
+    const K = KIND[x.k], n = Math.round(x.n), w = x.id && x.d === todayISO() ? peekDay(x.d).workout : null, ex = w && w.exercises.find((y) => y.id === x.id); if (x.id && !ex) return; // that workout is over
+    if (ex) { if (!sheet.hidden) return; view = "today"; viewDate = x.d; render(true); openWorkout(); }
+    const l = ex ? ensureSets(ex) : [], k = ex && l[x.s] ? x.s : -1;
+    rep = { quick: !ex, id: ex ? ex.id : "", k, hold: ex ? isIso(ex.name) : !!K.hold, kind: x.k, mv: x.k === "push" ? !canCount : !K.hold, name: ex ? ex.name : K.name, set: ex ? (k < 0 ? l.length : k) + 1 : 0, last: 0, best: ex ? bestOf(ex) : kindBest(x.k), n, count: +x.c || 0, d: x.d, at: [], ph: "done", lux: -1, flat: -1 };
+    repDraw(); repGrow(null, true);
+  }
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
   let rowHold = null, rowSwallow = false; // rowSwallow: the click that the hold's own release makes is ignored, nothing after it
@@ -14088,7 +14240,7 @@ window.FX = (function () {
         // The set you're on is done (with its reps left and type); the next one lines up from last time's
         const e = findEx(el.dataset.id), l = e && ensureSets(e), cs = l && l[curIdx(e)];
         if (!cs) break;
-        delete cs.done; cs.t = Math.round(Date.now() / 1000); delete curSet[e.id]; if (np && np.t === "set") np = null;
+        delete cs.done; cs.t = Math.floor(Date.now() / 1000); delete curSet[e.id]; if (np && np.t === "set") np = null;
         const lp = e.last || [], n = doneSets(e).length;
         if (n < plannedSets(e)) l.push({ ...nextSet(e), done: false, ...(lp[n] && lp[n].kind ? { kind: lp[n].kind } : {}) });
         restStart(e, cs, Date.now());
@@ -14427,7 +14579,7 @@ window.FX = (function () {
       case "party-again": partyAgain(el); break;
       case "party-else": party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
-      case "rep-start": repStart(); break;
+      case "rep-start": repStart(el.dataset.w === "back"); break;
       case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 400) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
       case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
