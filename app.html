@@ -4812,7 +4812,7 @@ window.FX = (function () {
       if (changed) { autoProteinHabit(next, d); state.days[d] = next; save(d); any = true; }
     });
     if (any || healthRest !== "now") render(); // older days that turn out the same change nothing on screen
-    if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t) toast(t); }
+    if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t && sheet.hidden && !np && !rep && !pEl()) toast(t); } // not over a workout, the pad or a set being counted
   };
   let cheerFood = "";
   window.__healthPermission = function (status) {
@@ -12047,7 +12047,8 @@ window.FX = (function () {
     const W = slot.clientWidth, H = barH(), u = barU(), dpr = barDpr(), font = barFont();
     if (!rack) rack = { cv: document.createElement("canvas"), ps: [] };
     if (!rack.art || rack.art.u !== u || rack.art.dpr !== dpr || rack.art.font !== font) { rack.art = barArt(u, dpr, font); rack.id = null; }
-    if (rack.W !== W || rack.H !== H) { rack.W = W; rack.H = H; rack.cv.width = Math.round(W * dpr); rack.cv.height = Math.round(H * dpr); rack.cv.style.width = W + "px"; rack.cv.style.height = H + "px"; }
+    if (!W) return; // the sheet's closed: nothing to measure
+    if (rack.W !== W || rack.H !== H) { rack.id = null; rack.W = W; rack.H = H; rack.cv.width = Math.round(W * dpr); rack.cv.height = Math.round(H * dpr); rack.cv.style.width = W + "px"; rack.cv.style.height = H + "px"; }
     const old = rack.cv.parentNode; // the page sliding away keeps a picture of its bar
     if (wSlide && old && old !== slot && rack.cv.width) { const c = rack.cv.cloneNode(); c.getContext("2d").drawImage(rack.cv, 0, 0); old.appendChild(c); }
     slot.appendChild(rack.cv);
@@ -13438,7 +13439,7 @@ window.FX = (function () {
       : nSets ? "<b>" + nEx + " of " + w.exercises.length + "</b> exercises started, <b>" + nSets + "</b> " + (nSets === 1 ? "set" : "sets") + " logged"
       : prev ? "Your usual " + tn + " day. Tap an exercise when you start it. Each set starts from last time, so just change what's different."
       : "Tap an exercise when you start it. Next time this is your plan.";
-    const tools = (shown.length ? '<button class="btn secondary" data-action="w-edit">' + (wEdit ? "Done" : "Reorder or remove") + "</button>" : "") +
+    const tools = (shown.length && !wEdit ? '<button class="btn secondary" data-action="w-edit">Reorder or remove</button>' : "") +
       (wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
       (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + "Not " + tn + " day? Discard" + "</button>" : ""); // gone once a set is logged
     sheet.innerHTML = '<div class="sheet-inner ws">' +
@@ -13446,7 +13447,7 @@ window.FX = (function () {
       (intro ? '<p class="hint">' + intro + "</p>" : "") + body +
       (tools ? '<div class="btn-row">' + tools + "</div>" : "") +
       // By your thumb: while an exercise is open, the remote; otherwise, start the next one or finish the workout.
-      '<div class="sheet-foot">' + (open ? dockHTML(open)
+      '<div class="sheet-foot">' + (wEdit ? '<button class="btn wide" data-action="w-edit">Done</button>' : open ? dockHTML(open)
         : up && !nSets ? '<button class="btn wide go" data-action="ex-open" data-id="' + up.id + '">Start ' + esc(up.name) + "</button>"
         : up ? '<div class="foot-row"><button class="btn secondary up" data-action="ex-open" data-id="' + up.id + '"><small>Up next</small><span>' + esc(up.name) + '</span></button><button class="btn done" data-action="w-save">Finish workout</button></div>'
         : nSets && !w.saved ? holdKeyHTML(false)
@@ -14494,7 +14495,8 @@ window.FX = (function () {
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (sheetMode === "board") { lbBack(); return true; }
-    if (!sheet.hidden && !sheetMode && (wFinishAsk || wExMenu || wMenu || wAdding)) { wFinishAsk = wMenu = wAdding = false; wExMenu = wMoveMenu = null; drawWorkout(); return true; }
+    if (!sheet.hidden && !sheetMode && (wFinishAsk || wExMenu || wBarMenu || wMenu || wAdding)) { wFinishAsk = wMenu = wAdding = false; wExMenu = wMoveMenu = wBarMenu = null; drawWorkout(); return true; }
+    if (!sheet.hidden && !sheetMode && (renaming || renameAsk || wEdit)) { if (renaming || renameAsk) renaming = renameAsk = null; else wEdit = false; drawWorkout(); return true; }
     if (sheetMode === "plan" && planD && planD.gi > 0) { planD.gi--; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }
