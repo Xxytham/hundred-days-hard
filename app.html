@@ -11247,7 +11247,7 @@ window.FX = (function () {
     x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; say(cmTxt(x.cur)); repBuzz();
     if (x.party) { party.cur = { p: x.p, n: x.n, at: [] }; partySave(); }
     const done = x.tries.length > 2; repDraw(); { const s = document.querySelector("#rep .rep-st"); if (s && !reduceMotion && s.animate) s.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1.03)", offset: 0.7 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }); } if (!(isBest() && x.cur === x.n && repFx()) && isBest()) thud(0.45);
-    if (done) { x.ph = "land"; setTimeout(() => { if (rep !== x) return; x.ph = "count"; x.cur = null; repDone(); }, x.fx ? 2600 : 1500); }
+    if (done) { x.ph = "land"; setTimeout(() => { if (rep !== x || x.ph !== "land") return; x.ph = "count"; x.cur = null; repDone(); }, x.fx ? 2600 : 1500); }
   }
   function repNote(what) {
     if (!rep || rep.ph !== "count" || !rep.n) return;
@@ -11283,7 +11283,7 @@ window.FX = (function () {
   function repAwake(on) {
     try {
       if (bridge && bridge.keepAwake) bridge.keepAwake(on);
-      else if (on && navigator.wakeLock) navigator.wakeLock.request("screen").then((l) => { if (rep) wakeLock = l; else l.release(); }).catch(() => {});
+      else if (on && navigator.wakeLock) { if (!wakeLock) navigator.wakeLock.request("screen").then((l) => { if (rep || pEl()) wakeLock = l; else l.release(); }).catch(() => {}); }
       else if (!on && wakeLock) { wakeLock.release(); wakeLock = null; }
     } catch (e) { /* it dims as usual */ }
   }
@@ -11335,10 +11335,11 @@ window.FX = (function () {
     try { const h = fxHost(); if (!fxOk() || !h) return null; if (how === "warm") { window.FX.warm(h); return null; } const r = window.FX[how](x); return !r ? null : r.ms ? r : { ms: +r, hits: [] }; } catch (e) { return null; }
   }
   // The phone counts out loud (MOVE.say) where the screen can't be seen: on by itself for those, off for push-ups; the
-  // speaker button on the counter is remembered for each kind. In Party it also says whose turn it is ("party").
+  // speaker button on the counter is remembered for each kind. A hold timed in the workout log ("log-plank") starts off
+  // too: that's often in a gym. In Party it also says whose turn it is ("party").
   const VOICE_KEY = "hundred-days-hard.voice", canSay = () => !!(window.MOVE && window.MOVE.canSay);
-  const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? k !== "push" : !!v; };
-  function say(t, k) { if (canSay() && voiceOn(k || rep.kind)) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
+  const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? !/push|log-plank/.test(k) : !!v; }, voiceKey = () => (rep.quick ? "" : "log-") + rep.kind;
+  function say(t, k) { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
   const sayN = (n) => (!rep.hold ? (KIND[rep.kind].max ? cmTxt(n) : n) : n < 60 ? n : Math.floor(n / 60) + (n < 120 ? " minute" : " minutes") + (n % 60 ? " " + (n % 60) : ""));
   const voiceBtn = (k) => (canSay() ? '<button class="rep-x rep-v" data-action="rep-voice" data-k="' + k + '" aria-pressed="' + voiceOn(k) + '" aria-label="Count out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (voiceOn(k) ? '<path d="M15.500 9.200a4 4 0 010 5.600M18 6.700a7.500 7.500 0 010 10.600"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg></button>" : "");
   const thud = (p) => { try { if (bridge && bridge.boomPower) bridge.boomPower(p); else buzz("confirm"); } catch (e) { /* ignore */ } };
@@ -11558,7 +11559,7 @@ window.FX = (function () {
       foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Time it instead" : "Count them instead") : H || rep.kind === "jump" ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>")) + "</span>" + (rep.ph === "done" ? "" : voiceBtn(rep.kind)) + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>Set " + rep.set + "</small>")) + "</span>" + (rep.ph === "done" ? "" : voiceBtn(voiceKey())) + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + "</div></div>" + (rep.party && P === "count" ? '<div class="p-tabs" aria-hidden="true">' + pLines(true) + "</div>" : "") + '<div class="rep-foot">' + foot + "</div></div>";
     if (rep.party) { repInk(); pFit(o); }
     if (P === "ready" && !rep.warm && (rep.best || rep.party)) { rep.warm = true; const x = rep; setTimeout(() => { if (rep === x) fxDo("warm"); }, reduceMotion ? 0 : 450); } // while its page is up, once it has grown open: the first ones take a phone a moment to make ready
@@ -11588,7 +11589,7 @@ window.FX = (function () {
   function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv) { rep.move = null; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
-    if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); const was = partyDone(x); repClose(true); pMoveUp(was); return; }
+    if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
     rep.ph = "done"; rep.count = rep.n; buzz("end");
     if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
     repDraw(); if (from < 1) repRise(from);
@@ -11667,11 +11668,12 @@ window.FX = (function () {
   function partyClose() {
     const o = pEl(); if (!o) return; if (window.FX && window.FX.off && !rep) window.FX.off(); clearTimeout(pT); cancelAnimationFrame(pRaf);
     if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
-    party = null; pAdd = null; repGrow(nowTab, false, o); render(true);
+    party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true);
   }
-  let pT = 0, pRaf = 0;
+  let pT = 0, pRaf = 0, pWake = 0;
+  function pAwake(on) { clearTimeout(pWake); if (on && !pEl()) return; repAwake(on); if (on) pWake = setTimeout(() => { if (!rep) repAwake(false); }, 5 * 60000); } // the screen stays on between turns, for 5 minutes at most
   const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + "</span>" + (party.ph === "stand" && !act ? voiceBtn("party") : "") + '<button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
-  function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
+  function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); setTimeout(() => pAwake(true), 0); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
   // A name as big as it goes: every .pfit is set as wide as its box (and no taller than its data-h share of it)
   function pFit(o) {
     o.querySelectorAll(".pfit").forEach((e) => { e.style.fontSize = "100px"; const w = e.scrollWidth || 1, B = e.parentNode, bw = B.clientWidth - parseFloat(getComputedStyle(B).paddingLeft) - parseFloat(getComputedStyle(B).paddingRight), z = parseFloat(getComputedStyle(e).fontSize) / 100 || 1; e.style.fontSize = Math.min((100 * bw) / w, (+e.dataset.h || 1e4) / z).toFixed(1) + "px"; });
@@ -11824,7 +11826,7 @@ window.FX = (function () {
     const first = W.length ? party.who[W[0]] : party.who[0];
     o.style.cssText = pVars(first.c); o.innerHTML = '<div class="pr-w' + (W.length > 1 ? " tie" : "") + '">' + pTop("") + (W.length ? W : [0]).map((i) => '<div class="pr-n" style="' + pVars(party.who[i].c) + '"><div><b class="pfit" data-h="' + Math.round(innerHeight * (W.length > 1 ? Math.min(0.09, 0.2 / W.length) : party.who[i].n.includes(" ") ? 0.11 : rest.length > 5 ? 0.14 : 0.19)) + '">' + (W.length > 1 || rest.length > 5 ? esc : pBig)(party.who[i].n) + '</b></div><em class="num">' + (W.length ? kindTxt(party.k, pSum(i)) : "") + "</em></div>").join("") + "</div>" +
       '<div class="pr-l' + (rest.length > 5 ? " six" : "") + '">' + rest.map((i) => '<div class="pr-p" style="' + pVars(party.who[i].c) + '"><b>' + esc(party.who[i].n) + "</b><span>" + esc(tr[i]) + "</span></div>").join("") + "</div>" +
-      '<div class="pr-f"><p class="pr-t"><b class="num">' + (K.max ? kindTxt("jump", all) : K.hold ? fmtSec(all) : fmt(all)) + "</b> " + (K.max ? "jumped" : K.hold ? "held" : K.one + (all === 1 ? "" : "s")) + ' together</p><button class="rep-k lg" data-action="party-again">Play again</button><button class="rep-no" data-action="party-x">Done</button></div>';
+      '<div class="pr-f"><p class="pr-t"><b class="num">' + (K.max ? kindTxt("jump", all) : K.hold ? fmtSec(all) : fmt(all)) + "</b> " + (K.max ? "jumped" : K.hold ? "held" : K.one + (all === 1 ? "" : "s")) + ' together</p><button class="rep-k lg" data-action="party-again">Play again</button><button class="rep-no" data-action="party-else">Something else</button></div>';
     pFit(o);
     if (land && !reduceMotion && o.animate) { [...o.querySelectorAll(".pr-p, .pr-f")].forEach((e, k) => e.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 200 + k * 130, fill: "backwards", easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
   }
@@ -11832,7 +11834,7 @@ window.FX = (function () {
   function partyAgain(btn) { party.who.push(party.who.shift()); party.turns = []; delete party.seen; party.ph = "stand"; partySave(); const r = btn.getBoundingClientRect(); partyDraw(); partyTurn(pAt(r)); }
   const pAt = (r) => ({ getBoundingClientRect: () => r, querySelector: () => null, matches: () => false, textContent: "" }); // where a button was, once it's gone
 
-  document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if (rep.ph === "count" && rep.n) repDone(); else if (rep.ph !== "done") repClose(); } });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
 
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
@@ -12320,7 +12322,7 @@ window.FX = (function () {
 
   // ---------- events ----------
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
-  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-voice", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
+  const TAP_BUZZ = new Set(["lb-open", "lb-back", "lb-how", "lb-pair", "pr-stop", "pr-no", "lb-tasks", "lb-see", "lb-week", "lb-again", "lb-winner", "lb-start", "lb-today", "rep-open", "push-open", "rep-type", "rep-go", "rep-start", "rep-voice", "party-open", "party-ok", "party-known", "party-k", "party-r", "party-add", "party-del", "party-go", "party-turn", "party-skip", "party-fix", "party-end", "party-again", "party-else", "rep-step", "row-log", "rw-pick", "row-view", "rw-key", "rw-d", "rw-where", "rw-day", "rw-field", "row-open", "wl-group", "wl-cell", "wl-exmenu", "wl-movemenu", "wl-warm", "wl-up", "wl-down", "wl-add-open", "wl-log", "su-step", "tab", "hist", "hist-go", "hist-all", "hist-part", "rc-day", "rc-more", "stat-more", "now-done", "now-lift", "open-day", "moved-ok", "food-type", "goal-notifs", "stat-sel", "coach-refresh", "coach-setup", "coach-menu", "coach-mode", "open-settings", "str-sel", "str-type", "open-goal", "edit-goal", "goal-group", "del-step", "del-goal", "new-goal-toggle", "add-template",
     "now-lift", "set-page", "start-workout", "open-breakdown", "fuel-view", "food-mode", "cmp-sel", "me-sex", "me-age", "np-set", "np-food", "open-workout", "ex-open", "ex-step", "set-go", "set-del", "try-heavier", "ex-unit", "wadd-open", "wadd-cancel", "w-edit", "w-discard",
     "ex-rename", "rename-all", "rename-one", "rename-cancel", "ex-del", "close-sheet", "prev-day", "next-day", "unit", "cal-aim", "toast-undo",
     "focus-ex", "set-more", "set-back", "set-rm", "set-rir", "set-kind", "set-kind-v", "plan-tg", "plan-tg-v", "plan-next", "plan-back", "plan-start", "practice-start"]);
@@ -12817,6 +12819,7 @@ window.FX = (function () {
       case "party-fix": partyFix(+el.dataset.d); break;
       case "party-end": if (pWinners().length) { party.ph = "end"; partySave(); partyDraw(); } else { party.turns = []; partyClose(); } break;
       case "party-again": partyAgain(el); break;
+      case "party-else": party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-voice": { const k = el.dataset.k, on = !voiceOn(k); localSet(VOICE_KEY, JSON.stringify(Object.assign(voices(), { [k]: on ? 1 : 0 }))); el.outerHTML = voiceBtn(k); if (on) say("Voice on", k); else if (window.MOVE.quiet) window.MOVE.quiet(); break; }
       case "rep-start": repStart(); break;
       case "rep-done": if (rep && rep.mv && rep.dp > 0.25) break; repDone(); break; // held to the chest, a thumb can land on it mid-rep
