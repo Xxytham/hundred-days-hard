@@ -2449,7 +2449,7 @@ window.PAPER = (function () {
   function Sim(r) {
     var nx = Math.max(24, Math.round(r.w / 8)) + 1, ny = Math.max(10, Math.round(r.h / 8)) + 1, n = nx * ny, lx = r.w / (nx - 1), ly = r.h / (ny - 1), ld = Math.hypot(lx, ly), h = 1 / HZ;
     var p = new Float64Array(n * 3), o = new Float64Array(n * 3), v = new Float64Array(n * 3), home = new Float64Array(n * 3), w = new Float64Array(n), nor = new Float32Array(n * 3), pin = new Uint8Array(nx), pull = new Float64Array(nx);
-    var s = { nx: nx, ny: ny, n: n, p: p, v: v, w: w, nor: nor, pin: pin, home: home, left: nx, t: 0, hand: null, mode: "held", broke: null, caught: null, lx: lx, wind: [0, 0, 0], peak: 0, wait: 0, reach: 0, from: 0, blown: -1, curl: 0, let: -1 };
+    var s = { nx: nx, ny: ny, n: n, p: p, v: v, w: w, nor: nor, pin: pin, home: home, left: nx, t: 0, hand: null, mode: "held", broke: null, caught: null, lx: lx, wind: [0, 0, 0], peak: 0, wait: 0, reach: 0, from: 0, blown: -1, curl: 0, let: -1, homeAt: -1, spin: 0 };
     for (var j = 0; j < ny; j++) for (var i = 0; i < nx; i++) { var a = j * nx + i; home[a * 3] = p[a * 3] = r.x + i * lx; home[a * 3 + 1] = p[a * 3 + 1] = r.y + j * ly; w[a] = j ? 1 : 0; nor[a * 3 + 2] = 1; }
     pin.fill(1);
 
@@ -2513,7 +2513,8 @@ window.PAPER = (function () {
         x = (H.x - x / m) * 0.45; y = (H.y - y / m) * 0.45; z = (H.z - z / m) * 0.45;
         H.l.forEach(function (b) { p[b * 3] += x; p[b * 3 + 1] += y; p[b * 3 + 2] += z; });
       }
-      k = off ? 0.55 : 1; bend(1, 0.75 * k); bend(2, 0.7 * k); bend(4, 0.45 * k); if (ny > 17) bend(8, 0.2 * k);
+      k = off ? 0.55 : 1; bend(4, 0.2 * k); bend(2, 0.4 * k); bend(1, 0.6 * k); // from the big curve to the small: the other way round it shivers
+     
       for (var it = 0; it < 2; it++) {
         for (j = 0; j < ny; j++) for (i = 0; i < nx - 1; i++) link(j * nx + i, j * nx + i + 1, lx);
         for (j = 0; j < ny - 1; j++) for (i = 0; i < nx; i++) {
@@ -2522,6 +2523,8 @@ window.PAPER = (function () {
           if (!j && e > 0) pull[i] += e * dn * 0.12;
         }
       }
+      // However it lands, it ends up flat: a crease left between two teeth would keep it from closing
+      if (s.mode === "home") { if (s.homeAt < 0) s.homeAt = s.t; k = 0.1 * (s.blown < 0 ? sm(0.4, 0.9, s.t - s.homeAt) : sm(0.8, 1.4, s.t - s.homeAt)); if (k > 0) for (a = 0; a < n * 3; a++) p[a] += (home[a] - p[a]) * k; }
       var top = 0;
       for (a = 0; a < n; a++) {
         if (!w[a]) continue; A = a * 3;
@@ -2558,7 +2561,7 @@ window.PAPER = (function () {
       var cx = r.x + r.w / 2, cy = r.y + r.h / 2, a = -0.7, b = 1.15, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b);
       for (var i = 0; i < n; i++) { var A = i * 3, x = home[A] - cx, y = home[A + 1] - cy, z = Math.sin(x / r.w * 3) * 40, X = x * ca - y * sa, Y = x * sa + y * ca; w[i] = 1;
         p[A] = W + r.w * 0.75 + X * cb + z * sb; p[A + 1] = H * 0.62 + Y; p[A + 2] = 260 - X * sb + z * cb; v[A] = -900; v[A + 1] = -700; v[A + 2] = 0; }
-      pin.fill(0); s.left = 0; s.blown = s.t; s.mode = "home"; normals();
+      pin.fill(0); s.left = 0; s.blown = s.homeAt = s.t; s.mode = "home"; normals();
     };
     return s;
   }
@@ -11789,7 +11792,7 @@ window.PAPER = (function () {
   // far enough the page is yours to throw away. Let go before that and it swings back. Under it hangs the next day: from an
   // earlier day that's where you go, from today it's too soon, so today's page blows back in and takes hold again. Nothing
   // is saved. window.PAPER is the paper; here is the picture of the sheet it's printed with, and the finger.
-  let tear = null, tearT = 0, tearAt = null;
+  let tear = null, tearT = 0, tearAt = null, grain = null;
   // The sheet as a picture: whatever is on it, drawn again from the page itself, letter by letter where the page put them.
   // Bodoni at 11 px and scaled up, because a canvas would otherwise take its thin cut for big sizes (see font-optical-sizing)
   function paintText(g, node, cs, X, Y) {
@@ -11800,15 +11803,15 @@ window.PAPER = (function () {
     for (let i = 0; i < s.length; i++) {
       if (/\s/.test(s[i])) continue;
       r.setStart(node, i); r.setEnd(node, i + 1); const b = r.getBoundingClientRect(); if (!b.width) continue;
-      if (!px) { px = parseFloat(cs.fontSize); const k = b.height / (px * all); if (Math.abs(k - tz) < Math.abs(k - 1)) px *= tz; g.font = font(show ? 11 : px); }
-      const x = b.left - X, y = b.top - Y + Math.round(m.fontBoundingBoxAscent / 100 * px * dpr) / dpr;
+      if (!px) { const real = b.height / all; px = parseFloat(cs.fontSize); if (Math.abs(real - px * tz) < Math.abs(real - px)) px *= tz; if (Math.abs(real / px - 1) > 0.02) px = real; g.font = font(show ? 11 : px); }
+      const x = b.left - X, y = b.top - Y + Math.round(b.height * m.fontBoundingBoxAscent / 100 / all * dpr) / dpr;
       if (show) { g.save(); g.translate(x, y); g.scale(px / 11, px / 11); g.fillText(s[i], 0, 0); g.restore(); } else g.fillText(s[i], x, y);
       under = under ? [under[0], b.right - X, y] : [x, b.right - X, y];
     }
     if (under && cs.textDecorationLine.includes("underline")) { g.fillStyle = cs.textDecorationColor; g.fillRect(under[0], under[2] + (parseFloat(cs.textUnderlineOffset) || 2), under[1] - under[0], parseFloat(cs.textDecorationThickness) || 1); }
   }
   function paintSvg(g, el, X, Y) {
-    const b = el.getBoundingClientRect(), v = el.viewBox.baseVal, free = el.getAttribute("preserveAspectRatio") === "none", k = Math.min(b.width / v.width, b.height / v.height);
+    const c = el.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, on = (v) => Math.round(v * dpr) / dpr, b = { left: on(c.left), top: on(c.top), width: c.width, height: c.height }, v = el.viewBox.baseVal, free = el.getAttribute("preserveAspectRatio") === "none", k = Math.min(b.width / v.width, b.height / v.height);
     g.save(); g.translate(b.left - X + (free ? 0 : (b.width - v.width * k) / 2), b.top - Y + (free ? 0 : (b.height - v.height * k) / 2)); g.scale(free ? b.width / v.width : k, free ? b.height / v.height : k); g.translate(-v.x, -v.y);
     el.querySelectorAll("path, circle").forEach((e) => {
       const cs = getComputedStyle(e), q = e.tagName === "circle" ? new Path2D() : new Path2D(e.getAttribute("d")); if (e.tagName === "circle") q.arc(e.cx.baseVal.value, e.cy.baseVal.value, e.r.baseVal.value, 0, 7);
@@ -11832,17 +11835,20 @@ window.PAPER = (function () {
       q.setTransform(1, 0, 0, 1, 0, 0); q.filter = "none"; q.globalCompositeOperation = "destination-in"; q.drawImage(z, 0, 0); g.drawImage(c, b.left - X, b.top - Y, b.width, b.height);
     });
   }
-  function paintNode(g, el, X, Y) {
+  function paintNode(g, el, X, Y, over) { // over: what's positioned is painted last, as the page does
     const cs = getComputedStyle(el); if (cs.display === "none" || cs.visibility === "hidden" || +cs.opacity === 0) return;
-    const b = el.getBoundingClientRect(), x = b.left - X, y = b.top - Y, done = !!el.closest(".day.done"), bar = (c, x, y, w, h) => { if (w > 0 && h > 0) { g.fillStyle = c; g.fillRect(x, y, w, h); } };
+    if (over && cs.position !== "static") { over.push(el); return; }
+    const b = el.getBoundingClientRect(), x = b.left - X, y = b.top - Y, done = !!el.closest(".day.done"), dpr = window.devicePixelRatio || 1, on = (v) => Math.round(v * dpr) / dpr, top = over ? null : [], bar = (c, x, y, w, h) => { if (w > 0 && h > 0) { g.fillStyle = c; g.fillRect(on(x), on(y), on(x + w) - on(x), on(y + h) - on(y)); } };
     if (el.classList.contains("rl-fx") || (el.classList.contains("xmark") && !done)) return;
     g.save(); g.globalAlpha *= +cs.opacity;
     if (el.classList.contains("xglass")) paintGlass(g, el, X, Y);
     else if (el.tagName.toLowerCase() === "svg") paintSvg(g, el, X, Y);
     else {
       if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") bar(cs.backgroundColor, x, y, b.width, b.height);
+      if (el.classList.contains("paper") && cs.backgroundImage !== "none" && grain && grain.complete && grain.naturalWidth) bar(g.createPattern(grain, "repeat"), x, y, b.width, b.height);
       bar(cs.borderTopColor, x, y, b.width, parseFloat(cs.borderTopWidth)); bar(cs.borderBottomColor, x, y + b.height - parseFloat(cs.borderBottomWidth), b.width, parseFloat(cs.borderBottomWidth));
-      el.childNodes.forEach((n) => { if (n.nodeType === 3) paintText(g, n, cs, X, Y); else if (n.nodeType === 1) paintNode(g, n, X, Y); });
+      el.childNodes.forEach((n) => { if (n.nodeType === 3) paintText(g, n, cs, X, Y); else if (n.nodeType === 1) paintNode(g, n, X, Y, over || top); });
+      if (top) top.forEach((n) => paintNode(g, n, X, Y));
     }
     g.restore();
   }
@@ -11869,15 +11875,14 @@ window.PAPER = (function () {
       host: box, W: innerWidth, H: innerHeight, r, front: pic, paper, black, sheen: black ? [0.19, 0.19, 0.2] : [0.05, 0.05, 0.05], back: black ? 2.6 : 0.97, shadow: black ? 0.85 : document.documentElement.dataset.theme === "dark" ? 0.6 : 0.34,
       broke: tick, caught: tick, free: () => { buzz("confirm"); tear.off = true; },
       gone: () => {
-        if (early) { c.after(1.1, () => c.back()); return; }
-        viewDate = next; doneOpen = false; buzz("tick"); render(true); tearEnd();
+        if (early) c.after(0.8, () => c.back()); else tearEnd();
       },
       done: () => tearEnd(),
     });
     if (!c) { box.remove(); return false; }
     tear = { c, box, off: false }; c.grab(x, y); buzz("start");
     const move = (ev) => { ev.preventDefault(); const t = ev.touches[0]; if (tear && t) c.move(t.clientX, t.clientY); };
-    const up = (ev) => { if (ev.cancelable) ev.preventDefault(); ["touchmove", "touchend", "touchcancel"].forEach((k) => el.removeEventListener(k, k === "touchmove" ? move : up)); if (tear) c.drop(); };
+    const up = (ev) => { if (ev.cancelable) ev.preventDefault(); ["touchmove", "touchend", "touchcancel"].forEach((k) => el.removeEventListener(k, k === "touchmove" ? move : up)); if (!tear) return; c.drop(); if (tear.off && !early) { viewDate = next; doneOpen = false; render(true); } }; // the rest of the page turns to the next day while this one falls
     el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", up, { passive: false }); el.addEventListener("touchcancel", up, { passive: false }); // on what was touched, so a redraw meanwhile doesn't lose the finger
     return true;
   }
@@ -11885,6 +11890,7 @@ window.PAPER = (function () {
   main.addEventListener("touchstart", (ev) => {
     clearTimeout(tearT); tearAt = null; const t = ev.touches[0], sh = view === "today" && !reduceMotion && ev.touches.length === 1 && !redHold && !np && !trayOpen() && sheet.hidden && main.querySelector("#day-sheet .dsheet"); if (!sh || tear) return;
     const b = sh.getBoundingClientRect(); if (t.clientX < b.left || t.clientX > b.right || t.clientY < b.bottom - 52 || t.clientY > b.bottom + 30) return;
+    if (!grain) { const u = getComputedStyle(document.documentElement).getPropertyValue("--grain").match(/url\("(.*)"\)/); if (u) { grain = new Image(); grain.src = u[1]; } } // the paper's own grain, ready by the time it's held
     tearAt = { x: t.clientX, y: t.clientY }; tearT = setTimeout(() => { const a = tearAt; tearAt = null; if (a && tearStart(ev.target, a.x, a.y)) swipe = ptr = null; }, 350);
   }, { passive: true });
   main.addEventListener("touchmove", (ev) => { const t = ev.touches[0]; if (tearAt && Math.hypot(t.clientX - tearAt.x, t.clientY - tearAt.y) > 9) { clearTimeout(tearT); tearAt = null; } }, { passive: true });
