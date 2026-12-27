@@ -100,7 +100,7 @@ public class UpdateJob extends JobService {
     }
 
     /** What a release is called: {version, name, what's in it}, the last two may be empty; or null when it isn't newer or its APK isn't up yet. Its name
-     *  is like "v1.9.1 · Gold: push-ups in the Workout menu". Only JSON in here, so it runs on a computer too. */
+     *  is like "v1.13 · The Party update: pass the phone around", up to five words before the colon. Only JSON in here, so it runs on a computer too. */
     static String[] words(JSONObject rel, String installed) {
         String v = rel.optString("tag_name").replaceFirst("^v", "");
         if (rel.optBoolean("draft") || rel.optBoolean("prerelease") || !newer(v, installed)) return null;
@@ -109,7 +109,7 @@ public class UpdateJob extends JobService {
         for (int i = 0; files != null && i < files.length(); i++) apk |= files.optJSONObject(i) != null && files.optJSONObject(i).optString("name").endsWith(".apk");
         if (!apk) return null;
         String about = rel.optString("name").replaceFirst("^100 Days Hard\\s*", "").replaceFirst("^v?\\d+(\\.\\d+)*\\s*", "").replaceFirst("^[·—–:-]\\s*", "").trim(), name = "";
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([A-Z][A-Za-z]+): ?(.*)$").matcher(about);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^([A-Z0-9][^:\\s]*(?: [^:\\s]+){0,4}): (.+)$").matcher(about);
         if (m.matches()) { name = m.group(1); about = m.group(2); }
         if (!about.isEmpty()) about = about.substring(0, 1).toUpperCase(java.util.Locale.US) + about.substring(1);
         return new String[] {v, name, about};

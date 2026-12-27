@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
+    private MoveSensor moves; // the same for squats and sit-ups
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -187,6 +188,7 @@ public class MainActivity extends Activity {
         super.onPause();
         visible = false;
         if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
+        if (moves != null) moves.stop();
     }
 
     @Override
@@ -755,6 +757,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void repStop() {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
+        }
+
+        /** Squats and sit-ups: how the phone moves, to window.__move, and the screen kept on, until moveStop(). */
+        @JavascriptInterface
+        public void moveStart() {
+            runOnUiThread(() -> { if (moves == null) moves = new MoveSensor(MainActivity.this, MainActivity.this::js); moves.start(); });
+        }
+
+        @JavascriptInterface
+        public void moveStop() {
+            runOnUiThread(() -> { if (moves != null) moves.stop(); });
+        }
+
+        @JavascriptInterface
+        public boolean canMove() { return MoveSensor.has(MainActivity.this); }
+
+        /** Where the charts are on the screen, [[top, bottom], ...] in the page's own pixels: a swipe from the edge there is theirs, not Back. */
+        @JavascriptInterface
+        public void edges(String json) {
+            if (Build.VERSION.SDK_INT < 29) return;
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray l = new org.json.JSONArray(json);
+                    float d = getResources().getDisplayMetrics().density;
+                    java.util.List<android.graphics.Rect> r = new java.util.ArrayList<>();
+                    for (int i = 0; i < l.length(); i++) r.add(new android.graphics.Rect(0, (int) (l.getJSONArray(i).getInt(0) * d), web.getWidth(), (int) (l.getJSONArray(i).getInt(1) * d)));
+                    web.setSystemGestureExclusionRects(r);
+                } catch (Exception ignored) { }
+            });
         }
 
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */

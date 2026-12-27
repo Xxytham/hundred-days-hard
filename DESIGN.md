@@ -87,7 +87,16 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 
 ## The leaderboard's objects
 
-The owner asked for the flat red, black and yellow boxes to look "less primitive" (v1.9-beta.11). Points are **bumper plates seen from the side** on a steel bar, and the scores are **pads of paper** on a wire binding. They may be lit (one light from above, a soft highlight and a darker edge) and have a small radius, which nothing else in the app does. They stay objects: no glow, no gradient that isn't light on a material, no plate used as mere decoration. Red = a task done, black = a workout, yellow = a new best, an outline = still on offer.
+Everything on the Leaderboard is a thing you could pick up, drawn with one light from above and in front:
+- **Two pads of paper** on a wire binding, a week's score each. You are always on the left, they are always on the right. Whoever's behind is printed in grey.
+- **One real bar.** The day on show, loaded: your plates on the left, theirs on the right, each as wide as its points, and it tips to whoever is ahead. Rubber plates turned round (their edges curve, their inner face shows a little, the hub is steel), a knurled grip, a bolt it turns on. Red = a task done, black = a workout, yellow = a new best, and an outline = still on offer. The black and yellow plates have their name moulded into them, so nothing has to explain them; the red ones are counted underneath.
+- **Seven small scales**, one a day, the same bar in small. The side that lost the day is in shadow.
+- **The belt**: saddle leather with cream stitching and a brushed steel plate. The holder's pad wears it. Its tally marks are the weeks they've had it. Close up it hangs down the page with a steel plate riveted on for every week, the best one in brass. Brown means the belt and nothing else.
+- **The stamp**: a cheer. A name in a double frame and the date, in red ink that didn't take everywhere. It comes down as a heavy steel block, the page jolts, the block lifts, and the print stays for good.
+- **Slips of paper** for what someone did, with room for the stamp.
+They're objects: no glow, no gradient that isn't light on a material, and small radii only where the real thing has them.
+
+Numbers are for scores, pictures for everything else. If the bar already says it, don't print it again.
 
 The counter (push-ups and holds) is the same idea in its own black room: a stack of lit red bands that fills the screen up to your best, and gold past it. Its small mark, four red bands with a gold one on top, is on every button that opens it.
 
@@ -203,9 +212,15 @@ Counting push-ups and timing holds happens on a screen of its own, and deliberat
 
 A theme picked in Settings, Appearance, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
 
-## The head to head (v1.9)
+## The head to head
 
-Its screens are printed straight on the wall, full screen, in every theme. One bar each, out of 100, and everything else follows from it: red for days (faded when part done), ink for workouts, yellow for new bests, each as wide as its points. Your own row is printed in reverse. A key under the bars says what each colour is worth, because it has to be obvious to someone who has never seen it. Pictures replace sentences: an arrow when the lead changed since yesterday, raised arms for a cheer, the counter's bands for a set the app counted. The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the week is done.
+What someone gets in two seconds: who's ahead (the pads), today's fight (the big bar), how the week went (the seven small ones). All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. No links: the pads open how points work, the belt opens itself, a day goes on the bar.
+
+What's at stake is one printed line, "Loser" and an empty rule to write on. Agreed, it becomes a slip of paper. On Monday the loser's name is stamped on it.
+
+The clock has no words with it; on Sunday evening it grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
+
+Motion here answers news. On opening, only what's new since you last looked moves: those plates slide on, the bar tips, the pad's page turns. Nothing new, nothing moves.
 
 ## Fewer boxes (v1.10, Titanium)
 
