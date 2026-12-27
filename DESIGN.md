@@ -221,7 +221,7 @@ One picture means one thing on a screen: the score for the week is on the bindin
 
 The widget, the notifications and the download page belong to the same world:
 - **Widget:** Now in small. The binding with the score, the day number, a square per task, what's left with boxes that can be ticked. In the app's theme.
-- **Notifications:** the number that matters in Bodoni, its unit, three words. Opened: the bar with its goal, then what's left, to tick. Grays that hold on a light or dark shade, since the background is the phone's.
+- **Notifications:** the number that matters in Bodoni, its unit, three words. Opened: the bar with its goal, then what's left, to tick. White print on a dark shade; on a light one, ink on a piece of paper of its own, so it reads whatever the phone's panel looks like. Check them as the phone draws them, never with the app's theme.
 - **Download page:** black, one screen, nothing to scroll. The name, a real picture of the app on a phone, one button. The steps come after the tap.
 
 ## The note on top (v1.12)

@@ -344,8 +344,20 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    /** What the installer is doing with the update it was given: "waiting" for an answer to Android's prompt, "going" once it
+     *  has one (its progress moves on from the copy's 80%), or "gone". */
+    private String updateStep() {
+        try {
+            PackageInstaller.SessionInfo s = installing > 0 ? getPackageManager().getPackageInstaller().getSessionInfo(installing) : null;
+            return s == null ? "gone" : s.getProgress() > 0.85f ? "going" : "waiting";
+        } catch (Exception e) {
+            return "waiting";
+        }
+    }
+
     private void downloadAndInstall(String url) {
         if (updating) return;
+        if ("going".equals(updateStep())) { updateState("confirm", 100, null); return; } // it's being installed: another try would call it off
         updating = true;
         new Thread(() -> { // not on io, where health reads, backups and the coach would wait for it to finish
             File dir = new File(getCacheDir(), "updates");
@@ -540,6 +552,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean onScreen() {
             return visible;
+        }
+
+        @JavascriptInterface
+        public String updateStep() {
+            return MainActivity.this.updateStep();
         }
 
         /** Samsung's Auto Blocker, which stops updates: is it here, is it on, can it be paused. */

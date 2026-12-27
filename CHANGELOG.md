@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.12.1 · Iron: notifications you can read
+- Notifications are readable in dark mode. The words were black on black.
+- Auto Blocker is no longer blamed for an update that's still installing, or while it's off. It only comes up when an update wasn't installed.
+- Leaderboard: the list under the week always names the yellow plates. They're new bests.
+
 ## v1.12 · Cobalt: a Notifications page and a new update prompt
 - Updates come in from the top of Now like a notification, with a real button. Swipe it to the side to put it away.
 - If your phone is keeping notifications from you, the app now says why, with one button that fixes it.

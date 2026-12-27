@@ -4302,10 +4302,10 @@ body.on-today #main { gap: 16px; }
   function updateNote() {
     const what = updateName ? "<em>" + esc(updateName) + "</em>" : "Version " + esc(update), st = upd.state, o = { k: "update " + update };
     if (st === "starting" || st === "downloading") return { ...o, t: "Getting " + what, bar: Math.max(0, upd.pct || 0) };
-    if (st === "blocked") return { ...o, t: blockerTxt(upd), b: [["open-blocker", "Open Auto Blocker"]].concat(upd.back ? [["get-update", "Try again", 1]] : []), low: true };
-    if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" ? "Opening the installer" : "Tap Update on Android's prompt" };
-    if (st === "permission") return { ...o, t: "Allow 100 Days Hard to install updates, then come back", b: [["get-update", "Try again"]], low: true };
-    if (st === "failed") return { ...o, t: upd.error === "cancelled" ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", b: [["get-update", "Try again"]] };
+    if (st === "blocked") return { ...o, t: upd.sure ? "Auto Blocker stopped the update" : what + " wasn't installed", s: blockerTxt(upd), b: upd.sure ? [["open-blocker", "Open Auto Blocker"], ["get-update", "Try again", 1]] : [["get-update", "Try again"], ["open-blocker", "Auto Blocker", 1]] };
+    if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" ? "Opening the installer" : upd.back ? "Installing " + what : "Tap Update on Android's prompt" };
+    if (st === "permission") return { ...o, t: "Allow 100 Days Hard to install updates, then come back", s: upd.pause == null ? "" : "Can't switch it on? Turn off Auto Blocker" + (upd.pause ? " for 30 minutes" : "") + " first", b: [["get-update", "Try again"]].concat(upd.pause == null ? [] : [["open-blocker", "Auto Blocker", 1]]), low: true };
+    if (st === "failed") return { ...o, t: ["cancelled", "closed"].includes(upd.error) ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", b: [["get-update", "Try again"]] };
     return { ...o, t: what + " is ready", s: esc(updateAbout), b: [["get-update", "Update"]] };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
@@ -4381,8 +4381,6 @@ body.on-today #main { gap: 16px; }
     const url = updateUrl || APK_URL;
     if (!bridge.updateApp) { if (bridge.openUrl) bridge.openUrl(url); return; }
     if (updBusy()) return; // one download at a time, however many taps
-    const b = blocker();
-    if (b.on === 1 && !(upd.state === "blocked" && upd.back)) { setBlocked(b, false); return; } // been there and it still reads as on: let them try
     upd = { state: "starting", pct: 0 };
     paintUpdate();
     bridge.updateApp(url);
@@ -4392,34 +4390,49 @@ body.on-today #main { gap: 16px; }
     if (i && upd.state === "downloading") { i.style.transform = "scaleX(" + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ")"; i.parentNode.setAttribute("aria-valuenow", Math.max(0, upd.pct || 0)); } // the same bar, so it glides
     else if (el) el.outerHTML = topNote(); else if (view === "settings") render(); else if (view === "today" && update) render(true);
   }
-  // Samsung's Auto Blocker stops updates from outside the app stores, and no app can switch it off, so this opens its
-  // screen. Off when they come back = the update starts by itself. When the phone doesn't say whether it's on, the update is
-  // tried as always and Auto Blocker comes up once the phone has turned it down.
-  const REFUSED = ["cancelled", "install", "blocked"], BLOCK_KEY = "hundred-days-hard.blockerOff";
+  // Samsung's Auto Blocker stops updates from outside the app stores, and no app can switch it off, so this opens its screen.
+  // The update is always tried first: whether it's on can't be read on every phone, so it only comes up once an update has
+  // really ended without being installed, and it's only blamed when the phone says it's on (v1.12.1: it was blamed while off).
+  const REFUSED = ["cancelled", "install", "blocked", "closed"], BLOCK_KEY = "hundred-days-hard.blockerOff";
   const blocker = () => { try { return (bridge && bridge.autoBlocker && JSON.parse(bridge.autoBlocker())) || {}; } catch (e) { return {}; } };
-  const blockerTxt = (u) => "Auto Blocker " + (u.maybe ? "may be" : "is") + " stopping the update. Turn it off" + (u.pause ? " for 30 minutes" : "") + ", then come back";
-  const setBlocked = (b, back) => { upd = { state: "blocked", maybe: b.on !== 1, pause: !!b.pause, back: back }; paintUpdate(); };
+  const blockerTxt = (u) => (u.sure ? "Turn it off" : "If your phone blocked it, turn off Auto Blocker") + (u.pause ? " for 30 minutes" : "") + (u.sure ? ", then come back" : "");
+  // It ended without being installed. Without Auto Blocker in the way it just says so.
+  function refused(error) {
+    const b = blocker(); clearInterval(watchT);
+    upd = b.here && (b.on !== 0 || error === "blocked") ? { state: "blocked", sure: b.on === 1, pause: !!b.pause } : { state: "failed", error };
+    paintUpdate();
+  }
   function openBlocker() {
-    if (upd.state === "blocked") upd.went = true;
+    if (upd.state === "blocked" || upd.state === "permission") upd.went = true;
     blockerBack = false;
     if (bridge.openAutoBlocker) bridge.openAutoBlocker();
+  }
+  // Back from Android's prompt. The installer says whether it's at work, and that can take a while; only when nobody has
+  // answered the prompt for a time, or it's gone, did it end there.
+  let watchT = 0;
+  function watchInstall() {
+    clearInterval(watchT); let idle = 0;
+    watchT = setInterval(() => {
+      if (upd.state !== "confirm") { clearInterval(watchT); return; }
+      if (bridge.onScreen && !bridge.onScreen()) { idle = 0; return; } // the prompt is up, over the app
+      const s = bridge.updateStep ? bridge.updateStep() : "waiting";
+      idle = s === "going" ? 0 : idle + 1;
+      if (!upd.back) { upd.back = true; paintUpdate(); }
+      if (idle >= (s === "gone" ? 4 : 60)) refused("closed");
+    }, 1000);
   }
   // Back from Auto Blocker, from Android's permission or from its prompt
   function updateBack() {
     const st = upd.state;
     if (st === "permission") {
       if (bridge.canInstallUpdates && bridge.canInstallUpdates()) { upd = { state: "idle" }; startUpdate(); return; }
-      const b = blocker(); if (b.here && b.on !== 0) setBlocked(b, true); // its switch is greyed out while Auto Blocker is on
-    } else if (st === "blocked") {
-      const b = blocker();
-      if (!upd.went && (upd.maybe || b.on !== 0)) return; // turned off some other way counts too
-      if (b.on === 1) { setBlocked(b, true); return; }
-      if (!b.pause) localSet(BLOCK_KEY, bridge.appVersion()); // it won't come back on by itself: say so once updated
+      const b = blocker(); if (b.here && b.on !== 0 && upd.pause == null) { upd.pause = !!b.pause; paintUpdate(); } // its switch is greyed out while Auto Blocker is on
+    } else if (st === "blocked" && upd.went) {
+      const b = blocker(), was = upd.sure;
+      if (b.on === 1) { upd = { state: "blocked", sure: true, pause: !!b.pause }; paintUpdate(); return; }
+      if (was && b.on === 0 && !b.pause) localSet(BLOCK_KEY, bridge.appVersion()); // it won't come back on by itself: say so once updated
       upd = { state: "idle" }; startUpdate();
-    } else if (st === "confirm") setTimeout(() => { // the prompt was closed and nobody said how
-      if (upd.state !== "confirm" || (bridge.onScreen && !bridge.onScreen())) return; // still up, over the app
-      const b = blocker(); if (b.here && b.on !== 0) setBlocked(b, true); else { upd = { state: "idle" }; paintUpdate(); }
-    }, 4000);
+    } else if (st === "confirm") watchInstall();
   }
   // Turned off by hand for an update that's now in: one line to turn it back on, this once
   let blockerBack = false;
@@ -4427,11 +4440,11 @@ body.on-today #main { gap: 16px; }
     const from = bridge && bridge.appVersion ? localGet(BLOCK_KEY) : null;
     if (!from || from === bridge.appVersion()) return;
     try { localStorage.removeItem(BLOCK_KEY); } catch (e) { /* ignore */ }
-    const b = blocker(); blockerBack = !!b.here && b.on !== 1;
+    const b = blocker(); blockerBack = !!b.here && b.on === 0;
   }
   window.__updateState = function (o) {
     upd = o || { state: "idle" };
-    if (upd.state === "failed" && REFUSED.includes(upd.error)) { const b = blocker(); if (b.here && (b.on !== 0 || upd.error === "blocked")) { setBlocked(b, true); return; } }
+    if (upd.state === "failed" && REFUSED.includes(upd.error)) { refused(upd.error); return; }
     if (upd.state === "current") { upd = { state: "idle" }; update = null; toast("You already have the newest version"); render(); return; }
     if (upd.state === "done") toast("Updated");
     if (upd.state === "confirm") buzz("tick");
@@ -5965,7 +5978,7 @@ body.on-today #main { gap: 16px; }
       return '<li class="vs' + (cls ? " " + cls : "") + '"><span class="' + (n(a) > n(b) ? "hi" : "") + '"><em class="num">' + x + "</em>" + (sa ? "<small>" + sa + "</small>" : "") + "</span><b>" + mid + '</b><span class="' + (n(b) > n(a) ? "hi" : "") + '">' + (sb ? "<small>" + sb + "</small>" : "") + '<em class="num">' + y + "</em></span></li>"; };
     const q = bits.map((l) => l[sel]), dd = D.rows.map((x) => x.d[sel]), best = (p) => D.wins.filter((w) => w.p === p && w.d === date && (w.k === "best" || w.k === "row")).map(winWhat).join(", "), of = ([n, t]) => (t ? n + " of " + t : "");
     const day = '<ul class="rc-vs" aria-live="polite">' + vs("<h2>" + (sel === W.today ? "Today" : parseISO(date).toLocaleDateString(undefined, { weekday: "long" })) + "</h2>", bitSum(q[0]), bitSum(q[1]), "", "", "head") +
-      vs('<i class="pl d"></i>Tasks', q[0][0], q[1][0], of(dd[0]), of(dd[1])) + vs('<i class="pl w"></i>Workout', q[0][1], q[1][1]) + (q[0][2] || q[1][2] ? vs('<i class="pl b"></i>New best', q[0][2], q[1][2], best("me"), best("them")) : "") + "</ul>";
+      vs('<i class="pl d"></i>Tasks', q[0][0], q[1][0], of(dd[0]), of(dd[1])) + vs('<i class="pl w"></i>Workout', q[0][1], q[1][1]) + vs('<i class="pl b"></i>New best', q[0][2], q[1][2], best("me"), best("them")) + "</ul>"; // all three always: they're the key to the plates above
     // The week's other counts, side by side the same way
     const won = [0, 0]; for (let i = 0; i < W.today; i++) { const a = bitSum(bits[0][i]), b = bitSum(bits[1][i]); if (a !== b) won[a > b ? 0 : 1]++; }
     const K = D.contest, kv = (p) => { const x = K.rows.find((y) => y.p === p); return x ? { v: x.v, t: contestTxt(K.k, x.v) } : null; };
@@ -8224,8 +8237,8 @@ body.on-today #main { gap: 16px; }
     const ver = bridge.appVersion();
     return stRow("updates", "Updates", update ? (updateName ? esc(updateName) : "Version " + esc(update)) + " is ready" : updateFailed ? "Couldn't check" : (mineName ? esc(mineName) + ", version " : "Version ") + esc(ver),
       (update && updateAbout ? stDesc(esc(updateAbout)) : updateChecked && !updateFailed ? stDesc("Up to date, checked " + fmtTime(updateChecked) + ".") : "") +
-      (upd.state === "blocked" ? stDesc(blockerTxt(upd) + ".") + '<div class="btn-row"><button class="btn" data-action="open-blocker">Open Auto Blocker</button>' + (upd.back ? '<button class="btn secondary" data-action="get-update">Try again</button>' : "") + "</div>"
-        : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : "Opening the installer…")
+      (upd.state === "blocked" ? stDesc((upd.sure ? "Auto Blocker stopped the update. " : "It wasn't installed. ") + blockerTxt(upd) + ".") + '<div class="btn-row"><button class="btn' + (upd.sure ? "" : " secondary") + '" data-action="open-blocker">Open Auto Blocker</button><button class="btn' + (upd.sure ? " secondary" : "") + '" data-action="get-update">Try again</button></div>'
+        : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : upd.back ? "Installing…" : "Opening the installer…")
         : '<div class="btn-row"><button class="btn' + (update ? "" : " secondary") + '" data-action="get-update">' + (update ? "Update to " + (updateName ? esc(updateName) : "version " + esc(update)) : "Reinstall the latest version") + "</button></div>"),
       { warn: !!update });
   }
