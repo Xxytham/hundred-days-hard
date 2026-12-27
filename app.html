@@ -12534,7 +12534,7 @@ window.FX = (function () {
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
     rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    repReady(); repGrow(btn, true);
+    repReady(); sayReady(); repGrow(btn, true);
   }
   // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
   // workout. A phone that can't count it goes straight to the number.
@@ -12543,11 +12543,11 @@ window.FX = (function () {
     const l = kindDays(kind).flatMap((x) => x.quick), best = kindBest(kind);
     rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind === "push" ? !canCount : !K.hold, name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
     if (canKind(kind)) repReady(); else repType();
-    repGrow(btn, true);
+    sayReady(); repGrow(btn, true);
   }
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   function repReady() {
-    if (!rep) return;
+    if (!rep) return; if (rep.hold || rep.typed || !rep.n) repForget();
     if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 3 seconds to get set, then it runs on the clock, so it stays right if the app is left
@@ -12635,7 +12635,7 @@ window.FX = (function () {
   // Three jumps, and the highest counts. The screen shows each one as you land
   function repJump(cm) {
     const x = rep; if (!x || x.ph !== "count" || !(cm > 0)) return;
-    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; say(cmTxt(x.cur)); repBuzz();
+    x.tries = (x.tries || []).concat(Math.round(cm)); x.at.push(Date.now()); x.cur = Math.round(cm); x.n = Math.max(...x.tries); x.beat = false; repAside(); say(cmTxt(x.cur)); repBuzz();
     if (x.party) { party.cur = { p: x.p, n: x.n, at: [] }; partySave(); }
     const done = x.tries.length > 2; repDraw(); { const s = document.querySelector("#rep .rep-st"); if (s && !reduceMotion && s.animate) s.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1.03)", offset: 0.7 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" }); } if (!(isBest() && x.cur === x.n && repFx()) && isBest()) thud(0.45);
     if (done) { x.ph = "land"; setTimeout(() => { if (rep !== x || x.ph !== "land") return; x.ph = "count"; x.cur = null; repDone(); }, x.fx ? 2600 : 1500); }
@@ -12668,7 +12668,7 @@ window.FX = (function () {
     }
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
-    rep.n = n; if (n % 10 === 0) say(sayN(n));
+    rep.n = n; if (n % 3 === 0) repAside(); if (n % 10 === 0) say(sayN(n));
     repPaint();
   }
   // The screen stays on while a hold is timed
@@ -12693,7 +12693,7 @@ window.FX = (function () {
     x.n++; x.at.push(t); if (x.info && info && info.ms) x.info.push(info); x.mx = 0; x.back = x.dp > 0.08 ? x.dp : 0;
     if (x.mv && x.n === 1 && x.lean != null) { const f = x.kind === "situp" ? x.lean > 0.35 : x.lean < -0.4; document.getElementById("rep").classList.toggle("flip", f); } // upside down for whoever's holding it: the number turns round
     if (x.party) { party.cur = { p: x.p, n: x.n, at: x.at.map((v) => Math.round(v - x.t0)) }; partySave(); }
-    say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
+    repAside(); say(sayN(x.n)); repBuzz(); if (x.n % 10 === 0 || x.n === x.best) setTimeout(() => { if (rep === x && x.ph === "count" && !x.fx) repBuzz(); }, 140);
     repPaint();
   }
   const repShow = (n) => (rep.hold && n >= 60 ? fmtSec(n) : rep.kind === "jump" ? String(cmTxt(n)) : String(n));
@@ -12734,6 +12734,7 @@ window.FX = (function () {
   const VOICE_KEY = "hundred-days-hard.voice", canSay = () => !!(window.MOVE && window.MOVE.canSay);
   const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? !/push|log-plank/.test(k) : !!v; }, voiceKey = () => (rep.party ? "party" : (rep.quick ? "" : "log-") + rep.kind);
   function say(t, k) { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
+  const sayReady = (k) => { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(""); } catch (e) { /* silent */ } }; // from the tap that opens it (an iPhone wants one), so the first number isn't late
   const sayN = (n) => (!rep.hold ? (KIND[rep.kind].max ? cmTxt(n) : n) : n < 60 ? n : Math.floor(n / 60) + (n < 120 ? " minute" : " minutes") + (n % 60 ? " " + (n % 60) : ""));
   const voiceBtn = (k) => (canSay() ? '<button class="rep-x rep-v" data-action="rep-voice" data-k="' + k + '" aria-pressed="' + voiceOn(k) + '" aria-label="Count out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (voiceOn(k) ? '<path d="M15.500 9.200a4 4 0 010 5.600M18 6.700a7.500 7.500 0 010 10.600"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg></button>" : "");
   // Shows a scene: its blows go into the hand as they land, and when it's over the room is back. A blow shakes the phone,
@@ -12986,7 +12987,7 @@ window.FX = (function () {
     if (P === "ready" && !rep.warm && (rep.best || rep.party)) { rep.warm = true; const x = rep; setTimeout(() => { if (rep === x) fxDo("warm"); }, reduceMotion ? 0 : 450); } // while its page is up, once it has grown open: the first ones take a phone a moment to make ready
     repMove();
   }
-  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.kind === "jump" ? pJump(rep.n, d) : rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repNums(); }
+  function repStep(d) { if (!rep) return; repShowOff(); rep.n = Math.max(0, Math.min(rep.hold ? 3599 : 999, rep.kind === "jump" ? pJump(rep.n, d) : rep.n + d * (rep.hold && rep.typed ? 5 : 1))); repAside(); repNums(); }
   const pJump = (n, d) => (S().unit === "kg" ? n + d : Math.round((cmTxt(n) + d) * 2.54)); // an inch, or a centimetre
 
   const repTxt = (x) => (x.hold ? fmtSec(x.n) : x.kind === "jump" ? kindTxt("jump", x.n) : x.n + (x.n === 1 ? " rep" : " reps"));
@@ -13011,13 +13012,13 @@ window.FX = (function () {
   function repDone() {
     if (!rep) return; const from = repNow() / repTo(); repQuiet(); if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; buzz("end"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
-    rep.ph = "done"; rep.count = rep.n; buzz("end");
+    rep.ph = "done"; rep.count = rep.n; repAside(); buzz("end");
     if (isBest()) { if (repFinale()) return; repShowOff(true); if (rep.sh != null) return; }
     repDraw(); if (from < 1) repRise(from);
   }
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
-    const x = rep; if (!x) return;
+    const x = rep; if (!x) return; if (!x.party) repForget();
     repQuiet(); repShowOff(); fxCut(); if (window.FX && window.FX.off && !x.party) window.FX.off(); if (window.MOVE && window.MOVE.quiet) window.MOVE.quiet(); rep = null;
     if (x.party) { repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
@@ -13027,7 +13028,7 @@ window.FX = (function () {
   // Into the set it was started for (or a new one), ticked
   function repKeep(x) {
     if (x.quick) {
-      const d = todayISO(), id = uid(); if (!(x.n > 0)) return;
+      const d = x.d || todayISO(), id = uid(); if (!(x.n > 0)) return;
       quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm");
       toast((x.best > 0 && x.n > x.best ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
@@ -13086,10 +13087,8 @@ window.FX = (function () {
     if (party.ph === "who" && !partyKnown().named) pAdd = 0;
     const o = document.createElement("div"); o.id = "party"; o.className = "repx pty"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "Party");
     // Holding − or + repeats, getting quicker. The button is drawn afresh each time, so letting go is watched for everywhere
-    let hs = 0; const stop = () => clearTimeout(hs);
-    o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="party-fix"]'); stop(); if (!b) return; const d = +b.dataset.d; let k = 0; const go = () => { if (!pEl() || rep) return; k++; partyFix(d); buzz("tick"); hs = setTimeout(go, Math.max(60, 150 - k * 8)); }; hs = setTimeout(go, 380); });
-    ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, stop));
-    document.body.appendChild(o); partyDraw(); repGrow(btn, true, o); if (pAdd != null) document.getElementById("pa-in").focus();
+    o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest('[data-action="party-fix"]'); clearTimeout(pHold); if (!b) return; const d = +b.dataset.d; let k = 0; const go = () => { if (!pEl() || rep) return; k++; partyFix(d); buzz("tick"); pHold = setTimeout(go, Math.max(60, 150 - k * 8)); }; pHold = setTimeout(go, 380); });
+    document.body.appendChild(o); partyDraw(); repGrow(btn, true, o); sayReady("party"); if (pAdd != null) document.getElementById("pa-in").focus();
   }
   // Left at any point: it's still there next time, unless it's over or nobody has had a turn
   function partyClose() {
@@ -13097,7 +13096,8 @@ window.FX = (function () {
     if (party && party.ph !== "end" && party.turns.length) partySave(); else { party = null; partySave(); }
     party = null; pAdd = null; repGrow(nowTab, false, o); pAwake(false); render(true);
   }
-  let pT = 0, pRaf = 0, pWake = 0;
+  let pT = 0, pRaf = 0, pWake = 0, pHold = 0;
+  ["pointerup", "pointercancel"].forEach((t) => window.addEventListener(t, () => clearTimeout(pHold)));
   function pAwake(on) { clearTimeout(pWake); if (on && !pEl()) return; repAwake(on); if (on) pWake = setTimeout(() => { if (!rep) repAwake(false); }, 5 * 60000); } // the screen stays on between turns, for 5 minutes at most
   const pTop = (t, act, x) => '<div class="rep-top"><span>' + t + "</span>" + (party.ph === "stand" && !act ? voiceBtn("party") : "") + '<button class="rep-x" data-action="' + (act || "party-x") + '" aria-label="' + (x || "Close") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (act ? "M4 12.5l5.5 5.5L20 6.5" : "M6 6l12 12M18 6L6 18") + '"/></svg></button></div>';
   function partyDraw() { const o = pEl(); if (!o || !party) return; clearTimeout(pT); setTimeout(() => pAwake(true), 0); cancelAnimationFrame(pRaf); o.style.cssText = ""; o.innerHTML = pAdd != null ? pAddHTML() : party.ph === "who" ? pWhoHTML() : party.ph === "end" ? "" : pStandHTML(); if (party.ph === "end" && pAdd == null) partyEnd(); pFit(o); }
@@ -13263,15 +13263,24 @@ window.FX = (function () {
   const pAt = (r) => ({ getBoundingClientRect: () => r, querySelector: () => null, matches: () => false, textContent: "" }); // where a button was, once it's gone
 
   document.addEventListener("visibilitychange", () => { if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
-  // A finished set waits for Save. If the phone closes the app meanwhile (locked, put aside, another app), it's kept anyway
+  // The count is written down as it goes (each rep; a hold every 3 seconds), so a phone that closes the app in the middle, or
+  // before Save, loses nothing: opened again within two hours, the finished page is back with the number and Save, once.
+  // Saving, closing or starting over forgets it. Party keeps its own (party.cur), a practice run nothing.
   const KEPT_KEY = "hundred-days-hard.repLeft";
-  function repLeft() { try { if (document.hidden && rep && rep.quick && !rep.party && !rep.typed && rep.ph === "done" && rep.n) localSet(KEPT_KEY, JSON.stringify({ k: rep.kind, n: rep.n, d: todayISO(), at: Date.now() })); else localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
-  document.addEventListener("visibilitychange", repLeft);
-  function repFound() {
-    let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return;
-    const id = uid(); quickAdd(x.d, x.k, { id, n: Math.round(x.n), at: +x.at || 0, auto: true }); save(x.d); render(true); toast(kindN(x.k, x.n) + " kept", () => quickDel(x.d, id));
+  function repAside() {
+    if (!rep || rep.party || rep.typed || practice) return;
+    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? {} : { id: rep.id, s: rep.k }))); else repForget();
   }
-
+  function repForget() { try { localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
+  function repFound() {
+    if (rep || pEl()) return; let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); } catch (e) { /* ignore */ } repForget();
+    if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(Math.abs(Date.now() - x.at) < 2 * 36e5)) return;
+    const K = KIND[x.k], n = Math.round(x.n), w = x.id && x.d === todayISO() ? peekDay(x.d).workout : null, ex = w && w.exercises.find((y) => y.id === x.id); if (x.id && !ex) return; // that workout is over
+    if (ex) { if (!sheet.hidden) return; view = "today"; viewDate = x.d; render(true); openWorkout(); }
+    const l = ex ? ensureSets(ex) : [], k = ex && l[x.s] ? x.s : -1;
+    rep = { quick: !ex, id: ex ? ex.id : "", k, hold: ex ? isIso(ex.name) : !!K.hold, kind: x.k, mv: x.k === "push" ? !canCount : !K.hold, name: ex ? ex.name : K.name, set: ex ? (k < 0 ? l.length : k) + 1 : 0, last: 0, best: ex ? bestOf(ex) : kindBest(x.k), n, count: +x.c || 0, d: x.d, at: [], ph: "done", lux: -1, flat: -1 };
+    repDraw(); repGrow(null, true);
+  }
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
   // slides away (v1.8.3). Undo brings it back. If every set left is ticked, the exercise is finished, as with a tick.
   let rowHold = null, rowSwallow = false; // rowSwallow: the click that the hold's own release makes is ignored, nothing after it
