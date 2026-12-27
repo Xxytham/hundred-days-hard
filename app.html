@@ -1726,7 +1726,7 @@ html.big .wl-rest span { display: none; }
 .tt-w { flex: 1 1 auto; min-height: 0; } .tt-big { flex: 1; min-height: 0; display: grid; place-items: center; pointer-events: none; } .tt-w .rep-top { position: relative; z-index: 1; } .tt-big .rep-n { font-size: calc(min(79vw, 40vh) / var(--tz)) !important; } .tt-big .rep-n.w1 { font-size: calc(min(110vw, 42vh) / var(--tz)) !important; }
 .tt-say { flex: none; margin: 0; padding: 0 max(16px, var(--sar)) 22px max(16px, var(--sal)); font-size: min(34px, 8.2vw / var(--tz)); line-height: 1.04; font-weight: 850; letter-spacing: -0.04em; text-align: center; text-wrap: balance; } .tt-say small { display: block; margin-top: 10px; font-size: min(20px, 4.9vw / var(--tz)); font-weight: 650; letter-spacing: -0.01em; } .tt-w + .tt-l { flex: none; } .tt-w + .tt-l .tt-r { flex: none; height: min(84px, 9.4vh); margin-top: 0; } .tt-w + .tt-l { margin: 3px 0 14px; }
 /* on Now: a small window into it, only on the days it's due */
-.tt-now { position: relative; margin: 18px 0 4px; } .tt-card { position: relative; width: 100%; border: 0; padding: 0; background: #000000; color: #FFFFFF; text-align: left; display: grid; overflow: hidden; } .tt-card .tt-c3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; } .tt-c3 i { display: block; padding: 8px; background: var(--pc); } .tt-c3 .rep-pic { width: 100%; height: 72px; max-height: none; overflow: hidden; stroke: var(--pi); } .tt-c3 .rep-pic circle, .tt-c3 .rep-pic .ph { fill: var(--pi); } .tt-c3 .rep-pic .fl { display: none; } .tt-c3 .rep-pic .ch { stroke: var(--pi); opacity: 0.45; } .tt-c3 .rep-pic .sc { fill: var(--pc); }
+.tt-now { position: relative; margin: 18px 0 4px; } .tt-card { position: relative; width: 100%; border: 0; padding: 0; background: #000000; color: #FFFFFF; text-align: left; display: grid; overflow: hidden; } .tt-card .tt-c3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; } .tt-c3 i { display: block; padding: 8px; background: var(--pc); } .tt-c3 .rep-pic { width: 100%; height: 62px; max-height: none; overflow: hidden; stroke: var(--pi); } .tt-c3 .rep-pic circle, .tt-c3 .rep-pic .ph { fill: var(--pi); } .tt-c3 .rep-pic .fl { display: none; } .tt-c3 .rep-pic .ch { stroke: var(--pi); opacity: 0.45; } .tt-c3 .rep-pic .sc { fill: var(--pc); }
 .tt-card b { padding: 14px 60px 0 16px; font-family: var(--font-body); font-size: min(30px, 7.4vw / var(--tz)); line-height: 1; font-weight: 900; letter-spacing: -0.045em; } .tt-card > span:not(.tt-c3) { padding: 5px 60px 14px 16px; font-size: 16px; line-height: 1.25; font-weight: 600; color: #D9D7D2; } .tt-no { position: absolute; right: 4px; top: 4px; width: 48px; height: 48px; border: 0; background: none; color: #FFFFFF; display: grid; place-items: center; } .tt-no svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; }
 :root[data-onyx] .tt-card { background: #121212; } .rep-skin > .tt-card { position: absolute; }
 /* in History */
@@ -6708,7 +6708,7 @@ window.FX = (function () {
       (isToday ? topNote() : "") + daySheetHTML(day, isToday, tasks) +
       (isToday && !update && !localGet(TRAY_KEY) ? '<div class="update" id="tray-hint"><div class="update-line"><span>Tap Now again to train</span></div></div>' : "") +
       (isToday ? finishHTML() : "") +
-      (isToday ? testCard() || movedHTML() || offerHTML() || workoutOfferHTML() || rowOfferHTML() : "") +
+      (isToday ? testCard(true) || movedHTML() || offerHTML() || workoutOfferHTML() || rowOfferHTML() || testCard() : "") +
       (isToday ? coachHTML() : "") + restoreCard +
       (isToday && foodOn() && noCoach() ? logWeekHTML(viewDate) : "") +
       nowList(day, tasks, isToday)
@@ -7079,7 +7079,7 @@ window.FX = (function () {
       (x.str != null ? (([v, c]) => row("Strength", v, "across " + x.gains.length + (x.gains.length === 1 ? " lift" : " lifts"), c))(chg(x.str)) : "") +
       x.gains.filter((g) => g.g > 0.5).slice(0, 3).map((g) => row(esc(g.name), chg(g.g)[0], esc(ptText(g.from, u)) + " to " + esc(ptText(g.to, u)), "up")).join("");
     const body = (x.w0 != null && x.w1 != null ? row("Weight", fmtW(x.w0) + " to " + fmtW(x.w1) + " " + u, signed(x.w1 - x.w0, 1, " " + u)) : "") +
-      (x.vo2 ? row("VO2 max", x.vo2[0].toFixed(1) + " to " + x.vo2[1].toFixed(1), signed(x.vo2[1] - x.vo2[0], 1)) : "");
+      (x.vo2 ? row("VO2 max", x.vo2[0].toFixed(1) + " to " + x.vo2[1].toFixed(1), signed(x.vo2[1] - x.vo2[0], 1)) : "") + (([q]) => (q ? row("The test", q[0] + " to " + q[1], testOld() ? "the age you test at" : "out of 100 your age") : ""))([testRound(r)]);
     const fs = (foodOn() && x.kcal ? row("Calories", fmt(x.kcal), "a day, when logged") : "") + (foodOn() && x.protein ? row("Protein", fmt(x.protein) + " g", "a day") : "") +
       (x.sleep ? row("Sleep", hm(x.sleep), "a night") : "") + (x.steps ? row("Steps", fmt(x.steps), "a day") : "");
     const goals = (r.goals || []).filter((g) => g.steps.length).map((g) => {
@@ -7116,6 +7116,7 @@ window.FX = (function () {
     const facts = [["Crossed off", x.crossed + "<small> of " + N + "</small>"], ["Best run", x.best + "<small>" + (x.best === 1 ? " day" : " days") + "</small>"], ["Workouts", Object.values(x.byType).reduce((a, k) => a + k, 0)]];
     if (x.w0 != null && x.w1 != null) facts.push(["Body weight", signSoft(unitSmall(signed(x.w1 - x.w0, 1, " " + u)))]);
     if (x.gains.length && x.gains[0].g > 0.5) facts.push([esc(x.gains[0].name), '<span class="up">' + signSoft(unitSmall(signed(x.gains[0].g, 0, "%"))) + "</span>"]);
+    { const q = testRound(r); if (q && (testOld() ? q[1] < q[0] : q[1] > q[0])) facts.push(["The test", q[0] + "<small> to </small>" + q[1]]); }
     return '<section class="finish" aria-labelledby="h-fin"><span class="eyebrow">Round ' + r.n + '</span><h2 id="h-fin">' + N + " days. Done.</h2>" +
       '<div class="hgrid">' + facts.map(([k, v]) => '<div class="hg"><b>' + k + '</b><span class="hg-v num">' + v + "</span></div>").join("") + "</div>" +
       (lastDayDone() ? '<button class="btn wide" data-action="round-view" data-n="now">See the breakdown</button><p class="hint">Round ' + (r.n + 1) + " can start tomorrow." : '<button class="btn wide" data-action="round-setup">Start round ' + (r.n + 1) + "</button>" + '<button class="btn wide secondary" data-action="round-view" data-n="now">See the breakdown</button><p class="hint">') + (lbOn() ? " Your head to head carries on." : "") + "</p>" +
@@ -13221,6 +13222,8 @@ window.FX = (function () {
       return { d, r, from, n: by && S().sex ? testNum(r, +d.slice(0, 4) - by) : null };
     }).filter((x) => TT.some((T) => x.r[T.k] && !x.from[T.k]));
   }
+  // A round's first and last number, for its breakdown
+  const testRound = (r) => { const l = testDays().filter((x) => x.n != null && x.d >= r.startDate && x.d <= r.endDate); return l.length > 1 ? [l[0].n, l[l.length - 1].n] : null; };
   // The day it's due: the first, each quarter of the challenge, and the last; it stays up three more days. And once ever for
   // somebody who's never done one. "×" puts it away until the next.
   function testDue() {
@@ -13232,10 +13235,11 @@ window.FX = (function () {
   const testAgain = () => { const N = TOTAL(), n = dayNum(todayISO()); return [N / 4, N / 2, (3 * N) / 4, N].map(Math.round).find((x) => x - n > N / 12) || 0; };
   const testNo = () => { const N = TOTAL(), n = dayNum(todayISO()); localSet(TEST_NO, S().startDate + ":" + [1, N / 4, N / 2, (3 * N) / 4, N].map(Math.round).filter((x) => x <= n).pop()); };
   const testName = (T) => (T.name.includes(" ") ? T.name : '<u class="nb">' + T.name + "</u>"); // "Push-ups" never breaks at its hyphen
+  const testPic = (T) => repPic(T.pic, true).replace(PIC[T.pic].tile, { push: "6 24 280 112", stand: "52 52 156 200", sit: "34 10 262 134" }[T.k]); // the whole figure, not cut off like in a square
   const testCross = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-  function testCard() {
-    const go = testLoad(), D = go || testDue(); if (!D) return "";
-    return '<div class="tt-now"><button class="tt-card" data-action="test-open"><b>' + (go ? "Carry on" : D.m ? "Day " + D.n : "The test") + "</b><span>" + (go || D.m ? "The test" : testOld() ? "What age do you test at?" : "Where do you stand?") + '</span><span class="tt-c3" aria-hidden="true">' + TT.map((T) => '<i style="' + pVars(T.c) + '">' + repPic(T.pic, true) + "</i>").join("") + "</span></button>" + (go ? "" : '<button class="tt-no" data-action="test-no" aria-label="Not now">' + testCross + "</button>") + "</div>";
+  function testCard(due) { // due = only one that's waiting today; the first-ever invitation lets the other cards go first
+    const go = testLoad(), D = go || testDue(); if (!D || (due && !go && !D.m)) return "";
+    return '<div class="tt-now"><button class="tt-card" data-action="test-open"><b>' + (go ? "Carry on" : D.m ? "Day " + D.n : "The test") + "</b><span>" + (go || D.m ? "The test" : testOld() ? "What age do you test at?" : "Where do you stand?") + '</span><span class="tt-c3" aria-hidden="true">' + TT.map((T) => '<i style="' + pVars(T.c) + '">' + testPic(T) + "</i>").join("") + "</span></button>" + (go ? "" : '<button class="tt-no" data-action="test-no" aria-label="Not now">' + testCross + "</button>") + "</div>";
   }
   let test = null, ttT = 0, ttRaf = 0, ttW = 0;
   function testAwake() { repAwake(true); clearTimeout(ttW); ttW = setTimeout(() => { if (!rep || rep.ph === "ready") repAwake(false); }, 5 * 60000); } // the screen stays on through a rest, 5 minutes at most
@@ -13275,7 +13279,7 @@ window.FX = (function () {
     if (P === "me") o.innerHTML = testHead("How old are you?") + '<div class="tt"><div class="tt-a"><div class="rep-n num w' + String(meAge).length + '" aria-live="polite">' + meAge + '</div><div class="tt-two"><button class="rep-k dk" data-action="test-age" data-d="-1" aria-label="Younger">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="test-age" data-d="1" aria-label="Older">' + WL_IC.plus + '</button></div></div><div class="tt-two"><button class="rep-k lg" data-action="test-sex" data-v="m">Male</button><button class="rep-k lg" data-action="test-sex" data-v="f">Female</button></div></div>';
     else if (P === "start") {
       const l = testDays().filter((x) => x.d < todayISO() && x.n != null).pop();
-      o.innerHTML = testHead("The test") + '<div class="tt"><h2 class="tt-h">' + (l ? "Day " + dayNum(todayISO()) + "<small>" + testWas(l) + "</small>" : testOld() ? "What age do you test at?" : "Where do you stand?<small>Out of 100 people your age.</small>") + '</h2><div class="tt-l">' + TT.map((T) => { const p = testPrev(T.k); return row(T, p ? p.n + " on " + dayRef(p.d) : T.how, repPic(T.pic, true)); }).join("") + '</div><p class="tt-p">' + (l ? "A chair and 5 minutes." : "You need a chair and 5 minutes. Skip what you can’t do today, and stop if anything hurts.") + '</p><button class="rep-k lg" data-action="test-go">Start</button></div>';
+      o.innerHTML = testHead("The test") + '<div class="tt"><h2 class="tt-h">' + (l ? "Day " + dayNum(todayISO()) + "<small>" + testWas(l) + "</small>" : testOld() ? "What age do you test at?" : "Where do you stand?<small>Out of 100 people your age.</small>") + '</h2><div class="tt-l">' + TT.map((T) => { const p = testPrev(T.k); return row(T, p ? p.n + " on " + dayRef(p.d) : T.how, testPic(T)); }).join("") + '</div><p class="tt-p">' + (l ? "A chair and 5 minutes." : "You need a chair and 5 minutes. Skip what you can’t do today, and stop if anything hurts.") + '</p><button class="rep-k lg" data-action="test-go">Start</button></div>';
     } else if (P === "sum") {
       o.innerHTML = testHead("") + '<div class="rep-body"><div class="tt"><div class="tt-l tt-s">' + TT.map((T) => { const x = test.res[T.k]; return '<div class="tt-r' + (x ? "" : " off") + '" style="' + pVars(T.c) + '"><div><b>' + testName(T) + "</b></div>" + (x ? '<button class="tt-fx" data-action="test-fix" data-k="' + T.k + '" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><em class="num" data-tn="' + T.k + '">' + x.n + '</em><button class="tt-fx" data-action="test-fix" data-k="' + T.k + '" data-d="1" aria-label="One more">' + WL_IC.plus + "</button>" : "<span>Skipped</span>") + "</div>"; }).join("") + '</div><button class="rep-k lg" data-action="test-end">Show me</button></div><div class="rep-fx" aria-hidden="true"></div></div>';
       if (fxOk()) setTimeout(() => { const h = document.querySelector("#test .rep-fx"); if (h) try { window.FX.warm(h); } catch (e) { /* without */ } }, 300);
