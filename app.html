@@ -1791,7 +1791,8 @@ div.st-main { cursor: default; }
 .rep-body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; } .rep-in { display: contents; }
 .rep-room { overflow: clip; flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 /* The celebrations past your best draw here, over the room and under its buttons */
-.rep-fx { position: absolute; inset: 0; z-index: 2; pointer-events: none; visibility: hidden; } .rep-fx.on { visibility: visible; } .rep-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rep-fx { position: absolute; inset: 0; z-index: 2; overflow: clip; pointer-events: none; visibility: hidden; } .rep-fx.on { visibility: visible; } .rep-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rep-glare { position: absolute; left: 50%; top: 46%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; opacity: 0; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: opacity; }
 .repx.fx .rep-n, .repx.fx .rep-won, .repx.fx .rep-mark, .repx.fx.ph-done .rep-foot { visibility: hidden; }
 .rep-st { position: absolute; inset: 0; transform-origin: 50% 100%; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
 .rep-st i { flex: none; height: calc(100% / var(--of)); border-top: var(--gap, 2px) solid #121212; border-radius: 5px; background: linear-gradient(180deg, #F2525C, #DA222E 16%, #C41824 78%, #940F19) padding-box; }
@@ -11336,9 +11337,9 @@ window.FX = (function () {
   }
   // The phone counts out loud (MOVE.say) where the screen can't be seen: on by itself for those, off for push-ups; the
   // speaker button on the counter is remembered for each kind. A hold timed in the workout log ("log-plank") starts off
-  // too: that's often in a gym. In Party it also says whose turn it is ("party").
+  // too: that's often in a gym. A party has one switch of its own ("party"): whose turn it is, the count, and who won.
   const VOICE_KEY = "hundred-days-hard.voice", canSay = () => !!(window.MOVE && window.MOVE.canSay);
-  const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? !/push|log-plank/.test(k) : !!v; }, voiceKey = () => (rep.quick ? "" : "log-") + rep.kind;
+  const voices = () => { try { return JSON.parse(localStorage.getItem(VOICE_KEY)) || {}; } catch (e) { return {}; } }, voiceOn = (k) => { const v = voices()[k]; return v == null ? !/push|log-plank/.test(k) : !!v; }, voiceKey = () => (rep.party ? "party" : (rep.quick ? "" : "log-") + rep.kind);
   function say(t, k) { if (canSay() && voiceOn(k || voiceKey())) try { window.MOVE.say(String(t)); } catch (e) { /* silent */ } }
   const sayN = (n) => (!rep.hold ? (KIND[rep.kind].max ? cmTxt(n) : n) : n < 60 ? n : Math.floor(n / 60) + (n < 120 ? " minute" : " minutes") + (n % 60 ? " " + (n % 60) : ""));
   const voiceBtn = (k) => (canSay() ? '<button class="rep-x rep-v" data-action="rep-voice" data-k="' + k + '" aria-pressed="' + voiceOn(k) + '" aria-label="Count out loud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/>' + (voiceOn(k) ? '<path d="M15.500 9.200a4 4 0 010 5.600M18 6.700a7.500 7.500 0 010 10.600"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>') + "</svg></button>" : "");
@@ -11350,6 +11351,17 @@ window.FX = (function () {
     fxCut(); h.getAnimations().forEach((a) => a.cancel()); o.classList.add("fx"); h.classList.add("on");
     x.fx = (r.hits || []).map(([at, p]) => setTimeout(() => { if (rep === x) { x.shake = Date.now() + 350 + p * 700; thud(p); } }, at)).concat(setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
     x.fxEnd = () => fxEnd(then); return true;
+  }
+  // On a screen that can go brighter than white (HDR), the finale's hardest blow does, once. Only in your hands, never
+  // while counting: that much light would be a rep to the light sensor
+  function fxGlare(h, r) {
+    if (!r || !r.hits || !r.hits.length || !(window.matchMedia && matchMedia("(dynamic-range: high)").matches)) return;
+    const top = r.hits.reduce((a, x) => (x[1] >= a[1] ? x : a)); hdrOn(true);
+    setTimeout(() => {
+      if (!h.isConnected || !h.classList.contains("on")) { hdrOn(false); return; }
+      const g = document.createElement("img"); g.className = "rep-glare"; g.alt = ""; g.src = HDR_FLASH; h.appendChild(g);
+      g.animate([{ opacity: 0 }, { opacity: 0.8, offset: 0.05 }, { opacity: 0.6, offset: 0.25 }, { opacity: 0 }], { duration: 850, easing: "cubic-bezier(0.3, 0, 0.5, 1)", fill: "forwards" }).onfinish = () => { g.remove(); hdrOn(false); };
+    }, Math.max(0, top[0]));
   }
   function fxCut() { if (rep && rep.fx) rep.fx.forEach(clearTimeout); if (rep) rep.fx = rep.fxEnd = null; }
   function fxEnd(then) {
@@ -11370,7 +11382,7 @@ window.FX = (function () {
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
   function repFinale() {
     if (!fxOk() || document.hidden) return false; repDraw();
-    const r = fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }); say("New best. " + sayN(rep.n)); return fxShow(r, repLand);
+    const r = fxDo("finale", { over: rep.n - rep.best, text: repShow(rep.n), color: GOLD }); say("New best. " + sayN(rep.n)); fxGlare(fxHost(), r); return fxShow(r, repLand);
   }
   // The done page arrives: what it says lands under the number, with weight
   function repLand() {
@@ -11507,7 +11519,7 @@ window.FX = (function () {
       if (!t0) t0 = t + 500;
       const p = Math.max(0, t - t0) / ms; if (p >= 2) { g.innerHTML = repPose(k, 0); return; }
       g.innerHTML = repPose(k, (1 - Math.cos(2 * Math.PI * p)) / 2);
-      if (k === "push" && Math.floor(p + 0.05) > n) { n++; document.querySelector("#rep .rep-pic .sc").animate([{ transform: "scaleY(3)" }, { transform: "none" }], { duration: 260 }); }
+      if (k === "push" && Math.floor(p + 0.05) > n) { n++; g.parentNode.querySelector(".sc").animate([{ transform: "scaleY(3)" }, { transform: "none" }], { duration: 260 }); }
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -11801,7 +11813,7 @@ window.FX = (function () {
     const x = party, end = () => { if (pEl() !== o || party !== x || x.seen) return; clearTimeout(pT); (x.hits || []).forEach(clearTimeout); delete x.hits; x.seen = true; partySave(); try { if (window.FX) window.FX.stop(); } catch (e) { /* ignore */ } pResult(true); };
     pT = setTimeout(() => {
       if (pEl() !== o) return; let r = null; if (fxOk()) try { r = window.FX.finale({ over: 10, text: names.join("\n"), color: pRgb(c) }); } catch (e) { r = null; }
-      if (r) { const h = o.querySelector(".rep-fx"); h.classList.add("on"); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: (r.hits || []).map(([at, p]) => setTimeout(() => thud(p), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { thud(1); pT = setTimeout(end, 1500); }
+      if (r) { const h = o.querySelector(".rep-fx"); h.classList.add("on"); fxGlare(h, r); const ms = +r.ms || +r || 3000; Object.defineProperty(x, "hits", { value: (r.hits || []).map(([at, p]) => setTimeout(() => thud(p), at)), configurable: true, enumerable: false }); pT = setTimeout(end, ms + 250); } else { thud(1); pT = setTimeout(end, 1500); }
     }, 700);
     room.parentNode.parentNode.onclick = (ev) => { if (!ev.target.closest("button")) end(); }; // a tap skips to what's next
   }
@@ -11824,7 +11836,7 @@ window.FX = (function () {
   function pResult(land) {
     const o = pEl(), W = pWinners(), tr = pTruths(W), K = KIND[party.k], all = party.turns.reduce((a, t) => a + t.n, 0), rest = party.who.map((x, i) => i).filter((i) => !W.includes(i)).sort((a, b) => party.who[a].n.localeCompare(party.who[b].n));
     const first = W.length ? party.who[W[0]] : party.who[0];
-    o.style.cssText = pVars(first.c); o.innerHTML = '<div class="pr-w' + (W.length > 1 ? " tie" : "") + '">' + pTop("") + (W.length ? W : [0]).map((i) => '<div class="pr-n" style="' + pVars(party.who[i].c) + '"><div><b class="pfit" data-h="' + Math.round(innerHeight * (W.length > 1 ? Math.min(0.09, 0.2 / W.length) : party.who[i].n.includes(" ") ? 0.11 : rest.length > 5 ? 0.14 : 0.19)) + '">' + (W.length > 1 || rest.length > 5 ? esc : pBig)(party.who[i].n) + '</b></div><em class="num">' + (W.length ? kindTxt(party.k, pSum(i)) : "") + "</em></div>").join("") + "</div>" +
+    o.style.cssText = pVars(first.c); o.innerHTML = '<div class="pr-w' + (W.length > 1 || rest.length > 5 ? " tie" : "") + '">' + pTop("") + (W.length ? W : [0]).map((i) => '<div class="pr-n" style="' + pVars(party.who[i].c) + '"><div><b class="pfit" data-h="' + Math.round(innerHeight * (W.length > 1 ? Math.min(0.09, 0.2 / W.length) : party.who[i].n.includes(" ") ? 0.11 : rest.length > 5 ? 0.12 : 0.19)) + '">' + (W.length > 1 || rest.length > 5 ? esc : pBig)(party.who[i].n) + '</b></div><em class="num">' + (W.length ? kindTxt(party.k, pSum(i)) : "") + "</em></div>").join("") + "</div>" +
       '<div class="pr-l' + (rest.length > 5 ? " six" : "") + '">' + rest.map((i) => '<div class="pr-p" style="' + pVars(party.who[i].c) + '"><b>' + esc(party.who[i].n) + "</b><span>" + esc(tr[i]) + "</span></div>").join("") + "</div>" +
       '<div class="pr-f"><p class="pr-t"><b class="num">' + (K.max ? kindTxt("jump", all) : K.hold ? fmtSec(all) : fmt(all)) + "</b> " + (K.max ? "jumped" : K.hold ? "held" : K.one + (all === 1 ? "" : "s")) + ' together</p><button class="rep-k lg" data-action="party-again">Play again</button><button class="rep-no" data-action="party-else">Something else</button></div>';
     pFit(o);
