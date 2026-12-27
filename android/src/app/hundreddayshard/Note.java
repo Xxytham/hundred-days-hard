@@ -7,7 +7,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.service.notification.StatusBarNotification;
 import android.view.View;
@@ -37,7 +39,7 @@ final class Note {
     /** The small one and the opened one, from the same parts. */
     static final class Parts {
         Draw pic, open;                     // the picture, closed and opened
-        String says;                        // the same in words: read out, and shown when it can't be drawn
+        String says, shows = "";            // the same in words: read out, and shown when it can't be drawn; and what else the opened one shows
         String title, small, big;           // beside it, closed: two short lines; big = the line under it once it's opened
         List<Left.Row> rows = new ArrayList<>();
         boolean boxes = true;               // the rows can be ticked right there
@@ -104,7 +106,7 @@ final class Note {
         p.rows = Left.tasks(s);
         p.boxes = false; p.most = 6;
         int left = p.rows.size(), total = Math.max(left, Left.total(s));
-        p.title = "left today"; p.says = left + " left today";
+        p.title = "left today"; p.says = left + " left today"; p.shows = "of " + total;
         p.pic = () -> Paper.left(c, left);
         p.open = () -> Paper.leftBig(c, left, total, "left today");
         StringBuilder t = new StringBuilder();
@@ -185,7 +187,7 @@ final class Note {
         double a = at, l = lo, h = hi, e = end;
         boolean met = !past;
         String unit = p.title;
-        p.says = String.join("", fig) + " " + unit;
+        p.says = String.join("", fig) + " " + unit; p.shows = a + " " + l + " " + h + " " + e + " " + met;
         p.pic = () -> Paper.goal(c, fig, met);
         p.open = () -> Paper.goalBig(c, fig, unit, met, a, l, h, e);
         if (order.size() > 1) {
@@ -215,7 +217,7 @@ final class Note {
         Parts p = new Parts();
         int streak = s.optInt("streak", 0) + 1; // the snapshot's run goes through yesterday until today is crossed off
         int day = Math.max(1, Today.dayNumber(s)), left = Math.max(0, s.optInt("total", 100) - day), n = Math.max(1, Left.total(s));
-        p.title = "Every task is done"; p.small = "Tap to cross it off"; p.says = "Day " + day + ". " + p.title;
+        p.title = "Every task is done"; p.small = "Tap to cross it off"; p.says = "Day " + day + ". " + p.title; p.shows = left + " " + n;
         p.big = streak == 1 ? "Your first day crossed off" : "Makes " + streak + " in a row";
         p.pic = () -> Paper.day(c, day);
         p.open = () -> Paper.dayBig(c, day, left, n, p.title);
@@ -228,8 +230,7 @@ final class Note {
         RemoteViews v = new RemoteViews(c.getPackageName(), big ? R.layout.note_big : R.layout.note_small);
         boolean drawn = false;
         try {
-            Bitmap b = (big ? p.open : p.pic).draw();
-            if (big) v.setImageViewIcon(R.id.n_pic, Paper.small(b)); else v.setImageViewBitmap(R.id.n_pic, b);
+            if (big) v.setImageViewIcon(R.id.n_pic, opened(c, p)); else v.setImageViewBitmap(R.id.n_pic, p.pic.draw());
             v.setContentDescription(R.id.n_pic, p.says);
             drawn = true;
         } catch (Throwable ignored) { v.setViewVisibility(R.id.n_pic, View.GONE); } // no room to draw it in: the words say it all
@@ -241,6 +242,17 @@ final class Note {
         v.setViewVisibility(R.id.rows, p.rows.isEmpty() ? View.GONE : View.VISIBLE);
         Tick.list(c, v, p.rows, p.most, Art.Look.note(), false, p.boxes);
         return v;
+    }
+
+    private static volatile Object[] last = {"", null}; // the opened picture made last, and what it shows
+
+    /** Ticking a task under a picture leaves the picture as it was, so it isn't drawn again (packing it takes a tenth of a second). */
+    private static Icon opened(Context c, Parts p) {
+        Configuration f = c.getResources().getConfiguration();
+        String key = p.says + "|" + p.shows + "|" + f.uiMode + "|" + f.fontScale + "|" + f.densityDpi;
+        Object[] l = last;
+        if (!key.equals(l[0])) last = l = new Object[] {key, Paper.small(p.open.draw())};
+        return (Icon) l[1];
     }
 
     private static void send(Context c, int id, Notification.Builder b, Parts p) {

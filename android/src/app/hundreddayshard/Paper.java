@@ -247,7 +247,7 @@ final class Paper {
         p.figure(p.cv, fig, x + pad - 1, base, zero);
         p.cv.drawText(unit, x + pad + n + 8, base, u);
         if (ticked) p.tick(right - 52, y + bind + 7, 54, 46, 10, 7);
-        float sy = y + 80, x0 = x + pad, len = w - 2 * pad, at = (float) (len * Math.max(0, Math.min(1, v / end)));
+        float sy = y + 80, x0 = x + pad, len = w - 2 * pad, at = end > 0 ? (float) (len * Math.max(0, Math.min(1, v / end))) : 0;
         p.cv.drawRect(x0, sy - 3, x0 + len, sy + 3, fill(p.empty));
         Path line = new Path(); line.moveTo(x0 + 3, sy + 0.2f); line.quadTo(x0 + at / 2, sy - 0.7f, x0 + Math.max(4, at - 3), sy);
         p.marker(line, 6.6f, 0.95f, 0.9f, ticked ? Art.RED : INK, 3);
@@ -260,13 +260,13 @@ final class Paper {
         Paper p = new Paper(c);
         String[] fig = {String.valueOf(day)};
         boolean wide = day > 99; // so the words beside it still fit with large text
-        float zero = wide ? 21 : 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (wide ? 14 : 17);
-        p.open(x + w + (wide ? 30 : 36), 46);
+        float zero = wide ? 21 : 25, pad = 8, bind = 6.5f, x = 3, y = 1.5f, h = 39.5f, n = p.figure(null, fig, 0, 0, zero), w = pad + n + (wide ? 11 : 17);
+        p.open(x + w + (wide ? 27 : 36), 46);
         p.pages(x, y + h, w, 3, 1);
         p.paper(box(x, y, w, h), y, y + h, 1.2f);
         p.binding(x, y, w, bind);
         p.figure(p.cv, fig, x + pad - 1, y + bind + 3.7f + (25 + zero) / 2, zero);
-        p.pen(x + pad + n + (wide ? 2 : 3), y + 31, -17, wide ? 40 : 47, wide ? 7.5f : 8);
+        p.pen(x + pad + n + (wide ? 2 : 3), y + 31, -17, wide ? 35 : 47, wide ? 7.5f : 8);
         return p.bm;
     }
 
