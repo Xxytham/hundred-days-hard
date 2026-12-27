@@ -12819,7 +12819,7 @@ window.FX = (function () {
     rep.ph === "done" ? Math.max(1, repNow()) : Math.max(rep.best || rep.last || (rep.hold ? 30 : rep.kind === "jump" ? 40 : 10), repNow())); // a finished set always fills the screen
   const isBest = () => rep.best > 0 && repNow() > rep.best;
   function repStack() {
-    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : Math.min(150, Math.max(n, repTo() / u));
+    const wait = rep.ph === "ready", u = rep.kind === "jump" ? 5 : !rep.hold || repTo() <= 60 ? 1 : repTo() <= 300 ? 5 : 10, n = wait ? rep.left : Math.min(150, Math.floor(repNow() / u)), of = wait ? (rep.hold ? rep.in : rep.mv ? 3 : 5) : rep.ph === "done" ? Math.max(1, n) : Math.min(150, Math.max(n, repTo() / u)); // done: whole bands, up to the very top
     let h = ""; for (let i = 0; i < n; i++) h += !wait && isBest() && (i + 1) * u > rep.best ? '<i class="over"></i>' : "<i></i>";
     return '<div class="rep-st' + (wait ? " wait" : "") + '" style="--of:' + of + (of > 45 ? ";--gap:1px" : "") + '" aria-hidden="true">' + h + (rep.party && !wait ? pLines() : !wait && isBest() ? '<b class="rep-was num" style="bottom:' + ((100 * rep.best) / repTo()).toFixed(2) + '%"><span>' + repShow(rep.best) + "</span></b>" : "") + (rep.mv && rep.ph === "count" ? '<b class="rep-nx" style="bottom:' + ((100 * n) / of).toFixed(2) + '%"></b>' : "") + "</div>";
   }
