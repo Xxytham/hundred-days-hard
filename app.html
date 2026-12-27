@@ -2465,11 +2465,14 @@ body.on-today #main { gap: 16px; }
   // trusted for long: a rep is a stretch of time that begins and ends at rest, at the same height, with a dip between.
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
-    const LONG = 620, tell = watch(on), h = []; // the last 25 s: { t, v, x, bad }
-    const E = { v: 0.002, x: 0.002, b: 0.001, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
-    let V = 0, X = 0, Q = 0, ready = null, tick = 0, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
+    const LONG = 620, tell = watch(on), h = []; // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
+    // Its numbers, all from made-up and real recordings (docs/counter.md). The ones to turn first on a real phone: m the least depth
+    // (m), ty the least share of their usual depth, e the least share of their usual time between two, s and s0 the extra depth
+    // asked of very slow ones, a the lean that lets those off, n steps in 2.4 s that mean walking, L the longest rep (steps of 40 ms).
+    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    let V = 0, X = 0, Q = 0, gaps = [], was = 0, ready = null, tick = 0, line = { t: 0, v: 0, b: 0, s: 99 }, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
     let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
-    const typ = () => (deep.length ? median(deep.slice(-5)) : 0);
+    const typ = () => (deep.length ? median(deep.slice(-5)) : 0), full = () => deep.slice(-6).sort((a, b) => b - a)[Math.min(E.fi, deep.length - 1)] || 0; // full = how deep they really go: the third deepest of the last six
     // Kalman filter for the live depth: height, speed and the sensor's offset
     function fix(H, r, z) { // one reading of state H with variance r
       const PH = [0, 1, 2].map((i) => P[i][0] * H[0] + P[i][1] * H[1] + P[i][2] * H[2]);
@@ -2495,6 +2498,7 @@ body.on-today #main { gap: 16px; }
       const stt = m * (m * m - 1) / 12, sl = stv / stt, r = Math.max(0, svv / m - (sv / m) * (sv / m) - sl * sl * stt / m), W = m * STEP / 1000; // sl is per step
       const b = sl * 1000 / STEP, v = 12 * (r + 0.0004) / (W * W * Math.max(1, W / 1.5)) + 0.0003, p = 0.0064;
       off = b * p / (p + v); offV = p * v / (p + v);
+      line = { t: h[a].t + mt * STEP, v: v0 + sv / m, b, s: E.g * E.g + E.gw / (W * W) };
     }
     function steps() { // a bob now and then is nothing; a run of them, with no big move in it, is walking
       if (flips.length < E.n) return false;
@@ -2502,9 +2506,10 @@ body.on-today #main { gap: 16px; }
       return hi - lo < 1;
     }
     function look(k) { // the best stretch that ends at step k
-      const e = h[k], least = Math.max(E.m, typ() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
+      const e = h[k], least = Math.max(E.m, full() * E.ty), slow = beat.length > 2 ? median(beat.slice(-5)) * 2.2 + 1.5 : 99; let best = null;
       for (let i = k - 16; i >= Math.max(0, k - E.L); i -= k - i > 60 ? 2 : 1) {
         const s = h[i]; if (s.t < end) break;
+        if (angle(s.u, e.u) > 40) continue; // held another way than before: put away, not back up
         const T = (e.t - s.t) / 1000; if (T > slow) break; // far longer than the ones before
         const A = e.v - s.v, C = e.x - s.x - s.v * T, T2 = T * T / 2, q2 = (e.p - s.p) / (k - i); // how hard they moved: hard moves are measured less exactly
         const sv = 1 / (Math.pow(0.03 + 0.05 / T, 2) + q2 * E.v), sx = 1 / (Math.pow(0.03 + 0.018 * T, 2) + q2 * E.x), sb = 1 / (offV + 0.0004 + q2 * E.b);
@@ -2513,7 +2518,8 @@ body.on-today #main { gap: 16px; }
         const r1 = -A * sv - C * T * sx, r2 = A * T * sv + C * T2 * sx + off * sb, det = m11 * m22 - m12 * m12;
         const u = (r1 * m22 - m12 * r2) / det, b = (m11 * r2 - m12 * r1) / det;
         const ve = A - b * T + u, xe = C - b * T2 + u * T;
-        const J = (u * u + ve * ve) * sv + xe * xe * sx + (b - off) * (b - off) * sb;
+        const slip = u - (s.v - line.v - line.b * (s.t - line.t) / 1000); // it has to begin at rest by the long view too, not halfway down
+        const J = (u * u + ve * ve) * sv + xe * xe * sx + (b - off) * (b - off) * sb + slip * slip / (line.s + q2 * E.gq);
         if (J > E.J) continue;
         // A quick look at a few places first: no dip, no rep
         let dip = false; for (let c = 1; c < 8 && !dip; c++) { const q = h[i + Math.round((k - i) * c / 8)], d = (q.t - s.t) / 1000; dip = q.x - s.x - s.v * d - b * d * d / 2 + u * d < -least * 0.6; }
@@ -2564,10 +2570,12 @@ body.on-today #main { gap: 16px; }
       if (w && (!ready || w.score < ready.score - 0.04)) ready = w;
       const go = ready && (t - ready.te >= (ready.J < 1.2 ? 60 + E.w * ready.T : ready.J < 4 ? 160 : 320)) ? ready : null; if (go) ready = null;
       if (go) {
-        w = go; end = w.te - STEP; n++; deep.push(w.D); beat.push(w.T);
+        w = go; end = w.te - STEP;
+        // Much too soon after the one before: the rest of that one (a bounce at the bottom, getting off a chair)
+        const extra = gaps.length > 1 && t - was < median(gaps.slice(-5)) * E.e; if (!extra) { if (n) gaps.push(t - was); was = t; n++; deep.push(w.D); beat.push(w.T); }
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
-        on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
+        if (!extra) on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
       }
       const p = clamp(-kx / (D0 || 0.4), 0, 1); shown += (p - shown) * 0.45; on.depth(shown < 0.02 ? 0 : shown);
     }
