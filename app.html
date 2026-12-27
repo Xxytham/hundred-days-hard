@@ -2660,9 +2660,17 @@ window.PAPER = (function () {
     sim.caught = function (i, left) { o.caught(i, left); };
     var c = {
       cv: cv, sim: sim,
-      grab: function (x, y) { sim.grab(x, y); c.x0 = x; c.y0 = y; c.move(x, y); },
+      grab: function (x, y) { sim.grab(x, y); c.x0 = x; c.y0 = y; c.off = [sim.hand.gx - x, sim.hand.gy - y]; c.move(x, y); },
+      // Caught again on its way down: the points nearest the finger, wherever they are by now
+      catch: function (x, y) {
+        if (sim.left || sim.hand || sim.mode !== "held" || gone) return false;
+        var best = 48, at = -1, i, A, k, X = 0, Y = 0, Z = 0, l = []; for (i = 0; i < n; i++) { A = i * 3; k = EYE / (EYE - sim.p[A + 2]); var d = Math.hypot(ex + (sim.p[A] - ex) * k - x, ey + (sim.p[A + 1] - ey) * k - y); if (d < best) { best = d; at = i; } }
+        if (at < 0) return false;
+        for (i = 0; i < n; i++) if (Math.hypot(sim.home[i * 3] - sim.home[at * 3], sim.home[i * 3 + 1] - sim.home[at * 3 + 1]) < 13) { l.push(i); X += sim.p[i * 3]; Y += sim.p[i * 3 + 1]; Z += sim.p[i * 3 + 2]; }
+        X /= l.length; Y /= l.length; Z /= l.length; k = EYE / (EYE - Z); c.off = [ex + (X - ex) * k - x, ey + (Y - ey) * k - y]; c.air = true; sim.hand = { l: l, gx: X, gy: Y, x: X, y: Y, z: Z, tx: X, ty: Y, tz: Z }; c.move(x, y); return true;
+      },
       // Where the finger is: the further it's gone, the further the paper has come off the wall, so what's under the finger stays under it
-      move: function (x, y) { var h = sim.hand; if (!h) return; var far = Math.hypot(x - c.x0, y - c.y0), z = 24 + Math.min(110, far * 0.6), k = (EYE - z) / EYE; h.tz = z; h.tx = ex + (h.gx + x - c.x0 - ex) * k; h.ty = ey + (h.gy + y - c.y0 - ey) * k; },
+      move: function (x, y) { var h = sim.hand; if (!h) return; var z = c.air ? 125 : 24 + Math.min(110, Math.hypot(x - c.x0, y - c.y0) * 0.6), k = (EYE - z) / EYE; h.tz = z; h.tx = ex + (x + c.off[0] - ex) * k; h.ty = ey + (y + c.off[1] - ey) * k; },
       // Let go: still hanging by a tooth it swings back, else it's gone
       drop: function () { if (!sim.hand) return; sim.hand = null; if (sim.left) sim.mode = "home"; else sim.toss(); },
       after: function (s, f) { later = [clock + s, f]; },
@@ -12153,7 +12161,7 @@ window.PAPER = (function () {
   /*EGGS>*/
   // ---------- the day sheet comes off (hidden) ----------
   // Hold the sheet's bottom edge and it's paper: it bends with the finger, the perforation gives tooth by tooth, and pulled
-  // far enough the page is yours to throw away. Let go before that and it swings back. Under it hangs the next day: from an
+  // far enough the page is yours to throw away (and to catch again on its way down). Let go before that and it swings back. Under it hangs the next day: from an
   // earlier day that's where you go, from today it's too soon, so today's page blows back in and takes hold again. Nothing
   // is saved. window.PAPER is the paper; here is the picture of the sheet it's printed with, and the finger.
   let tear = null, tearT = 0, tearAt = null, grain = null;
@@ -12246,8 +12254,12 @@ window.PAPER = (function () {
     if (!c) { box.remove(); return false; }
     tear = { c, box, off: false }; c.grab(x, y); buzz("start");
     const move = (ev) => { ev.preventDefault(); const t = ev.touches[0]; if (tear && t) c.move(t.clientX, t.clientY); };
-    const up = (ev) => { if (ev.cancelable) ev.preventDefault(); ["touchmove", "touchend", "touchcancel"].forEach((k) => el.removeEventListener(k, k === "touchmove" ? move : up)); if (!tear) return; c.drop(); if (tear.off && !early) { viewDate = next; doneOpen = false; render(true); } }; // the rest of the page turns to the next day while this one falls
+    const up = (ev) => { if (ev.cancelable) ev.preventDefault(); ["touchmove", "touchend", "touchcancel"].forEach((k) => el.removeEventListener(k, k === "touchmove" ? move : up)); if (!tear) return; c.drop(); if (tear.off && !early && !tear.went) { tear.went = true; viewDate = next; doneOpen = false; render(true); } }; // the rest of the page turns to the next day while this one falls
     el.addEventListener("touchmove", move, { passive: false }); el.addEventListener("touchend", up, { passive: false }); el.addEventListener("touchcancel", up, { passive: false }); // on what was touched, so a redraw meanwhile doesn't lose the finger
+    // While it falls it can be caught, and thrown again
+    let held = false; box.addEventListener("touchstart", (ev) => { const t = ev.touches[0]; if (tear && tear.off && ev.touches.length === 1 && c.catch(t.clientX, t.clientY)) { held = true; buzz("tick"); } }, { passive: true });
+    box.addEventListener("touchmove", (ev) => { ev.preventDefault(); const t = ev.touches[0]; if (held && t) c.move(t.clientX, t.clientY); }, { passive: false });
+    ["touchend", "touchcancel"].forEach((k) => box.addEventListener(k, () => { if (held) { held = false; c.drop(); } }));
     return true;
   }
   function tearEnd() { if (!tear) return; const t = tear; tear = null; t.c.end(); t.box.remove(); }
