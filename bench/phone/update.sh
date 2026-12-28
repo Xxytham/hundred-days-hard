@@ -14,15 +14,17 @@ fi
 a() { timeout 90 $A "$@"; }; ins() { a shell "am instrument -w $* tt.t/tt.T" 2>&1 | sed 's/INSTRUMENTATION_RESULT: //' | grep -av "^INSTR"; }
 ver() { a shell "dumpsys package $APP" 2>/dev/null | grep -am1 versionName | sed 's/.*=//' | tr -d ' \r'; }; note() { a shell 'dumpsys notification --noredact' 2>/dev/null | grep -a -A45 "pkg=$APP" | grep -a "android.title=" | head -1 | sed 's/.*String (\(.*\))/\1/' | tr -d '\r'; }
 ok() { if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "BAD  $1: $2, not $3"; bad=1; fi; }; has() { case "$2" in *"$3"*) echo "ok   $1";; *) echo "BAD  $1: $2"; bad=1;; esac; }
-job() { a shell "input keyevent KEYCODE_SLEEP; am start -n $APP/.PrivacyActivity >/dev/null; sleep 2; input keyevent KEYCODE_HOME; sleep 1; input keyevent KEYCODE_SLEEP; sleep 1; cmd jobscheduler run -f $APP 103" >/dev/null 2>&1; }
+job() { a shell "input keyevent KEYCODE_SLEEP; am start -n $APP/.PrivacyActivity >/dev/null; sleep 2; input keyevent KEYCODE_HOME; sleep 1; input keyevent KEYCODE_SLEEP; sleep 1; cmd jobscheduler run -f $APP 103" > $W/job.txt 2>&1; }
 till() { for i in $(seq 1 15); do [ "$($1)" = "$2" ] && break; sleep 3; done; $1; }
-fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; a shell "appops set $APP REQUEST_INSTALL_PACKAGES ${1:-allow}; input keyevent KEYCODE_SLEEP"; }
+# "Install unknown apps", on or off. A phone that has just started forgets it again, and then there's rightly nothing to install: asked until it has said so three times
+may() { local n=0; for i in $(seq 1 30); do case "$(a shell "appops get $APP REQUEST_INSTALL_PACKAGES" 2>&1)" in *": $1"*) n=$((n + 1)); [ $n -ge 3 ] && return 0;; *) n=0; a shell "appops set $APP REQUEST_INSTALL_PACKAGES $1" >/dev/null 2>&1;; esac; sleep 2; done; echo "BAD  the simulator won't keep \"Install unknown apps\": $1"; bad=1; }
+fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; may ${1:-allow}; a shell "input keyevent KEYCODE_SLEEP"; }
 [ -f $W/b.apk ] || { echo "update.sh build first"; exit 1; }
 ./phone.sh awake || exit 1; sys() { a shell pidof system_server | tr -d '\r'; }; was=$(sys); a shell pm list packages 2>/dev/null | grep -q "tt.t" || { echo "phone.sh apps first"; exit 1; }
 a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(sed -n 's/^name=//p' $R/android/VERSION); fresh
 B='{"app":"100-days-hard","days":{"2026-12-28":{"kcal":2000}}}' # whole and readable, or the app rightly won't update: no copy of everything, no update
 x=$(ins -e do gets -e how bad,500,half,noparts); has "a damaged download is thrown away" "$x" "1 bad=Stopped file"; has "GitHub down" "$x" "HTTP 500"; has "cut off halfway: kept" "$x" ".apk.part"; has "and carried on" "$x" "4 noparts=got 99.0.apk"
-ins -e do bridge2 -e backup "'$B'" -e wait 1500 >/dev/null; has "a workout going" "$(ins -e do live -e till 90)" "free=false"; job; sleep 6; ok "mid-workout it waits" "$(ver)" "$V"
+ins -e do bridge2 -e backup "'$B'" -e wait 1500 >/dev/null; has "a workout going" "$(ins -e do live -e till 90)" "free=false"; job; has "the install is lined up" "$(cat $W/job.txt)" "Running job"; sleep 6; ok "mid-workout it waits" "$(ver)" "$V"
 has "the workout's over" "$(ins -e do live -e till -1)" "free=true"; has "a party's on" "$(ins -e do set -e kv hold=$(( ($(a shell date +%s | tr -d '\r') + 3600) * 1000 )) >/dev/null; ins -e do says)" "free=false"; job; sleep 5; ok "and it waits for that" "$(ver)" "$V"
 a shell 'rm -f /sdcard/Download/100\ Days\ Hard/*before-update*' >/dev/null 2>&1; ins -e do set -e kv hold=1000000 >/dev/null; job; ok "then it goes in without a tap" "$(till ver 99.0)" 99.0; ok "and says so" "$(till note 'The Pretend update is in')" "The Pretend update is in"; has "everything was copied first" "$(a shell "cat \"\$(ls -t /sdcard/Download/100\ Days\ Hard/*before-update* | head -1)\"")" '"kcal":2000'
 fresh; ins -e do gets -e how whole >/dev/null; ins -e do halfput >/dev/null; ok "broken off while it's written: the old one stays" "$(ver)" "$V"; job; ok "and the next time it's in" "$(till ver 99.0)" 99.0
