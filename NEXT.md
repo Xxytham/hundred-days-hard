@@ -1,17 +1,13 @@
 # The next update
 
-v1.19 (code 134) is out. The next one is v1.20, code 135.
+v1.20 (code 135), Train together, is out. The next one is v1.21, code 136.
 
 ## Waiting
 
-- **v1.20, Train together: go given 2026-12-28 ("Go ahead and start the building chat, everything here looks good to bring to life"). Its chat is building it; nobody else changes the app until it's out.** Drawn: `design/mockups/train-together/screens.png` (the 8 screens, on the real app in Onyx at 130%; the HTML beside it has the bar, the opened page and the end), also https://claude.ai/artifact/B8aDW8EZVcsmRHKQm8ZesU.
-  - **The bar:** 68 px at the very top of every screen, the log and the search included, so the keyboard and the keys at the bottom never cover it. You left, them right: what each is doing (last set, or the rest), over one steel bar that gets a plate per finished set, gold for a new best. The page moves down for it. Left half = your workout, right half = both workouts side by side, with Cheer.
-  - **No starting or inviting:** the two are paired already. When one starts, the other's phone shows it with "Train too"; when both train, it's on.
-  - **Their new best** lights up in the bar, not full screen, so it never lands on top of a set being typed. The big moment is the end: what you lifted together, and each one's best set.
-  - **Points: food goes on top, nothing else shrinks.** Tasks up to 10 a day (70), workouts 20 (up to 4 a week, each 3 for doing it and up to 2 for the share of its lifts that matched or beat last time, against your own numbers only), new bests 10 (2 at 5), and food up to 5 a day extra (2 for logging it, 3 more for the calorie range, or the minimum when building): 35 on top, so a week can reach 135. The owner: "logging food and hitting your daily target/minimum should reward a lot of points, just enough so missing a day will disadvantage you compared to an opponent who has been logging and reaching their target each day, but it shouldn't be the only thing that matters to win", then "Don't think there should be a penalty for not logging, it should just push us to log by meaning we can get more points by the end of the week". So never minus points, and nothing on screen about points lost. Starts on a Monday, on both phones at once; past weeks keep their scores (`LEADERBOARD.md`).
-  - **With it:** a cheer as a notification, two workouts in one day.
-- **Find out first: the update that didn't go in by itself.** `bench/phone/update.sh run` on v1.19 (2026-12-28): 24 of 27 fine, and the three that failed are one thing. After the job was refused twice (a workout, then a party's hold), the third `cmd jobscheduler run -f` started no install at all within a minute (no `PackageInstallerSession` in the log). An untouched job a little later did go in. Not known whether it's the app (`UpdateJob`, `Update.away()`, `free()`), Android's wait after a refusal, or the slow simulator.
-- **Once v1.20 is out, ask the owner:** did it install itself overnight, with a notification in the morning? With Auto Blocker on, what does the app say, and which screen opens? (v1.19 brought both; neither could be tried on a real Samsung.)
+- **The owner is trying v1.20 for real** (2026-12-28: "I'll test it for real in the app"). What only real phones can show, so ask: two of them lifting at once (does the bar come within a minute, do the sets follow within seconds?), a set logged on the lock screen while the other trains, a cheer with the app closed (up to an hour), how the end feels in the hand.
+- **The new points start by themselves on the Monday after both phones have v1.20.** Until then the Leaderboard says "Food counts from Monday", or "Food counts once … updates".
+- **Decided for them in v1.20, theirs to change:** past the calorie range later in the day, food's 5 points are 2 again; two workouts in a day count as one for the points, the better one; cardio alone is 3; Train together is on for both until switched off.
+- **Did v1.19 and v1.20 install themselves overnight, with a notification in the morning?** With Auto Blocker on, what does the app say, and which screen opens? (Neither could be tried on a real Samsung.)
 - **The owner decides:** registering with Google before 2027, or Android will refuse updates from outside the stores. Free for up to 50 phones (`docs/updates.md`).
 - **Words the new test found** (`bench/tests/words.json`), to shorten with the next change to those screens, then `UPDATE=1 node bench/tests/words.mjs`: "Open the switch" (what stops an update), "Middle of the range", "Lay the phone down", "Where does the phone go?", "Shows the time", "Scan to get the app", "Finish every task to cross a day off", and three long explanations behind a ? (energy, strength and rowing compared).
 
@@ -34,12 +30,12 @@ The owner, 2026-12-28, to the suggestion of a forecast: "That sounds great, mayb
 
 Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.20 ` and what it's about in one to three words ("v1.20 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.21 ` and what it's about in one to three words ("v1.21 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
-You're making the next update of 100 Days Hard, v1.20.
+You're making the next update of 100 Days Hard, v1.21.
 
 WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>
