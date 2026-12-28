@@ -114,18 +114,22 @@ public class Live extends BroadcastReceiver {
         } else if (what.equals("look")) c.getSystemService(NotificationManager.class).cancel(LOOK);
     }
 
-    /** What was logged goes to whoever's training too, and theirs comes back. On a thread of its own: Android gives a tap about ten seconds. */
+    private static final java.util.concurrent.ExecutorService NET = java.util.concurrent.Executors.newSingleThreadExecutor(); // one after the other, so the newest is the last to arrive
+
+    /** What was logged goes to whoever's training too, and theirs comes back. Not on the main thread: Android gives a tap about ten seconds. */
     private void across(Context c, boolean send) {
-        JSONObject s = read(c);
-        if (s == null || s.optJSONObject("duo") == null) return;
+        JSONObject was = read(c);
+        if (was == null || was.optJSONObject("duo") == null) return;
         PendingResult done = goAsync();
-        new Thread(() -> {
+        NET.execute(() -> {
             try {
+                JSONObject s = read(c); // with whatever was logged while the one before was on its way
+                if (s == null) return;
                 String say = Duo.live(c, s, send);
                 if (say != null) with(c, s.optLong("id"), say);
             } catch (Throwable ignored) {
             } finally { done.finish(); }
-        }).start();
+        });
     }
 
     private static synchronized void with(Context c, long id, String say) {

@@ -2,7 +2,7 @@
 
 The plan, the log, the breakdown, splits. **"Since v1.13" is the newest**; then round 5, which replaced round 3, which replaced the older layouts.
 
-**Two workouts in a day (v1.20):** once the first is finished, the training sheet has it as "Done" and the other day types under it (`trayHTML()`); starting one puts the first into `day.also` (`planStart()`). Not the same type twice. The breakdown has both names on top (`.bd-sw`), History and every chart count them together (`docs/data.md`). A second lift counts for a task that asks for two, like cardio does (`workoutParts()`). For the Leaderboard it's one workout a day.
+**Two workouts in a day (v1.20):** once the first is finished, the training sheet has it as "Done" and the other day types under it (`trayHTML()`); starting one puts the first into `day.also` (`planStart()`). Not the same type twice. The breakdown has both names on top (`.bd-sw`), History and every chart count them together (`docs/data.md`). A second lift counts for a task that asks for two, like cardio does (`workoutParts()`). For the Leaderboard it's one workout a day, the better one.
 
 ## Since v1.13: the bar, new bests, rest, the lock screen
 

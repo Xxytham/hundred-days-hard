@@ -28,7 +28,7 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 
 **v1.20, the owner's words:** "make sure workout performance affects it", "logging food and hitting your daily target/minimum should reward a lot of points, just enough so missing a day will disadvantage you compared to an opponent who has been logging and reaching their target each day, but it shouldn't be the only thing that matters to win", then "Don't think there should be a penalty for not logging, it should just push us to log by meaning we can get more points by the end of the week". So:
 - **Tasks 70, workouts 20, new bests 10, as before. Food up to 35 on top: a week can reach 135.** Food: 2 for logging, 5 on target (the calorie range, or the minimum when building).
-- **A workout is 3 for doing it and up to 2 for the share of its lifts that matched or beat last time**, against your own numbers only: 5 from about three quarters, 4 from about a quarter. Cardio alone is 3. Still the first 4 a week, and one a day however many you do.
+- **A workout is 3 for doing it and up to 2 for the share of its lifts that matched or beat last time**, against your own numbers only: 5 from about three quarters, 4 from about a quarter. Cardio alone is 3. Still the first 4 a week, and one a day: of two, the better one.
 - **Never minus points, and nothing on screen about points lost or missed.** Past the range later in the day, the 5 is a 2 again, without a word.
 - New points start on a Monday, on both phones at once; past weeks keep their scores.
 - Training together: nobody starts it or invites. Their new best stays in the bar, the big moment is the end. A cheer for every set they finish.

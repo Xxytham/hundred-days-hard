@@ -11,6 +11,7 @@
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
+#   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
 cat > "$OUT/list" <<L
@@ -43,6 +44,14 @@ feel1 feel.mjs tones,browse,log
 feel2 feel.mjs push,held
 feel3 feel.mjs test
 pair ../pair.mjs
+mate1 mate.mjs together
+mate2 mate.mjs rules
+mate3 mate.mjs trouble
+mate4 mate.mjs gaps,twice
+mate5 mate.mjs digits
+mate6 mate.mjs second
+mate7 mate.mjs manners
+lock lock.mjs
 party1 ../party.mjs two,evil
 party2 ../party.mjs three,gone
 party3 ../party.mjs hasty,early,ghost

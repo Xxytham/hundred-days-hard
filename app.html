@@ -2444,9 +2444,9 @@ html.mate-open, html.mate-open body { overflow: hidden; overscroll-behavior: non
 .mt-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 0 16px 16px; }
 .mt-col section { padding: 13px 0 15px; border-top: 1px solid var(--hair); } .mt-col h3 { margin: 0 0 7px; font: 900 min(21px, 6vw / var(--tz))/1.2 var(--font-display); overflow-wrap: anywhere; } .mt-col p { margin: 6px 0 0; font-size: 17px; line-height: 1.3; font-weight: 500; color: var(--dim); } .mt-col p b { font-weight: 700; color: var(--ink); } .mt-col p b.gold { color: #121212; } .mt-now:empty { display: none; }
 .mt-foot { flex: none; display: flex; gap: 10px; padding: 12px 16px 0; } .mt-foot > * { flex: 1 1 0; min-width: 0; min-height: 60px; } .mt-foot .btn { font-size: min(18px, 5.4vw / var(--tz)); } .mt-st { display: grid; place-items: center; } .mt-st .stamp { width: 124px; height: 65px; rotate: -4deg; }
-.mt-end .mt-in { text-align: center; } .mt-mid { margin: auto 0 0; padding: 0 12px; } .mt-mid p { margin: 0; font-size: 19px; font-weight: 700; } .mt-mid h2 { margin: 12px 0 4px; font: 900 min(108px, (100vw - 24px) / var(--n) * 1.85)/0.95 var(--font-display); font-size: calc(min(108px, (100vw - 24px) / var(--n) * 1.85) / var(--tz)); letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; } .mt-mid small { font-size: 19px; font-weight: 500; color: var(--dim); }
+.mt-end .mt-in { text-align: center; } .mt-mid { margin: auto 0 0; padding: 0 12px; } .mt-mid p { margin: 0; font-size: 19px; font-weight: 700; } .mt-mid h2 { margin: 12px 0 4px; font: 900 min(108px, (100vw - 24px) / var(--n) * 1.5)/0.95 var(--font-display); font-size: calc(min(108px, (100vw - 24px) / var(--n) * 1.5) / var(--tz)); letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; } .mt-mid small { font-size: 19px; font-weight: 500; color: var(--dim); }
 .mt-end canvas { flex: none; display: block; margin: 7vh 0; }
-.mt-two { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin: 0 16px auto; padding-top: 22px; border-top: 1px solid var(--hair); text-align: left; } .mt-two > div > span { display: block; font-size: 17px; font-weight: 700; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mt-two em { font: 900 min(46px, 13vw / var(--tz))/1.05 var(--font-display); font-variant-numeric: lining-nums; } .mt-two b.gold { display: inline-block; padding: 0 8px 2px; } .mt-two i { font-style: normal; font-size: 18px; color: var(--dim); font-weight: 500; white-space: nowrap; } .mt-two small { display: block; margin-top: 6px; font-size: 17px; color: var(--dim); overflow-wrap: anywhere; }
+.mt-two { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin: 0 16px auto; padding-top: 22px; border-top: 1px solid var(--hair); text-align: left; } .mt-two > div > span { display: block; font-size: 17px; font-weight: 700; margin-bottom: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mt-two em { font: 900 min(46px, 13vw / var(--tz), (50vw - 46px) / var(--n) * 1.5 / var(--tz))/1.05 var(--font-display); font-variant-numeric: lining-nums; } .mt-two b.gold { display: inline-block; padding: 0 8px 2px; } .mt-two i { font-style: normal; font-size: 18px; color: var(--dim); font-weight: 500; white-space: nowrap; } .mt-two small { display: block; margin-top: 6px; font-size: 17px; color: var(--dim); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .mate button b.gold { animation: none; } }
 </style>
 
@@ -7732,8 +7732,9 @@ window.SND = (function () {
   // How the day's lifts went against the last time each was done, only ever your own: 0, 1 or 2 for the share that matched
   // or beat it (both counted at the same body weight, so getting lighter costs nothing). A lift with no last time isn't
   // counted; a day of only those gets both.
-  function liftPts(d, ds, bw) {
-    const w = liftsOn(d); if (!w || !w.exercises.length) return 0;
+  function liftPts(d, ds, bw) { return Math.max(0, ...partsOn(state.days[d], true).map((w) => liftPart(w, d, ds, bw))); } // two in a day: the better one, so a second never takes anything away
+  function liftPart(w, d, ds, bw) {
+    if (!w.exercises.length) return 0;
     let n = 0, ok = 0;
     w.exercises.forEach((e) => {
       if (!doneSets(e).length) return; const key = exKey(e.name);
@@ -7807,7 +7808,7 @@ window.SND = (function () {
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
     try {
       const res = await fetch(BOARD_URL + path, { method: method || "GET", cache: "no-store", signal: stop.signal, ...(bye ? { keepalive: true } : {}), ...(body ? { body: JSON.stringify(body) } : {}) });
-      return await res.json();
+      return (await res.json()) || { error: "server" };
     } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
   }
   let lbSent = "", lbT = null;
@@ -7820,6 +7821,7 @@ window.SND = (function () {
     const D = duo, m = myWeek(), out = { v: 1, pt: 2, ...(D.from ? { from: D.from } : {}), s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers, ...(link && link.door && link.ph === "look" ? { party: Math.floor(lbNow() / 60000) * 60000 } : {}) }, sig = JSON.stringify(out);
     if (!force && D.them && sig === lbSent && Date.now() - lb.at < (back ? 2000 : view === "race" ? 12000 : 55000)) return { ok: true }; // looking at the board: news within seconds
     const box = force || sig !== lbSent || Date.now() - (D.wrote || 0) > 6 * 3600000 ? seal(from64(D.key), { ...out, n: D.n + 1, at: lbNow() }) : null;
+    mateBack();
     lb.busy = true; lb.tried = Date.now(); const r = await boardAsk("/two", "POST", { ...duoDoor(D), s: D.s, ...(box ? { box } : {}) }); lb.busy = false;
     if (duo !== D) return r; // left meanwhile
     lb.fail = !r.ok;
@@ -7865,8 +7867,13 @@ window.SND = (function () {
   }
   // Leaving deletes both boxes and tells the other phone. Without a connection it's sent the next time the app opens.
   // Switched off in Settings: what the other one has is taken back too
-  function mateOff() { const D = duo; if (mate.sent) boardAsk("/live", "POST", { ...duoDoor(D), s: D.s, box: seal(from64(D.key), { v: 1, s: D.s, id: 0, x: [], c: Date.now() }, 1024) }); D.live = false; mateLeft(); }
-  function mateLeft() { mate = { ...mate, me: null, them: null, ch: null, seen: 0, end: 0, sent: "", raw: "", say: {} }; try { localStorage.removeItem(MATE_KEY); } catch (e) { /* ignore */ } mateLook(); }
+  function mateOff() { const { seen, end } = mate; duo.live = false; duo.unsent = true; mateLeft(); mate.seen = seen; mate.end = end; mateKeep(); mateBack(); }
+  async function mateBack() {
+    const D = duo; if (!D || !D.unsent) return;
+    const r = await boardAsk("/live", "POST", { ...duoDoor(D), s: D.s, box: seal(from64(D.key), { v: 1, s: D.s, id: 0, x: [], c: Date.now() }, 1024) });
+    if (duo === D && D.unsent && D.live === false && (r.ok || r.error === "none")) { delete D.unsent; duoKeep(); }
+  }
+  function mateLeft() { mate = { ...mate, me: null, them: null, ch: null, seen: 0, end: "", gave: 0, sent: "", raw: "", say: {} }; try { localStorage.removeItem(MATE_KEY); } catch (e) { /* ignore */ } mateLook(); }
   const LEFT_KEY = "hundred-days-hard.duoLeft";
   async function sendLeft() {
     let l = []; try { l = JSON.parse(localStorage.getItem(LEFT_KEY) || "[]"); } catch (e) { /* none */ }
@@ -8022,18 +8029,18 @@ window.SND = (function () {
     scT = 0;
     if (!lbOn() || !duo.them || document.hidden || !sheet.hidden || chOn || (rep && rep.ph) || pEl() || testEl()) return; // not on screen: it runs the next time the strip is drawn
     const at = document.querySelector("[data-sc]"), box = at && at.getBoundingClientRect(); if (!box) return;
-    if (box.bottom < 4 || box.top > innerHeight - 50) { scoreLater(scoreShown(), scoreNow()); return; }
+    if (box.bottom < mateTop() + 4 || box.top > innerHeight - 50) { scoreLater(scoreShown(), scoreNow()); return; }
     const kept = view === "race" && raceKept && raceKept.key === raceKey(renderRace());
     scFly = 0; const was = scoreShown(), now = scoreNow(), led = Math.sign(was.me - was.them), lead = Math.sign(now.me - now.them);
     scSeen = { week: lbWeek().week, ...now }; try { localStorage.setItem(SC_KEY, JSON.stringify(scSeen)); } catch (e) { /* ignore */ }
     if (now.me > was.me) buzz(lead > 0 && led <= 0 ? "confirm" : "tick");
     document.querySelectorAll("[data-sc]").forEach((e) => {
-      const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return;
+      const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return; const no = (e._run = (e._run || 0) + 1); // a count still running from before stops
       if (reduceMotion || !e.animate) { e.textContent = b; return; }
-      if (b < a) { e.textContent = b; e.classList.toggle("w3", b > 99 && e.classList.contains("pad-n")); return; } // something was taken back: just the number, no show
+      if (b < a) { delete e.dataset.run; e.textContent = b; e.classList.toggle("w3", b > 99 && e.classList.contains("pad-n")); return; } // something was taken back: just the number, no show
       if (b > a) { const p = document.createElement("i"); p.className = "sc-plus"; p.textContent = "+" + (b - a); e.parentNode.appendChild(p); p.style.left = e.offsetLeft + e.offsetWidth / 2 + "px"; setTimeout(() => p.remove(), 1500); }
       if (e.classList.contains("pad-n")) { padFlip(e, b); return; }
-      e.dataset.run = 1; const t0 = performance.now(), step = (t) => { const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
+      e.dataset.run = 1; const t0 = performance.now(), step = (t) => { if (e._run !== no) return; const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
     });
     [scoreEl, main.querySelector(".rc-sb")].forEach((el) => { if (el) scoreLead(el, now); });
     if (view === "race") { if (kept) raceKept.key = raceKey(renderRace()); else raceKept = null; } // the pads are turned by hand: the page is now the one a new score would give
@@ -8419,7 +8426,7 @@ window.SND = (function () {
   }
   const weekSeen = () => { try { localStorage.setItem("hundred-days-hard.weekSeen", addDays(lbWeek().week, -7)); } catch (e) { /* ignore */ } drawStrip(); };
   // Only with nothing else going on. If something is, the strip says the week is over until it's been seen.
-  const elsewhere = () => !!(rep || pEl() || trayOpen() || tear); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
+  const elsewhere = () => !!(rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
   function lbMaybe() { if (weekNews() && sheet.hidden && !elsewhere() && (view === "today" || view === "race") && !np && !document.hidden && !redHold) lbGo("replay"); }
   let replayT = [];
   const youFirst = (rows) => ["me", "them"].map((p) => rows.find((x) => x.p === p)); // you first, whoever won
@@ -8491,37 +8498,49 @@ window.SND = (function () {
   //   one, ch: { to: their workout, at: [when you cheered] } }
   // Their clock may be off, so what's shown is worked out from how long ago it was when they sent it, plus the server's time.
   const MATE_KEY = "hundred-days-hard.mate", MATE_FOR = 20 * 60000, MATE_H = 68;
-  let mate = { me: null, them: null, ch: null, seen: 0, end: 0, asked: 0, got: 0, sent: "", sentAt: 0, busy: false, on: false, page: "", say: {} };
-  try { const m = JSON.parse(localStorage.getItem(MATE_KEY) || "null"); if (m) Object.assign(mate, { them: m.them || null, ch: m.ch || null, seen: +m.seen || 0, end: +m.end || 0 }); } catch (e) { /* none yet */ }
-  const mateKeep = () => { try { localStorage.setItem(MATE_KEY, JSON.stringify({ them: mate.them, ch: mate.ch, seen: mate.seen, end: mate.end })); } catch (e) { /* the server has it */ } };
+  let mate = { me: null, them: null, ch: null, seen: 0, end: "", gave: 0, asked: 0, got: 0, sent: "", sentAt: 0, busy: false, on: false, page: "", say: {} };
+  try { const m = JSON.parse(localStorage.getItem(MATE_KEY) || "null"); if (m) Object.assign(mate, { them: m.them || null, ch: m.ch || null, seen: +m.seen || 0, end: String(m.end || ""), gave: +m.gave || 0 }); } catch (e) { /* none yet */ }
+  const mateKeep = () => { try { localStorage.setItem(MATE_KEY, JSON.stringify({ them: mate.them, ch: mate.ch, seen: mate.seen, end: mate.end, gave: mate.gave })); } catch (e) { /* the server has it */ } };
   const mateCan = () => lbOn() && !!duo.them && duo.them.pt >= 2 && duo.live !== false && !!S().setupDone; // an app from before v1.20 has no part in it
   const mateSets = (m) => (m ? m.x.reduce((a, x) => a + x[2].length, 0) : 0);
-  // This phone's side, from today's workout
+  // This phone's side. The workout that's going, or the last one that was started (never the one that happens to be open), and
+  // with it any other that overlapped with theirs: two of yours during one of theirs are one evening together. Yesterday's
+  // still count for a few hours, so midnight changes nothing.
+  const mateLast = (w) => { const l = lastLogged(w); return l ? l.x.t * 1000 : 0; };
+  const mateEndOf = (w, lt) => { const at = w.savedAt || lt || w.startedAt; return !w.saved ? 0 : lt && at - lt > LIVE_FOR ? lt : at; }; // finished by the app the next morning: it was over with its last set
   let mateMade = {};
   function mateMine() {
-    const t = todayISO(), day = peekDay(t), w = day.workout; if (!w || !mateCan()) return null;
-    const last = lastLogged(w), lt = last ? last.x.t * 1000 : 0, st = w.startedAt || 0;
-    if (!st || (!w.saved && Date.now() - Math.max(st, lt) > LIVE_FOR)) return null; // one that's done stays until midnight: the other one may still be at it
-    if (mateMade.w === w && mateMade.at === day.updatedAt && mateMade.lt === lt && mateMade.saved === w.saved && mateMade.u === S().unit) return mateMade.o; // asked every second
-    mateMade = { w, at: day.updatedAt, lt, saved: w.saved, u: S().unit, o: mateBuild(t, w, last, lt, st) }; return mateMade.o;
+    if (!mateCan()) return null;
+    const t = todayISO(), y = addDays(t, -1), now = Date.now(), T = mate.them;
+    const l = [y, t].flatMap((d) => partsOn(peekDay(d)).filter((w) => w.startedAt).map((w) => { const lt = mateLast(w); return { d, w, id: w.startedAt, st: w.startedAt, lt, end: mateEndOf(w, lt) }; }))
+      .filter((p) => (p.end ? p.d === t || now - p.end < 6 * 3600000 : now - Math.max(p.st, p.lt) < LIVE_FOR)); // one left lying isn't going any more; one that's done stays for the day
+    if (!l.length) return null;
+    const main = l.find((p) => !p.end) || l[l.length - 1], own = T && T.id && mateBoth(main, T) ? l.filter((p) => p === main || mateBoth(p, T)) : [main];
+    const key = JSON.stringify([own.map((p) => [p.id, p.lt, p.end]), (state.days[t] || {}).updatedAt, (state.days[y] || {}).updatedAt, S().unit]);
+    if (mateMade.key !== key) mateMade = { key, o: mateBuild(own, main) }; // asked every second
+    return mateMade.o;
   }
-  function mateBuild(t, w, last, lt, st) {
-    const vd = viewDate; viewDate = t; // the best so far is counted up to the day on screen
+  function mateBuild(own, main) {
+    const vd = viewDate, x = [], by = {}, last = lastLogged(main.w), w = main.w; let b = null, top = 0;
     try {
-      const l = w.exercises.map((e) => ({ e, s: ensureSets(e).map((x, i) => ({ x, i })).filter((q) => isDone(q.x) && q.x.kind !== "warm" && +q.x.r > 0) })).filter((q) => q.s.length);
-      l.sort((a, b) => Math.min(...a.s.map((q) => q.x.t || 0)) - Math.min(...b.s.map((q) => q.x.t || 0)));
-      let b = null, top = 0; const bw = bodyFinder()(t);
-      const x = l.slice(0, 30).map((q, i) => {
-        const k = winSet(q.e), by = k >= 0 ? winBy(q.e, q.e.setList[k], bw) : 0, gold = by > 0 && by <= 60 ? k : -1;
-        return [q.e.name, q.e.unit || S().unit, q.s.slice(0, 20).map((z, j) => {
-          const g = z.i === gold, v = (g ? 1e6 + by : 0) + (isAssisted(q.e.name) || isIso(q.e.name) ? 0.01 : z.x.w > 0 ? setScore(q.e.name, toUnit(+z.x.w, q.e.unit || S().unit, "lb"), +z.x.r, 0) : (+z.x.r) / 100);
-          if (v > top) { top = v; b = [i, j]; }
-          return [+z.x.w || 0, +z.x.r || 0, g ? 1 : 0];
-        })];
+      own.forEach((p) => {
+        viewDate = p.d; // the best so far is counted up to the day on screen
+        const bw = bodyFinder()(p.d), l = p.w.exercises.map((e) => ({ e, s: ensureSets(e).map((q, i) => ({ q, i })).filter((z) => isDone(z.q) && z.q.kind !== "warm" && +z.q.r > 0) })).filter((q) => q.s.length);
+        l.sort((c, d) => Math.min(...c.s.map((z) => z.q.t || 0)) - Math.min(...d.s.map((z) => z.q.t || 0))).forEach(({ e, s }) => {
+          const u = e.unit || S().unit, k = winSet(e), up = k >= 0 ? winBy(e, e.setList[k], bw) : 0, gold = up > 0 && up <= 60 ? k : -1, name = exKey(e.name) + "|" + u;
+          if (!by[name]) { if (x.length >= 30) return; by[name] = [e.name, u, []]; x.push(by[name]); }
+          const to = by[name], i = x.indexOf(to);
+          s.forEach((z) => {
+            if (to[2].length >= 20) return;
+            const g = z.i === gold, v = (g ? 1e6 + up : 0) + (isAssisted(e.name) || isIso(e.name) ? 0.01 : z.q.w > 0 ? setScore(e.name, toUnit(+z.q.w, u, "lb"), +z.q.r, 0) : +z.q.r / 100);
+            if (v > top) { top = v; b = [i, to[2].length]; }
+            to[2].push([+z.q.w || 0, +z.q.r || 0, g ? 1 : 0]);
+          });
+        });
       });
-      const nxE = w.saved ? null : last && !exFinished(last.e) ? last.e : inOrder(w).find((e) => !exFinished(e)), nx = nxE && last && nxE === last.e ? ensureSets(nxE).find((q) => !isDone(q)) : null;
-      return { id: st, y: typeName(w.type) + " day", st, lt, end: w.saved ? w.savedAt || Date.now() : 0, x, nx: nx ? [nxE.name, +nx.w || 0, +nx.r || 0, nxE.unit || S().unit] : null, b };
     } finally { viewDate = vd; }
+    const nx = !w.saved && last && !exFinished(last.e) ? ensureSets(last.e).find((q) => !isDone(q)) : null;
+    return { id: own[0].id, y: typeName(w.type) + " day", st: own[0].st, lt: Math.max(...own.map((p) => p.lt)), end: main.end, x, nx: nx ? [last.e.name, +nx.w || 0, +nx.r || 0, last.e.unit || S().unit] : null, b };
   }
   // Theirs, whatever was put in: numbers, and names of lifts as short text. at, now = the server's clock
   function mateClean(T, at, now) {
@@ -8534,7 +8553,7 @@ window.SND = (function () {
   }
   // Going: a set (or the start) in the last 20 minutes, and not finished. Together: the two overlapped, and both lifted
   const mateGoing = (m) => !!m && !!m.id && !m.end && Date.now() - Math.max(m.st, m.lt) < MATE_FOR;
-  const mateTill = (m) => m.end || Math.max(m.st, m.lt);
+  const mateTill = (m) => m.end || (mateGoing(m) ? Date.now() : Math.max(m.st, m.lt));
   const mateBoth = (a, b) => !!a && !!b && !!a.id && !!b.id && a.st < mateTill(b) + 60000 && b.st < mateTill(a) + 60000;
   // Mine, as far as it belongs with theirs: this morning's has nothing to do with their evening
   const mateWith = () => { const m = mate.me; return m && (!m.end || mateBoth(m, mate.them)) ? m : null; };
@@ -8547,12 +8566,13 @@ window.SND = (function () {
     if (!mateCan() || (document.hidden && !bye)) return;
     if (mate.busy && !bye) { mate.again = true; return; }
     if (mate.ch && Date.now() - (mate.ch.at[mate.ch.at.length - 1] || 0) > 3 * 3600000) { mate.ch = null; mateKeep(); } // a cheer from hours ago has long landed
-    const D = duo, m = mate.me, body = m || mate.sent || mate.ch ? { v: 1, s: D.s, id: 0, x: [], ...(m || {}), ...(mate.ch ? { ch: mate.ch } : {}) } : null, sig = body ? JSON.stringify(body) : "";
+    const D = duo, m = mate.me, t = todayISO(), gone = !m && mate.gave && ![t, addDays(t, -1)].some((d) => partsOn(peekDay(d)).some((w) => w.startedAt === mate.gave)); // thrown away, or too long ago to matter
+    const body = m || mate.ch || gone ? { v: 1, s: D.s, id: 0, x: [], ...(m || {}), ...(mate.ch ? { ch: mate.ch } : {}) } : null, sig = body ? JSON.stringify(body) : "";
     const send = body && (sig !== mate.sent || (m && !m.end && Date.now() - mate.sentAt > 60000)); if (!send && !ask) return;
     mate.busy = true; mate.asked = Date.now();
     const r = await boardAsk("/live", "POST", { ...duoDoor(D), s: D.s, ...(send ? { box: seal(from64(D.key), { ...body, c: Date.now() }, 1024) } : {}) }, bye);
     mate.busy = false; if (duo !== D) return;
-    if (r.ok && !r.gone) { mate.got = Date.now(); if (send) { mate.sent = sig; mate.sentAt = Date.now(); } if (r.live) mateGot(r.live, r.now); }
+    if (r.ok && !r.gone) { mate.got = Date.now(); if (send) { mate.sent = sig; mate.sentAt = Date.now(); const id = m ? m.id : 0; if (mate.gave !== id) { mate.gave = id; mateKeep(); } } if (r.live) mateGot(r.live, r.now); }
     if (mate.again) { mate.again = false; mateSoon(); }
     mateLook();
   }
@@ -8599,10 +8619,11 @@ window.SND = (function () {
     if (mate.on) mateDraw(); if (mate.page === "both") mateFill();
     mateOver();
   }
+  const typingNow = () => { const a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
   // Coming and going, the page makes room; never while something's being typed, it would move under the finger
   function mateShow(on) {
     if (on === mate.on || document.hidden) return;
-    const a = document.activeElement; if (sheet.classList.contains("typing") || (np && !document.hidden) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    if (sheet.classList.contains("typing") || np || typingNow()) return;
     mate.on = on; const h = document.documentElement, y = window.scrollY, high = y > 0; mateEl.hidden = !on; h.classList.toggle("mate-on", on); mate.drawn = "";
     if (on) mateDraw();
     if (reduceMotion || !main.animate) return;
@@ -8681,25 +8702,25 @@ window.SND = (function () {
   }
   // Theirs for you: their stamp comes down on the bar, and is gone again after a moment. Not while the phone is counting
   function mateCheers() {
-    const T = mate.them, m = mate.me; if (!T || !T.ch || !T.ch.to || document.hidden || under() || !m || T.ch.to !== m.id) return;
+    const T = mate.them, m = mate.me; if (!T || !T.ch || !T.ch.to || document.hidden || under() || !m || T.ch.to < m.st || T.ch.to > Math.max(m.lt, m.end, m.st)) return; // for this one, or for the second of the two it's made of
     const l = T.ch.at.filter((t) => t > mate.seen); if (!l.length) return;
     mate.seen = Math.max(...l); mateKeep(); if (lbNow() - mate.seen > 15 * 60000) return; // from long ago
     if (!mate.on || mate.page === "end") { toast((duo.name || "They") + " cheered"); feel("stamp", { k: 0.8 }); return; }
     const c = document.createElement("canvas"), box = document.createElement("div"); box.className = "mt-ch"; c.className = "stamp"; c.dataset.by = duo.name || "Them"; c.dataset.at = "0"; c.dataset.id = "mate" + mate.seen; c.style.visibility = "hidden"; c.setAttribute("role", "img"); c.setAttribute("aria-label", (duo.name || "They") + " cheered"); box.appendChild(c); document.body.appendChild(box); stampsDraw(box);
-    if (np || typingInSheet() || document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { c.style.visibility = ""; feel("stamp", { k: 0.8 }); if (c.animate && !reduceMotion) c.animate([{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 160, easing: "cubic-bezier(0.6, 0, 1, 0.6)" }); jolt(mateEl, 6); } // just the print: nothing crosses what's being typed
+    if (np || typingNow()) { c.style.visibility = ""; feel("stamp", { k: 0.8 }); if (c.animate && !reduceMotion) c.animate([{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 160, easing: "cubic-bezier(0.6, 0, 1, 0.6)" }); jolt(mateEl, 6); } // just the print: nothing crosses what's being typed
     else stampSlam(() => (c.isConnected ? c : null), 0.9, () => jolt(mateEl, 6));
     setTimeout(() => { if (box.animate && !reduceMotion) box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).onfinish = () => box.remove(); else box.remove(); }, 3200);
   }
   // Both done (or one of them hasn't lifted for 20 minutes): what the two of you moved, once, when nothing else is going on.
   // Whoever's done first sees it when the other one is, on the next look at the app at the latest
   function mateOver() {
-    const m = mate.me, T = mate.them; if (!m || !m.end || !T || mate.end === m.id || mateGoing(T) || !mateSets(m) || !mateSets(T) || !mateBoth(m, T)) return;
-    if (document.hidden || under() || mate.page || trayOpen() || tear || np || redHold && sheet.hidden || !(sheet.hidden || sheetMode === "breakdown")) return;
-    mate.end = m.id; mateKeep(); mateEnd(m, T);
+    const m = mate.me, T = mate.them; if (!m || !m.end || !T || mate.end === m.id + "|" + T.id || mateGoing(T) || !mateSets(m) || !mateSets(T) || !mateBoth(m, T)) return;
+    if (document.hidden || under() || mate.page || trayOpen() || tear || np || redHold && sheet.hidden || !(sheet.hidden || sheetMode === "breakdown") || typingNow()) return;
+    mate.end = m.id + "|" + T.id; mateKeep(); mateEnd(m, T);
   }
   const mateMoved = (m) => m.x.reduce((a, x) => a + (isIso(x[0]) || isAssisted(x[0]) ? 0 : x[2].reduce((t, s) => t + toUnit(s[0], x[1], S().unit) * s[1], 0)), 0);
   function mateEnd(m, T) {
-    const sum = Math.round(mateMoved(m) + mateMoved(T)), n = mateSets(m) + mateSets(T), big = sum > 0 ? sum : n, best = (q) => { if (!q.b) return ""; const x = q.x[q.b[0]], s = x[2][q.b[1]], t = mateSet(x[0], x[1], s).split(" × "); return "<b" + (s[2] ? ' class="gold"' : "") + '><em class="num">' + esc(t[0]) + "</em></b>" + (t[1] ? "<i> × " + t[1] + "</i>" : "") + "<small>" + esc(x[0]) + "</small>"; };
+    const sum = Math.round(mateMoved(m) + mateMoved(T)), n = mateSets(m) + mateSets(T), big = sum > 0 ? sum : n, best = (q) => { if (!q.b) return ""; const x = q.x[q.b[0]], s = x[2][q.b[1]], t = mateSet(x[0], x[1], s).split(" × "); return "<b" + (s[2] ? ' class="gold"' : "") + '><em class="num" style="--n:' + Math.max(3, t[0].length) + '">' + esc(t[0]) + "</em></b>" + (t[1] ? "<i> × " + t[1] + "</i>" : "") + "<small>" + esc(x[0]) + "</small>"; };
     mate.page = "end"; matePg.className = "mt-pg mt-end" + (reduceMotion ? "" : " in"); matePg.setAttribute("aria-label", "Lifted together"); const t = big.toLocaleString();
     matePg.innerHTML = '<div class="mt-in"><div class="mt-mid"><p>' + (sum > 0 ? "Lifted together" : "Done together") + '</p><h2 class="num" style="--n:' + t.length + '" aria-label="' + t + '">' + (reduceMotion ? t : 0) + "</h2><small>" + (sum > 0 ? S().unit : "sets") + '</small></div><canvas aria-hidden="true"></canvas><div class="mt-two"><div><span>You</span>' + best(m) + '</div><div class="r"><span>' + themName() + "</span>" + best(T) + '</div></div><div class="mt-foot"><button class="btn done" data-action="mate-x">Done</button></div></div>';
     matePg.hidden = false; document.documentElement.classList.add("mate-open");
@@ -11190,6 +11211,8 @@ window.SND = (function () {
     if (d !== viewDate) liftSeen.set(d, { day, out }); else liftSeen.delete(d);
     return out;
   }
+  // That workout as it is now, whichever is in hand
+  const partLike = (date, w) => partsOn(state.days[date]).find((x) => x === w || (partAt(w) && partAt(x) === partAt(w)));
   // The one in hand goes; the last of the others takes its place
   function dropPart(day) { const was = day.workout; day.workout = (day.also && day.also.pop()) || null; if (day.also && !day.also.length) delete day.also; return was; }
   // Another of that day's workouts in hand, to look at or change. Not while one is still going.
@@ -11472,9 +11495,9 @@ window.SND = (function () {
       if (!res || !res.ok) return;
       const a = String(res.text).toLowerCase();
       const hit = gs.map((g) => ({ g, at: a.search(AI_GROUP[g]) })).filter((x) => x.at >= 0).sort((x, y) => x.at - y.at)[0];
-      const w = peekDay(d).workout, ex = w && w.exercises.find((x) => x.id === e.id);
+      const find = () => partsOn(peekDay(d)).flatMap((x) => x.exercises).find((x) => x.id === e.id), ex = find();
       if (!hit || !ex || hit.g === from || ex.group !== from) return;
-      const move = (g) => { const w2 = peekDay(d).workout, x = w2 && w2.exercises.find((y) => y.id === e.id); if (!x) return; x.group = g; save(d); if (!sheet.hidden && viewDate === d) drawWorkoutSoon(); };
+      const move = (g) => { const x = find(); if (!x) return; x.group = g; save(d); if (!sheet.hidden && viewDate === d) drawWorkoutSoon(); };
       move(hit.g);
       toast("Coach moved " + ex.name + " to " + (groupsFor(type).includes(hit.g) ? GROUP_NAME[hit.g] || "Legs" : "Other"), () => move(from));
     });
@@ -12893,10 +12916,10 @@ window.SND = (function () {
   let winHad = new Set(), bestSeen = {}; // the exercises that had theirs; the mark each had to beat, both until the log closes
   // The best a lift has ever been (as setScore() counts, in your unit) before this workout, and in how many sessions
   function bestWas(e) {
-    const key = exKey(e.name), at = viewDate + "|" + key + "|" + S().unit; if (bestSeen[at]) return bestSeen[at];
+    const key = exKey(e.name), day = peekDay(viewDate), own = day.also ? partsOn(day).find((w) => w.exercises.includes(e)) || day.workout : null, at = viewDate + "|" + key + "|" + S().unit + (own ? "|" + partAt(own) : ""); if (bestSeen[at]) return bestSeen[at];
     const bw = bodyFinder(), o = { n: 0, v: 0 };
     savedSessions(null, viewDate).forEach((d) => { const x = liftsOn(d).exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) { o.n++; o.v = Math.max(o.v, sessionBest(x, bw(d)).score); } });
-    (peekDay(viewDate).also || []).forEach((w) => { const x = w.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) { o.n++; o.v = Math.max(o.v, sessionBest(x, bw(viewDate)).score); } }); // and earlier that day
+    if (own) partsOn(day, true).filter((w) => w !== own && partAt(w) < partAt(own)).forEach((w) => { const x = w.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) { o.n++; o.v = Math.max(o.v, sessionBest(x, bw(viewDate)).score); } }); // and earlier that day
     if (plainPush(e.name)) Object.keys(state.days).forEach((d) => { const l = d <= viewDate && state.days[d].pushups; if (l && l.length) { o.n++; l.forEach((x) => { o.v = Math.max(o.v, setScore(e.name, 0, x.n, bw(d))); }); } }); // the ones on the fly
     return (bestSeen[at] = o);
   }
@@ -15064,7 +15087,7 @@ window.SND = (function () {
           const [gone] = w.exercises.splice(i, 1); if (wFocus === id) wFocus = null;
           if (np && np.id === id) np = null;
           save(viewDate); renderUnder(); drawWorkout();
-          toast(gone.name + (exState(gone) === "done" ? " removed from today" : " skipped today"), () => { const ww = getDay(d0).workout; if (ww && !ww.exercises.some((x) => x.id === id)) { ww.exercises.splice(Math.min(i, ww.exercises.length), 0, gone); save(d0); render(); if (!sheet.hidden) drawWorkout(); } });
+          toast(gone.name + (exState(gone) === "done" ? " removed from today" : " skipped today"), () => { const ww = partLike(d0, w); if (ww && !ww.exercises.some((x) => x.id === id)) { ww.exercises.splice(Math.min(i, ww.exercises.length), 0, gone); save(d0); render(); if (!sheet.hidden) drawWorkout(); } });
         } else { const j = wExtra.findIndex((x) => x.id === id); if (j >= 0) wExtra.splice(j, 1); drawWorkout(); }
         break;
       }
@@ -15193,10 +15216,11 @@ window.SND = (function () {
         const [gone] = w.exercises.splice(i, 1), fromPlan = isLatest(w.type, viewDate) && !!GROUPS[w.type];
         if (fromPlan) planOff(w.type, gone.name, true); // you said so: it stays off your plan until you add it again
         save(viewDate); drawWorkout(); render();
+        const d1 = viewDate;
         toast("Removed " + gone.name + (fromPlan ? " from your " + typeName(w.type).toLowerCase() + " day" : ""), () => {
-          const w2 = getDay(viewDate).workout; if (!w2) return;
+          const w2 = partLike(d1, w); if (!w2) return;
           w2.exercises.splice(Math.min(i, w2.exercises.length), 0, gone); if (fromPlan) planOff(w2.type, gone.name, false);
-          save(viewDate); render(); if (!sheet.hidden) drawWorkout();
+          save(d1); render(); if (!sheet.hidden) drawWorkout();
         });
         break;
       }
@@ -15353,7 +15377,7 @@ window.SND = (function () {
       case "lb-open": lbOpen(); break;
       case "lb-back": lbBack(); break;
       case "mate-me": case "mate-page": case "mate-x": case "mate-cheer": mateAct(a); break;
-      case "lb-live": if (duo) { swJust = "lb-live"; const on = duo.live === false; if (on) delete duo.live; else mateOff(); duoKeep(); render(true); swJust = ""; mateLook(); if (on) mateTalk(true); } break;
+      case "lb-live": if (duo) { swJust = "lb-live"; const on = duo.live === false; if (on) { delete duo.live; delete duo.unsent; } else mateOff(); duoKeep(); render(true); swJust = ""; mateLook(); if (on) mateTalk(true); } break;
       case "lb-pair": lb.pairSay = ""; lbGo("pair"); break;
       case "pr-yes": pairYes(); break;
       case "pr-no": pairEnd("Different numbers: that wasn't the other phone. Tap Pair on both again."); break;
