@@ -1130,8 +1130,6 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--sat) +
 .del { border-radius: 0; width: 44px; height: 44px; color: var(--ink); }
 .del:hover { background: var(--press); }
 .ex-ask { padding: 12px 0; }
-#wadd-form { padding: 12px 0 4px; border-top: 2px solid var(--ink); }
-#wadd-form label { font-size: 14px; font-weight: 600; color: var(--dim); }
 /* The breakdown after Finish */
 .bd-head { margin: 0; font-family: var(--font-body); font-size: 21px; font-weight: 800; line-height: 1.25; }
 .bd-strip { gap: 3px; margin-top: 0; }
@@ -1324,6 +1322,7 @@ div.st-main { cursor: default; }
 .st-tasks .row { min-height: 52px; padding: 4px 0; }
 .st-tasks .row:first-child { border-top: 0; }
 .row-auto { font-size: 13px; color: var(--dim); white-space: nowrap; }
+.st-tasks .row.off .row-title { color: var(--dim); font-weight: 500; }
 /* Rounds: each a small torn-off page in Progress, and its breakdown on a sheet */
 .rd-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; }
 .rd-row:first-of-type { border-top: 0; }
@@ -1886,6 +1885,12 @@ html.big .wl-rest span { display: none; }
 .wl5-sg.new svg { width: 18px; height: 18px; flex: none; stroke-width: 2.4; }
 .wl5-sg.new .wl5-xn { font-weight: 650; }
 .pl-sugg { margin-top: 4px; }
+/* Searching: the box goes to the top of the sheet with what it finds right under it, so the keyboard never covers it */
+.sheet.finding .sheet-inner > :not(.ws-head, .pl-add, .pl-sugg, .pl-list, .sheet-foot, :has(.wl5-add)), .sheet.finding .wl5-sec > :not(.wl5-add) { display: none; }
+.sheet.finding .pl-add { order: 1; margin-top: 14px; } .sheet.finding .pl-sugg { order: 2; } .sheet.finding .pl-list { order: 3; } .sheet.finding .sheet-foot { order: 4; }
+.sheet.finding:has(.pl-sugg:not(:empty)) .pl-list { display: none; }
+.sheet.finding .wl5-add { padding-top: 14px; } .sheet.finding .wl5-sec { border: 0; padding-top: 0; }
+.find-x { display: none; width: 44px; margin-left: -52px; border: 0; background: none; color: var(--ink); font-size: 22px; line-height: 1; } .sheet.finding .find-x { display: block; } .sheet.finding .pl-add .field, .sheet.finding .wl5-add .field { padding-right: 46px; }
 .wl5 .ex-edit.renaming, .wl5 .ex-ask { margin: 4px 0; }
 .sheet.world.light .wl5 .wl-foot { border-top: 0; }
 .wl5-row { position: relative; transition: transform 200ms var(--ease), opacity 200ms var(--ease); }
@@ -2303,7 +2308,7 @@ body.on-today #main { gap: 16px; }
 .cells2 .hg { align-content: start; } .cells2 .hg:last-child:nth-child(odd) { grid-column: 1 / -1; padding-right: 0; }
 .hgrid.n3 { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); } .hgrid.n3 .hg { padding: 12px 10px; border-left: 1px solid var(--hair); } .hgrid.n3 .hg:first-child { padding-left: 0; border-left: 0; } .hgrid.n3 .hg:last-child { padding-right: 0; } .hgrid.n3 .hg-v { font-size: min(30px, 8.3vw / var(--tz)); }
 .why.hd { margin-top: 0; } .why.hd > p b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; }
-.rsrc .why { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); } .rsrc { gap: 0; } .rsrc h2 { font-size: 26px; padding-bottom: 12px; } .why > p small { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--dim); } .rsrc > .btn { margin-top: 4px; }
+.rsrc .btn-row { margin: 10px 0 14px; } .rsrc .why { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); } .rsrc { gap: 0; } .rsrc h2 { font-size: 26px; padding-bottom: 12px; } .why > p small { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--dim); } .rsrc > .btn { margin-top: 4px; }
 /* How you compare: the level's name as the big thing, the five levels as steps going up */
 .s-hero.lvl b { font-size: min(60px, 14.5vw / var(--tz)); line-height: 1; } .s-hero.lvl b:not(.lvt1):not(.lvt2):not(.lvt3):not(.lvt4) { color: var(--ink); }
 .gb.lv0 > i { background: var(--dim); } .gb.lv1 > i { background: var(--green); } .gb.lv2 > i { background: var(--yellow); } .gb.lv3 > i { background: var(--blue); } .gb.lv4 > i { background: var(--red); }
@@ -4572,6 +4577,11 @@ window.SND = (function () {
     if (h.addedOn === t && !(h.off || []).length) S().habits = S().habits.filter((x) => x !== h); // added today: no past to keep
     else h.removedOn = t;
   }
+  // The tasks the app ticks by itself that aren't on the list: Settings offers them back
+  function autoOff() {
+    const on = new Set(activeTasks().map((h) => h.id));
+    return ["workout", "protein"].concat(AUTO_IDS).filter((id) => !on.has(id) && (id === "workout" || (id === "protein" ? foodOn() : bridge && health !== "unavailable")));
+  }
   const doneOn = (date) => { const day = state.days[date]; return day ? tasksFor(date).filter((h) => day.habits && day.habits[h.id]).length : 0; };
   const fracOn = (date) => { const n = tasksFor(date).length; return n ? doneOn(date) / n : 0; };
   const fullOn = (date) => { const n = tasksFor(date).length; return n > 0 && doneOn(date) === n; };
@@ -5045,6 +5055,7 @@ window.SND = (function () {
     try { if (bridge.notifyStatus() === "granted") return; } catch (e) { return; }
     clearTimeout(notifT); notifT = setTimeout(() => { try { notifT = -Date.now(); bridge.notifyPermission(); } catch (e) { /* ignore */ } }, 1500);
   }
+  function fullAgain() { try { ["", ".stats"].forEach((x) => localStorage.removeItem("hundred-days-hard.fullSync" + x)); } catch (e) { /* ignore */ } } // the next sync reads the whole challenge
   window.__onResume = function () {
     takeLive(); // sets logged on the lock screen, before anything else looks at the workout
     if (rep && rep.ph !== "done" && bridge) try { if (rep.heard && bridge.moveStart) bridge.moveStart(); else if (rep.kind === "push" && !rep.mv && bridge.repStart) bridge.repStart(); } catch (e) { /* ignore */ } // something was over the app without hiding it (a question from Android): the sensors were let go, the page stayed
@@ -5053,6 +5064,7 @@ window.SND = (function () {
     updateBack(); alertsRead();
     coachCheck();
     askNotifyOnce();
+    if (routesAsked && !rowRoutesMissing()) { routesAsked = false; fullAgain(); }
     healthSync();
     checkForUpdate();
     render(); takeTicks(); backAgain();
@@ -5081,8 +5093,9 @@ window.SND = (function () {
       if (day && autoMetricHabits(day, d)) save(d);
     }
   }
+  // GPS routes aren't among them: Android gives those out separately, and only Rowing asks (rowSourcesHTML)
   function healthMissing() {
-    try { return bridge && bridge.healthMissing ? JSON.parse(bridge.healthMissing()).filter((x) => x !== "exercise routes" || rowOn()) : []; } catch (e) { return []; }
+    try { return bridge && bridge.healthMissing ? JSON.parse(bridge.healthMissing()).filter((x) => x !== "exercise routes") : []; } catch (e) { return []; }
   }
   // Protein ticks itself like the others: a tick the app made comes off again when a corrected number is under the goal
   function autoProteinHabit(day, date) {
@@ -8945,13 +8958,15 @@ window.SND = (function () {
   function rowSourcesHTML(all) {
     const synced = all.filter((e) => !e.typed), c2 = all.filter((e) => e.src === "c2").length;
     const routes = bridge && rowRoutesMissing() && synced.some((e) => e.water && !(e.m > 0));
+    if (routes) routesAsked = true;
     const watch = !bridge && !synced.length ? "" : chFoot("rw1", "<b>" + SRC() + "</b><small>" + (synced.length ? synced.length + (synced.length === 1 ? " session" : " sessions") : "Nothing yet") + "</small>",
       synced.length ? "Tap a session in Rows to add its distance. Your watch can't count it." : "<b>Rowing machine</b> and <b>Rowing</b> sessions show up here.");
     return '<section class="panel rsrc" aria-labelledby="h-rsrc"><h2 id="h-rsrc">Bring rows in</h2>' + watch +
-      (routes ? '<p class="hint">Rows on the water get their distance from the GPS route. Android only allows that in Health Connect: open it, tap <b>Exercise routes</b> and choose <b>Allow all</b>.</p><div class="btn-row"><button class="btn secondary" data-action="health-settings">Open Health Connect</button></div>' : "") +
+      (routes ? '<p class="hint">Distance on water comes from GPS. Choose <b>Allow all routes</b>.</p><div class="btn-row"><button class="btn secondary" data-action="health-routes">Allow GPS routes</button></div>' : "") +
       chFoot("rw2", "<b>Concept2 logbook</b>" + (c2 ? "<small>" + c2 + (c2 === 1 ? " row" : " rows") + "</small>" : ""), "On log.concept2.com: <b>History</b>, pick a season, <b>Export</b> CSV.") +
       '<button class="btn secondary wide" data-action="row-import">Choose CSV file</button><input type="file" id="row-file" accept=".csv,text/csv,text/plain" hidden></section>';
   }
+  let routesAsked = false; // Rowing asked for them: once they're allowed, the rows already in are read again for their distance
   const rowRoutesMissing = () => { try { return bridge && bridge.healthMissing ? JSON.parse(bridge.healthMissing()).includes("exercise routes") : false; } catch (e) { return false; } };
 
   // ---------- logging a time: a sheet with its own number pad, so the phone keyboard never jumps the page ----------
@@ -10467,7 +10482,8 @@ window.SND = (function () {
       return '<li class="row tick-task' + (open ? " open" : "") + '" id="st-' + k + '"><button class="row-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' +
         '<span class="row-title">' + name + "</span>" + auto + "</button>" + del + (open ? '<div class="st-body">' + body + "</div>" : "") + "</li>";
     };
-    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map(taskRow).join("") + "</ul>" +
+    const offRow = (id) => { const name = esc(taskName(TASK_PRESETS.find((h) => h.id === id))); return '<li class="row off"><div class="row-main"><div class="row-title">' + name + '</div></div><span class="row-auto">auto</span><button class="del" data-action="add-auto" data-id="' + id + '" aria-label="Add ' + name + '">+</button></li>'; };
+    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map(taskRow).join("") + autoOff().map(offRow).join("") + "</ul>" +
       '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>';
     // How the app runs: food, units, coach, alerts, widget, Samsung Health
     const m = coachMode(), coachOk = apk && ["available", "downloadable", "downloading"].includes(aiState);
@@ -10602,7 +10618,7 @@ window.SND = (function () {
     if (!l.length) { d.workout = null; toast("Empty workout removed"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-red"); sheet.classList.add("paper"); if (pr) pairEnd(); lb.page = ""; lb.stack = []; lb.draft = null; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -10612,13 +10628,25 @@ window.SND = (function () {
   const viewH = () => (window.visualViewport ? visualViewport.height : innerHeight);
   function fitTyping() {
     const a = document.activeElement;
-    if (sheet.hidden || !a || a.tagName !== "INPUT" || !sheet.contains(a)) return;
-    const card = a.closest(".ex, .wl5-add") || (a.id === "pl-new" && a.closest(".sheet-inner").querySelector("#pl-sugg").children.length ? { getBoundingClientRect: () => { const p = a.getBoundingClientRect(), q = document.getElementById("pl-sugg").getBoundingClientRect(); return { top: p.top, bottom: q.bottom }; } } : a), vv = window.visualViewport, sr = sheet.getBoundingClientRect();
+    if (sheet.hidden || !a || a.tagName !== "INPUT" || !sheet.contains(a) || findBox() === a) return; // a search is at the top already
+    const card = a.closest(".ex") || a, vv = window.visualViewport, sr = sheet.getBoundingClientRect();
     const top = Math.max(sr.top, vv ? vv.offsetTop : 0) + 12, bot = Math.min(sr.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 12;
     const r = card.getBoundingClientRect(), f = a.getBoundingClientRect();
     let d = r.bottom > bot ? r.bottom - bot : r.top < top ? r.top - top : 0;
     d = Math.max(Math.min(d, f.top - top), f.bottom - bot); // the box you're typing in always stays in view
     if (Math.abs(d) > 2) sheet.scrollTo({ top: sheet.scrollTop + d, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+  // Searching for an exercise (the plan's box and the log's): for as long as you're in the box, or something is typed in
+  // it, it sits at the top with the matches right under it. Nothing has to scroll above the keyboard: on a phone the
+  // browser's own scroll to the caret cut that short, and the matches stayed under the keys (v1.18).
+  let findAt = 0;
+  const findBox = () => sheet.querySelector("#pl-new, #wl5-add-in");
+  function finding(done) {
+    const i = findBox(), on = !done && !!i && !sheet.hidden && (document.activeElement === i || !!i.value.trim()), was = sheet.classList.contains("finding");
+    if (on === was) return;
+    if (on) findAt = sheet.scrollTop;
+    sheet.classList.toggle("finding", on);
+    sheet.scrollTop = on ? 0 : findAt;
   }
   function onViewport() {
     const h = viewH();
@@ -10633,8 +10661,8 @@ window.SND = (function () {
   }
   window.addEventListener("resize", onViewport);
   if (window.visualViewport) visualViewport.addEventListener("resize", onViewport);
-  document.addEventListener("focusin", () => setTimeout(onViewport, 60));
-  document.addEventListener("focusout", () => setTimeout(onViewport, 60));
+  document.addEventListener("focusin", () => { finding(); setTimeout(onViewport, 60); });
+  document.addEventListener("focusout", () => setTimeout(() => { finding(); onViewport(); }, 60));
 
   // ---------- workouts: Push / Pull / Legs ----------
   const exKey = (name) => String(name).trim().toLowerCase();
@@ -10837,11 +10865,13 @@ window.SND = (function () {
   // The rows under the add box: up to 6 matches, then the typed name as a new one unless it's already there
   function addSuggHTML(q, w, group, action) {
     q = String(q || "").trim().replace(/\s+/g, " ");
-    if (!q) return "";
-    const hits = exSearch(q, w, group).slice(0, 6), exact = hits.some((h) => exKey(h.name) === exKey(q));
-    const when = (h) => (h.inW ? "In this workout" : !h.last ? "On your plan" : h.last === todayISO() ? "Today" : h.last === addDays(todayISO(), -1) ? "Yesterday" : fmtDate(h.last, { month: "short", day: "numeric" }));
+    if (!q && !w) return ""; // the plan's own list is under the box
+    const own = w ? groupsFor(w.type) : [], listed = new Set(wExtra.map((x) => exKey(x.name)));
+    const hits = q ? exSearch(q, w, group).slice(0, 6) // nothing typed in the log's: what you do most on such a day and isn't on the list, this group's first
+      : exCatalog(w).filter((o) => o.last && !o.inW && !listed.has(exKey(o.name)) && own.includes(o.group)).sort((a, b) => (b.group === group) - (a.group === group) || b.n - a.n || b.last.localeCompare(a.last)).slice(0, 6), exact = hits.some((h) => exKey(h.name) === exKey(q));
+    const when = (h) => (h.inW ? "Added" : !h.last ? "On your plan" : h.last === todayISO() ? "Today" : h.last === addDays(todayISO(), -1) ? "Yesterday" : fmtDate(h.last, { month: "short", day: "numeric" }));
     return hits.map((h) => '<button type="button" class="wl5-sg" data-action="' + action + '" data-n="' + esc(h.name) + '" data-keepfocus><span class="wl5-xn">' + esc(h.name) + '</span><span class="wl5-xs">' + when(h) + "</span></button>").join("") +
-      (exact ? "" : '<button type="button" class="wl5-sg new" data-action="' + action + '" data-n="' + esc(q) + '" data-keepfocus>' + WL_IC.plus + '<span class="wl5-xn">' + esc(q) + '</span><span class="wl5-xs">New</span></button>');
+      (exact || !q ? "" : '<button type="button" class="wl5-sg new" data-action="' + action + '" data-n="' + esc(q) + '" data-keepfocus>' + WL_IC.plus + '<span class="wl5-xn">' + esc(q) + '</span><span class="wl5-xs">New</span></button>');
   }
 
   // ---------- plans: your list for each day type ----------
@@ -10849,7 +10879,6 @@ window.SND = (function () {
   const GROUPS = { push: ["chest", "triceps", "shoulders", "abs"], pull: ["back", "biceps", "forearms", "abs"], legs: ["", "abs"], other: ["", "abs"],
     core: ["abs"], upper: ["chest", "back", "shoulders", "biceps", "triceps", "forearms"], lower: [""] }; // the second three: the "Ryans" split
   const GROUP_NAME = { chest: "Chest", triceps: "Triceps", shoulders: "Shoulders", back: "Back", biceps: "Biceps", forearms: "Forearms", abs: "Abs" };
-  const GROUP_EG = { chest: "Bench press", triceps: "Rope pushdown", shoulders: "Lateral raise", back: "Cable row", biceps: "Hammer curl", forearms: "Wrist curl", abs: "Cable crunch" };
   const groupsFor = (type) => GROUPS[type] || GROUPS.other;
   // Every group there is, in order (the same few for every day type; "" is legs). An exercise can sit in a group that
   // isn't its day's own, like push-ups on a pull day: that group then gets its own heading for the day.
@@ -11155,8 +11184,8 @@ window.SND = (function () {
   navEl.addEventListener("touchstart", (ev) => { navY = ev.touches.length === 1 && canTrain() ? ev.touches[0].clientY : null; }, { passive: true });
   navEl.addEventListener("touchmove", (ev) => { if (navY == null) return; const d = navY - ev.touches[0].clientY; if (d > 18) { navY = null; clearTimeout(trayHoldT); trayGo(true); } else if (d < -18) { navY = null; trayGo(false); } }, { passive: true });
 
-  // wOpen: the one exercise shown in full. wAddGroup: "" while the add box (under the list) is open, null otherwise.
-  let wEdit = false, wAddGroup = null, wConfirmDiscard = false, wOpen = null;
+  // wOpen: the one exercise shown in full
+  let wEdit = false, wConfirmDiscard = false, wOpen = null;
   // Saves a day's workout: only the sets you logged. Exercises with none are left out of that day, and always stay in
   // your plan. Returns null if nothing was logged.
 
@@ -11487,13 +11516,13 @@ window.SND = (function () {
     if (!w.saved) { w.exercises.forEach(prepDraftEx); restBack(w); if (w.exercises.map(freshHints).some(Boolean)) save(viewDate); }
     wExtra = w.saved && GROUPS[w.type] && isLatest(w.type, viewDate)
       ? planFor(w.type).filter((x) => !w.exercises.some((e) => exKey(e.name) === exKey(x.name))).map((x) => newEx(x.name, w.type, x.group)) : [];
-    wAddGroup = sheetEx(w).length ? null : "";
+    wAdding = !sheetEx(w).length; wAddQ = "";
     wOpen = null; wLast = null; wFocus = null; // the first one not done yet; nothing is logged until you say so
     sheet.classList.add("tall", "world", "light");
     sheet.hidden = backdrop.hidden = false;
     drawWorkout();
     sheet.scrollTop = 0;
-    if (wAddGroup != null) setTimeout(() => { const f = document.getElementById("wadd-name"); if (f) f.focus(); }, 60);
+    if (wAdding) addFocus();
   }
   // Scroll the sheet just enough to show something: the set you're on (above the bottom buttons), or an exercise's row.
   function showEl(el, pad) {
@@ -11777,14 +11806,12 @@ window.SND = (function () {
       (hv ? '<button class="try" data-action="try-heavier" data-id="' + e.id + '"><b>' + hv.text + "?</b><span>" + hv.why + "</span></button>" : "") +
       '<div class="sets">' + rows + "</div></div>";
   }
-  // One add box, under the list. The exercise sorts itself: where you've done it before, else where its name says,
-  // else the coach sorts it (or it lands in the day's first group).
-  function addForm(w, empty) {
-    const g0 = groupsFor(w.type)[0];
-    return '<form class="form ex" id="wadd-form">' +
-      '<label>Add an exercise<input class="field" id="wadd-name" placeholder="' + (empty ? GROUP_EG[g0] || "Squat" : "") + '" maxlength="60" autocomplete="off" enterkeyhint="done" required></label>' +
-      '<div class="btn-row"><button class="btn" type="submit">Add</button>' + (w.exercises.length || wExtra.length ? '<button class="btn secondary" type="button" data-action="wadd-cancel">Cancel</button>' : "") + "</div>" +
-      "</form>";
+  // One add box, under the list; while you're in it, at the top (finding()). The exercise sorts itself: where you've done it
+  // before, else where its name says, else the coach sorts it (or it lands in the day's first group).
+  const FIND_X = '<button type="button" class="find-x" data-action="find-x" data-keepfocus aria-label="Clear">×</button>';
+  function addForm(w, g) {
+    return '<form class="wl5-add" id="wl5-add"><div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Search or add new" aria-label="Search or add new" value="' + esc(wAddQ) + '">' + FIND_X +
+      '<button class="wl-key ink sm" type="submit">Add</button></div><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>";
   }
   // ---------- the workout log, v1.5 (beta) ----------
   // Starting a workout plans it first, one muscle group at a time (planHTML): every exercise you've done in that group
@@ -11873,10 +11900,11 @@ window.SND = (function () {
       (P.groups.length > 1 ? tabs : "") +
       '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? picked.length + " picked" : "Nothing here yet") + "</p></div>" +
       (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : "") +
-      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Search or add a new one" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Find an exercise, or add a new one for ' + esc(groupWord(g)) + '"><button class="wl-key tone sm" type="submit">Add</button></form><div class="wl5-sugg pl-sugg" id="pl-sugg"></div>' +
+      '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Search or add new" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Search or add new, ' + esc(groupWord(g)) + '">' + FIND_X + '<button class="wl-key tone sm" type="submit">Add</button></form><div class="wl5-sugg pl-sugg" id="pl-sugg"></div>' +
       '<div class="sheet-foot wl-foot"><div class="wl-btns' + (P.gi ? "" : " one") + '">' + (P.gi ? key("tone", "plan-back", WL_IC.back + "Back") : "") +
       (last ? key("red", "plan-start", WL_IC.check + "Start " + esc(typeName(P.type).toLowerCase()) + " day", !n)
         : key("ink", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
+    finding();
   }
   // Adds an exercise to the plan's group on screen by name (picked from the search, or typed)
   const planTyped = () => { const i = document.getElementById("pl-new"); if (i && i.value.trim()) plAddName(i.value); }; // typed but not added yet: moving on adds it
@@ -12512,6 +12540,7 @@ window.SND = (function () {
   let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false;
   let wShownKey = null, wSlide = 0; // the group and exercise last drawn, and which way the next one slides in
   let wAddQ = ""; // what's typed in the add box, kept across redraws
+  function addFocus() { const f = document.getElementById("wl5-add-in"); if (f) f.focus(); }
   // Adds an exercise by name (picked from the search, or typed). One you've done before goes where you've had it, and
   // the screen moves to that group; a new one joins the group you're looking at (Other: where its name says).
   function wlAddName(raw) {
@@ -12529,6 +12558,7 @@ window.SND = (function () {
     w.exercises.push(ne); wFocus = ne.id;
     const moved = here != null && g !== here;
     show(g); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
+    if (kg == null && gg == null && here == null) aiSortExercise(ne, w.type); // neither your history, the name nor the group on screen says where it goes
     if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
   }
   const exFinished = (x) => exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y));
@@ -13926,8 +13956,7 @@ window.SND = (function () {
         (exState(x) === "done" ? n + (n === 1 ? " set" : " sets") : esc(lastTxt(x))) + "</span></button>" + dots(x) + exMenu(x) + "</div>";
     };
     const add = wAdding
-      ? '<form class="wl5-add" id="wl5-add"><div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Search your exercises" aria-label="Find an exercise, or name a new one" value="' + esc(wAddQ) + '"><button class="wl-key ink sm" type="submit">Add</button></div>' +
-        '<small>Find one you\'ve done by part of its name, or type a new one for ' + esc(gName) + '.</small><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>"
+      ? addForm(w, g)
       : '<button class="wl5-addb" data-action="wl-add-open">' + WL_IC.plus + "Add exercise</button>";
     let body;
     const open = list.find((x) => x.id === wFocus) || (fin(g) ? null : list.find((x) => !exFinished(x)));
@@ -14049,8 +14078,9 @@ window.SND = (function () {
     sheetDeferred = false;
     const w = peekDay(viewDate).workout;
     if (!w) { closeSheet(); return; }
+    if (!wAdding) finding(true); // picked: the log is back where it was before anything is measured
     const scroll = sheet.scrollTop, prev = savedSessions(w.type).some((d) => d !== viewDate), tn = typeName(w.type).toLowerCase(), shown = sheetEx(w), gs = sheetGroups({ type: w.type, exercises: shown }), own = groupsFor(w.type); // headings for not-started ones too
-    if (!wEdit && wAddGroup == null && shown.length) { // v1.5 round 5: by muscle group
+    if (!wEdit && shown.length) { // v1.5 round 5: by muscle group
       const G = groupHTML(w, shown, gs, own), nLogged = w.exercises.reduce((a, x) => a + doneSets(x).length, 0), gl = document.getElementById("wl5-groups"), gLeft = gl ? gl.scrollLeft : 0;
       const menu = '<div class="wl-menu' + (wMenu ? " open" : "") + '" role="menu"><button data-action="wl-add-open" role="menuitem">Add exercise</button><button data-action="w-edit" role="menuitem">Reorder or remove</button>' +
         (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard workout</button>' : "") + "</div>";
@@ -14084,7 +14114,7 @@ window.SND = (function () {
         const on = g2.querySelector(".on");
         if (on) { const r = on.getBoundingClientRect(), b = g2.getBoundingClientRect(); if (r.left < b.left + 8) g2.scrollLeft -= b.left + 16 - r.left; else if (r.right > b.right - 8) g2.scrollLeft += r.right - b.right + 16; }
       }
-      placeMenu();
+      placeMenu(); finding();
       return;
     }
     const body = wEdit
@@ -14095,7 +14125,7 @@ window.SND = (function () {
           // The group's name and "1 of 3" sit in the label column of its first row
           const lab = label ? label + '<small class="num">' + nDone + " of " + list.length + "</small>" : "";
           return '<div class="wg">' + list.map((e, i) => exBlock(e, w, i ? "" : lab)).join("") + "</div>";
-        }).join("") + (wAddGroup != null ? addForm(w, !shown.length) : "");
+        }).join("") + (wAdding ? addForm(w, null) : "");
     const nSets = w.exercises.reduce((a, e) => a + doneSets(e).length, 0), nEx = w.exercises.filter((e) => exState(e) !== "plan").length;
     const open = null; // v1.5: the open exercise is the focus view above; this list is for Edit and adding
     if (np && np.t === "set" && (!open || np.id !== open.id)) np = null; // the pad belongs to the open exercise
@@ -14113,7 +14143,7 @@ window.SND = (function () {
       : prev ? "Same as last time"
       : "";
     const tools = (shown.length && !wEdit ? '<button class="btn secondary" data-action="w-edit">Reorder or remove</button>' : "") +
-      (wAddGroup == null ? '<button class="btn secondary" data-action="wadd-open">+ Add exercise</button>' : "") +
+      (wAdding ? "" : '<button class="btn secondary" data-action="wl-add-open">+ Add exercise</button>') +
       (!w.saved && !nSets ? '<button class="btn danger" data-action="w-discard">' + "Not " + tn + " day? Discard" + "</button>" : ""); // gone once a set is logged
     sheet.innerHTML = '<div class="sheet-inner ws">' +
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day</h2><span class="meta">' + dayLabel(viewDate) + "</span>" + WS_X + "</div>" +
@@ -14332,8 +14362,8 @@ window.SND = (function () {
   // What a tap feels like, before whatever it does adds its own (feel() keeps the heaviest). Keys are felt as the finger goes
   // down, the way a real one is; everything else once it's a tap and not the start of a scroll.
   const FELT_DOWN = new Set(["np-key", "rep-step", "party-fix", "test-fix", "test-age", "su-step", "rw-key", "ex-step", "me-age"]), FELT_OWN = new Set(["toggle-habit", "toggle-step", "tab", "close-sheet", "tray-close", "party-x", "rep-close", "test-x", "tnt-boom"]);
-  const FELT_INTO = new Set(["hist", "hist-go", "hist-all", "stat-more", "rc-more", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "new-goal-toggle", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "wadd-open", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair"]);
-  const FELT_BACK = new Set(["lb-back", "plan-back", "setup-back", "set-more-back", "set-back", "rename-cancel", "wadd-cancel", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "note-x", "test-no", "goal-untick"]);
+  const FELT_INTO = new Set(["hist", "hist-go", "hist-all", "stat-more", "rc-more", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "new-goal-toggle", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair"]);
+  const FELT_BACK = new Set(["lb-back", "plan-back", "setup-back", "set-more-back", "set-back", "rename-cancel", "find-x", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "note-x", "test-no", "goal-untick"]);
   document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button[data-action]"); if (b && !b.disabled && FELT_DOWN.has(b.dataset.action)) feel("key"); }, { capture: true, passive: true });
   document.addEventListener("focusin", (ev) => { if (ev.target.matches && ev.target.matches("input:not([type=checkbox]), textarea, select")) feel("into"); }); // a box to write in opens
   function tapFeel(a, el) {
@@ -14515,7 +14545,7 @@ window.SND = (function () {
         const e = findEx(el.dataset.id) || takeExtra(w, el.dataset.id);
         if (!e) break;
         if (np && np.t === "set") { npCommit(); np = null; }
-        wFocus = e.id; delete curSet[e.id]; wEdit = false; wAddGroup = null;
+        wFocus = e.id; delete curSet[e.id]; wEdit = wAdding = false;
         drawWorkout(); sheet.scrollTop = 0; break;
       }
       case "set-log": {
@@ -14606,7 +14636,12 @@ window.SND = (function () {
       }
       case "wl-add-pick": wlAddName(el.dataset.n); break;
       case "pl-add-pick": plAddName(el.dataset.n); break;
-      case "wl-add-open": wAdding = true; wAddQ = ""; wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wl5-add-in"); if (f) { f.focus(); fitTyping(); } }, 30); break;
+      case "wl-add-open": wAdding = true; wAddQ = ""; wEdit = wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); addFocus(); break;
+      case "find-x": { // clears what's typed; on an empty box, leaves the search
+        const i = findBox(); if (!i) break;
+        if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); } else { i.blur(); if (wAdding) { wAdding = false; drawWorkout(); } }
+        break;
+      }
       case "wl-hold": if (Date.now() - finTouch > 1500) { wFinishAsk = true; drawWorkout(); } break; // pressed by something that can't hold; a tap does nothing
       case "wl-finish-no": wFinishAsk = false; drawWorkout(); break;
       case "wl-menu": wMenu = !wMenu; { const m = document.querySelector(".wl-menu"); if (m) m.classList.toggle("open", wMenu); el.setAttribute("aria-expanded", String(wMenu)); } break;
@@ -14742,9 +14777,7 @@ window.SND = (function () {
         break;
       case "rename-cancel": renameAsk = null; drawWorkout(); break;
       case "rename-save": { const f = document.getElementById("ex-rename-in"); if (f && renaming) { commitRename(f.value); f.blur(); } break; }
-      case "wadd-open": wAddGroup = ""; wEdit = false; wOpen = null; drawWorkout(); setTimeout(() => { const f = document.getElementById("wadd-name"); if (f) { f.focus(); fitTyping(); } }, 30); break;
-      case "wadd-cancel": wAddGroup = null; drawWorkout(); break;
-      case "w-edit": wEdit = !wEdit; wMenu = false; if (np && np.t === "set") np = null; wAddGroup = null; wOpen = null; renaming = renameAsk = null; drawWorkout(); break;
+      case "w-edit": wEdit = !wEdit; wMenu = false; if (np && np.t === "set") np = null; wAdding = false; wOpen = null; renaming = renameAsk = null; drawWorkout(); break;
       case "w-discard":
         const d0 = viewDate, gone = day().workout;
         if (gone.exercises.some((e) => exState(e) === "done")) break; // a workout with sets in it is never thrown away
@@ -14773,6 +14806,13 @@ window.SND = (function () {
         const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === el.dataset.id);
         removeTask(el.dataset.id); save("settings"); render(true);
         if (h) toast(lbOn() && lbWeek().today > 0 ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
+        break;
+      }
+      case "add-auto": { // counts from today, and ticks itself at once if it's already met
+        const id = el.dataset.id, d = todayISO(), day = state.days[d];
+        addTask(id, TASK_PRESETS.find((h) => h.id === id).name); save("settings"); reTick();
+        if (id === "protein" && day) { autoProteinHabit(day, d); save(d); }
+        render(true); lbTaskNote();
         break;
       }
       case "toggle-step": {
@@ -14826,7 +14866,7 @@ window.SND = (function () {
       case "row-mode": {
         const on = el.dataset.v === "on";
         S().rowing = on; // false (not unset) once turned off, so the Today card doesn't ask again
-        if (on) { try { ["", ".stats"].forEach((x) => localStorage.removeItem("hundred-days-hard.fullSync" + x)); } catch (e) { /* ignore */ } }
+        if (on) fullAgain();
         save("settings"); toast(on ? "Rowing is in History" : "Rowing off"); render(true); if (on) healthSync(); break;
       }
       case "theme": S().theme = el.dataset.v || undefined; save("settings"); applyTheme(); buzz("tick"); render(true); break;
@@ -15013,6 +15053,7 @@ window.SND = (function () {
       case "save-backup": saveBackupFile(); break;
       case "health-connect": if (bridge) bridge.healthConnect(); break;
       case "health-settings": if (bridge) bridge.healthSettings(); break;
+      case "health-routes": if (bridge && bridge.healthRoutes) bridge.healthRoutes(); break;
       case "health-sync": healthSync(); toast("Checking " + SRC() + ""); break;
       case "health-src": {
         if (S().healthSource === el.dataset.v) break;
@@ -15036,30 +15077,7 @@ window.SND = (function () {
     if (f.id === "pl-add") { plAddName(val("pl-new")); return; }
 
     if (f.id === "wl5-add") { wlAddName(val("wl5-add-in")); return; }
-    if (f.id === "wadd-form") {
-      const name = val("wadd-name").replace(/\s+/g, " ");
-      const w = getDay(viewDate).workout;
-      if (!name || !w) return;
-      const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)); // already on the plan, not started yet: start that one
-      if (ex0) { takeExtra(w, ex0.id); wAddGroup = null; wEdit = false; wFocus = wOpen = ex0.id; buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
-      const dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
-      if (dup) { wAddGroup = null; wEdit = false; wFocus = wOpen = dup.id; drawWorkout(); toast(dup.name + " is already in this workout"); return; }
-      // It sorts itself: where you've had it before, else where its name says (push-ups on a pull day go to Chest,
-      // under Other), else the day's first group until the coach sorts it. A toast says where it went.
-      const kg = knownGroup(name, w.type), gg = kg != null ? kg : guessAny(name), g = gg != null ? gg : groupsFor(w.type)[0];
-      const ne = newEx(name, w.type, g), known = !!prevExercise(name);
-      w.exercises.push(ne);
-      wAddGroup = null; wEdit = false; wFocus = wOpen = ne.id;
-      buzz("confirm");
-      save(viewDate); renderUnder(); drawWorkout();
-      // Brand new to you: the coach sorts it into a group, and you go straight into its weight, keyboard still up.
-      if (sheetLabel(g, w.type)) toast(ne.name + " went under " + sheetLabel(g, w.type));
-      if (!known) {
-        if (gg == null) aiSortExercise(ne, w.type); // only when neither your history nor the name says where it goes
-        if (document.activeElement) document.activeElement.blur(); // the name keyboard goes away; the pad takes over
-        npOpen({ t: "set", id: ne.id, f: "w", hide: true });
-      }
-    } else if (f.id.indexOf("step-form-") === 0) {
+    if (f.id.indexOf("step-form-") === 0) {
       const g = findGoal(f.dataset.goal), text = val("step-in-" + f.dataset.goal);
       if (!g || !text) return;
       g.steps.push({ id: uid(), text, done: false, doneDay: null });
@@ -15102,7 +15120,7 @@ window.SND = (function () {
       const box = document.getElementById(t.id === "pl-new" ? "pl-sugg" : "wl5-sugg");
       if (t.id === "wl5-add-in") { wAddQ = t.value; if (box) box.innerHTML = addSuggHTML(t.value, getDay(viewDate).workout, wGroup, "wl-add-pick"); }
       else if (box && planD) box.innerHTML = addSuggHTML(t.value, null, planD.groups[planD.gi], "pl-add-pick");
-      if (sheet.classList.contains("typing")) { clearTimeout(fitT); fitT = setTimeout(fitTyping, 30); } // the matches, above the keyboard; not at once: the browser's own look at the caret would stop the scroll
+      finding(); sheet.scrollTop = 0;
       return;
     }
     if (t.classList.contains("inline-num") && t.value) t.style.width = numWide(t.value);
@@ -15196,6 +15214,7 @@ window.SND = (function () {
     if (sheetMode === "board") { lbBack(); return true; }
     if (!sheet.hidden && !sheetMode && (wFinishAsk || wExMenu || wBarMenu || wMenu || wAdding)) { wFinishAsk = wMenu = wAdding = false; wExMenu = wMoveMenu = wBarMenu = null; drawWorkout(); return true; }
     if (!sheet.hidden && !sheetMode && (renaming || renameAsk || wEdit)) { if (renaming || renameAsk) renaming = renameAsk = null; else wEdit = false; drawWorkout(); return true; }
+    if (sheetMode === "plan" && sheet.classList.contains("finding")) { const i = findBox(); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); finding(true); return true; } // out of the search, not the plan
     if (sheetMode === "plan" && planD && planD.gi > 0) { planD.gi--; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; return true; }
     if (!sheet.hidden) { closeSheet(); return true; }
     if (roundSetup) { if (setupStep > 0) { setupStep--; render(true); } else exitRoundSetup(); return true; }

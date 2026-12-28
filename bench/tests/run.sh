@@ -6,6 +6,7 @@
 #   k     every screen in many situations: does everything fit, is anything past the edge or too small to tap
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
+#   find  finding an exercise with the keyboard up, automatic tasks put back, what counts as not shared
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
@@ -35,6 +36,7 @@ data data.mjs
 note note.mjs
 blocker blocker.mjs
 tabs tabs.mjs
+find find.mjs
 feel1 feel.mjs tones,browse,log
 feel2 feel.mjs push,held
 feel3 feel.mjs test

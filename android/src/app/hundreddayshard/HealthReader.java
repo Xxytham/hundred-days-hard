@@ -1,6 +1,7 @@
 package app.hundreddayshard;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
@@ -79,12 +80,15 @@ final class HealthReader {
     static final String HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
     // And this lets the hourly background sync (SyncJob) read while the app is closed (Android 15+).
     static final String BACKGROUND = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
-    // GPS routes of other apps' sessions, for the distance of a row on the water (Android 15+)
+    // GPS routes of other apps' sessions, for the distance of a row on the water (Android 15+). Android ignores an app that
+    // asks for this one like the rest: it's given in Health Connect, or in its own question about one session
+    // (MainActivity.Bridge.healthRoutes). So it isn't asked for, and it doesn't count as something not shared.
     static final String ROUTES = "android.permission.health.READ_EXERCISE_ROUTES";
     private static final boolean HAS_HISTORY = Build.VERSION.SDK_INT >= 35;
     static final String[] PERMISSIONS = HAS_HISTORY
             ? new String[] {NUTRITION, WEIGHT, STEPS, SLEEP, EXERCISE, ACTIVE_CAL, TOTAL_CAL, DISTANCE, BODY_FAT, RESTING_HR, HRV, VO2, HEART_RATE, SPO2, BMR, HISTORY, BACKGROUND, ROUTES}
             : new String[] {NUTRITION, WEIGHT, STEPS, SLEEP, EXERCISE, ACTIVE_CAL, TOTAL_CAL, DISTANCE, BODY_FAT, RESTING_HR, HRV, VO2, HEART_RATE, SPO2, BMR};
+    static final String[] ASK = Arrays.stream(PERMISSIONS).filter(p -> !ROUTES.equals(p)).toArray(String[]::new);
     private static final String[] NAMES = {"food", "weight", "steps", "sleep", "workouts", "active calories", "calories burned", "distance",
             "body fat", "resting heart rate", "heart rate variability", "VO2 max", "heart rate", "blood oxygen", "BMR", "older history", "background updates", "exercise routes"};
     // Stats sent as the day's average rather than its latest reading.
@@ -222,6 +226,8 @@ final class HealthReader {
         private final ZoneId zone = ZoneId.systemDefault();
         private final Days days = new Days(zone);
         private final Instant start, end;
+        private long noRouteAt = 0; // when the last row without a distance was, whose route can't be read
+        private String noRoute = null; // and which one: Android's question about routes will be about it
         private final TimeInstantRangeFilter range, sleepRange;
         private final ArrayDeque<Runnable> waiting = new ArrayDeque<>();
 
@@ -337,6 +343,8 @@ final class HealthReader {
             if (!waiting.isEmpty()) { waiting.poll().run(); return; }
             String out;
             try { out = work(); } catch (Throwable t) { out = "{\"ok\":false,\"error\":\"read\"}"; } // something unreadable: say so, never take the app down
+            SharedPreferences app = noRoute == null ? null : c.getSharedPreferences("app", Context.MODE_PRIVATE);
+            if (app != null && !noRoute.equals(app.getString("rowRoute", ""))) app.edit().putString("rowRoute", noRoute).commit();
             done.accept(out);
         }
 
@@ -504,6 +512,10 @@ final class HealthReader {
                                 List<ExerciseRoute.Location> pts = w.getRoute().getRouteLocations();
                                 track = pts.size() > 1;
                                 if (m <= 0) for (int i = 1; i < pts.size(); i++) m += metres(pts.get(i - 1), pts.get(i));
+                            }
+                            else if (w.hasRoute() && m <= 0 && w.getStartTime().toEpochMilli() >= noRouteAt) {
+                                noRouteAt = w.getStartTime().toEpochMilli();
+                                noRoute = w.getMetadata().getId();
                             }
                         } catch (Exception ignored) { }
                         if (m > 0) o.put("m", Math.round(m));

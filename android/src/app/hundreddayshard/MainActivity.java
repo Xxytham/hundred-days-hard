@@ -65,6 +65,7 @@ public class MainActivity extends Activity {
     private static final int REQ_RESTORE = 2;
     private static final int REQ_TEXT = 7; // a text file for the page (a rowing logbook's CSV)
     private static final int REQ_NOTIFY = 3;
+    private static final int REQ_ROUTE = 8;
     static volatile boolean visible = false; // goal notifications stay quiet while the app is on screen
     private static final String BACKUP_NAME = "100-days-hard-backup.json";
     private static final String BACKUP_DIR = Environment.DIRECTORY_DOWNLOADS + "/100 Days Hard";
@@ -323,6 +324,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // The question about routes closed by itself (that session is gone): the long way
+        if (requestCode == REQ_ROUTE && resultCode != RESULT_OK && SystemClock.uptimeMillis() - healthAskedAt < 1000) healthHome(ROUTES_WAY);
         if (requestCode == REQ_TEXT && (resultCode != RESULT_OK || data == null || data.getData() == null)) { js("window.__pickedText && window.__pickedText(null)"); return; }
         if ((requestCode != REQ_RESTORE && requestCode != REQ_TEXT) || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
@@ -358,7 +361,23 @@ public class MainActivity extends Activity {
         String status = HealthReader.status(this);
         io.execute(() -> SyncJob.schedule(this)); // the background permission may be new
         js("window.__healthPermission && window.__healthPermission(" + JSONObject.quote(status) + ")");
+        // Refused twice, Android answers no by itself, at once: then Health Connect's own page is the way
+        boolean no = false; // no answers at all: another question was up
+        for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) no = true;
+        if (no && SystemClock.uptimeMillis() - healthAskedAt < 600) healthHome("Tap App permissions, then 100 Days Hard");
     }
+
+    private long healthAskedAt = 0; // when Health Connect's question was last asked for
+
+    /** Health Connect's front page (an app isn't let any further in), with where to go from there. */
+    private void healthHome(String way) {
+        try {
+            startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
+            if (way != null) android.widget.Toast.makeText(getApplicationContext(), way, android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception ignored) { }
+    }
+
+    private static final String ROUTES_WAY = "App permissions, 100 Days Hard, Additional access, Access exercise routes";
 
     // ---------- updates: download inside the app, then Android's own "Update this app?" prompt ----------
     private static final String ACTION_INSTALLED = "app.hundreddayshard.INSTALL_STATUS";
@@ -916,22 +935,31 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void healthConnect() {
-            runOnUiThread(() -> requestPermissions(HealthReader.PERMISSIONS, REQ_HEALTH));
+            runOnUiThread(() -> {
+                healthAskedAt = SystemClock.uptimeMillis();
+                requestPermissions(HealthReader.ASK, REQ_HEALTH);
+            });
+        }
+
+        /** GPS routes, for the distance of a row on the water: Android's own question about the last one without a distance.
+         *  "Allow all routes" on it is the permission. */
+        @JavascriptInterface
+        public void healthRoutes() {
+            runOnUiThread(() -> {
+                String id = prefs.getString("rowRoute", "");
+                healthAskedAt = SystemClock.uptimeMillis();
+                try {
+                    if (id.isEmpty()) healthHome(ROUTES_WAY);
+                    else startActivityForResult(new Intent("android.health.connect.action.REQUEST_EXERCISE_ROUTE").putExtra("android.health.connect.extra.SESSION_ID", id), REQ_ROUTE);
+                } catch (Exception e) {
+                    healthHome(ROUTES_WAY);
+                }
+            });
         }
 
         @JavascriptInterface
         public void healthSettings() {
-            runOnUiThread(() -> {
-                try {
-                    Intent i = new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS");
-                    i.putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName());
-                    startActivity(i);
-                } catch (Exception e) {
-                    try {
-                        startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));
-                    } catch (Exception ignored) { }
-                }
-            });
+            runOnUiThread(() -> healthHome(null));
         }
 
         /** Which app's numbers win when several share the same thing through Health Connect: "samsung" or "garmin". */

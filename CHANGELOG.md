@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.18 · The Search update: see what you type
+- Workouts: the search goes to the top, with results right under it. No more hiding the keyboard to see them.
+- Daily tasks: took off one that ticks itself? It waits at the end of the list. Tap + to bring it back.
+- Samsung Health says Connected when it is. GPS routes are only asked for in Rowing, with one tap.
+- Can't be allowed from here? The app opens Health Connect and says where to go.
+
 ## v1.17 · The Simpler Leaderboard: and fewer words everywhere
 - Leaderboard: scores, today and points on one screen. Points show the rule and what each of you has earned.
 - Gone: loser line, seven tiny bars, separate points page.

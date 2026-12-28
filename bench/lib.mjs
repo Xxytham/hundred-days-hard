@@ -53,7 +53,7 @@ function phone({ local, frozen, ai, runs }) {
     aiGenerate: say("aiGenerate", () => later(() => window.__aiResult({ ok: true, text: "A steady day so far. Keep the pace easy this evening and get to bed on time." }))),
     setShortcuts: say("setShortcuts"), takeShortcut: say("takeShortcut", ""), feel: say("feel"), feelStop: say("feelStop"), feelAbout: say("feelAbout", "test"), repStart: say("repStart"), repStop: say("repStop"), setTheme: say("setTheme"), keepAwake: say("keepAwake"), repBuzz: say("repBuzz"), hdr: say("hdr"),
     saveBackup: say("saveBackup"), shareBackup: say("shareBackup"), backupInfo: say("backupInfo", "{}"), restoreBackup: say("restoreBackup"), pickText: say("pickText"), appVersion: say("appVersion", "9.9"), openUrl: say("openUrl"), shareText: say("shareText"),
-    healthMissing: say("healthMissing", "[]"), healthStatus: say("healthStatus", "granted"), healthConnect: say("healthConnect"), healthSettings: say("healthSettings"), setHealthSource: say("setHealthSource"),
+    healthMissing: say("healthMissing", "[]"), healthStatus: say("healthStatus", "granted"), healthConnect: say("healthConnect"), healthSettings: say("healthSettings"), healthRoutes: say("healthRoutes"), setHealthSource: say("setHealthSource"),
     healthSync: say("healthSync", (from, to, scope) => { B.last = { from, to, scope }; if (B.health === "ok") window.__health(from, to, B.bump).then((days) => window.__healthResult({ ok: true, days })); }),
   };
 }
