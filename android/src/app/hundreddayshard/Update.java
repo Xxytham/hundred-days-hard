@@ -390,15 +390,22 @@ final class Update {
                     if (o != null) { o.write(b); return true; }
                 } catch (Exception ignored) { } // deleted or moved: a new one
             }
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.MediaColumns.DISPLAY_NAME, BEFORE);
-            v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
-            v.put(MediaStore.MediaColumns.RELATIVE_PATH, MainActivity.BACKUP_DIR);
-            Uri u = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-            if (u == null) return false;
-            try (OutputStream o = cr.openOutputStream(u, "wt")) { o.write(b); }
-            p.edit().putString("beforeUri", u.toString()).commit();
-            return true;
+            // The usual name can be taken by a file that's gone but still in the phone's list (seen on the simulator, v1.21). Without a
+            // second one, no update would ever go in by itself again.
+            for (String name : new String[] {BEFORE, BEFORE.replace(".json", "-" + System.currentTimeMillis() / 1000 + ".json")}) {
+                try {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                    v.put(MediaStore.MediaColumns.RELATIVE_PATH, MainActivity.BACKUP_DIR);
+                    Uri u = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                    if (u == null) continue;
+                    try (OutputStream o = cr.openOutputStream(u, "wt")) { o.write(b); }
+                    p.edit().putString("beforeUri", u.toString()).commit();
+                    return true;
+                } catch (Exception ignored) { }
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }
