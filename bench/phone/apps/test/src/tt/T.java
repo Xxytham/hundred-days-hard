@@ -69,16 +69,6 @@ public class T extends Instrumentation {
       out.putString("days" + days + " scope" + scope, "wall/cpu ms " + ms + " len " + res.length() + " hash " + Integer.toHexString(res.hashCode()));
       java.io.FileWriter fw = new java.io.FileWriter(new java.io.File(c.getCacheDir(), "h" + days + "-" + scope + ".json")); fw.write(res); fw.close(); }
   }
-  /** Old and new readers in turn, in one process, on the same Health Connect. */
-  void ab() throws Exception {
-    Context c = getTargetContext(); ExecutorService io = Executors.newSingleThreadExecutor(); String to = LocalDate.now().toString(); String[] who = args.getString("who", "old1,new1").split(","); int times = Integer.parseInt(args.getString("times", "8"));
-    for (String q : args.getString("runs", "3:1,3:2").split(",")) { int days = Integer.parseInt(q.split(":")[0]), scope = Integer.parseInt(q.split(":")[1]); Map<String, List<Long>> wall = new TreeMap<>(), cpus = new TreeMap<>(); Set<Integer> hash = new HashSet<>(); int len = 0;
-      for (int i = 0; i < times + 1; i++) for (int j = 0; j < who.length; j++) { String w = who[(i + j) % who.length]; CompletableFuture<String> f = new CompletableFuture<>(); Consumer<String> done = f::complete; System.gc(); long cpu = android.os.Process.getElapsedCpuTime(), t = System.nanoTime(); String from = LocalDate.now().minusDays(days).toString();
-        if (w.equals("old1")) old1.HealthReader.read(c, from, to, scope, io, done); else new1.HealthReader.read(c, from, to, scope, io, done);
-        String res = f.get(300, TimeUnit.SECONDS); long ms = (System.nanoTime() - t) / 1000000, cp = android.os.Process.getElapsedCpuTime() - cpu; hash.add(res.hashCode()); len = res.length(); if (i > 0) { wall.computeIfAbsent(w, k -> new ArrayList<>()).add(ms); cpus.computeIfAbsent(w, k -> new ArrayList<>()).add(cp); } }
-      StringBuilder sb = new StringBuilder(); for (String w : who) { List<Long> a = wall.get(w), b = cpus.get(w); Collections.sort(a); Collections.sort(b); sb.append(w).append(" median ").append(a.get(a.size() / 2)).append(" min ").append(a.get(0)).append(" cpu ").append(b.get(b.size() / 2)).append(" | "); }
-      out.putString("days" + days + " scope" + scope, sb + "answers alike " + (hash.size() == 1) + " len " + len); }
-  }
   /** Which AndroidBridge methods a page would see. */
   void bridge() throws Exception { int n = 0; StringBuilder s = new StringBuilder(); List<String> l = new ArrayList<>(); for (Method m : k("MainActivity$Bridge").getMethods()) if (m.isAnnotationPresent(android.webkit.JavascriptInterface.class)) l.add(m.getName() + Arrays.toString(m.getParameterTypes()).replaceAll("class java.lang.", "")); Collections.sort(l); out.putString("bridge", l.size() + " " + l); }
   /** The coach's library, as MainActivity.model() starts it. */

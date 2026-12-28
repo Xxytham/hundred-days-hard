@@ -2,6 +2,7 @@
 # An Android 15 phone on this computer, without a screen, for what a browser can't try: updates, notifications, Health Connect.
 #   phone.sh setup    downloads it once (1 GB, about a minute; 6 GB of disk once used) into ~/android-phone
 #   phone.sh start    starts it in the background and waits until it's up (4 to 8 minutes: there's no hardware help here)
+#   phone.sh awake    waits until everything on it answers; its system can fall over and start again when the computer is busy
 #   phone.sh apps     builds the helper apps (apps/) and puts them on it
 #   phone.sh stop     turns it off
 # The app's own page crashes on it (its browser needs a real processor), so the page is tested in bench/tests with a pretend
@@ -10,7 +11,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"; P=${PHONE:-$HOME/android-phone}; export ANDROID_AVD_HOME=$P/avd ANDROID_SDK_ROOT=$P/sdk ANDROID_HOME=$P/sdk ANDROID_I_WANT_MY_TCG=yes
 ADB=$P/sdk/platform-tools/adb; G=https://dl.google.com/android/repository
+awake() { # 3 times in a row, 2 s apart, by the same system process: it can answer once and then fall over
+  local n=0 was="" id
+  for i in $(seq 1 ${1:-60}); do
+    id=$(timeout 20 $ADB shell 'for s in package activity appops input notification jobscheduler window; do service check $s; done | grep -c ": found"; getprop sys.boot_completed; pidof system_server' 2>/dev/null | tr -d '\r' | tr '\n' ' ')
+    case "$id" in "7 1 "[0-9]*) if [ "$id" = "$was" ]; then n=$((n + 1)); else n=1; fi ;; *) n=0 ;; esac; was=$id
+    [ $n -ge 3 ] && return 0; sleep 2; done; return 1; }
 case "${1:-}" in
+awake) awake && echo awake || { echo "not answering: phone.sh stop, then start"; exit 1; } ;;
 setup)
   [ -x $P/sdk/emulator/emulator ] && [ -f $P/avd/t35.ini ] && { echo "already there: $P"; exit; }
   mkdir -p $P/sdk/system-images/android-35/aosp_atd $P/sdk/platforms $P/avd/t35.avd; cd $P
@@ -22,15 +30,16 @@ setup)
 start)
   n=$(nproc); cores=$((n > 2 ? n - 2 : 0))-$((n - 1)) # the last two, at the lowest priority, so tests beside it aren't slowed much
   setsid nohup nice -n 19 taskset -c $cores $P/sdk/emulator/emulator -avd t35 -no-window -no-audio -no-boot-anim -no-snapshot -accel off -gpu swiftshader_indirect -no-metrics -qemu -cpu Haswell > $P/log.txt 2>&1 < /dev/null &
-  for i in $(seq 1 120); do [ "$(timeout 15 $ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && timeout 15 $ADB shell service check package 2>/dev/null | grep -q ": found" && { echo up; exit; }; sleep 5; done
+  awake 200 && { echo up; exit; }
   echo "not up after 10 minutes: $P/log.txt"; exit 1 ;;
 apps)
   O=$P/apps; mkdir -p $O; BT=${ANDROID_SDK:-$HOME/android-sdk}/build-tools/35.0.0; AJ=${ANDROID_SDK:-$HOME/android-sdk}/platforms/android-35/android.jar; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
   [ -f ~/.android/debug.keystore ] || { mkdir -p ~/.android; keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 9999 -dname CN=debug 2>/dev/null; } # for these four and test builds only, never the app's own
+  [ "${2:-}" = nophone ] || awake || { echo "phone.sh start first"; exit 1; }
   for n in test seed screens blocker; do rm -rf $O/$n; mkdir -p $O/$n/c; $BT/aapt2 link -o $O/$n/x.apk -I $AJ --manifest apps/$n/AndroidManifest.xml
-    javac -nowarn --release 17 -d $O/$n/c -cp $AJ $(find apps/$n/src -name '*.java') 2>&1 | grep -v "^Note" || true
+    javac -nowarn --release 17 -d $O/$n/c -cp $AJ $(find apps/$n/src -name '*.java') 2> $O/$n/log || { cat $O/$n/log; echo "$n didn't build"; exit 1; }
     $BT/d8 --lib $AJ --min-api 30 --output $O/$n $(find $O/$n/c -name '*.class'); (cd $O/$n && zip -q x.apk classes.dex); $BT/zipalign -f 4 $O/$n/x.apk $O/$n.apk; $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android $O/$n.apk
     [ "${2:-}" = nophone ] || echo "$n: $(timeout 60 $ADB install -r -g $O/$n.apk 2>&1 | tail -1)"; done ;;
 stop) timeout 20 $ADB emu kill ;;
-*) sed -n 2,9p "$0" ;;
+*) sed -n 2,10p "$0" ;;
 esac

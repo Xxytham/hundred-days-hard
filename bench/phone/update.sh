@@ -18,6 +18,7 @@ job() { a shell "input keyevent KEYCODE_SLEEP; am start -n $APP/.PrivacyActivity
 till() { for i in $(seq 1 15); do [ "$($1)" = "$2" ] && break; sleep 3; done; $1; }
 fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; a shell "appops set $APP REQUEST_INSTALL_PACKAGES ${1:-allow}; input keyevent KEYCODE_SLEEP"; }
 [ -f $W/b.apk ] || { echo "update.sh build first"; exit 1; }
+./phone.sh awake || exit 1; sys() { a shell pidof system_server | tr -d '\r'; }; was=$(sys); a shell pm list packages 2>/dev/null | grep -q "tt.t" || { echo "phone.sh apps first"; exit 1; }
 a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(sed -n 's/^name=//p' $R/android/VERSION); fresh
 B='{\"app\":\"100-days-hard\",\"days\":{\"2026-12-28\":{\"kcal\":2000}}}'
 x=$(ins -e do gets -e how bad,500,half,noparts); has "a damaged download is thrown away" "$x" "1 bad=Stopped file"; has "GitHub down" "$x" "HTTP 500"; has "cut off halfway: kept" "$x" ".apk.part"; has "and carried on" "$x" "4 noparts=got 99.0.apk"
@@ -31,4 +32,5 @@ fresh; ins -e do gets -e how whole >/dev/null; x=$(ins -e do went -e a "'3|INSTA
 has "and it isn't tried again" "$(a shell cmd jobscheduler run -f $APP 103 2>&1)" "Could not find job"
 a shell "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard" >/dev/null; x=$(ins -e do bridge2 -e open "'blocker,protect,allow,room,blocker!'"); for w in blocker protect allow room 'blocker!'; do has "opens a screen for $w" "$x" "open $w=true"; done
 a uninstall fake.set >/dev/null; a uninstall com.samsung.android.rampart >/dev/null; x=$(ins -e do bridge2 -e open "'protect,room!'"); has "a screen that won't open says so" "$x" "open protect=false"; a install -r $P/apps/screens.apk >/dev/null 2>&1; a install -r $P/apps/blocker.apk >/dev/null 2>&1
+[ "$(sys)" = "$was" ] || { echo "The phone fell over and started again on the way, so none of this counts: run it again with nothing else going"; exit 2; }
 [ $bad = 0 ] && echo "All good" || echo "something's BAD"; exit $bad
