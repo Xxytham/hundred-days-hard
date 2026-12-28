@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.19 · The Update update: it goes in by itself
+- New versions download over Wi-Fi and go in while you're away. No taps.
+- Never during a workout, a count, a party or a test.
+- Your data is copied first, to Download/100 Days Hard.
+- Something in the way, like Auto Blocker or Play Protect? The app names it and opens the right screen.
+- Settings, Updates: turn it off, or see what's new.
+
 ## v1.18 · The Search update: see what you type
 - Workouts: the search goes to the top, with results right under it. No more hiding the keyboard to see them.
 - Daily tasks: took off one that ticks itself? It waits at the end of the list. Tap + to bring it back.

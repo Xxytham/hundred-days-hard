@@ -11,7 +11,6 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
-import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -24,8 +23,8 @@ import java.util.Map;
 /**
  * Samsung's Auto Blocker stops installs and updates from anywhere but the app stores, this app's own included. No app may
  * switch it off, so this only says whether it's on and opens its screen. Samsung documents neither: the switch is looked
- * for by name among the phone's settings, and the screen among the ones Auto Blocker has. Not found = -1, and Security
- * and privacy opens instead, where Auto Blocker is one of the rows.
+ * for by name among the phone's settings, and the screen among the ones Auto Blocker has. Not found = -1, and Stop
+ * opens Security and privacy instead, where Auto Blocker is one of the rows.
  */
 final class AutoBlocker {
     private static final String PKG = "com.samsung.android.rampart"; // needs its line under <queries> in the manifest
@@ -96,25 +95,19 @@ final class AutoBlocker {
         return plain;
     }
 
-    /** Opens Auto Blocker, or Security and privacy when its own screen can't be opened. */
-    static void open(Activity a) {
+    /** Opens Auto Blocker's own screen. False when there's none that another app may open (Stop.open() has the way round). */
+    static boolean open(Activity a) {
         for (ComponentName n : screens(a)) {
             for (String action : ACTIONS) {
                 try {
                     a.startActivity(new Intent(action).setComponent(n));
-                    return;
+                    return true;
                 } catch (SecurityException e) {
                     break; // not for other apps
                 } catch (Exception ignored) { } // it doesn't answer to that one: the next
             }
         }
-        for (String s : new String[] { Settings.ACTION_SECURITY_SETTINGS, Settings.ACTION_SETTINGS }) {
-            try {
-                a.startActivity(new Intent(s));
-                Toast.makeText(a, s.equals(Settings.ACTION_SETTINGS) ? "Security and privacy, then Auto Blocker" : "Tap Auto Blocker", Toast.LENGTH_LONG).show();
-                return;
-            } catch (Exception ignored) { }
-        }
+        return false;
     }
 
     /** Auto Blocker's own screens that another app may open, the likeliest first. */

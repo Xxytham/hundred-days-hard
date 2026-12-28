@@ -8,7 +8,9 @@ Without --pwa (the Android app) the script goes into its own file, app.js next t
 compiled on another thread while the page is still being laid out, which opens the app about a fifth sooner.
 With --pwa it stays in the page, so an update is always one whole file, and it gets the home-screen app tags, the
 build number (seconds since 1970, how sw.js tells a newer page from an older one) and the offline service worker.
+What's new in this version goes in too, from CHANGELOG.md; the Android app also gets it as news.json, for its notification.
 """
+import json
 import os
 import re
 import sys
@@ -45,11 +47,26 @@ def slim_glsl(t):
     return "\n".join(l for l in lines if l) + "\n"
 
 
+def news(root):
+    """This version's section of CHANGELOG.md: {v, name, about, list}. The heading is "## v1.13 · The Party update: pass the
+    phone around", the same words GitHub's release gets."""
+    v = re.search(r"^name=(.+)$", open(root + "/android/VERSION").read(), re.M)[1].strip()
+    m = re.search(r"^## v" + re.escape(v) + r"(?: · ([^\n]*))?\n(.*?)(?=^## |\Z)", open(root + "/CHANGELOG.md").read(), re.S | re.M)
+    if not m:
+        return {"v": v, "name": "", "about": "", "list": []}
+    t = re.fullmatch(r"([A-Z0-9][^:\s]*(?: [^:\s]+){0,4}): (.+)", m[1] or "")
+    lines = [re.sub(r"\*\*|`", "", l[2:]).strip() for l in m[2].split("\n") if l.startswith("- ")]
+    return {"v": v, "name": t[1] if t else "", "about": (t[2] if t else m[1] or ""), "list": lines}
+
+
 out = sys.argv[1]
 pwa = "--pwa" in sys.argv
 build = sys.argv[sys.argv.index("--pwa") + 1] if pwa else ""
 root = __file__.rsplit("/tools/", 1)[0]
 src = open(root + "/app.html").read()
+new = news(root)
+src, n = re.subn(r"const NEWS = null;", lambda m: "const NEWS = " + json.dumps(new, ensure_ascii=False).replace("</", "<\\/").replace("`", "'") + ";", src)
+assert n == 1, "const NEWS = null; is gone from app.html"
 src = re.sub(r'<link rel="preconnect"[^>]*>\n', "", src)
 fonts = "<style>" + open(root + "/android/assets/fonts.css").read().strip() + "</style>"
 src = re.sub(r'<link rel="stylesheet" href="https://fonts.googleapis.com[^"]*">', lambda m: fonts, src)
@@ -61,6 +78,7 @@ body = re.sub(r'(<script type="x-shader/x-fragment" id="fx-glsl">\n)(.*?)(</scri
               lambda m: m[1] + slim_glsl(m[2]) + m[3] + slim_js(m[4]) + m[5], body, flags=re.S)
 if not pwa:
     open(os.path.join(os.path.dirname(out), "app.js"), "w").write(js)
+    json.dump(new, open(os.path.join(os.path.dirname(out), "news.json"), "w"), ensure_ascii=False)
     body, js = body[:-len("<script>\n")] + '<script src="app.js">', ""
 src = start + css + body + js + rest
 head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'

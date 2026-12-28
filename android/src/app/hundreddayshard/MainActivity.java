@@ -3,6 +3,7 @@ package app.hundreddayshard;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.app.ActivityOptions;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -68,7 +69,7 @@ public class MainActivity extends Activity {
     private static final int REQ_ROUTE = 8;
     static volatile boolean visible = false; // goal notifications stay quiet while the app is on screen
     private static final String BACKUP_NAME = "100-days-hard-backup.json";
-    private static final String BACKUP_DIR = Environment.DIRECTORY_DOWNLOADS + "/100 Days Hard";
+    static final String BACKUP_DIR = Environment.DIRECTORY_DOWNLOADS + "/100 Days Hard";
 
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
@@ -187,7 +188,7 @@ public class MainActivity extends Activity {
     private void readShortcut(Intent i) {
         Uri d = i == null ? null : i.getData();
         if (d == null || !"hundreddayshard".equals(d.getScheme())) return;
-        if (d.getHost() != null && d.getHost().matches("today|update|race|workout")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
+        if (d.getHost() != null && d.getHost().matches("today|update|race|workout|new|fix")) { shortcut = d.getHost(); return; } // a notification or the widget: Now, the update, the leaderboard
         if (!"log".equals(d.getHost())) return;
         String type = d.getLastPathSegment();
         if (type != null && type.matches("[a-z]{2,12}")) shortcut = type; // the page checks it's one of the split's day types
@@ -379,10 +380,17 @@ public class MainActivity extends Activity {
 
     private static final String ROUTES_WAY = "App permissions, 100 Days Hard, Additional access, Access exercise routes";
 
-    // ---------- updates: download inside the app, then Android's own "Update this app?" prompt ----------
+    // ---------- updates by tap, with the app open (Update has the steps, and does the ones with it closed) ----------
     private static final String ACTION_INSTALLED = "app.hundreddayshard.INSTALL_STATUS";
     private volatile boolean updating = false;
     private volatile int installing = -1; // the installer's number for the update it was last given
+
+    /** Something stopped it: what, in words (Stop.says()), for the note. */
+    private void updateStopped(String who) {
+        try {
+            js("window.__updateState && window.__updateState(" + new JSONObject().put("state", "stopped").put("says", Stop.says(this, who)) + ")");
+        } catch (Exception ignored) { }
+    }
 
     private void updateState(String state, int pct, String error) {
         try {
@@ -405,61 +413,43 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void downloadAndInstall(String url) {
+    /** rel: the version to get ({v, name, about, url, size, sha}); before: everything the page has, as a backup, or empty. */
+    private void startUpdate(String rel, String before) {
         if (updating) return;
         if ("going".equals(updateStep())) { updateState("confirm", 100, null); return; } // it's being installed: another try would call it off
         updating = true;
         new Thread(() -> { // not on io, where health reads, backups and the coach would wait for it to finish
-            File dir = new File(getCacheDir(), "updates");
-            File apk = new File(dir, "update.apk");
             boolean got = false; // downloaded: from there on it's the phone that won't take it
             try {
-                dir.mkdirs();
-                HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(); // follows GitHub's redirects
-                c.setConnectTimeout(15000);
-                c.setReadTimeout(30000);
-                if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-                long total = c.getContentLengthLong(), sum = 0;
-                int last = -1;
-                try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
-                    byte[] buf = new byte[65536];
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        sum += n;
-                        int pct = total > 0 ? (int) (sum * 100 / total) : -1;
-                        if (pct != last && (pct - last >= 2 || pct == 100)) { last = pct; updateState("downloading", pct, null); }
-                    }
-                }
-                // Only hand over a newer version of this same app.
-                PackageInfo next = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
-                PackageInfo now = getPackageManager().getPackageInfo(getPackageName(), 0);
-                if (next == null || !getPackageName().equals(next.packageName)) throw new Exception("not this app");
-                if (next.getLongVersionCode() <= now.getLongVersionCode()) { updating = false; updateState("current", 100, null); return; }
+                Update.again(this); // a tap starts afresh, whatever stopped it before
+                Update.found(this, new JSONObject(rel));
+                if (!getPackageManager().canRequestPackageInstalls()) throw new Update.Stopped(Stop.who(this, PackageInstaller.STATUS_FAILURE, "", "", false)); // the switch, or what keeps it off
+                Update.get(this, pct -> updateState("downloading", pct, null));
+                java.io.File apk = Update.sound(this);
+                if (apk == null) throw new Update.Stopped("file");
                 got = true;
                 updateState("installing", 100, null);
-                PackageInstaller pi = getPackageManager().getPackageInstaller();
-                // One that was left at Android's prompt, or stopped there without a word, makes way for this one
-                installing = 0;
-                for (PackageInstaller.SessionInfo old : pi.getMySessions()) try { pi.abandonSession(old.getSessionId()); } catch (Exception ignored) { }
-                PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                params.setAppPackageName(getPackageName());
-                int id = pi.createSession(params);
-                installing = id;
-                try (PackageInstaller.Session session = pi.openSession(id)) {
-                    try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite("base.apk", 0, apk.length())) {
-                        byte[] buf = new byte[65536];
-                        int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                        session.fsync(out);
-                    }
-                    Intent done = new Intent(this, MainActivity.class).setAction(ACTION_INSTALLED);
-                    PendingIntent pi2 = PendingIntent.getActivity(this, 7, done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-                    session.commit(pi2.getIntentSender());
+                if (!before.isEmpty()) {
+                    Update.hand(this, before);
+                    Update.keep(this, before);
                 }
+                Update.prefs(this).edit().putString("from", Update.installed(this)).putString("by", "tap").commit();
+                Intent done = new Intent(this, MainActivity.class).setAction(ACTION_INSTALLED);
+                Bundle may = null; // the new version may open by itself, if Android lets it
+                if (Build.VERSION.SDK_INT >= 35) may = ActivityOptions.makeBasic().setPendingIntentCreatorBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
+                installing = 0;
+                installing = Update.put(this, apk, PendingIntent.getActivity(this, 7, done, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE, may).getIntentSender());
+            } catch (Update.Stopped e) {
+                updating = false;
+                if (e.who.equals("current")) { updateState("current", 100, null); return; }
+                Update.stop(this, e.who, false);
+                updateStopped(e.who);
             } catch (Exception e) {
                 updating = false;
-                updateState("failed", 0, got ? "install" : String.valueOf(e.getMessage()));
+                String m = String.valueOf(e.getMessage()), who = Stop.who(this, PackageInstaller.STATUS_FAILURE, m, "", false);
+                if (!got && !who.equals("room")) { updateState("failed", 0, m); return; } // the connection
+                Update.stop(this, who, false);
+                updateStopped(who);
             }
         }, "update").start();
     }
@@ -472,12 +462,13 @@ public class MainActivity extends Activity {
             Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
             if (confirm != null) {
                 updateState("confirm", 100, null);
-                try { startActivity(confirm); } catch (Exception e) { updateState("failed", 0, "install"); }
-                return;
+                try { startActivity(confirm); return; } catch (Exception ignored) { }
             }
         }
-        if (status == PackageInstaller.STATUS_SUCCESS) updateState("done", 100, null); // Android restarts the app with the new version
-        else updateState("failed", 0, status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : status == PackageInstaller.STATUS_FAILURE_BLOCKED ? "blocked" : "install");
+        if (status == PackageInstaller.STATUS_SUCCESS) { updateState("done", 100, null); return; } // Android restarts the app with the new version
+        String who = UpdateReceiver.who(this, intent, status);
+        if (!who.equals("cancelled")) Update.stop(this, who, false);
+        updateStopped(who);
     }
 
     private long askedAt = 0; // when Android's question about notifications was last asked for
@@ -593,21 +584,70 @@ public class MainActivity extends Activity {
             io.execute(() -> Alerts.show(MainActivity.this, kind, version, name, about));
         }
 
-        /** Downloads the newest release and asks Android to install it. Answers through window.__updateState. */
+        /** What the phone knows about updates: {auto, quiet: it can go in without a tap, ready: downloaded, stop: what stopped it
+         *  (Stop.says()), fresh: the version that has just come in, told: a notification says so}. */
         @JavascriptInterface
-        public void updateApp(String url) {
-            if (url == null || !url.startsWith("https://")) return;
-            if (!getPackageManager().canRequestPackageInstalls()) {
-                // One time only: let this app install its own updates.
-                updateState("permission", 0, null);
-                runOnUiThread(() -> {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
-                    } catch (Exception ignored) { }
-                });
-                return;
-            }
-            downloadAndInstall(url);
+        public String updateInfo() {
+            JSONObject o = new JSONObject();
+            try {
+                Update.replaced(MainActivity.this);
+                JSONObject stop = Update.stopped(MainActivity.this);
+                o.put("auto", Update.auto(MainActivity.this)).put("quiet", Update.quiet(MainActivity.this)).put("ready", Update.ready(MainActivity.this) != null)
+                        .put("fresh", Update.prefs(MainActivity.this).getString("fresh", "")).put("told", Note.updateUp(MainActivity.this));
+                if (stop != null && !stop.optString("who").equals("ask")) o.put("stop", Stop.says(MainActivity.this, stop.optString("who")));
+            } catch (Exception ignored) { }
+            return o.toString();
+        }
+
+        /** Settings, "Update automatically". */
+        @JavascriptInterface
+        public void updateAuto(boolean on) {
+            if (on == Update.auto(MainActivity.this)) return;
+            Update.prefs(MainActivity.this).edit().putBoolean("auto", on).commit();
+            io.execute(() -> Update.next(MainActivity.this));
+        }
+
+        /** The page found a newer version: {v, name, about, url, size, sha}. */
+        @JavascriptInterface
+        public void updateFound(String rel) {
+            io.execute(() -> { try { Update.found(MainActivity.this, new JSONObject(rel)); } catch (Exception ignored) { } });
+        }
+
+        /** The page is leaving: something's going until then that an update must not cut short (0: nothing), and there's data to copy first. */
+        @JavascriptInterface
+        public void updateHold(double until, boolean data) {
+            Update.prefs(MainActivity.this).edit().putLong("hold", (long) until).putBoolean("data", data).commit();
+        }
+
+        /** Gets this version and installs it now. Answers through window.__updateState. */
+        @JavascriptInterface
+        public void updateNow(String rel, String before) { startUpdate(rel, before == null ? "" : before); }
+
+        /** What the version before this one had a moment before it was replaced, once. */
+        @JavascriptInterface
+        public String updateBefore() { return Update.handed(MainActivity.this); }
+
+        /** What's new has been seen, or put away. */
+        @JavascriptInterface
+        public void updateNewsSeen() {
+            Update.prefs(MainActivity.this).edit().putString("fresh", "").apply();
+            getSystemService(android.app.NotificationManager.class).cancel(Note.UPDATE);
+        }
+
+        /** Android's prompt went away without a word. */
+        @JavascriptInterface
+        public String updateEnded() {
+            String who = Stop.who(MainActivity.this, PackageInstaller.STATUS_FAILURE_ABORTED, "User rejected", "", false);
+            if (!who.equals("cancelled")) Update.stop(MainActivity.this, who, false);
+            return Stop.says(MainActivity.this, who).toString();
+        }
+
+        /** The screen that puts it right (Stop.open()). False if none would open. */
+        @JavascriptInterface
+        public boolean openStop(String who, boolean wide) {
+            java.util.concurrent.FutureTask<Boolean> t = new java.util.concurrent.FutureTask<>(() -> Stop.open(MainActivity.this, who, wide));
+            runOnUiThread(t);
+            try { return t.get(3, java.util.concurrent.TimeUnit.SECONDS); } catch (Exception e) { return false; }
         }
 
         @JavascriptInterface
@@ -634,7 +674,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void openAutoBlocker() {
-            runOnUiThread(() -> AutoBlocker.open(MainActivity.this));
+            runOnUiThread(() -> { if (!AutoBlocker.open(MainActivity.this)) Stop.open(MainActivity.this, "maybe", true); });
         }
 
         /** Answers through window.__aiStatus: "available", "downloadable", "downloading" or "unavailable". */

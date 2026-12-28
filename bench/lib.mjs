@@ -16,8 +16,8 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": 
 export function checkout(ref) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hdh-bench-")), src = path.join(dir, "src"), out = path.join(dir, "out");
   fs.mkdirSync(src); fs.mkdirSync(out);
-  if (ref === "work") for (const f of ["app.html", "tools", "android/assets"]) fs.cpSync(path.join(ROOT, f), path.join(src, f), { recursive: true });
-  else { const tar = path.join(dir, "a.tar"); execFileSync("git", ["-C", ROOT, "archive", "-o", tar, ref, "app.html", "tools", "android/assets"]); execFileSync("tar", ["-xf", tar, "-C", src]); }
+  if (ref === "work") for (const f of ["app.html", "tools", "CHANGELOG.md", "android/assets", "android/VERSION"]) fs.cpSync(path.join(ROOT, f), path.join(src, f), { recursive: true });
+  else { const tar = path.join(dir, "a.tar"); execFileSync("git", ["-C", ROOT, "archive", "-o", tar, ref, "app.html", "tools", "CHANGELOG.md", "android/assets", "android/VERSION"]); execFileSync("tar", ["-xf", tar, "-C", src]); }
   execFileSync("python3", [path.join(src, "tools/wrap_page.py"), path.join(out, "index.html")]);
   fs.copyFileSync(path.join(src, "android/assets/fonts.css"), path.join(out, "fonts.css"));
   fs.cpSync(path.join(src, "android/assets/fonts"), path.join(out, "fonts"), { recursive: true });

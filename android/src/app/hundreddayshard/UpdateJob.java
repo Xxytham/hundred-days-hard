@@ -8,7 +8,6 @@ import android.app.job.JobService;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -23,24 +22,32 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Says so when there's an update, while the app is closed: every six hours or so, with a connection, it asks GitHub for the
- * newest release, and posts one notification per version, in the daytime only. Tapping it opens the app and starts the
- * update. A version the app has already shown its own banner for isn't announced (seen()).
+ * Updates while the app is closed (Update has the steps). Three jobs: every six hours or so, with a connection, it asks GitHub
+ * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and it goes in
+ * once the phone has been put down. Android runs all three when it's up anyway, and none on a low battery.
+ *
+ * Switched off, or where Android wants a tap, it says so instead: one notification per version, in the daytime only. Tapping
+ * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()).
  */
 public class UpdateJob extends JobService {
-    private static final int ID = 101;
+    private static final int HOW = 2; // the check's own settings below: a different number sets it up again on phones that have it already
     private static final String LATEST = "https://api.github.com/repos/Xxytham/hundred-days-hard/releases/latest", TOLD = "updateTold";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     static void schedule(Context c) {
         try {
             JobScheduler js = c.getSystemService(JobScheduler.class);
-            if (js == null || js.getPendingJob(ID) != null) return;
-            js.schedule(new JobInfo.Builder(ID, new ComponentName(c, UpdateJob.class))
-                    .setPeriodic(6 * 60 * 60 * 1000L)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                    .setPersisted(true)
-                    .build());
+            if (js == null) return;
+            if (js.getPendingJob(Update.CHECK) == null || Update.prefs(c).getInt("how", 0) != HOW) {
+                js.schedule(new JobInfo.Builder(Update.CHECK, new ComponentName(c, UpdateJob.class))
+                        .setPeriodic(6 * 60 * 60 * 1000L, 3 * 60 * 60 * 1000L) // any time in the last three hours: whenever the phone is up for something else
+                        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                        .setRequiresBatteryNotLow(true)
+                        .setPersisted(true)
+                        .build());
+                Update.prefs(c).edit().putInt("how", HOW).apply();
+            }
+            Update.next(c);
         } catch (Exception ignored) { }
     }
 
@@ -53,33 +60,72 @@ public class UpdateJob extends JobService {
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
 
+    private volatile Thread getting; // the download, to stop it when Android takes the job back
+
     @Override
     public boolean onStartJob(JobParameters params) {
         IO.execute(() -> {
+            boolean again = false;
             try {
-                check(this);
+                switch (params.getJobId()) {
+                    case Update.GET: again = !get(this); break;
+                    case Update.PUT: again = !Update.away(this) && Update.ready(this) != null && Update.stopped(this) == null; break; // something's going, or the phone was picked up: the next quiet moment
+                    default: check(this);
+                }
             } catch (Throwable ignored) { // no connection, or GitHub is busy: the next one says it
             } finally {
-                jobFinished(params, false);
+                jobFinished(params, again);
             }
         });
         return true;
     }
 
     @Override
-    public boolean onStopJob(JobParameters params) { return true; }
-
-    private static void check(Context c) throws Exception {
-        if (MainActivity.visible || c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) return;
-        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (hour < 9 || hour >= 21) return;
-        String[] w = words(new JSONObject(fetch()), c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName);
-        if (w == null || w[0].equals(prefs(c).getString(TOLD, ""))) return;
-        Note.update(c, w[0], w[1], w[2]);
-        prefs(c).edit().putString(TOLD, w[0]).apply();
+    public boolean onStopJob(JobParameters params) {
+        Thread t = getting;
+        if (params.getJobId() == Update.GET && t != null) t.interrupt();
+        return true;
     }
 
-    private static String fetch() throws Exception {
+    /** The download. False to try again later: what's there already is kept. */
+    private boolean get(Context c) {
+        SharedPreferences p = Update.prefs(c);
+        p.edit().putInt("gets", p.getInt("gets", 0) + 1).commit();
+        getting = Thread.currentThread();
+        try {
+            Update.get(c, null);
+        } catch (Update.Stopped e) { // it isn't what it should be
+            if (!"current".equals(e.who) && p.getInt("gets", 0) > 1) Update.stop(c, e.who, false); // twice the same: the note in the app says it
+            return "current".equals(e.who) || p.getInt("gets", 0) > 1;
+        } catch (Exception e) {
+            if (String.valueOf(e.getMessage()).contains("ENOSPC")) { Update.stop(c, "room", true); return true; }
+            return p.getInt("gets", 0) >= Update.GETS;
+        } finally {
+            getting = null;
+            Thread.interrupted();
+        }
+        Update.next(c);
+        return true;
+    }
+
+    private static void check(Context c) throws Exception {
+        String[] said = fetch(c);
+        if (said != null) {
+            Update.found(c, Update.release(new JSONObject(said[0]), Update.installed(c)));
+            Update.prefs(c).edit().putString("etag", said[1]).apply(); // only once it's written down
+        }
+        Update.next(c);
+        JSONObject r = Update.known(c), stop = Update.stopped(c);
+        if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Update.auto(c) && Update.quiet(c) && stop == null) return; // on its way by itself, or said already
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        if (MainActivity.visible || !Note.may(c) || hour < 9 || hour >= 21 || r.optString("v").equals(prefs(c).getString(TOLD, ""))) return;
+        Note.update(c, r.optString("v"), r.optString("name"), r.optString("about"));
+        prefs(c).edit().putString(TOLD, r.optString("v")).apply();
+    }
+
+    /** What GitHub calls the latest release, and its mark; or null when it's the one it said last time. */
+    private static String[] fetch(Context c) throws Exception {
+        String tag = Update.prefs(c).getString("etag", "");
         HttpURLConnection h = (HttpURLConnection) new URL(LATEST).openConnection();
         try {
             h.setConnectTimeout(15000);
@@ -87,13 +133,16 @@ public class UpdateJob extends JobService {
             h.setUseCaches(false);
             h.setRequestProperty("Accept", "application/vnd.github+json");
             h.setRequestProperty("User-Agent", "100-days-hard"); // nothing about the phone
+            if (!tag.isEmpty()) h.setRequestProperty("If-None-Match", tag);
+            if (h.getResponseCode() == 304) return null;
             if (h.getResponseCode() != 200) throw new Exception("status " + h.getResponseCode());
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
             try (InputStream in = h.getInputStream()) {
                 for (int n; (n = in.read(b)) > 0 && out.size() < 1 << 20; ) out.write(b, 0, n);
             }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            String e = h.getHeaderField("ETag");
+            return new String[] {new String(out.toByteArray(), StandardCharsets.UTF_8), e == null ? "" : e};
         } finally {
             h.disconnect();
         }

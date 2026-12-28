@@ -75,6 +75,12 @@ public class Live extends BroadcastReceiver {
         if (s != null) post(c, s);
     }
 
+    /** Is a workout going? As far as is known here: the page hands one over as it leaves, unless the lock screen is off for it. */
+    static synchronized boolean going(Context c) {
+        JSONObject s = read(c);
+        return s != null && s.optLong("till") > System.currentTimeMillis();
+    }
+
     static synchronized String log(Context c) { return prefs(c).getString(LOG, "[]"); }
 
     /** The page has saved these: only what came since stays. */

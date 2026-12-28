@@ -138,6 +138,43 @@ final class Note {
         send(c, UPDATE, b, p);
     }
 
+    /** The new version is in. Without a sound when it went in by itself: the phone had been put down, often for the night. */
+    static void updated(Context c, String version, String name, boolean quietly) {
+        if (!may(c)) return;
+        String what = name.isEmpty() ? "Version " + version : name;
+        Parts p = new Parts();
+        p.title = "is in"; p.says = what + " is in"; p.small = "Tap for what's new"; p.big = p.small;
+        p.pic = () -> Paper.update(c, name.isEmpty() ? version : name);
+        p.open = () -> Paper.updateBig(c, name.isEmpty() ? version : name, "is in");
+        Notification.Builder b = new Notification.Builder(c, channel(c, "updates")).setContentTitle(p.says).setContentText(p.small).setContentIntent(open(c, 13, "new")).setAutoCancel(true);
+        send(c, UPDATE, quietly ? hush(b) : b, p);
+    }
+
+    /** Something stopped it, and what (Stop.says()). Tapping it goes there, by way of the app. */
+    static void stopped(Context c, String version, String name, JSONObject says) {
+        if (!may(c)) return;
+        Parts p = new Parts();
+        String by = says.optString("n"), todo = says.optString("s"), line = by.isEmpty() ? "isn't in yet" : "stopped by " + by;
+        p.title = by.isEmpty() ? line : "stopped by"; p.says = says.optString("t"); p.small = by.isEmpty() ? p.says : by; p.big = by.isEmpty() || todo.isEmpty() ? p.says + (todo.isEmpty() ? "" : ". " + todo) : todo;
+        p.pic = () -> Paper.update(c, name.isEmpty() ? version : name);
+        p.open = () -> Paper.updateBig(c, name.isEmpty() ? version : name, line);
+        PendingIntent open = open(c, 14, "fix");
+        Notification.Builder b = new Notification.Builder(c, channel(c, "updates")).setContentTitle(p.says).setContentText(says.optString("s")).setContentIntent(open).setAutoCancel(true);
+        if (!says.optString("b").isEmpty()) b.addAction(new Notification.Action.Builder(null, says.optString("b"), open).build());
+        send(c, UPDATE, hush(b), p);
+    }
+
+    /** Shown, not heard: alone in a group whose summary, which never comes, would do the sounding. */
+    private static Notification.Builder hush(Notification.Builder b) { return b.setGroup("hush").setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY); }
+
+    /** Is one about an update up? */
+    static boolean updateUp(Context c) {
+        try {
+            for (StatusBarNotification n : c.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == UPDATE) return true;
+        } catch (Exception ignored) { }
+        return false;
+    }
+
     static Parts updateParts(Context c, String version, String name, String about) {
         Parts p = new Parts();
         String what = name.isEmpty() ? version : name;

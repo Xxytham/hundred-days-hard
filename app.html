@@ -2096,6 +2096,9 @@ html.big .wl-rest span { display: none; }
 .wn h2 { font-size: 34px; margin-top: 6px; }
 .wn p { margin: 0; font-size: 17px; line-height: 1.5; }
 .wn .btn { justify-self: stretch; margin-top: 8px; }
+/* What's new after an update */
+.nw { display: grid; gap: 14px; padding-top: 4px; } .nw h2 { font-size: min(40px, 11vw / var(--tz)); line-height: 1.02; }
+.nw ul { list-style: none; margin: 0; padding: 0; } .nw li { padding: 12px 0; border-top: 1px solid var(--hair); font-size: 16px; line-height: 1.4; } .nw li b { display: block; font-size: 17px; } .nw .btn { margin-top: 2px; }
 .su-sheet b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
@@ -2310,7 +2313,7 @@ body.on-today #main { gap: 16px; }
 .why.hd { margin-top: 0; } .why.hd > p b { font-family: var(--font-display); font-size: 26px; font-weight: 800; line-height: 1.1; }
 .rsrc .btn-row { margin: 10px 0 14px; } .rsrc .why { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); } .rsrc { gap: 0; } .rsrc h2 { font-size: 26px; padding-bottom: 12px; } .why > p small { margin-left: 10px; font-size: 14px; font-weight: 500; color: var(--dim); } .rsrc > .btn { margin-top: 4px; }
 /* How you compare: the level's name as the big thing, the five levels as steps going up */
-.s-hero.lvl b { font-size: min(60px, 14.5vw / var(--tz)); line-height: 1; } .s-hero.lvl b:not(.lvt1):not(.lvt2):not(.lvt3):not(.lvt4) { color: var(--ink); }
+.s-hero.lvl b { font-size: min(60px, 14.5vw / var(--tz)); line-height: 1; } .s-hero.lvl b:not(.lvt1):not(.lvt2):not(.lvt3):not(.lvt4) { color: var(--ink); } #st-updates .s-hero b { padding-bottom: 0.14em; }
 .gb.lv0 > i { background: var(--dim); } .gb.lv1 > i { background: var(--green); } .gb.lv2 > i { background: var(--yellow); } .gb.lv3 > i { background: var(--blue); } .gb.lv4 > i { background: var(--red); }
 .lv5 { display: grid; grid-template-columns: 8fr 7fr 11fr 8.5fr 7fr; align-items: end; gap: 3px; } .lv5 span { min-width: 0; }
 .lv5 b { display: block; padding: 7px 0 0 7px; background: var(--dull); color: var(--dim); font-family: var(--font-display); font-size: min(19px, 4.7vw / var(--tz)); font-weight: 800; line-height: 1; white-space: nowrap; }
@@ -4686,9 +4689,10 @@ window.SND = (function () {
   // the app any moment from here.
   const leaving = () => {
     if (np) npCommit();
-    const due = backupDue || changed.size > 0;
+    const due = backupDue || changed.size > 0 || !!update; // an update may go in while you're away: a copy from now, for it to set aside
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
+    if (bridge && bridge.updateHold && setupReady) { const g = going(); bridge.updateHold(g ? g[1] : 0, hasAnyData()); }
     liveLeave(); // a workout going: its next sets to the lock screen
   };
   document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
@@ -6249,9 +6253,10 @@ window.SND = (function () {
 
   // ---------- app updates (installed app) ----------
   const REPO = "Xxytham/hundred-days-hard";
-  const APK_URL = "https://github.com/" + REPO + "/releases/latest/download/100-days-hard.apk";
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
-  let update = null, updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateUrl = "", updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
+  // What's new in the version you're on: {v, name, about, list}, put in by tools/wrap_page.py from CHANGELOG.md
+  const NEWS = null;
+  let update = null, updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateRel = null, updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
   // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
     const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
@@ -6266,7 +6271,7 @@ window.SND = (function () {
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
     const apk = assets.find((a) => a.name === "100-days-hard-v" + v + ".apk") || assets.find((a) => a.name === "100-days-hard.apk");
-    return apk && /^https:\/\//.test(apk.browser_download_url || "") ? apk.browser_download_url : "";
+    return apk && /^https:\/\//.test(apk.browser_download_url || "") ? apk : null;
   };
   // Checked on launch, whenever the app comes back to the screen, and when Settings opens.
   async function checkForUpdate() {
@@ -6281,8 +6286,10 @@ window.SND = (function () {
       // the one before (two releases minutes apart once took three taps). No file attached yet = no banner yet.
       const pick = apk && newer(rel.tag_name, bridge.appVersion());
       update = pick ? String(rel.tag_name).replace(/^v/, "") : null;
-      updateUrl = pick ? apk : "";
       const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : "";
+      updateRel = pick ? { v: update, name: updateName, about: updateAbout, url: apk.browser_download_url, size: apk.size || 0, sha: String(apk.digest || "").replace(/^sha256:/, "") } : null;
+      if (pick && bridge.updateFound) bridge.updateFound(JSON.stringify(updateRel)); // the phone gets it when that costs the least
+      updRead();
       const mine = !pick && String(rel.tag_name).replace(/^v/, "") === bridge.appVersion(); mineName = mine ? w.name : ""; mineAbout = mine ? w.about : "";
       if (bridge.updateSeen) bridge.updateSeen(update || bridge.appVersion()); // so the phone doesn't announce it as well
     } catch (e) { updateFailed = true; }
@@ -6290,10 +6297,39 @@ window.SND = (function () {
     if (updateWant) { updateWant = false; if (update) startUpdate(); else if (!updateFailed) toast("Already up to date"); } // tapped the notification
   }
 
-  // The update itself happens inside the app: download with progress, then Android's "Update this app?" prompt.
-  let upd = { state: "idle", pct: 0 };
+  // Updating (Update.java). By itself: downloaded over Wi-Fi, and in once the phone has been put down. By a tap: at once, with
+  // Android's "Update this app?" where Android still wants one. updInfo = what the phone knows: {auto, quiet, ready, stop, fresh, told}.
+  let upd = { state: "idle", pct: 0 }, updInfo = {};
   const updBusy = () => ["starting", "downloading", "installing", "confirm"].includes(upd.state);
-  // One note at a time, at the top of Now, drawn as a notification: an update, else Auto Blocker to turn back on, else
+  function updRead() { try { updInfo = bridge && bridge.updateInfo ? JSON.parse(bridge.updateInfo()) || {} : {}; } catch (e) { updInfo = {}; } }
+  const updAlone = () => !!updInfo.auto && !!updInfo.quiet && !updInfo.stop; // it goes in without anyone doing anything
+  // What an update would cut short, and until when it counts as going with the app left: the phone waits for it, and a tap says so
+  const GOING = { workout: "Finish your workout first", count: "Finish your set first", party: "Finish the party first", test: "Finish the test first" };
+  function going() {
+    const w = peekDay(todayISO()).workout, last = w && lastLogged(w), at = w && !w.saved ? Math.max(w.startedAt || 0, last ? last.x.t * 1000 : 0) + LIVE_FOR : 0, now = Date.now();
+    return at > now ? ["workout", at] : testEl() ? ["test", now + 60 * 60000] : pEl() || party ? ["party", now + 4 * 60 * 60000] : rep || localGet(KEPT_KEY) ? ["count", now + 30 * 60000] : null;
+  }
+  // The version before this one handed over what it had as it was replaced: anything it hadn't got to the disk yet comes in
+  function fromBefore() {
+    let b = null; try { const t = bridge && bridge.updateBefore ? bridge.updateBefore() : ""; b = t ? JSON.parse(t) : null; } catch (e) { return; }
+    if (!b || b.app !== "100-days-hard" || !b.days) return;
+    if (b.settings && (b.settings.updatedAt || 0) > (S().updatedAt || 0)) { state.settings = { ...defaultSettings(), ...b.settings }; save("settings", { keepStamp: true }); }
+    if (b.goals && Array.isArray(b.goals.list) && (b.goals.updatedAt || 0) > (state.goals.updatedAt || 0)) { state.goals = b.goals; save("goals", { keepStamp: true }); }
+    Object.keys(b.days).forEach((d) => {
+      if (!/^\d{4}-\d\d-\d\d$/.test(d) || odd[d]) return;
+      const x = readDay(b.days[d]), mine = state.days[d];
+      if (x && (!mine || (x.updatedAt || 0) > (mine.updatedAt || 0))) { state.days[d] = x; save(d, { keepStamp: true }); }
+    });
+  }
+  // What's new, after an update: from its notification, the note on Now, or Settings
+  function newsOpen() {
+    if (!NEWS || !sheet.hidden) return;
+    newsSeen();
+    openSheet('<div class="nw"><h2>' + esc(NEWS.name || "Version " + NEWS.v) + '</h2><ul>' + NEWS.list.map((t) => { const m = t.match(/^([^:.!?]{2,30}): (.+)$/); return "<li>" + (m ? "<b>" + esc(m[1]) + "</b>" + esc(cap1(m[2])) : esc(t)) + "</li>"; }).join("") +
+      '</ul><button class="btn wide" data-action="close-sheet">Done</button></div>', null);
+  }
+  function newsSeen() { if (!updInfo.fresh) return; updInfo.fresh = ""; if (bridge.updateNewsSeen) bridge.updateNewsSeen(); setTimeout(() => render(), 0); }
+  // One note at a time, at the top of Now, drawn as a notification: an update (or that it's in), else Auto Blocker to turn back on, else
   // whatever keeps the real notifications from coming. o = { k: which one, t: title, s: small line, b: [[action, label, second?]], bar, x: it can be put away for good }
   const APP_ICON = '<svg viewBox="18 18 72 72"><path fill="#FFFFFF" d="M18 18h72v72H18z"/><path fill="#1A1A1A" d="M18 18h72v15H18z"/><path fill="#121212" d="M32.3 66.3V46H29.1V45.5H38.3V66.3ZM28.6 66.5V66H41.4V66.5ZM52 66.8Q50.1 66.8 48.5 66Q46.9 65.2 45.7 63.7Q44.6 62.3 43.9 60.3Q43.3 58.3 43.3 56Q43.3 53.7 44 51.7Q44.6 49.7 45.8 48.3Q47 46.8 48.6 46Q50.2 45.2 52 45.2Q53.8 45.2 55.4 46Q57 46.8 58.1 48.3Q59.3 49.7 60 51.7Q60.7 53.7 60.7 56Q60.7 58.3 60 60.3Q59.4 62.3 58.2 63.7Q57.1 65.2 55.5 66Q53.9 66.8 52 66.8ZM52 66.3Q52.8 66.3 53.2 65.6Q53.6 64.9 53.8 63.6Q54 62.2 54 60.3Q54.1 58.4 54.1 56Q54.1 53.6 54 51.7Q54 49.8 53.8 48.4Q53.6 47.1 53.2 46.4Q52.8 45.7 52 45.7Q51.3 45.7 50.9 46.4Q50.5 47.1 50.3 48.4Q50 49.8 50 51.7Q49.9 53.6 49.9 56Q49.9 58.4 49.9 60.3Q50 62.2 50.2 63.6Q50.3 64.9 50.8 65.6Q51.2 66.3 52 66.3ZM71 66.8Q69.1 66.8 67.5 66Q65.9 65.2 64.7 63.7Q63.6 62.3 62.9 60.3Q62.3 58.3 62.3 56Q62.3 53.7 63 51.7Q63.6 49.7 64.8 48.3Q66 46.8 67.6 46Q69.2 45.2 71 45.2Q72.8 45.2 74.4 46Q76 46.8 77.2 48.3Q78.3 49.7 79 51.7Q79.7 53.7 79.7 56Q79.7 58.3 79 60.3Q78.4 62.3 77.3 63.7Q76.1 65.2 74.5 66Q72.9 66.8 71 66.8ZM71 66.3Q71.8 66.3 72.2 65.6Q72.6 64.9 72.8 63.6Q73 62.2 73.1 60.3Q73.1 58.4 73.1 56Q73.1 53.6 73.1 51.7Q73 49.8 72.8 48.4Q72.6 47.1 72.2 46.4Q71.8 45.7 71 45.7Q70.3 45.7 69.9 46.4Q69.5 47.1 69.3 48.4Q69 49.8 69 51.7Q68.9 53.6 68.9 56Q68.9 58.4 68.9 60.3Q69 62.2 69.2 63.6Q69.4 64.9 69.8 65.6Q70.2 66.3 71 66.3Z"/><path fill="none" stroke="#D4202C" stroke-width="4.6" stroke-linecap="round" d="M34 63.5Q53.1 57 76 48"/><path stroke="#CFCCC5" stroke-width="1.2" d="M18 80h72M18 84h72M18 88h72"/></svg>'; // the app's icon, as in tools/make_icon.py
   const noteHTML = (o) => '<div class="nt' + (o.low || (o.b || []).length > 1 ? " low" : "") + (o.x ? " x" : "") + '" id="update-banner" data-k="' + esc(o.k) + '" role="status"><span class="nt-i" aria-hidden="true">' + APP_ICON + '</span><div class="nt-t">' + o.t + (o.s ? "<small>" + o.s + "</small>" : "") + "</div>" +
@@ -6303,10 +6339,11 @@ window.SND = (function () {
   function updateNote() {
     const long = updateName.includes(" "), what = updateName ? relName(updateName) : "Version " + esc(update), st = upd.state, o = { k: "update " + update }; // several words take the whole width, with the button under them
     if (st === "starting" || st === "downloading") return { ...o, t: "Getting " + what, bar: Math.max(0, upd.pct || 0) };
-    if (st === "blocked") return { ...o, t: upd.sure ? "Auto Blocker stopped the update" : what + " wasn't installed", s: blockerTxt(upd), b: upd.sure ? [["open-blocker", "Open Auto Blocker"], ["get-update", "Try again", 1]] : [["get-update", "Try again"], ["open-blocker", "Auto Blocker", 1]] };
-    if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" ? "Opening the installer" : upd.back ? "Installing " + what : "Tap Update on Android's prompt" };
-    if (st === "permission") return { ...o, t: "Allow 100 Days Hard to install updates, then come back", s: upd.pause == null ? "" : "Can't switch it on? Turn off Auto Blocker" + (upd.pause ? " for 30 minutes" : "") + " first", b: [["get-update", "Try again"]].concat(upd.pause == null ? [] : [["open-blocker", "Auto Blocker", 1]]), low: true };
-    if (st === "failed") return { ...o, t: ["cancelled", "closed"].includes(upd.error) ? "Update cancelled" : REFUSED.includes(upd.error) ? "Android wouldn't install it" : "Couldn't download it just now", b: [["get-update", "Try again"]] };
+    const w = st === "stopped" ? upd.says : st === "idle" ? updInfo.stop : null;
+    if (w) return { ...o, k: o.k + " stop", t: esc(w.t), s: esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s || ""), low: true, b: (w.b && w.who !== "cancelled" ? [["open-stop", esc(w.b)], w.also ? ["open-blocker", "Auto Blocker", 1] : ["get-update", "Try again", 1]] : [["get-update", "Try again"]].concat(w.b ? [["open-stop", "Auto Blocker", 1]] : [])) };
+    if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" || upd.back ? "Installing " + what : "Tap Update on Android's prompt", s: st === "installing" || upd.back ? "The app closes. Open it again" : "" };
+    if (st === "failed") return { ...o, t: "Couldn't download it just now", b: [["get-update", "Try again"]] };
+    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: "Installs while you're away", b: [["get-update", "Update now"]], low: long, x: true };
     return { ...o, t: what + " <span>is ready</span>", s: esc(updateAbout), b: [["get-update", "Update"]], low: long };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
@@ -6314,6 +6351,7 @@ window.SND = (function () {
     let o = null; const why = alertsWant() && alertsWhy();
     if (partyCall()) o = { k: "party", t: themName() + " is waiting in Party", b: [["party-join", "Join"]] };
     else if (update && bridge) o = updateNote();
+    else if (updInfo.fresh && !updInfo.told && NEWS) o = { k: "news", t: (NEWS.name ? relName(NEWS.name) : "Version " + esc(NEWS.v)) + " <span>is in</span>", b: [["news", "What's new"]], x: true, low: (NEWS.name || "").includes(" ") };
     else if (blockerBack) o = { k: "blocker", t: "Turn Auto Blocker back on", b: [["open-blocker", "Open"]], x: true };
     else if (why && !(localGet(QUIET_KEY) || "").split(",").includes(why)) o = { k: "alerts " + why, t: ALERTS[why][0], b: [["alerts-fix", ALERTS[why][1]]], x: true, low: why !== "off" };
     return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);
@@ -6335,7 +6373,7 @@ window.SND = (function () {
   }
   function noteOut(el, side) {
     const k = el.dataset.k, h = el.offsetHeight + (parseFloat(getComputedStyle(main).rowGap) || 0), then = () => {
-      noteAway = k; if (k === "blocker") blockerBack = false;
+      noteAway = k; if (k === "blocker") blockerBack = false; if (k === "news") newsSeen();
       if (/^alerts /.test(k)) localSet(QUIET_KEY, (localGet(QUIET_KEY) || "").split(",").filter(Boolean).concat(k.slice(7)).join(","));
       noteShown = ""; render(true);
       if (!reduceMotion && main.animate && window.scrollY < 40) { noteMoves = Date.now() + 260; [...main.children].forEach((x) => x.animate([{ transform: "translateY(" + h + "px)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" })); }
@@ -6379,34 +6417,43 @@ window.SND = (function () {
       ], last ? "Last background check: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
   }
 
+  // Now, by a tap. Everything is saved and copied first; the app closes as the new version goes in.
   function startUpdate() {
-    if (!bridge) return;
-    const url = updateUrl || APK_URL;
-    if (!bridge.updateApp) { if (bridge.openUrl) bridge.openUrl(url); return; }
-    if (updBusy()) return; // one download at a time, however many taps
-    upd = { state: "starting", pct: 0 };
+    if (!bridge || !updateRel || !bridge.updateNow || updBusy()) return; // one download at a time, however many taps
+    const g = going(); if (g) { toast(GOING[g[0]]); return; }
+    if (np) npCommit(); if (changed.size) foldIn();
+    const data = hasAnyData(); if (data) backupNow();
+    clearTimeout(stopT); upd = { state: "starting", pct: 0 };
     paintUpdate();
-    bridge.updateApp(url);
+    bridge.updateNow(JSON.stringify(updateRel), data ? exportData() : "");
   }
   function paintUpdate() {
     const el = document.getElementById("update-banner"), i = el && el.querySelector(".update-bar i");
     if (i && upd.state === "downloading") { i.style.transform = "scaleX(" + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ")"; i.parentNode.setAttribute("aria-valuenow", Math.max(0, upd.pct || 0)); } // the same bar, so it glides
     else if (el) el.outerHTML = topNote(); else if (view === "settings") render(); else if (view === "today" && update) render(true);
   }
-  // Samsung's Auto Blocker stops updates from outside the app stores, and no app can switch it off, so this opens its screen.
-  // The update is always tried first: whether it's on can't be read on every phone, so it only comes up once an update has
-  // really ended without being installed, and it's only blamed when the phone says it's on (v1.12.1: it was blamed while off).
-  const REFUSED = ["cancelled", "install", "blocked", "closed"], BLOCK_KEY = "hundred-days-hard.blockerOff";
+  // Something stopped it (Stop.java says what, in words): the note names it, and the phone opens the screen that puts it right,
+  // by itself the first time. The button does the same, and once a screen didn't open it goes the way every phone has. Coming
+  // back tries once. Auto Blocker can't be read on every phone, so it's only blamed when the phone says it's on, or Android
+  // refused without anyone saying no (v1.12.1: it was blamed while off).
+  const BLOCK_KEY = "hundred-days-hard.blockerOff";
+  let stopT = 0, sent = false;
+  function updAuto() { if (bridge && bridge.updateAuto) bridge.updateAuto(S().autoUpdate !== false); updRead(); }
   const blocker = () => { try { return (bridge && bridge.autoBlocker && JSON.parse(bridge.autoBlocker())) || {}; } catch (e) { return {}; } };
-  const blockerTxt = (u) => (u.sure ? "Turn it off" : "If your phone blocked it, turn off Auto Blocker") + (u.pause ? " for 30 minutes" : "") + (u.sure ? ", then come back" : "");
-  // It ended without being installed. Without Auto Blocker in the way it just says so.
-  function refused(error) {
-    const b = blocker(); clearInterval(watchT);
-    upd = b.here && (b.on !== 0 || error === "blocked") ? { state: "blocked", sure: b.on === 1, pause: !!b.pause } : { state: "failed", error };
-    paintUpdate();
+  function stoppedBy(w) {
+    clearInterval(watchT); clearTimeout(stopT); updRead();
+    upd = { state: "stopped", says: w || {} }; buzz("reject"); paintUpdate();
+    if (!sent && w && w.b && w.who !== "cancelled") { sent = true; stopT = setTimeout(goStop, 1500); } // long enough to read what it was
+  }
+  function goStop() {
+    clearTimeout(stopT);
+    if (upd.state !== "stopped") upd = { state: "stopped", says: updInfo.stop };
+    const w = upd.says; if (!w || !w.b || !bridge.openStop) return;
+    const ok = bridge.openStop(w.who, !!upd.stuck); upd.went = ok; blockerBack = false;
+    stopT = setTimeout(() => { if (upd.state === "stopped" && (!ok || (bridge.onScreen && bridge.onScreen() && !document.hidden)) && !upd.stuck) { upd.stuck = true; upd.went = false; paintUpdate(); } }, 1600);
   }
   function openBlocker() {
-    if (upd.state === "blocked" || upd.state === "permission") upd.went = true;
+    if (upd.state === "stopped") upd.went = true;
     blockerBack = false;
     if (bridge.openAutoBlocker) bridge.openAutoBlocker();
   }
@@ -6421,21 +6468,25 @@ window.SND = (function () {
       const s = bridge.updateStep ? bridge.updateStep() : "waiting";
       idle = s === "going" ? 0 : idle + 1;
       if (!upd.back) { upd.back = true; paintUpdate(); }
-      if (idle >= (s === "gone" ? 4 : 60)) refused("closed");
+      if (idle >= (s === "gone" ? 4 : 60)) { let w = null; try { w = JSON.parse(bridge.updateEnded()); } catch (e) { /* ignore */ } stoppedBy(w || { who: "cancelled", t: "Update cancelled" }); }
     }, 1000);
   }
-  // Back from Auto Blocker, from Android's permission or from its prompt
+  // Back from the screen that puts it right, or from Android's prompt
   function updateBack() {
-    const st = upd.state;
-    if (st === "permission") {
-      if (bridge.canInstallUpdates && bridge.canInstallUpdates()) { upd = { state: "idle" }; startUpdate(); return; }
-      const b = blocker(); if (b.here && b.on !== 0 && upd.pause == null) { upd.pause = !!b.pause; paintUpdate(); } // its switch is greyed out while Auto Blocker is on
-    } else if (st === "blocked" && upd.went) {
-      const b = blocker(), was = upd.sure;
-      if (b.on === 1) { upd = { state: "blocked", sure: true, pause: !!b.pause }; paintUpdate(); return; }
-      if (was && b.on === 0 && !b.pause) localSet(BLOCK_KEY, bridge.appVersion()); // it won't come back on by itself: say so once updated
-      upd = { state: "idle" }; startUpdate();
-    } else if (st === "confirm") watchInstall();
+    const st = upd.state; updRead();
+    if (st === "confirm") { watchInstall(); return; }
+    if (st !== "stopped" || !upd.went) return;
+    clearTimeout(stopT); upd.went = false;
+    const w = upd.says, b = blocker(), on = !!b.here && b.on !== 0;
+    if (w.who === "allow" && bridge.canInstallUpdates && !bridge.canInstallUpdates()) { // its switch is greyed out while Auto Blocker is on
+      if (on && !w.also) { upd.says = { ...w, s: "Greyed out? Turn off Auto Blocker" + (b.pause ? " for 30 minutes" : "") + " first", also: true }; paintUpdate(); }
+      return;
+    }
+    if (["blocker", "maybe", "cancelled"].includes(w.who)) {
+      if (b.on === 1) { paintUpdate(); return; } // still on
+      if (w.who === "blocker" && b.on === 0 && !b.pause) localSet(BLOCK_KEY, bridge.appVersion()); // it won't come back on by itself: say so once updated
+    }
+    upd = { state: "idle" }; startUpdate();
   }
   // Turned off by hand for an update that's now in: one line to turn it back on, this once
   let blockerBack = false;
@@ -6446,9 +6497,9 @@ window.SND = (function () {
     const b = blocker(); blockerBack = !!b.here && b.on === 0;
   }
   window.__updateState = function (o) {
+    if (o && o.state === "stopped") { stoppedBy(o.says); return; }
     upd = o || { state: "idle" };
-    if (upd.state === "failed" && REFUSED.includes(upd.error)) { refused(upd.error); return; }
-    if (upd.state === "current") { upd = { state: "idle" }; update = null; toast("Already up to date"); render(); return; }
+    if (upd.state === "current") { upd = { state: "idle" }; update = updateRel = null; toast("Already up to date"); render(); return; }
     if (upd.state === "done") toast("Updated");
     if (upd.state === "confirm") buzz("tick");
     paintUpdate();
@@ -10554,11 +10605,15 @@ window.SND = (function () {
   function updateRow() {
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
-    const ver = bridge.appVersion(), up = !!update;
+    const ver = bridge.appVersion(), up = !!update, w = up && (upd.state === "stopped" ? upd.says : upd.state === "idle" ? updInfo.stop : null), can = !bridge.canInstallUpdates || bridge.canInstallUpdates(), auto = updInfo.auto !== false;
+    const key = (a, t, two) => '<button class="btn wide' + (two ? " secondary" : "") + '" data-action="' + a + '">' + t + "</button>";
     return setHero("updates", up ? updateName || update : ver, up ? "is ready" : (mineName ? mineName + ", " : "") + (updateFailed ? "couldn't check" : "up to date")) + (up && updateAbout ? stDesc(esc(updateAbout)) : "") +
-      (upd.state === "blocked" ? stDesc((upd.sure ? "Auto Blocker stopped the update. " : "It wasn't installed. ") + blockerTxt(upd) + ".") + '<button class="btn wide' + (upd.sure ? "" : " secondary") + '" data-action="open-blocker">Open Auto Blocker</button><button class="btn wide' + (upd.sure ? " secondary" : "") + '" data-action="get-update">Try again</button>'
-        : updBusy() ? stDesc(upd.state === "downloading" ? "Downloading " + Math.max(0, upd.pct) + "%…" : upd.back ? "Installing…" : "Opening the installer…")
-        : '<button class="btn wide' + (up ? "" : " secondary") + '" data-action="get-update">' + (up ? "Update" : "Reinstall") + "</button>") + "</div>";
+      (w ? stDesc(esc(w.t) + (w.s || upd.stuck ? ". " + esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s) : "") + ".") + (w.b ? key("open-stop", esc(w.b)) : "") + key("get-update", "Try again", !!w.b)
+        : updBusy() ? stDesc(upd.state === "downloading" || upd.state === "starting" ? "Downloading " + Math.max(0, upd.pct || 0) + "%…" : upd.state === "confirm" && !upd.back ? "Tap Update on Android's prompt" : "Installing…")
+        : up ? key("get-update", updAlone() ? "Update now" : "Update") : key("check-update", "Check now", true)) +
+      (NEWS && NEWS.list.length ? key("news", "What's new in " + esc(NEWS.v), true) : "") +
+      '<div class="st-group">' + stRow("autoup", "Update automatically", "", "", { sw: { action: "auto-update", v: auto ? "off" : "on", on: auto } }) + "</div>" +
+      (auto && !can ? key("allow-updates", "Allow installs", true) : "") + "</div>";
   }
   // A page of Settings with one thing to say: the answer big, what it's the answer to under it, then what to press
   const setHero = (k, big, under) => '<div class="set-one" id="st-' + k + '"><div class="s-hero lvl"><b>' + esc(cap1(big)) + "</b><span>" + esc(under) + "</span></div>";
@@ -14437,6 +14492,11 @@ window.SND = (function () {
       case "set-page": { const back = !el.dataset.p; setGo(el.dataset.p); slideIn(back ? -1 : 1); break; }
       case "get-update": startUpdate(); break;
       case "open-blocker": openBlocker(); break;
+      case "open-stop": goStop(); break;
+      case "allow-updates": if (bridge.openStop) bridge.openStop("allow", false); break;
+      case "check-update": lastUpdateCheck = 0; checkForUpdate().then(() => { if (!update) toast(updateFailed ? "Couldn't check. Try again" : "Up to date"); }); break;
+      case "news": newsOpen(); break;
+      case "auto-update": if (el.dataset.v === "off") S().autoUpdate = false; else delete S().autoUpdate; save("settings"); updAuto(); render(true); break;
       case "st-open": {
         setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
         const row = document.getElementById("st-" + el.dataset.k);
@@ -15642,6 +15702,13 @@ window.SND = (function () {
       if (sheet.hidden) window.scrollTo(0, 0);
       updateWant = true; lastUpdateCheck = 0; checkForUpdate(); return;
     }
+    if (type === "new" || type === "fix") { // tapped "The … update is in": what's new. Or "… stopped the update": on to the screen that puts it right
+      trayGo(false); if (!sheet.hidden) return; if (view !== "today" || viewDate !== todayISO()) { view = "today"; viewDate = todayISO(); render(true); }
+      window.scrollTo(0, 0); updRead(); if (type === "new") { newsOpen(); return; }
+      if (updInfo.stop) { sent = false; if (!update) { updateWant = false; lastUpdateCheck = 0; checkForUpdate().then(() => stoppedBy(updInfo.stop || null)); } else stoppedBy(updInfo.stop); }
+      else { updateWant = true; lastUpdateCheck = 0; checkForUpdate(); }
+      return;
+    }
     if (type === "pushups") { trayGo(false); repQuick(null); return; } // over whatever is open
     if (type === "workout") { // tapped the workout on the lock screen: its log, where it was left
       if (!S().setupDone || rep) return; const w = peekDay(todayISO()).workout; if (!sheet.hidden && viewDate === todayISO() && !sheetMode) return;
@@ -15664,6 +15731,7 @@ window.SND = (function () {
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
   // app is still opening: what's stored is complete as it is.
   if (changed.size || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
+  updAuto(); fromBefore(); if (updInfo.fresh) setTimeout(() => { updRead(); render(); }, 2500); // its notification may be on its way
   blockerReminder();
   render(true);
   healthSync();
