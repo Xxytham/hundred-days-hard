@@ -1,0 +1,45 @@
+import { setup, app, ok, sum } from "./h.mjs";
+const E = await setup();
+// The phone's side of it, as Live.java does it, kept in localStorage so it outlives the page
+const PHONE = "(" + (() => {
+  const B = window.AndroidBridge; if (!B) return; let hid = false; Object.defineProperty(document, "hidden", { get: () => hid });
+  const g = (k) => JSON.parse(localStorage.getItem("__" + k) || "null"), p = (k, v) => localStorage.setItem("__" + k, JSON.stringify(v));
+  window.L = { state: () => g("live"), log: () => g("log") || [], ended: 0 };
+  B.live = (j) => { const s = JSON.parse(j); s.i = 0; p("live", s); }; B.liveEnd = () => { window.L.ended++; localStorage.removeItem("__live"); }; B.liveLog = () => JSON.stringify(g("log") || []);
+  B.liveTaken = (j) => { if (window.noTake) return; const got = JSON.parse(j), key = (o) => o.t + "|" + o.e + "|" + o.k; p("log", (g("log") || []).filter((x) => !got.some((y) => key(x) === key(y)))); }; B.liveShow = (j) => { window.sample = JSON.parse(j); };
+  let sec = 0;
+  window.tapLog = (after = 90) => { const s = g("live"), x = s && s.sets[s.i]; if (!x || x.ask) return null; sec += after; const l = g("log") || [], o = { id: s.id, d: s.d, y: s.y, e: x.e, k: x.k, n: x.n, g: x.g, u: x.u, w: x.w, r: x.r, t: Math.floor(Date.now() / 1000) + sec, ...(x.kind ? { kind: x.kind } : {}) }; l.push(o); p("log", l); s.i++; p("live", s); return x.t + " / " + x.s; };
+  window.leave = () => { hid = true; document.dispatchEvent(new Event("visibilitychange")); }; window.back = () => { hid = false; document.dispatchEvent(new Event("visibilitychange")); window.__onResume(); };
+}) + ")()";
+const J = {
+  basic: async (q) => {
+    await q.start("push"); await q.tap(".wl5-tick", 300); await q.p.evaluate(() => leave());
+    const s = await q.p.evaluate(() => L.state()); ok("handed over", s && s.sets.length === 26, s && s.sets.length); console.log(s.sets.map((x) => x.t + " | " + x.s).join("\n")); ok("pictures", Object.keys(s.pics).length >= 1 && s.sets[0].p, Object.keys(s.pics)); console.log("size", JSON.stringify(s).length);
+    const said = []; for (let i = 0; i < 3; i++) said.push(await q.p.evaluate(() => tapLog())); ok("words", said.join("; ") === "150 lb × 7 / Bench press, set 2 of 3; 150 lb × 5 / Bench press, set 3 of 3; 55 lb × 11 / Incline dumbbell press, set 1 of 3", said);
+    await q.p.evaluate(() => { window.noTake = true; back(); }); await q.p.waitForTimeout(400); await q.shot("lv1");
+    let w = (await q.today()).workout; const done = (e) => e.setList.filter((x) => x.done !== false).map((x) => x.w + "x" + x.r).join(" ");
+    ok("in place", done(w.exercises[0]) === "150x8 150x7 150x5" && done(w.exercises[1]) === "55x11", [done(w.exercises[0]), done(w.exercises[1])]); ok("rows kept", w.exercises[1].setList.length === 3, w.exercises[1].setList);
+    await q.p.evaluate(() => { window.noTake = false; back(); }); await q.p.waitForTimeout(300); w = (await q.today()).workout; ok("only once", done(w.exercises[0]) === "150x8 150x7 150x5" && done(w.exercises[1]) === "55x11"); ok("taken", (await q.p.evaluate(() => L.log().length)) === 0);
+  },
+  closed: async (q) => { // the app is closed while sets are logged, and opened later
+    await q.start("legs"); await q.p.evaluate(() => { leave(); tapLog(); tapLog(); }); await q.p.reload(); await q.p.waitForTimeout(900); const w = (await q.today()).workout; ok("closed: both in", w.exercises[0].setList.filter((x) => x.done !== false).length === 2, w.exercises[0].setList); ok("closed: taken", (await q.p.evaluate(() => L.log().length)) === 0);
+    await q.p.evaluate(() => window.__shortcut("workout")); await q.p.waitForTimeout(500); await q.shot("lv2"); ok("opens its log", !!(await q.p.$(".wl5-rows")));
+  },
+  changed: async (q) => { // the workout isn't what it was: the row's gone, the exercise is gone, the whole workout is gone
+    await q.start("push"); await q.tap(".wl5-tick", 200); await q.p.evaluate(() => { leave(); tapLog(); tapLog(); tapLog(); });
+    await q.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("__log")); L[0].k = 17; L[1].e = "gone"; L[1].n = "Zottman curl"; L[1].g = "biceps"; L[2].t = L[0].t + 500; localStorage.setItem("__log", JSON.stringify(L)); back(); }); await q.p.waitForTimeout(300);
+    const w = (await q.today()).workout, d = (n) => { const e = w.exercises.find((x) => x.name === n); return e && e.setList.filter((x) => x.done !== false).length; };
+    ok("another row", d("Bench press") === 2, d("Bench press")); ok("comes back", d("Zottman curl") === 1, w.exercises.map((x) => x.name)); ok("third", d("Incline dumbbell press") === 1);
+  },
+  gone: async (q) => { await q.start("push"); await q.p.evaluate(() => { leave(); tapLog(); }); await q.p.evaluate(() => { const L = JSON.parse(localStorage.getItem("__log")); localStorage.setItem("__keep", JSON.stringify(L)); localStorage.setItem("__log", "[]"); back(); }); await q.p.click('[data-action="wl-menu"]'); await q.p.click('[data-action="w-discard"]'); await q.p.waitForTimeout(200); await q.p.evaluate(() => { localStorage.setItem("__log", localStorage.getItem("__keep")); back(); }); await q.p.waitForTimeout(300); const w = (await q.today()).workout; ok("nothing lost", w && w.exercises[0].setList.length === 1 && w.exercises[0].name === "Bench press", w); },
+  saved: async (q) => { // finished before the last one came in
+    await q.start("push"); await q.tap(".wl5-tick", 200); await q.p.evaluate(() => { leave(); tapLog(); const L = localStorage.getItem("__log"); localStorage.setItem("__keep", L); localStorage.setItem("__log", "[]"); back(); });
+    const b = await q.p.$(".wl-key.hold"), r = await b.boundingBox(); await q.p.mouse.move(r.x + 50, r.y + 20); await q.p.mouse.down(); await q.p.waitForTimeout(900); await q.p.mouse.up(); await q.p.waitForTimeout(800);
+    await q.p.evaluate(() => { leave(); }); ok("finished: over", await q.p.evaluate(() => L.ended > 0 && !L.state())); await q.p.evaluate(() => { localStorage.setItem("__log", localStorage.getItem("__keep")); back(); }); await q.p.waitForTimeout(300); const w = (await q.today()).workout; ok("into the saved one", w.saved && w.exercises[0].setList.length === 2 && w.exercises[0].sets === 2, w.exercises[0]);
+  },
+  over: async (q) => { await q.start("push"); await q.tap(".wl5-tick", 200); await q.p.evaluate(() => { window.__skip = 91 * 60000; leave(); }); ok("90 minutes", await q.p.evaluate(() => !L.state())); await q.p.evaluate(() => { back(); window.__skip = 89 * 60000; leave(); }); ok("89 minutes", await q.p.evaluate(() => !!L.state())); await q.p.evaluate(() => back()); await q.tap(".wl5-tick", 100); await q.tap(".ws-x", 300); },
+  practice: async (q) => { const t = await q.p.$('.tab[data-tab="today"]'), r = await t.boundingBox(); await q.p.mouse.move(r.x + 20, r.y + 20); await q.p.mouse.down(); await q.p.waitForTimeout(700); await q.p.mouse.up(); await q.p.waitForTimeout(300); await q.p.click('[data-action="practice-start"]'); await q.p.waitForTimeout(200); for (let i = 0; i < 8; i++) { const st = await q.p.$('[data-action="plan-start"]'); if (st) { await st.click(); break; } await q.p.click('[data-action="plan-next"]'); } await q.p.waitForTimeout(300); await q.tap(".wl5-tick", 200); await q.p.evaluate(() => leave()); ok("practice: nothing", await q.p.evaluate(() => !L.state())); },
+  off: async (q) => { await q.tap(".gear", 300); await q.p.click('[data-action="set-page"][data-p="notes"]'); await q.p.waitForTimeout(300); await q.tap("#st-livenote .st-main", 200); await q.shot("lv3"); await q.tap('[data-action="alerts-show"][data-k="live"]', 200); const s = await q.p.evaluate(() => sample); ok("one to look at", s && s.sets[0].t === "185 lb × 8" && s.pics.a.length > 500, s && s.sets); (await import("node:fs")).writeFileSync((process.env.OUT || "/tmp") + "/log-pic.png", Buffer.from(s.pics.a, "base64")); await q.tap('[data-action="live-notif"]', 200); ok("off kept", (JSON.parse(await q.ls("v1.new")) || JSON.parse(await q.ls("v1"))).settings.liveNotif === false); await q.p.click(".hp-back"); await q.p.click('.tab[data-tab="today"]'); await q.p.waitForTimeout(200); if (!(await q.p.$(".tray-open"))) await q.p.click('.tab[data-tab="today"]'); await q.p.waitForTimeout(300); await q.p.click('[data-action="start-workout"][data-type="push"]'); await q.p.waitForTimeout(200); for (let i = 0; i < 8; i++) { const st = await q.p.$('[data-action="plan-start"]'); if (st) { await st.click(); break; } await q.p.click('[data-action="plan-next"]'); } await q.p.waitForTimeout(300); await q.p.evaluate(() => leave()); ok("off: nothing", await q.p.evaluate(() => !L.state())); },
+};
+const only = process.argv[2] && process.argv[2].split(","), it = Object.entries(J).filter(([k]) => !only || only.includes(k))[Symbol.iterator]();
+await Promise.all([1, 2, 3, 4].map(async () => { for (const [k, j] of it) { const q = await app(E, { init: PHONE, zoom: 130 }); try { await j(q); } catch (e) { ok(k + " ran", false, String(e).slice(0, 400)); } ok(k + " errors", !q.errors.length, q.errors[0]); await q.close(); } })); sum(); await E.end();

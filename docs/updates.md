@@ -30,7 +30,7 @@ How a new version reaches the phones.
 
 ### Trying it
 
-`bench/tests/blocker.mjs` has the page's side. The phone's side needs two APKs signed alike (`TEST=1`, the second with a higher `VERSION`) on an Android 15 emulator: put the second in `noBackupFilesDir/update/`, then `adb shell cmd jobscheduler run -f app.hundreddayshard 103`. After any change to `Update.java`, `UpdateJob.java` or `Stop.java`, do it again: a version that can't update itself leaves everyone behind.
+`bench/tests/blocker.mjs` has the page's side, `bench/phone/update.sh` the phone's: two versions signed alike on a simulator (`phone.sh` sets it up). A normal update, one cut off halfway, one mid-workout, one by a tap, everything that can stop it, the screens that put it right and those that won't open. After any change to `Update.java`, `UpdateJob.java`, `UpdateReceiver.java` or `Stop.java`, run both: a version that can't update itself leaves everyone behind. What it can't show: Samsung's own Auto Blocker, Play Protect, and how soon a real phone counts as put down.
 
 - The release's name and description come from the changelog heading, which the workflow puts in the release's name (`relParts()`, `UpdateJob.words()`). Only that release's own file is ever downloaded: right after a release, GitHub's "latest" link can still hand over the one before.
 - **The web app** opens from its own stored copy at once, on any connection or none, and fetches a newer page in the background, so an update shows one open later (`sw.js`; the copy is only replaced by a complete page of the same or a later build, `<meta name="build">`).

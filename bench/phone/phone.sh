@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# An Android 15 phone on this computer, without a screen, for what a browser can't try: updates, notifications, Health Connect.
+#   phone.sh setup    downloads it once (1 GB, about a minute; 6 GB of disk once used) into ~/android-phone
+#   phone.sh start    starts it in the background and waits until it's up (4 to 8 minutes: there's no hardware help here)
+#   phone.sh apps     builds the helper apps (apps/) and puts them on it
+#   phone.sh stop     turns it off
+# The app's own page crashes on it (its browser needs a real processor), so the page is tested in bench/tests with a pretend
+# phone, and this has the native side. test = runs inside the app's process and calls its classes; seed = writes Health Connect
+# records as if by Samsung Health; screens and blocker = pretend settings screens. They come off with "phone.sh stop" and a new setup.
+set -euo pipefail
+cd "$(dirname "$0")"; P=${PHONE:-$HOME/android-phone}; export ANDROID_AVD_HOME=$P/avd ANDROID_SDK_ROOT=$P/sdk ANDROID_HOME=$P/sdk ANDROID_I_WANT_MY_TCG=yes
+ADB=$P/sdk/platform-tools/adb; G=https://dl.google.com/android/repository
+case "${1:-}" in
+setup)
+  [ -x $P/sdk/emulator/emulator ] && [ -f $P/avd/t35.ini ] && { echo "already there: $P"; exit; }
+  mkdir -p $P/sdk/system-images/android-35/aosp_atd $P/sdk/platforms $P/avd/t35.avd; cd $P
+  curl -sSfo e.zip $G/emulator-linux_x64-17302827.zip & curl -sSfo i.zip $G/sys-img/aosp_atd/x86_64-35_r01.zip & curl -sSfo p.zip $G/platform-tools-latest-linux.zip & wait
+  unzip -q e.zip -d sdk; unzip -q p.zip -d sdk; unzip -q i.zip -d sdk/system-images/android-35/aosp_atd; rm e.zip i.zip p.zip
+  printf 'avd.ini.encoding=UTF-8\npath=%s/avd/t35.avd\ntarget=android-35\n' "$P" > avd/t35.ini
+  printf '%s\n' AvdId=t35 abi.type=x86_64 hw.cpu.arch=x86_64 hw.cpu.ncore=2 hw.ramSize=2560 hw.lcd.width=720 hw.lcd.height=1560 hw.lcd.density=280 image.sysdir.1=system-images/android-35/aosp_atd/x86_64/ tag.id=aosp_atd disk.dataPartition.size=6442450944 hw.keyboard=yes PlayStore.enabled=false > avd/t35.avd/config.ini
+  echo "ready: phone.sh start" ;;
+start)
+  n=$(nproc); cores=$((n > 2 ? n - 2 : 0))-$((n - 1)) # the last two, at the lowest priority, so tests beside it aren't slowed much
+  setsid nohup nice -n 19 taskset -c $cores $P/sdk/emulator/emulator -avd t35 -no-window -no-audio -no-boot-anim -no-snapshot -accel off -gpu swiftshader_indirect -no-metrics -qemu -cpu Haswell > $P/log.txt 2>&1 < /dev/null &
+  for i in $(seq 1 120); do [ "$(timeout 15 $ADB shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && timeout 15 $ADB shell service check package 2>/dev/null | grep -q ": found" && { echo up; exit; }; sleep 5; done
+  echo "not up after 10 minutes: $P/log.txt"; exit 1 ;;
+apps)
+  O=$P/apps; mkdir -p $O; BT=${ANDROID_SDK:-$HOME/android-sdk}/build-tools/35.0.0; AJ=${ANDROID_SDK:-$HOME/android-sdk}/platforms/android-35/android.jar; unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
+  [ -f ~/.android/debug.keystore ] || { mkdir -p ~/.android; keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 9999 -dname CN=debug 2>/dev/null; } # for these four and test builds only, never the app's own
+  for n in test seed screens blocker; do rm -rf $O/$n; mkdir -p $O/$n/c; $BT/aapt2 link -o $O/$n/x.apk -I $AJ --manifest apps/$n/AndroidManifest.xml
+    javac -nowarn --release 17 -d $O/$n/c -cp $AJ $(find apps/$n/src -name '*.java') 2>&1 | grep -v "^Note" || true
+    $BT/d8 --lib $AJ --min-api 30 --output $O/$n $(find $O/$n/c -name '*.class'); (cd $O/$n && zip -q x.apk classes.dex); $BT/zipalign -f 4 $O/$n/x.apk $O/$n.apk; $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android $O/$n.apk
+    [ "${2:-}" = nophone ] || echo "$n: $(timeout 60 $ADB install -r -g $O/$n.apk 2>&1 | tail -1)"; done ;;
+stop) timeout 20 $ADB emu kill ;;
+*) sed -n 2,9p "$0" ;;
+esac

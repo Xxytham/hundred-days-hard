@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every check of the app, three at a time, about 6 minutes: bash bench/tests/run.sh [only these, e.g. '^(t2|k1) ']
+# Every check of the app, three at a time, about 8 minutes: bash bench/tests/run.sh [only these, e.g. '^(t2|k1) ']
 # Results and pictures go to $OUT (a folder of its own in the system's temporary place by default).
 #   t     the main screens and paths (coach, crossing off, days, History, leaving, typing numbers, the race, a workout)
 #   t2    logging, planning, goals, settings, one thing after another
@@ -7,6 +7,8 @@
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
 #   find  finding an exercise with the keyboard up, automatic tasks put back, what counts as not shared
+#   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
+#   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
@@ -47,6 +49,19 @@ party3 ../party.mjs hasty,early,ghost
 party4 ../party.mjs far
 party5 ../party.mjs calls
 saved ../saved.mjs
+words words.mjs
+ways moves/ways.mjs
+d10 moves/d10.mjs
+stall moves/stall.mjs
+play moves/play.mjs a,d 2,3
+flow log/flow.mjs
+win log/win.mjs
+rest log/rest.mjs
+bar3 log/bar3.mjs
+live log/live.mjs
+touch touch.mjs
+acts acts.mjs
+more more/act.mjs
 L
 one() { n=$1; shift; t0=$(date +%s); timeout 300 node "$@" > "$OUT/$n.txt" 2>&1; echo "$n $? $(($(date +%s) - t0))s: $(tail -n 1 "$OUT/$n.txt" | cut -c1-140)"; }
 export -f one; want=${1:-.}

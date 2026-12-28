@@ -1,0 +1,55 @@
+// The owner's rules for words, on every screen: no articles in buttons and labels, nothing long, no " · " strings, nothing that
+// looks like a link, no text under 13 px, no cheering and no reassuring (CLAUDE.md, Words). What was there before this test is in
+// words.json and doesn't fail; anything new does. Say it shorter rather than adding it there: UPDATE=1 rewrites that file.
+import { OUT } from "./out.mjs"; import * as L from "../lib.mjs"; import fs from "node:fs"; import path from "node:path";
+const KNOWN = new URL("./words.json", import.meta.url), known = new Set(fs.existsSync(KNOWN) ? JSON.parse(fs.readFileSync(KNOWN, "utf8")) : []), found = new Map(), errors = [];
+const c = L.checkout("work"), s = await L.serve(c.out), b = await L.chromium.launch(), at = Date.parse("2026-12-24T16:40:00-05:00"); let screens = 0;
+const RULES = () => {
+  const out = [], add = (r, t, e) => out.push([r, t.replace(/\s+/g, " ").trim().slice(0, 160), (e.closest("[data-action]") || e).dataset.action || String(e.className.baseVal === undefined ? e.className : "").split(" ")[0]]);
+  const seen = (e) => { const r = e.getBoundingClientRect(), k = getComputedStyle(e); return r.width > 1 && r.height > 1 && k.visibility !== "hidden" && +k.opacity > 0.05 && !e.closest("[hidden], svg, .sr, .coach-body, .coach-card, [aria-hidden=true]"); };
+  const top = !document.getElementById("sheet").hidden ? "#sheet, #toast" : "body", all = [...document.querySelectorAll(top)].flatMap((r) => [...r.querySelectorAll("*")]).filter(seen);
+  const own = (e) => [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join(" ").trim();
+  const name = /^(The|A|An) [\w' -]+ update\b/; // an update's own name
+  all.forEach((e) => {
+    const k = getComputedStyle(e), t = own(e), hold = e.getAttribute("placeholder");
+    if (e.matches("button, [role=button], .btn, .row-title, .st-label, h1, h2, h3, label") || hold) (hold || e.innerText).split("\n").map((x) => x.trim()).filter(Boolean).forEach((x) => {
+      if (/\b(the|a|an)\b/i.test(x.replace(/\b(a|an) (day|night|week|month|minute|side)\b/gi, "").replace(/\b(day|set|rep) a\b/gi, "")) && !name.test(x)) add("article", x, e);
+      if (e.matches("button, [role=button], .btn") && x.length > 32) add("long button", x, e); });
+    if (!t) return;
+    if (t.includes(" · ")) add("dots", t, e);
+    if (t.length > 110) add("long", t, e);
+    if (k.textDecorationLine.includes("underline")) add("looks like a link", t, e);
+    if (parseFloat(k.fontSize) < 12.9 && /[a-z0-9]/i.test(t)) add("small " + parseFloat(k.fontSize), t, e);
+    if (/!(\s|$)|\b(don.t worry|no worries|great job|well done|nice work|good job|keep it up|you.ve got this|oops|awesome|nothing (is|was|gets) (deleted|lost|shared)|your data (is|stays) safe|rest assured|all set)\b/i.test(t)) add("cheer or reassure", t, e);
+  });
+  return out;
+};
+const key = (r, t) => r + " | " + t.replace(/\d[\d,.:]*/g, "#");
+const open = async (x = {}) => {
+  const o = await L.open(b, s.url, { days: 34, frozen: at, runs: true, theme: "onyx", ai: false, ...x, more: { "hundred-days-hard.seenHistory": "1", "hundred-days-hard.seenTray": "1", ...(x.more || {}) } }), p = o.page; p.setDefaultTimeout(5000); p.on("pageerror", (e) => errors.push(String(e)));
+  await o.ctx.addInitScript((x) => { const B = window.AndroidBridge; if (!B) return; B.live = B.live || (() => {}); B.updateInfo = () => JSON.stringify({ auto: true, quiet: true }); if (x.miss) B.healthMissing = () => JSON.stringify(x.miss); }, { miss: x.miss });
+  await p.goto(s.url); await p.waitForTimeout(1900);
+  const g = { p, wait: (ms) => p.waitForTimeout(ms), click: (q, i = 0) => p.evaluate(([q, i]) => { const e = document.querySelectorAll(q)[i]; if (e) e.click(); return !!e; }, [q, i]), list: (q, a) => p.$$eval(q, (l, a) => [...new Set(l.map((e) => e.dataset[a]).filter((v) => v != null && v !== ""))], a), back: async () => { await p.evaluate(() => window.__appBack && window.__appBack()); await p.waitForTimeout(220); },
+    look: async (where) => { screens++; for (const [r, t, a] of await p.evaluate(RULES)) { const k = key(r, t); if (!found.has(k)) found.set(k, { r, t, a, where }); } }, close: () => o.close() };
+  return g;
+};
+const J = {
+  async settings() { const a = await open({ miss: ["steps"] }); await a.click(".gear"); await a.wait(350); await a.look("settings"); for (const k of await a.list('[data-action="set-page"]', "p")) { await a.click('[data-action="set-page"][data-p=""]'); await a.wait(150); await a.click('[data-action="set-page"][data-p="' + k + '"]'); await a.wait(250); await a.look("settings, " + k); for (const r of await a.list('#main [data-action="st-open"]', "k")) { await a.click('#main [data-action="st-open"][data-k="' + r + '"]'); await a.wait(120); await a.look("settings, " + k + ", " + r); } }
+    await a.click('[data-action="set-page"][data-p=""]'); await a.wait(150); await a.click('[data-action="set-page"][data-p="updates"]'); await a.wait(200); await a.click('[data-action="news"]'); await a.wait(300); await a.look("what's new"); await a.close(); },
+  async setup() { for (const web of [false, true]) { const a = await open({ fresh: true, web, duo: false, theme: undefined }); for (let i = 0; i < 9; i++) { await a.look("setup " + (i + 1)); for (const q of ["su-aim", "su-sex", "su-activity"]) if (await a.click('[data-action="' + q + '"]')) await a.wait(120); await a.look("setup " + (i + 1) + ", filled in"); if (!(await a.click('[data-action="setup-next"]'))) break; await a.wait(300); } await a.close(); } },
+  async history() { const a = await open({ edit: (d) => { d.settings.rowing = true; } }); await a.click('.tab[data-tab="history"]'); await a.wait(500); await a.look("history"); for (const k of await a.list('[data-action="hist"]', "k")) { await a.click('.tab[data-tab="history"]'); await a.wait(200); if (!(await a.click('[data-action="hist"][data-k="' + k + '"]'))) { await a.back(); await a.click('[data-action="hist"][data-k="' + k + '"]'); } await a.wait(350); for (const y of [""].concat(await a.list('[data-action="hist-part"]', "p"))) { if (y) { await a.click('[data-action="hist-part"][data-p="' + y + '"]'); await a.wait(220); } for (let i = 0; i < 6; i++) if (!(await a.click("#main [data-action=why]", i))) break; await a.wait(120); await a.look("history, " + k + (y ? ", " + y : "")); } await a.back(); } await a.close(); },
+  async race() { const a = await open(); await a.click('.tab[data-tab="race"]'); await a.wait(900); await a.look("leaderboard"); for (const q of await a.list("#main [data-action^=lb-]", "action")) { await a.click('#main [data-action="' + q + '"]'); await a.wait(400); await a.look("leaderboard, " + q); await a.back(); } await a.close(); const d = await open({ duo: false }); await d.click('.tab[data-tab="race"]'); await d.wait(600); await d.look("leaderboard, alone"); await d.click('[data-action="lb-pair"]'); await d.wait(500); await d.look("pairing"); await d.close(); },
+  async now() { const a = await open({ test: true, days: 25 }); await a.look("now"); await a.click(".nr-fold"); await a.wait(200); await a.look("now, done"); await a.click('.tab[data-tab="today"]'); await a.wait(500); await a.look("the training sheet"); for (const k of ["push", "squat", "situp", "plank", "jump"]) { await a.click(k === "push" ? ".fab-pu" : '.tr-c[data-k="' + k + '"]'); await a.wait(600); await a.look("counter, " + k); await a.click('[data-action="rep-close"]'); await a.wait(400); if (!(await a.p.$("#tray-wrap.open"))) { await a.click('.tab[data-tab="today"]'); await a.wait(400); } }
+    await a.click(".tr-pty"); await a.wait(600); await a.look("party"); await a.click('[data-action="party-own"][data-v=""]'); await a.wait(200); await a.look("party, one phone"); await a.close(); const t = await open({ test: true, days: 25 }); await t.click(".tt-card"); await t.wait(600); await t.look("the test"); await t.close(); },
+  async work() { const a = await open(); await a.click('.tab[data-tab="today"]'); await a.wait(450); await a.click('#tray [data-action="start-workout"], #tray [data-action="open-workout"]'); await a.wait(800); await a.look("plan"); await a.p.evaluate(() => { const i = document.getElementById("pl-new"); if (i) i.focus(); }); await a.wait(200); await a.look("plan, search"); await a.p.evaluate(() => document.activeElement.blur()); await a.wait(200); for (let i = 0; i < 8 && !(await a.p.$('[data-action="plan-start"]')); i++) { await a.click('[data-action="plan-next"]'); await a.wait(200); } await a.click('[data-action="plan-start"]'); await a.wait(1000); await a.look("log"); for (const q of ["wl-menu", "wl-exmenu", "wl-add-open"]) { await a.click('[data-action="' + q + '"]'); await a.wait(250); await a.look("log, " + q); await a.back(); } await a.click('[data-action="w-edit"]'); await a.wait(250); await a.look("log, reorder"); await a.close(); },
+  async empty() { const f = await open({ duo: false, days: 1, edit: (d) => { d.goals.list = []; Object.keys(d.days).forEach((k) => delete d.days[k]); } }); await f.look("now, first day"); await f.click('.tab[data-tab="history"]'); await f.wait(400); await f.look("history, first day"); for (const k of await f.list('[data-action="hist"]', "k")) { await f.click('[data-action="hist"][data-k="' + k + '"]'); await f.wait(200); await f.look("history, first day, " + k); await f.back(); } await f.close(); },
+};
+await Promise.all(Object.keys(J).map((k) => J[k]().catch((e) => { errors.push(k + " stopped: " + String(e).slice(0, 200)); })));
+// What Android itself shows: buttons in notifications and for what stops an update
+const java = path.join(L.ROOT, "android/src/app/hundreddayshard"); for (const f of ["Stop.java", "Note.java", "Live.java", "Alerts.java"]) for (const m of fs.readFileSync(path.join(java, f), "utf8").matchAll(/(?:\bb = |Action\.Builder\((?:null|[^,"]+), )"([^"]+)"/g)) if (/\b(the|a|an)\b/i.test(m[1])) found.set(key("article", m[1]), { r: "article", t: m[1], a: f, where: "Android" });
+// The changelog's newest section is what everybody reads after the update
+const sec = fs.readFileSync(path.join(L.ROOT, "CHANGELOG.md"), "utf8").split(/^## /m)[1] || ""; for (const l of sec.split("\n").filter((x) => x.startsWith("- "))) if (l.length > 130) found.set(key("long", l), { r: "long", t: l.slice(2, 160), a: "CHANGELOG.md", where: "what's new" });
+if (process.env.UPDATE) { fs.writeFileSync(KNOWN, JSON.stringify([...found.keys()].sort(), null, 1) + "\n"); console.log("words.json: " + found.size); }
+const fresh = [...found].filter(([k]) => !process.env.UPDATE && !known.has(k)); fresh.forEach(([, x]) => console.log("BAD ", x.r + ":", x.t, "(" + x.where + ", " + x.a + ")")); errors.forEach((e) => console.log("BAD ", e));
+fs.writeFileSync(OUT + "words.json", JSON.stringify([...found.values()], null, 1));
+console.log(screens + " screens, " + [...found.keys()].filter((k) => known.has(k)).length + " from before, " + (fresh.length ? fresh.length + " new" : "nothing new")); await b.close(); s.close(); c.drop(); process.exit(fresh.length || errors.length ? 1 : 0);
