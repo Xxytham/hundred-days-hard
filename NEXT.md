@@ -11,7 +11,7 @@ v1.19 (code 134) is out. The next one is v1.20, code 135.
 
 ## Starting the chat for it
 
-Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. A plan made there goes along under "Settled so far", and a go said there counts in the new chat. Push `NEXT.md` first: the new chat starts from what's on `main`.
+Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", and a go said there counts in the new chat. Push `NEXT.md` first: the new chat starts from what's on `main`.
 
 `create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` only if the owner named one. Title: `v1.20 ` and what it's about in one to three words ("v1.20 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 

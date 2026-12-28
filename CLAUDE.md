@@ -30,6 +30,8 @@ The owner is not a programmer and reads on a phone.
 From an audit of the chat that made v1.9 to v1.19 (2026-12-28).
 
 - **One chat per update** (`NEXT.md`). That chat reread 467,000 tokens at every step by the end; a new one starts at about 60,000.
+- **Test what changed, then everything once.** While going back and forth with the owner, run only the checks for that part (`bash bench/tests/run.sh '^(k1|words) '`), show them a picture, and change it again if they want. The full run comes once they're happy, right before the release, and never gets skipped. Of all the working time, 56% was tests and builds.
+- **One chat builds, the home chat plans.** While an update is being built, the owner plans the next one in the home chat, which reads, searches, draws and writes `NEXT.md`, and doesn't touch the app. Never two chats changing the app at once: it's one file with one version number, and everybody gets what's released.
 - **Never wait inside a command.** Long tests, builds and releases run in the background while you do something else, and nothing is polled with `sleep`: a third of all tool time went there. Don't leave a helper idle for five minutes either: its next step pays for everything it knows again.
 - **Helpers:** lookups go to a small model. A big release gets a fresh pair of eyes before it ships: give it the code and what it's meant to do, not your opinion (one found 9 real problems in 15 minutes). Build it yourself unless the parts are truly separate: the app is one file, and merging costs more than it saves. Stop helpers nobody is waiting for.
 - **Faster:** measure, take the worst thing first, keep only what's measurably better, and give the real numbers (`ROUND2.md`, `bench/`).
