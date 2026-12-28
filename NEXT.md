@@ -23,7 +23,9 @@ The owner, 2026-12-28, to the suggestion of a forecast: "That sounds great, mayb
 - **Goals page:** the next one to come true as a day sheet from the future, then a row per goal: estimate, days early or late, and a ruler from today to day 100 with both dates on it.
 - **One goal:** the line so far, going on dotted to the goal with how sure it is as a fading wedge, your pace against the pace the date needs, and the steps on the way, each with its date.
 - **After a set that brings a goal closer:** the days between are torn off, and the new date is on top. A big moment, only for a goal that moved by a day or more, once a workout.
-- **Leaderboard:** one line, "By Sunday", where both scores are heading.
+- **Leaderboard:** one line, "Likely final score", where both scores are heading.
+- **You see each other's goals** (the owner: "I think we should be able to see each other's goals, doing a head to head should mean most things like that are shared, for now no need to worry about toggling on and off"). Goals has You and the other's name on top; theirs can be read, not changed, and one they reached can be cheered. No switch for it. The one exception to look at: a body weight goal shows a weight, and sharing weight already has its own switch in the head to head, so theirs only shows if they share weight.
+- **Its words** (the owner: "Are you remembering the kind of copy we'd need here for it to make sense?"): "On pace for" = the day they'll get there, everywhere; "by Feb 6" and "Goal date" = the day they want; "7 days early", "9 days late" only next to both; "Log 2 more" instead of "No estimate yet".
 - **Honest:** no estimate before 3 sessions over 2 weeks, none when it's going the other way, and never one further off than a year.
 - **Goals people have now stay as they are** (steps ticked by hand), get a date if they want one, and turn into the new kind only when the owner of them says so. Old backups open.
 - **With it:** new exercises start with three sets, chart labels grow with the text size, and Back from a workout's plan keeps the picks.
