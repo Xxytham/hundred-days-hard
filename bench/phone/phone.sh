@@ -30,6 +30,11 @@ setup)
 start)
   n=$(nproc); cores=$((n > 2 ? n - 2 : 0))-$((n - 1)) # the last two, at the lowest priority, so tests beside it aren't slowed much
   setsid nohup nice -n 19 taskset -c $cores $P/sdk/emulator/emulator -avd t35 -no-window -no-audio -no-boot-anim -no-snapshot -accel off -gpu swiftshader_indirect -no-metrics -qemu -cpu Haswell > $P/log.txt 2>&1 < /dev/null &
+  # Android kills its own system when it's slow to answer, and here it always is: ten times the patience. Read at the start, so the
+  # first time it's set as early as it can be and Android starts over; from then on it's in the file.
+  for i in $(seq 1 100); do [ -n "$(timeout 15 $ADB shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r')" ] && break; sleep 3; done
+  if [ "$(timeout 15 $ADB shell getprop ro.hw_timeout_multiplier | tr -d '\r')" != 10 ]; then timeout 60 $ADB root > /dev/null; sleep 3; timeout 60 $ADB wait-for-device
+    timeout 60 $ADB shell 'echo ro.hw_timeout_multiplier=10 > /data/local.prop; chmod 600 /data/local.prop; setprop ro.hw_timeout_multiplier 10; stop; sleep 1; start'; fi
   awake 200 && { echo up; exit; }
   echo "not up after 10 minutes: $P/log.txt"; exit 1 ;;
 apps)
