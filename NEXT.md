@@ -4,12 +4,17 @@ v1.19 (code 134) is out. The next one is v1.20, code 135.
 
 ## Waiting
 
-- **Planning v1.20 (started 2026-12-28, nothing picked, no go).** The owner: "Lets start planning the next update. Take a very quick look, let me know what you think you'd like to work on, and plan how we organize builder and tester and planner chats". Suggested: Train together (a workout with your head-to-head partner, live on both phones), with a small fix list.
+- **Planning v1.20: Train together (started 2026-12-28; being planned, no go).** The owner: "make sure workout performance affects it [the leaderboard], and detail how the ui would look, maybe a quick brief bar, it definitely needs to be persistent and still allow users to log and search and even use the rest of the app normally. No building chat yet". Drawn: https://claude.ai/artifact/B8aDW8EZVcsmRHKQm8ZesU (8 screens). Proposed, not agreed:
+  - **The bar:** 68 px at the very top of every screen, the log and the search included, so the keyboard and the keys at the bottom never cover it. You left, them right: what each is doing (last set, or the rest), over one steel bar that gets a plate per finished set, gold for a new best. The page moves down for it. Left half = your workout, right half = both workouts side by side, with Cheer.
+  - **No starting or inviting:** the two are paired already. When one starts, the other's phone shows it with "Train too"; when both train, it's on.
+  - **Their new best** lights up in the bar, not full screen, so it never lands on top of a set being typed. The big moment is the end: what you lifted together, and each one's best set.
+  - **Points:** a workout is 3 for doing it and up to 2 more for the share of its lifts that matched or beat last time, against your own numbers only. Still 4 a week and 100 in all; 18 of the 100 then come from how you lift, 10 now. Has to start on a Monday, on both phones at once, and past weeks keep their scores (`LEADERBOARD.md`).
+  - **With it:** a cheer as a notification, two workouts in one day.
+  - The owner: "It was alright, no worries about the leaderboard" about its first Monday.
 - **Find out first: the update that didn't go in by itself.** `bench/phone/update.sh run` on v1.19 (2026-12-28): 24 of 27 fine, and the three that failed are one thing. After the job was refused twice (a workout, then a party's hold), the third `cmd jobscheduler run -f` started no install at all within a minute (no `PackageInstallerSession` in the log). An untouched job a little later did go in. Not known whether it's the app (`UpdateJob`, `Update.away()`, `free()`), Android's wait after a refusal, or the slow simulator.
 - **Once v1.20 is out, ask the owner:** did it install itself overnight, with a notification in the morning? With Auto Blocker on, what does the app say, and which screen opens? (v1.19 brought both; neither could be tried on a real Samsung.)
 - **The owner decides:** registering with Google before 2027, or Android will refuse updates from outside the stores. Free for up to 50 phones (`docs/updates.md`).
 - **Words the new test found** (`bench/tests/words.json`), to shorten with the next change to those screens, then `UPDATE=1 node bench/tests/words.mjs`: "Open the switch" (what stops an update), "Middle of the range", "Lay the phone down", "Where does the phone go?", "Shows the time", "Scan to get the app", "Finish every task to cross a day off", and three long explanations behind a ? (energy, strength and rowing compared).
-- **The first Monday on the leaderboard was December 28:** ask how it went (`ROUND2.md`, part 1, step 3).
 
 ## Starting the chat for it
 
