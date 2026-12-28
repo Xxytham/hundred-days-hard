@@ -23,7 +23,8 @@ public class PrivacyActivity extends Activity {
                 + "its backup file in Download/100 Days Hard. The one exception is the head to head, and only if you pair with someone.\n\n"
                 + "A head to head is between two phones that paired in the same room. The other person sees your first name, how many of your daily tasks "
                 + "you did each day, your workouts, new bests, days in a row, rowing times and your best set in the week's contest, whether you logged food and landed on your target (as points, never what or how much), "
-                + "and, unless you switch them off, how much your weight has changed (never your weight) and your workout as it goes, set by set. It is locked on your phone and can only be opened on the other one: "
+                + "the goals you set, how far along they are and the best sets behind them (a body weight goal only as how much is left to go), "
+                + "and, unless you switch them off, how much your weight has changed or has left to go (never your weight) and your workout as it goes, set by set. It is locked on your phone and can only be opened on the other one: "
                 + "the server that passes it on can't read it. What you eat, your sleep, heart rate, age and sex are never sent. Leaving, in Settings under Head to head, deletes what you shared.\n\n"
                 + "You can turn access off at any time in Health Connect.");
         ScrollView s = new ScrollView(this);

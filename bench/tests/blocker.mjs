@@ -27,7 +27,7 @@ const run = async (n, opt, f) => {
 const R = "The Pretend update is ready", SAY = "Auto Blocker stopped the update / Turn it off for 30 minutes, then come back / Open Auto Blocker / Try again";
 const list = [
   () => run("by itself", {}, async (q) => {
-    q.ok("the note", (await q.line()) === R + " / Installs while you're away / Update now", await q.line()); q.ok("the phone is told once it's found", (await q.log("found")).includes("found 1.12 3000000"), await q.log("found")); await q.shot("note");
+    q.ok("the note", (await q.line()) === R + " / Installs once you lock your phone / Update now", await q.line()); q.ok("the phone is told once it's found", (await q.log("found")).includes("found 1.12 3000000"), await q.log("found")); await q.shot("note");
     await q.p.evaluate(() => { Object.defineProperty(document, "hidden", { get: () => true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }); q.ok("left with nothing going", (await q.log("hold")).pop() === "hold 0 true", await q.log("hold"));
     await q.p.evaluate(() => { delete document.hidden; }); await q.p.click("#update-banner .nt-x"); await q.wait(500); q.ok("put away", (await q.line()) === "", await q.line()); }),
   () => run("switched off", { info: { auto: false }, edit: (d) => { d.settings.autoUpdate = false; } }, async (q) => { q.ok("asks for a tap", (await q.line()) === R + " / Only for testing / Update", await q.line()); q.ok("the phone knows", (await q.log("auto")).pop() === "auto false", await q.log("auto")); }),

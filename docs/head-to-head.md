@@ -1,6 +1,14 @@
 # Head to head and the Leaderboard
 
-Read `LEADERBOARD.md` too: it holds the owner's rules. "Since v1.20" is the newest, then "Since v1.13".
+Read `LEADERBOARD.md` too: it holds the owner's rules. "Since v1.21" is the newest, then v1.20, then v1.13.
+
+## Since v1.21: each other's goals, and the likely final score
+- **Goals cross in the same box** (`goalShare()` in `lbSend()`, `goals: { t, z: their day 100, l: [...] }`), worked out on the phone they belong to: up to 10 open and 6 reached, with the last 14 days logged for the line. `cleanGoals()` lets only numbers, dates and short names in; `themGoals()` puts them in `goalView()`'s shape. A phone on v1.20 or earlier sends none ("Shows once Dad updates") and drops ours unread.
+- **No body weight ever crosses.** `PrivacyActivity` promises "never your weight", so a body weight goal goes as what's left to go: every number in it is the distance to the goal, and it isn't sent at all with Share weight change off (`duo.weight === false`). The owner had agreed to showing the weight; this keeps the promise the other person was given. `goals.mjs pair` looks for any weight in what's sent, `found` for one that could be worked out of pull-ups (it could, before the release: `aimBody()`).
+- **Goals from before v1.21 stay private**, because they were written when nobody else could see them (`sh`).
+- **A reached goal is a win** (`k: "goal"`, `i` = its id, `b: 1` = body weight, only the change), so it's on the Leaderboard and can be cheered there or on Goals: the same cheer, `week|goal|id`, kept for a year instead of three weeks.
+- **`sealBox()`** leaves out lines, then goals, when the box would be over the server's 24,000 characters.
+- **Likely final score** (`scoreLikely()`, `likelyRow()`): what each of you has, plus a usual day's tasks and food for the days left, plus workouts and new bests as often as usual, up to what a week allows. "Usual" = this week's full days and the last 3 closed weeks, which both phones have, so both show the same two numbers. Hidden until two full days have been counted by the points of now, and on Sunday evening.
 
 ## Since v1.20: training together, and the points
 

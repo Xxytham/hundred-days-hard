@@ -88,7 +88,7 @@ final class Duo {
     static String what(String id) {
         String[] p = id.split("\\|", 3);
         String k = p.length > 1 ? p[1] : "", n = p.length > 2 ? p[2] : "";
-        return "best".equals(k) && !n.isEmpty() ? n : "row".equals(k) ? n + " m" : "week".equals(k) ? "Your week" : "weight".equals(k) ? "Your weight" : "run".equals(k) ? "Your days in a row" : "";
+        return "best".equals(k) && !n.isEmpty() ? n : "row".equals(k) ? n + " m" : "week".equals(k) ? "Your week" : "weight".equals(k) ? "Your weight" : "run".equals(k) ? "Your days in a row" : "goal".equals(k) ? "Your goal" : "";
     }
 
     // ---------- a workout on the lock screen ----------

@@ -219,6 +219,7 @@ public class MainActivity extends Activity {
         super.onStop();
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
+        io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
     }
 
     @Override

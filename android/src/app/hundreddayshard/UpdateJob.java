@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 /**
  * Updates while the app is closed (Update has the steps). Three jobs: every six hours or so, with a connection, it asks GitHub
  * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and it goes in
- * once the phone has been put down. Android runs all three when it's up anyway, and none on a low battery.
+ * about a minute after the phone is locked, or once it has been put down (v1.21). Android runs all three when it's up anyway, and none on a low battery.
  *
  * Switched off, or where Android wants a tap, it says so instead: one notification per version, in the daytime only. Tapping
  * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()).
@@ -65,16 +65,20 @@ public class UpdateJob extends JobService {
     @Override
     public boolean onStartJob(JobParameters params) {
         IO.execute(() -> {
-            boolean again = false;
+            boolean again = false, put = params.getJobId() == Update.PUT;
             try {
                 switch (params.getJobId()) {
                     case Update.GET: again = !get(this); break;
-                    case Update.PUT: again = !Update.away(this) && Update.ready(this) != null && Update.stopped(this) == null; break; // something's going, or the phone was picked up: the next quiet moment
+                    case Update.PUT: // something's going, or the screen is still on: in a minute or two, for as long as the app was just left. Then once the phone's put down
+                        boolean left = params.getExtras().getInt("left") == 1;
+                        again = !Update.away(this) && Update.ready(this) != null && Update.stopped(this) == null && (!left || Update.soon(this));
+                        break;
                     default: check(this);
                 }
             } catch (Throwable ignored) { // no connection, or GitHub is busy: the next one says it
             } finally {
                 jobFinished(params, again);
+                if (put && !again) Update.next(this);
             }
         });
         return true;
@@ -104,7 +108,7 @@ public class UpdateJob extends JobService {
             getting = null;
             Thread.interrupted();
         }
-        Update.next(c);
+        if (MainActivity.visible) Update.next(c); else Update.left(c);
         return true;
     }
 

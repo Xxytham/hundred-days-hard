@@ -14,6 +14,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PersistableBundle;
 import android.os.PowerManager;
 import android.provider.MediaStore;
 
@@ -138,14 +139,40 @@ final class Update {
                         .setBackoffCriteria(HOUR / 2, JobInfo.BACKOFF_POLICY_EXPONENTIAL).build());
             } else {
                 js.cancel(GET);
-                boolean idle = age < 72 * HOUR; // a phone that never counts as put down: from then on, any time its screen is off
                 JobInfo was = js.getPendingJob(PUT);
-                if (was != null && was.isRequireDeviceIdle() == idle) return;
+                if (soon(c)) { // the app has just been left: a minute from now, then again and again until the screen is off
+                    if (was != null && was.getMinLatencyMillis() > 0) return;
+                    PersistableBundle just = new PersistableBundle();
+                    just.putInt("left", 1); // so the job knows when it's time to stop trying and wait for the phone to be put down
+                    js.schedule(new JobInfo.Builder(PUT, job).setRequiresBatteryNotLow(true).setPersisted(true).setExtras(just).setMinimumLatency(MINUTE)
+                            .setBackoffCriteria(MINUTE, JobInfo.BACKOFF_POLICY_LINEAR).build());
+                    return;
+                }
+                boolean idle = age < 72 * HOUR; // a phone that never counts as put down: from then on, any time its screen is off
+                if (was != null && was.isRequireDeviceIdle() == idle && was.getMinLatencyMillis() == 0) return;
                 JobInfo.Builder b = new JobInfo.Builder(PUT, job).setRequiresBatteryNotLow(true).setPersisted(true).setRequiresDeviceIdle(idle);
                 if (!idle) b.setPeriodic(6 * HOUR);
                 js.schedule(b.build());
             }
         } catch (Exception ignored) { }
+    }
+
+    private static final long MINUTE = 60000L, SOON = 90 * MINUTE;
+
+    /** The app was left a moment ago, or the download has just come in with it closed (v1.21): the owner locks the phone and wants it
+     *  in, not once it has lain still for an hour. */
+    static void left(Context c) {
+        if (ready(c) == null) return;
+        prefs(c).edit().putLong("soon", System.currentTimeMillis() + SOON).commit();
+        JobScheduler js = c.getSystemService(JobScheduler.class);
+        if (js != null) js.cancel(PUT); // the minute starts now
+        next(c);
+    }
+
+    /** Still within an hour and a half of that. */
+    static boolean soon(Context c) {
+        long s = prefs(c).getLong("soon", 0) - System.currentTimeMillis();
+        return s > 0 && s <= SOON;
     }
 
     /** Is nothing going that an update would cut short? The app isn't on the screen, the screen is off, and no workout, count,
