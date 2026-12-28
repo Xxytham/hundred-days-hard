@@ -321,6 +321,46 @@ final class Paper {
     }
 
     /** An update: a new sheet with its name on it, one corner coming up. */
+    /** The stamp of the leaderboard: a name in a double frame, in red ink that didn't take everywhere. w and h of its outer frame. */
+    private void stamp(float x, float y, float w, float h, String who, long seed) {
+        Paint line = fill(Art.RED);
+        line.setStyle(Paint.Style.STROKE);
+        cv.save(); cv.rotate(-4, x + w / 2, y + h / 2);
+        int layer = cv.saveLayer(x - 4, y - 4, x + w + 4, y + h + 4, null);
+        line.setStrokeWidth(h * 0.055f); cv.drawRoundRect(new RectF(x, y, x + w, y + h), h * 0.1f, h * 0.1f, line);
+        float in = h * 0.085f;
+        line.setStrokeWidth(h * 0.022f); cv.drawRoundRect(new RectF(x + in, y + in, x + w - in, y + h - in), h * 0.05f, h * 0.05f, line);
+        float size = h * 0.56f;
+        Paint t = sans(size, true, Art.RED);
+        while (t.measureText(who) > w - h * 0.42f && size > h * 0.2f) t = sans(size -= h * 0.02f, true, Art.RED);
+        cv.drawText(who, x + (w - t.measureText(who)) / 2, y + h / 2 + size * 0.35f, t);
+        Random r = new Random(seed);
+        Paint gone = fill(0xFF000000); gone.setBlendMode(BlendMode.CLEAR);
+        for (int i = 0; i < w * h / 9; i++) { gone.setAlpha(255); cv.drawCircle(x + r.nextFloat() * w, y + r.nextFloat() * h, h * (0.004f + r.nextFloat() * r.nextFloat() * 0.022f), gone); }
+        cv.restoreToCount(layer); cv.restore();
+    }
+
+    /** A slip with their stamp on it. */
+    static Bitmap cheer(Context c, String who) {
+        Paper p = new Paper(c);
+        float x = 4, y = 3, w = 74, h = 38;
+        p.open(x + w + 4, 46);
+        p.cv.rotate(-1.5f, x + w / 2, y + h / 2);
+        p.paper(p.torn(x, y, w, h, 1.3f), y, y + h, 1.3f);
+        p.stamp(x + 8, y + 7, w - 16, h - 12, who, who.hashCode());
+        return p.bm;
+    }
+
+    static Bitmap cheerBig(Context c, String who) {
+        Paper p = new Paper(c);
+        float W = 320, x = 5, y = 5, w = W - 10, h = 86;
+        p.open(W, y + h + 7);
+        p.cv.rotate(-0.7f, x + w / 2, y + h / 2);
+        p.paper(p.torn(x, y, w, h, 2.1f), y, y + h, 2);
+        p.stamp(x + (w - 176) / 2, y + 15, 176, h - 26, who, who.hashCode());
+        return p.bm;
+    }
+
     static Bitmap update(Context c, String name) {
         Paper p = new Paper(c);
         float most = p.narrow ? 92 : 128, bind = 6.5f, pad = 9, x = 3, y = 1.5f, h = 41;

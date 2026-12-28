@@ -47,7 +47,7 @@ function phone({ local, frozen, ai, runs }) {
   const say = (name, ret) => (...a) => { const s = a.map(String).join("|"); B.bridge += s.length; if (B.log) B.calls.push(name + " " + s); return typeof ret === "function" ? ret(...a) : ret; };
   const later = (f) => setTimeout(f, 5);
   window.AndroidBridge = {
-    widgetUpdate: say("widgetUpdate"), boardFacts: say("boardFacts"), goalsSent: say("goalsSent", ""), notifyStatus: say("notifyStatus", "granted"), notifyPermission: say("notifyPermission"),
+    widgetUpdate: say("widgetUpdate"), duo: say("duo"), boardFacts: say("boardFacts"), goalsSent: say("goalsSent", ""), notifyStatus: say("notifyStatus", "granted"), notifyPermission: say("notifyPermission"),
     alerts: say("alerts", '{"ok":true,"off":[],"held":false,"bg":true,"last":0,"n":0}'), alertsFix: say("alertsFix"), alertsShow: say("alertsShow"),
     updateApp: say("updateApp"), canInstallUpdates: say("canInstallUpdates", true), aiStatus: say("aiStatus", () => later(() => window.__aiStatus(ai ? "available" : "unavailable"))), aiDownload: say("aiDownload"),
     aiGenerate: say("aiGenerate", () => later(() => window.__aiResult({ ok: true, text: "A steady day so far. Keep the pace easy this evening and get to bed on time." }))),

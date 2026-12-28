@@ -6,6 +6,9 @@
 //                key itself, sent once each has the other's promise; ok = the person saw the same number on both phones.
 //   POST /two    {id, key, s, box?}         a pair's two boxes. Each phone leaves its week in its own (s = 0 or 1), locked
 //                with a key only the two phones have, and gets the other's back. id and key are worked out from it.
+//                If the other is training right now, live = {box, at}: see below.
+//   POST /live   {id, key, s, box?}         the same two while they train: the workout as it goes, a small box of its own,
+//                locked with the same key. Only for a pair that's there. The other's comes back as long as it's under 3 hours old.
 //   POST /two    {id, key, leave: true}     over: both boxes are deleted, and the other phone is told once it asks.
 //   POST /party  {id, c, door?, lock?, show?, box?, gone?}   up to eight phones in one party. They find each other like a pair does: asking at
 //                the same moment from the same network. lock = the promises of everyone who's there, which makes them a party;
@@ -15,7 +18,7 @@
 //   DELETE /me   {id, key}                  the public board (up to v1.9-beta.5) is off. This deletes someone's entry from
 //                it, which the app does by itself after updating. Everything else it had answers "closed".
 // Nothing is logged.
-const DAY = 86400000, ALIVE = 8000, SEATS = 8, KEEP = 400, MAXBOX = 24000, PAIRS = 40;
+const DAY = 86400000, ALIVE = 8000, SEATS = 8, KEEP = 400, MAXBOX = 24000, PAIRS = 40, MAXLIVE = 9000, LIVE = 3 * 3600000;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const no = (error, status = 400) => json({ error }, status);
@@ -71,7 +74,7 @@ async function two(req, env, now) {
   let p = await DB.prepare("SELECT * FROM pairs WHERE id = ?").bind(b.id).first();
   if (p && p.key_hash !== hash) return no("key", 403);
   if (b.leave) {
-    if (p) await DB.prepare("UPDATE pairs SET gone = 1, box0 = NULL, box1 = NULL, at = ? WHERE id = ?").bind(now, b.id).run();
+    if (p) await DB.batch([DB.prepare("UPDATE pairs SET gone = 1, box0 = NULL, box1 = NULL, at = ? WHERE id = ?").bind(now, b.id), DB.prepare("DELETE FROM lives WHERE id = ?").bind(b.id)]);
     else await DB.prepare("INSERT INTO pairs (id, key_hash, at, gone) VALUES (?, ?, ?, 1) ON CONFLICT DO NOTHING").bind(b.id, hash, now).run(); // left before anything was sent: the other phone still hears it
     return json({ ok: true });
   }
@@ -84,12 +87,27 @@ async function two(req, env, now) {
     if (j && j.n > PAIRS) return no("busy", 429);
     await DB.batch([
       DB.prepare("INSERT INTO pairs (id, key_hash, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, hash, now),
-      DB.prepare("DELETE FROM joins WHERE day < ?").bind(day), DB.prepare("DELETE FROM pairs WHERE at < ?").bind(now - KEEP * DAY),
+      DB.prepare("DELETE FROM joins WHERE day < ?").bind(day), DB.prepare("DELETE FROM pairs WHERE at < ?").bind(now - KEEP * DAY), DB.prepare("DELETE FROM lives WHERE id NOT IN (SELECT id FROM pairs)"),
     ]);
   }
   await (box ? DB.prepare("UPDATE pairs SET box" + s + " = ?, at" + s + " = ?, at = ? WHERE id = ?").bind(box, now, now, b.id) : DB.prepare("UPDATE pairs SET at = ? WHERE id = ?").bind(now, b.id)).run();
   p = await DB.prepare("SELECT * FROM pairs WHERE id = ?").bind(b.id).first();
-  return json({ ok: true, now, box: p["box" + (1 - s)] || null, at: p["at" + (1 - s)] || 0 });
+  const live = await theirs(DB, b.id, s, now);
+  return json({ ok: true, now, box: p["box" + (1 - s)] || null, at: p["at" + (1 - s)] || 0, ...(live ? { live } : {}) });
+}
+
+// The other one's workout as it goes, unless it's from long ago
+async function theirs(DB, id, s, now) {
+  const l = await DB.prepare("SELECT * FROM lives WHERE id = ?").bind(id).first(), at = l && l["at" + (1 - s)], box = l && l["box" + (1 - s)];
+  return box && at > now - LIVE ? { box, at } : null;
+}
+async function live(req, env, now) {
+  const b = await read(req, MAXLIVE + 1000); if (!b || !hex(b.id, 32) || !hex(b.key, 64)) return no("bad");
+  const DB = env.DB, s = b.s === 1 ? 1 : 0, box = typeof b.box === "string" && b.box.length <= MAXLIVE && B64.test(b.box) ? b.box : null; if (b.box != null && !box) return no("bad");
+  const p = await DB.prepare("SELECT key_hash, gone FROM pairs WHERE id = ?").bind(b.id).first();
+  if (!p) return no("none", 404); if (p.key_hash !== await sha(b.key)) return no("key", 403); if (p.gone) return json({ ok: true, gone: true });
+  if (box) await DB.prepare("INSERT INTO lives (id, box" + s + ", at" + s + ") VALUES (?1, ?2, ?3) ON CONFLICT (id) DO UPDATE SET box" + s + " = ?2, at" + s + " = ?3").bind(b.id, box, now).run();
+  return json({ ok: true, now, live: await theirs(DB, b.id, s, now) });
 }
 
 async function party(req, env, now) {
@@ -141,6 +159,7 @@ export default {
       if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
       if (path === "/pair" && req.method === "POST") return await pair(req, env, now);
       if (path === "/two" && req.method === "POST") return await two(req, env, now);
+      if (path === "/live" && req.method === "POST") return await live(req, env, now);
       if (path === "/party" && req.method === "POST") return await party(req, env, now);
       if (path === "/me" && req.method === "DELETE") return await forget(req, env);
       if (path === "/board" || path === "/me" || path.startsWith("/w/")) return no("closed", 410);

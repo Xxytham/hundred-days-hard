@@ -36,6 +36,8 @@ import java.nio.file.Files;
  * The page is asleep meanwhile. As it leaves it hands over every set still to come ("live.json"), sets logged here go into a
  * list of their own ("liveLog"), written down before the button does anything else, and stay there until the page has saved
  * them and says so.
+ *
+ * With someone to train with (Duo), a set logged here goes across at once, and how far they are stands above the next set.
  */
 public class Live extends BroadcastReceiver {
     static final String CHANNEL = "live";
@@ -103,8 +105,8 @@ public class Live extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
         String what = i.getAction() == null ? "" : i.getAction();
-        if (what.startsWith("log:")) tick(c, i.getLongExtra("id", 0), i.getIntExtra("i", -1));
-        else if (what.equals("ready")) buzzReady(c);
+        if (what.startsWith("log:")) { if (tick(c, i.getLongExtra("id", 0), i.getIntExtra("i", -1))) across(c, true); }
+        else if (what.equals("ready")) { buzzReady(c); across(c, false); }
         else if (what.equals("off")) { // swiped away: not again for this workout. After 90 minutes without a set Android says the same, and then it may
             JSONObject s = read(c);
             if (s == null || s.optLong("till") > System.currentTimeMillis()) prefs(c).edit().putLong(OFF, i.getLongExtra("id", 0)).apply();
@@ -112,28 +114,53 @@ public class Live extends BroadcastReceiver {
         } else if (what.equals("look")) c.getSystemService(NotificationManager.class).cancel(LOOK);
     }
 
-    /** Logs the set that was shown. at = its place in the list, so a second tap on the same button does nothing. */
-    private static synchronized void tick(Context c, long id, int at) {
+    /** What was logged goes to whoever's training too, and theirs comes back. On a thread of its own: Android gives a tap about ten seconds. */
+    private void across(Context c, boolean send) {
+        JSONObject s = read(c);
+        if (s == null || s.optJSONObject("duo") == null) return;
+        PendingResult done = goAsync();
+        new Thread(() -> {
+            try {
+                String say = Duo.live(c, s, send);
+                if (say != null) with(c, s.optLong("id"), say);
+            } catch (Throwable ignored) {
+            } finally { done.finish(); }
+        }).start();
+    }
+
+    private static synchronized void with(Context c, long id, String say) {
+        try {
+            JSONObject s = read(c); // it may have moved on meanwhile
+            if (s == null || MainActivity.visible || s.optLong("id") != id || say.equals(s.optString("with"))) return;
+            s.put("with", say);
+            if (write(c, s)) post(c, s);
+        } catch (Exception ignored) { }
+    }
+
+    /** Logs the set that was shown, and says whether it did. at = its place in the list, so a second tap on the same button does nothing. */
+    private static synchronized boolean tick(Context c, long id, int at) {
         try {
             JSONObject s = read(c);
             long now = System.currentTimeMillis();
-            if (s == null || s.optLong("id") != id || s.optInt("i") != at) return;
-            if (now - s.optLong("here") < 1000) return; // a double tap isn't two sets
+            if (s == null || s.optLong("id") != id || s.optInt("i") != at) return false;
+            if (now - s.optLong("here") < 1000) return false; // a double tap isn't two sets
             JSONArray sets = s.getJSONArray("sets");
-            if (at < 0 || at >= sets.length()) return;
+            if (at < 0 || at >= sets.length()) return false;
             JSONObject x = sets.getJSONObject(at);
-            if (x.optInt("ask") == 1) return;
+            if (x.optInt("ask") == 1) return false;
             JSONObject o = new JSONObject().put("id", id).put("d", s.optString("d")).put("y", s.optString("y")).put("e", x.optString("e")).put("k", x.optInt("k")).put("n", x.optString("n"))
                     .put("g", x.optString("g")).put("u", x.optString("u")).put("w", x.optDouble("w", 0)).put("r", x.optInt("r")).put("t", now / 1000);
             if (x.has("kind")) o.put("kind", x.optString("kind"));
             JSONArray log = new JSONArray(log(c));
             log.put(o);
-            if (!prefs(c).edit().putString(LOG, log.toString()).commit()) return; // not written down: the button stays as it is
+            if (!prefs(c).edit().putString(LOG, log.toString()).commit()) return false; // not written down: the button stays as it is
             s.put("i", at + 1).put("at", now).put("here", now).put("need", x.optInt("need")).put("till", now + 90 * 60000L);
+            Duo.set(s, x, now);
             write(c, s);
             buzz(c, new long[] {0, 45}, new int[] {0, 255});
             post(c, s);
-        } catch (Exception ignored) { }
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     /** About when this person is usually ready for the next set. Never late: a buzz that comes minutes after says nothing. */
@@ -192,6 +219,7 @@ public class Live extends BroadcastReceiver {
         b.setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setOngoing(true).setOnlyAlertOnce(true).setCategory(Notification.CATEGORY_WORKOUT).setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentTitle(x != null ? x.optString("t") : "Every set is done").setContentText(x != null ? x.optString("s") : "Tap to finish " + s.optString("name", "the workout").toLowerCase(java.util.Locale.US))
                 .setContentIntent(open(c)).setTimeoutAfter(Math.max(1000, s.optLong("till") - System.currentTimeMillis()));
+        if (!s.optString("with").isEmpty()) b.setSubText(s.optString("with"));
         if (at > 0 && x != null) b.setWhen(at).setShowWhen(true).setUsesChronometer(true); else b.setShowWhen(false);
         if (x != null) {
             Bitmap pic = pic(s.optJSONObject("pics"), x.optString("p"));

@@ -1,0 +1,254 @@
+package app.hundreddayshard;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.math.BigInteger;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Iterator;
+
+/**
+ * The head to head while the app is closed (v1.20): a cheer from the other one becomes a notification, looked for about once an
+ * hour (SyncJob), and with a workout on the lock screen (Live) every set logged there goes across at once, as if the app were
+ * open, and brings back how far they are.
+ *
+ * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share. It never
+ * leaves the phone, and it's gone once the two part. The lock is the page's own (TweetNaCl's secretbox: XSalsa20 and
+ * Poly1305), so either side opens what the other has locked. Everything from "the lock" down is plain Java and runs on a
+ * computer too: bench/tests/lock.mjs checks it against the page's.
+ */
+final class Duo {
+    private Duo() { }
+
+    private static final String KEPT = "duo", TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive";
+
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
+
+    /** From the page: {url, id, key, s, lock, name, seen: the last cheer it has shown, live: the same while training}, or "" when there's nobody (any more). */
+    static void from(Context c, String json) {
+        if (json == null || json.isEmpty()) prefs(c).edit().remove(KEPT).remove(TOLD).remove(TOLD_LIVE).apply();
+        else prefs(c).edit().putString(KEPT, json).apply();
+        SyncJob.schedule(c);
+    }
+
+    static boolean on(Context c) { return !prefs(c).getString(KEPT, "").isEmpty(); }
+
+    // ---------- about once an hour: did they cheer? ----------
+
+    static void check(Context c) {
+        try {
+            if (MainActivity.visible || !on(c) || !Note.may(c)) return;
+            java.time.LocalTime t = java.time.LocalTime.now();
+            if (t.getHour() >= 22 || Today.quiet(Today.read(c))) return; // nothing at night: the next one in the morning says it
+            JSONObject d = new JSONObject(prefs(c).getString(KEPT, "{}")), r = ask(d, "/two", null);
+            JSONObject box = r == null ? null : open(d.optString("lock"), r.optString("box"));
+            JSONObject l = box == null || box.optInt("s") == d.optInt("s") ? null : box.optJSONObject("cheers");
+            if (l == null) return;
+            long told = Math.max(prefs(c).getLong(TOLD, 0), d.optLong("seen")), last = told;
+            String what = "";
+            int n = 0;
+            for (Iterator<String> i = l.keys(); i.hasNext(); ) {
+                String k = i.next();
+                long at = l.optLong(k);
+                if (at <= told) continue;
+                n++;
+                if (at > last) { last = at; what = what(k); }
+            }
+            if (n == 0) return;
+            prefs(c).edit().putLong(TOLD, last).apply();
+            Note.cheer(c, d.optString("name", "They"), n == 1 ? what : n + " times", "race");
+        } catch (Exception ignored) { } // no connection: the next hour
+    }
+
+    /** What a cheer was for, from its id: week|kind|which. */
+    static String what(String id) {
+        String[] p = id.split("\\|", 3);
+        String k = p.length > 1 ? p[1] : "", n = p.length > 2 ? p[2] : "";
+        return "best".equals(k) && !n.isEmpty() ? n : "row".equals(k) ? n + " m" : "week".equals(k) ? "Your week" : "weight".equals(k) ? "Your weight" : "run".equals(k) ? "Your days in a row" : "";
+    }
+
+    // ---------- a workout on the lock screen ----------
+
+    /** A set was logged there: into what the other phone gets. s = Live's own state; its "duo" is the page's hand-over with mine in it. */
+    static void set(JSONObject s, JSONObject x, long now) {
+        try {
+            JSONObject d = s.optJSONObject("duo"), m = d == null ? null : d.optJSONObject("mine");
+            if (m == null) return;
+            m.put("lt", now).put("nx", JSONObject.NULL);
+            JSONArray sets = s.optJSONArray("sets"), l = m.optJSONArray("x");
+            JSONObject nx = sets == null ? null : sets.optJSONObject(s.optInt("i"));
+            if (nx != null && nx.optString("e").equals(x.optString("e"))) m.put("nx", new JSONArray().put(nx.optString("n")).put(nx.optDouble("w", 0)).put(nx.optInt("r")).put(nx.optString("u")));
+            if ("warm".equals(x.optString("kind"))) return;
+            if (l == null) m.put("x", l = new JSONArray());
+            JSONArray e = null;
+            for (int i = 0; i < l.length(); i++) if (l.getJSONArray(i).optString(0).equals(x.optString("n"))) e = l.getJSONArray(i);
+            if (e == null) l.put(e = new JSONArray().put(x.optString("n")).put(x.optString("u")).put(new JSONArray()));
+            e.getJSONArray(2).put(new JSONArray().put(x.optDouble("w", 0)).put(x.optInt("r")).put(0));
+            if (m.isNull("b")) m.put("b", new JSONArray().put(l.length() - 1).put(0));
+        } catch (Exception ignored) { }
+    }
+
+    /** Sends it, and says what came back: "Dad, 7 sets" for beside the workout, or null. A cheer in it is a notification of its own. */
+    static String live(Context c, JSONObject s, boolean send) {
+        try {
+            JSONObject d = s.optJSONObject("duo"), m = d == null ? null : d.optJSONObject("mine");
+            if (m == null) return null;
+            JSONObject r = ask(d, "/live", send ? seal(d.optString("lock"), new JSONObject(m.toString()).put("c", System.currentTimeMillis()), 1024) : null), l = r == null ? null : r.optJSONObject("live");
+            JSONObject t = l == null ? null : open(d.optString("lock"), l.optString("box"));
+            if (t == null || t.optInt("s") == d.optInt("s")) return null;
+            JSONObject ch = t.optJSONObject("ch");
+            JSONArray at = ch != null && ch.optLong("to") == m.optLong("id") ? ch.optJSONArray("at") : null;
+            long last = 0, told = Math.max(prefs(c).getLong(TOLD_LIVE, 0), d.optLong("seen"));
+            for (int i = 0; at != null && i < at.length(); i++) last = Math.max(last, at.optLong(i));
+            if (last > told) {
+                prefs(c).edit().putLong(TOLD_LIVE, last).apply();
+                if (!MainActivity.visible) Note.cheer(c, d.optString("name", "They"), "Your workout", "workout");
+            }
+            JSONArray x = t.optJSONArray("x");
+            int n = 0;
+            for (int i = 0; x != null && i < x.length(); i++) n += x.optJSONArray(i) == null || x.optJSONArray(i).optJSONArray(2) == null ? 0 : x.optJSONArray(i).optJSONArray(2).length();
+            boolean now = t.optLong("id") > 0 && l.optLong("at") > r.optLong("now") - 20 * 60000L;
+            return !now || n == 0 ? null : d.optString("name", "They") + (t.optLong("end") > 0 ? " is done, " : ", ") + n + (n == 1 ? " set" : " sets");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    // ---------- the server ----------
+
+    private static JSONObject ask(JSONObject d, String path, String box) throws Exception {
+        JSONObject q = new JSONObject().put("id", d.optString("id")).put("key", d.optString("key")).put("s", d.optInt("s"));
+        if (box != null) q.put("box", box);
+        String url = d.optString("url");
+        if (!url.startsWith("https://")) return null;
+        HttpURLConnection h = (HttpURLConnection) new URL(url + path).openConnection();
+        try {
+            h.setConnectTimeout(5000);
+            h.setReadTimeout(5000); // a tap on the lock screen has about ten seconds for everything
+            h.setRequestMethod("POST");
+            h.setRequestProperty("content-type", "text/plain");
+            h.setDoOutput(true);
+            try (OutputStream o = h.getOutputStream()) { o.write(q.toString().getBytes(StandardCharsets.UTF_8)); }
+            if (h.getResponseCode() != 200) return null;
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] b = new byte[8192];
+            try (InputStream in = h.getInputStream()) { for (int n; (n = in.read(b)) > 0 && out.size() < 1 << 18; ) out.write(b, 0, n); }
+            return new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+        } finally {
+            h.disconnect();
+        }
+    }
+
+    /** What was locked, or null when it wasn't with this key, or was changed on the way. */
+    static JSONObject open(String lock, String box) {
+        try {
+            byte[] t = unlock(hex(lock), Base64.getDecoder().decode(box));
+            return t == null ? null : new JSONObject(new String(t, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Filled up with spaces to a round size first, as the page does. */
+    static String seal(String lock, JSONObject o, int size) {
+        byte[] t = o.toString().getBytes(StandardCharsets.UTF_8), all = Arrays.copyOf(t, t.length + (size - t.length % size) % size), nonce = new byte[24];
+        Arrays.fill(all, t.length, all.length, (byte) ' ');
+        new SecureRandom().nextBytes(nonce);
+        return Base64.getEncoder().encodeToString(lock(hex(lock), nonce, all));
+    }
+
+    // ---------- the lock ----------
+
+    static byte[] hex(String s) {
+        byte[] b = new byte[s.length() / 2];
+        for (int i = 0; i < b.length; i++) b[i] = (byte) Integer.parseInt(s.substring(2 * i, 2 * i + 2), 16);
+        return b;
+    }
+
+    /** nonce (24), tag (16), then the text. */
+    static byte[] lock(byte[] key, byte[] nonce, byte[] text) {
+        byte[] m = new byte[32 + text.length];
+        System.arraycopy(text, 0, m, 32, text.length);
+        byte[] s = stream(key, nonce, m), body = Arrays.copyOfRange(s, 32, s.length), tag = tag(Arrays.copyOf(s, 32), body), out = new byte[40 + text.length];
+        System.arraycopy(nonce, 0, out, 0, 24);
+        System.arraycopy(tag, 0, out, 24, 16);
+        System.arraycopy(body, 0, out, 40, body.length);
+        return out;
+    }
+
+    static byte[] unlock(byte[] key, byte[] box) {
+        if (key.length != 32 || box.length < 40) return null;
+        byte[] nonce = Arrays.copyOf(box, 24), body = Arrays.copyOfRange(box, 40, box.length), first = stream(key, nonce, new byte[32]);
+        if (!java.security.MessageDigest.isEqual(tag(first, body), Arrays.copyOfRange(box, 24, 40))) return null;
+        byte[] m = new byte[32 + body.length];
+        System.arraycopy(body, 0, m, 32, body.length);
+        return Arrays.copyOfRange(stream(key, nonce, m), 32, m.length);
+    }
+
+    private static int le(byte[] b, int i) { return b[i] & 255 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255) << 16 | (b[i + 3] & 255) << 24; }
+
+    private static void le(byte[] b, int i, int v) { for (int k = 0; k < 4; k++) b[i + k] = (byte) (v >>> 8 * k); }
+
+    private static final int[] SIGMA = {0x61707865, 0x3320646e, 0x79622d32, 0x6b206574};
+
+    /** Salsa20's twenty rounds over a key and sixteen bytes. */
+    private static int[] rounds(int[] in) {
+        int[] x = in.clone();
+        int[][] q = {{0, 4, 8, 12}, {5, 9, 13, 1}, {10, 14, 2, 6}, {15, 3, 7, 11}, {0, 1, 2, 3}, {5, 6, 7, 4}, {10, 11, 8, 9}, {15, 12, 13, 14}};
+        for (int r = 0; r < 10; r++) for (int[] p : q) {
+            x[p[1]] ^= Integer.rotateLeft(x[p[0]] + x[p[3]], 7);
+            x[p[2]] ^= Integer.rotateLeft(x[p[1]] + x[p[0]], 9);
+            x[p[3]] ^= Integer.rotateLeft(x[p[2]] + x[p[1]], 13);
+            x[p[0]] ^= Integer.rotateLeft(x[p[3]] + x[p[2]], 18);
+        }
+        return x;
+    }
+
+    private static int[] state(byte[] key, int[] four) {
+        int[] s = new int[16];
+        for (int i = 0; i < 4; i++) { s[5 * i] = SIGMA[i]; s[1 + i] = le(key, 4 * i); s[11 + i] = le(key, 16 + 4 * i); s[6 + i] = four[i]; }
+        return s;
+    }
+
+    /** XSalsa20 over the text. */
+    private static byte[] stream(byte[] key, byte[] nonce, byte[] text) {
+        int[] h = rounds(state(key, new int[] {le(nonce, 0), le(nonce, 4), le(nonce, 8), le(nonce, 12)}));
+        byte[] sub = new byte[32], out = new byte[text.length];
+        int[] at = {0, 5, 10, 15, 6, 7, 8, 9};
+        for (int i = 0; i < 8; i++) le(sub, 4 * i, h[at[i]]);
+        for (int n = 0; n * 64 < text.length; n++) {
+            int[] s = state(sub, new int[] {le(nonce, 16), le(nonce, 20), n, 0}), x = rounds(s);
+            byte[] b = new byte[64];
+            for (int i = 0; i < 16; i++) le(b, 4 * i, x[i] + s[i]);
+            for (int i = 0; i < 64 && n * 64 + i < text.length; i++) out[n * 64 + i] = (byte) (text[n * 64 + i] ^ b[i]);
+        }
+        return out;
+    }
+
+    /** Poly1305. */
+    private static byte[] tag(byte[] key, byte[] text) {
+        BigInteger p = BigInteger.ONE.shiftLeft(130).subtract(BigInteger.valueOf(5)), h = BigInteger.ZERO, r = num(key, 0, 16, false).and(new BigInteger("0ffffffc0ffffffc0ffffffc0fffffff", 16));
+        for (int i = 0; i < text.length; i += 16) h = h.add(num(text, i, Math.min(16, text.length - i), true)).multiply(r).mod(p);
+        byte[] v = h.add(num(key, 16, 16, false)).toByteArray(), out = new byte[16];
+        for (int i = 0; i < 16 && i < v.length; i++) out[i] = v[v.length - 1 - i];
+        return out;
+    }
+
+    private static BigInteger num(byte[] b, int at, int n, boolean one) {
+        byte[] v = new byte[n + 2];
+        for (int i = 0; i < n; i++) v[n + 1 - i] = b[at + i];
+        if (one) v[1] = 1;
+        return new BigInteger(1, v);
+    }
+}

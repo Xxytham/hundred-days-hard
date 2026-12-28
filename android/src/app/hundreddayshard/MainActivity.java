@@ -535,6 +535,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void live(String json) { Live.from(MainActivity.this, json, visible); }
 
+        /** The head to head, for while the app is closed (Duo): cheers, and training together from the lock screen. "" = nobody. */
+        @JavascriptInterface
+        public void duo(String json) { io.execute(() -> Duo.from(MainActivity.this, json)); }
+
         @JavascriptInterface
         public void liveEnd() { Live.end(MainActivity.this); }
 

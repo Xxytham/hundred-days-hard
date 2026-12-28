@@ -29,7 +29,7 @@ import java.util.List;
 final class Note {
     private Note() { }
 
-    static final int DAY = 7, UPDATE = 8, EVENING = 9;
+    static final int DAY = 7, UPDATE = 8, EVENING = 9, CHEER = 12; // 10 and 11 are Live's
     private static final String SHOWN = "noteShown";
 
     static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
@@ -126,6 +126,17 @@ final class Note {
             if (open || !Today.today().equals(s.optString("date")) || Left.tasks(s).isEmpty()) nm.cancel(EVENING);
             else evening(c, s, true);
         } catch (Exception ignored) { }
+    }
+
+    /** Someone cheered: their stamp on a slip, and what for. where: what a tap opens. */
+    static void cheer(Context c, String who, String what, String where) {
+        if (!may(c)) return;
+        Parts p = new Parts();
+        p.title = "cheered"; p.says = who + " cheered"; p.small = what; p.big = what.isEmpty() ? null : what;
+        p.pic = () -> Paper.cheer(c, who);
+        p.open = () -> Paper.cheerBig(c, who);
+        Notification.Builder b = new Notification.Builder(c, channel(c, "cheers")).setContentTitle(p.says).setContentText(what).setContentIntent(open(c, 15, where)).setAutoCancel(true);
+        send(c, CHEER, b, p);
     }
 
     static void update(Context c, String version, String name, String about) {
@@ -299,10 +310,10 @@ final class Note {
         c.getSystemService(NotificationManager.class).notify(id, b.build());
     }
 
-    /** The three kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
-    static final String[] KINDS = {"goals", "evening", "updates"};
+    /** The four kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
+    static final String[] KINDS = {"goals", "evening", "cheers", "updates"};
     private static final String[][] SAYS = {{"Goals and your day", "When you reach a goal, reach your calorie range or finish every task while the app is closed"},
-            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Updates", "When there's a new version of the app"}};
+            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Cheers", "When the one you're head to head with cheers"}, {"Updates", "When there's a new version of the app"}};
 
     static void channels(Context c) { for (String id : KINDS) channel(c, id); }
 
