@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.21 · The Forecast update: the day you'll reach each goal
+- A goal is a number and a day now. What you log says when you'll get there.
+- Open one for your line, your pace, the pace you need and the steps on the way.
+- A set that brings a goal closer tears off the days between. Reach one and see.
+- Head to head: see each other's goals and cheer the ones reached. Body weight only shows what's left to go.
+- Leaderboard: likely final score, for both of you.
+- Goals from before stay as they are, and only you see them. Change turns one into a number.
+- Updates go in about a minute after you lock your phone.
+- New exercises start with three sets. Back from a workout's plan keeps your picks.
+
 ## v1.20 · Train together: every set, on both phones
 - Both lifting? A bar on top shows you two, a plate for every set. No inviting.
 - Tap their half for both workouts side by side, and cheer. A new best shines in the bar.

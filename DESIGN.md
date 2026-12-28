@@ -177,6 +177,15 @@ When every task is ticked, the coach writes a note of its own, and for that note
 - Reduced motion: still bands, no colour trail, no blinking, the text appears at once; the buzzes stay.
 This is the only place a third typeface appears.
 
+## Goals: a date from the future (v1.21)
+
+A goal is a day on the calendar that hasn't come yet, so it's drawn with the calendar's own things:
+- **The next one is that day's sheet**, off the pad already. A row per goal under it, each with a ruler: red = today, a square at the day you'll get there (green in time, ink late), and **a ring of blue marker round the day you want**. Every ruler on the page has the same scale.
+- **Blue ring = the day you want**, wherever it is: the ruler, the chart, the month it's picked from. It's drawn by hand and never quite closes. Nothing else is ringed in blue.
+- One goal: the line so far, then dots to the goal, in a wedge as wide as it's unsure. The wedge is how the page says "about": never write it.
+- **Closer** (after a lift's last set): the days between are torn off the pad, faster and faster, and the new date lands. **Reached:** today's sheet with the number on it, a thick green ring drawn round it in one go, and as it closes the days that weren't needed fly out at you and stay in the air. The one place where the marker is green. It's the calendar's biggest moment, so it's black in every theme, like the counter's room.
+- "On pace for" = the day you'll get there; "by Feb 6" and "Goal date" = the day you want; "7 days early" and "9 days late" only beside both.
+
 ## The day sheet's top
 
 The weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. No status dots (the owner called the green one an AI cliché): nothing shows while backups are fine, and a small "Back up" key appears by the date when one is due.

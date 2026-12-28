@@ -33,6 +33,8 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 - New points start on a Monday, on both phones at once; past weeks keep their scores.
 - Training together: nobody starts it or invites. Their new best stays in the bar, the big moment is the end. A cheer for every set they finish.
 
+**v1.21, the owner's words:** "I think we should be able to see each other's goals, doing a head to head should mean most things like that are shared, for now no need to worry about toggling on and off". So: goals cross by themselves, read only, and a reached one is a win to cheer. A body weight goal shows what's left to go, never a weight, because that's what both were promised. One line more under the scores: "Likely final score", where both are heading.
+
 **v1.17, the owner's words:** "This section also makes no sense, and 'A day.' out of nowhere also makes no sense. Make the leaderboard simpler", "No need for loser line". So: the scores, today, Points as one plain list with both of you in it, then the wins. The loser line, the seven small scales and the page about points are gone.
 
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
