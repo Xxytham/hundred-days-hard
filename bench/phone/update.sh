@@ -9,7 +9,7 @@ cd "$(dirname "$0")"; R=$(cd ../.. && pwd); P=${PHONE:-$HOME/android-phone}; A=$
 if [ "${1:-}" = build ]; then
   set -e; rm -rf $W; mkdir -p $W/b; (cd $R && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v$(sed -n 's/^name=//p' android/VERSION)-TEST.apk $W/a.apk)
   cp -r $R/android $R/tools $R/app.html $R/CHANGELOG.md $W/b/; rm -f $W/b/android/*.apk; printf 'code=9900\nname=99.0\n' > $W/b/android/VERSION
-  sed -i '0,/^# Changelog$/s//# Changelog\n\n## v99.0 · The Pretend update: only for testing\n- One: the first thing.\n/' $W/b/CHANGELOG.md; (cd $W/b && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v99.0-TEST.apk $W/b.apk); exit
+  sed -i '0,/^# Changelog$/s//# Changelog\n\n## v99.0 · The Pretend update: only for testing\n- One: the first thing.\n/' $W/b/CHANGELOG.md; (cd $W/b && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v99.0-TEST.apk $W/b.apk); sed -n 's/^name=//p' $R/android/VERSION > $W/v; exit
 fi
 a() { timeout 90 $A "$@"; }; ins() { a shell "am instrument -w $* tt.t/tt.T" 2>&1 | sed 's/INSTRUMENTATION_RESULT: //' | grep -av "^INSTR"; }
 ver() { a shell "dumpsys package $APP" 2>/dev/null | grep -am1 versionName | sed 's/.*=//' | tr -d ' \r'; }; note() { a shell 'dumpsys notification --noredact' 2>/dev/null | grep -a -A45 "pkg=$APP" | grep -a "android.title=" | head -1 | sed 's/.*String (\(.*\))/\1/' | tr -d '\r'; }
@@ -19,7 +19,7 @@ till() { for i in $(seq 1 15); do [ "$($1)" = "$2" ] && break; sleep 3; done; $1
 fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; a shell "appops set $APP REQUEST_INSTALL_PACKAGES ${1:-allow}; input keyevent KEYCODE_SLEEP"; }
 [ -f $W/b.apk ] || { echo "update.sh build first"; exit 1; }
 ./phone.sh awake || exit 1; sys() { a shell pidof system_server | tr -d '\r'; }; was=$(sys); a shell pm list packages 2>/dev/null | grep -q "tt.t" || { echo "phone.sh apps first"; exit 1; }
-a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(sed -n 's/^name=//p' $R/android/VERSION); fresh
+a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(cat $W/v 2>/dev/null || sed -n 's/^name=//p' $R/android/VERSION); fresh
 B='{"app":"100-days-hard","days":{"2026-12-28":{"kcal":2000}}}' # whole and readable, or the app rightly won't update: no copy of everything, no update
 x=$(ins -e do gets -e how bad,500,half,noparts); has "a damaged download is thrown away" "$x" "1 bad=Stopped file"; has "GitHub down" "$x" "HTTP 500"; has "cut off halfway: kept" "$x" ".apk.part"; has "and carried on" "$x" "4 noparts=got 99.0.apk"
 ins -e do bridge2 -e backup "'$B'" -e wait 1500 >/dev/null; has "a workout going" "$(ins -e do live -e till 90)" "free=false"; job; sleep 6; ok "mid-workout it waits" "$(ver)" "$V"
