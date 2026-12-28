@@ -1,6 +1,6 @@
 ---
 name: ui-unslop
-description: Visual guardrail against AI-generated and template-looking interfaces, the visual counterpart of the unslop writing skill. Use whenever you design, mock up, restyle or review any screen, component, icon, chart or animation in 100 Days Hard (and on the redesign branch, always). Run it while designing, then again as a review pass on screenshots before showing the owner anything.
+description: Visual guardrail against AI-generated and template-looking interfaces, the visual counterpart of the unslop writing skill. Use whenever you design, mock up, restyle or review any screen, component, icon, chart or animation in 100 Days Hard. Run it while designing, then again as a review pass on screenshots before showing the owner anything.
 ---
 
 # UI unslop
@@ -9,11 +9,13 @@ The unslop skill keeps the app's words from reading as machine-written. This ski
 
 ## Core rule
 
-Every visual choice needs a reason that comes from **this app's own idea** (the direction written in `DESIGN.md` once chat 1 picks one). The question is what the chosen reference object would do, not what apps usually do. If the only reason for a choice is "that's how apps look", change it.
+Every visual choice needs a reason that comes from **this app's own idea** (the tear-off day calendar in `DESIGN.md`). The question is what the chosen reference object would do, not what apps usually do. If the only reason for a choice is "that's how apps look", change it.
 
 Equally: don't swap one cliché for its opposite cliché (brutalist black borders on everything, random rotation, "quirky" hand-drawn squiggles). Being different only works if it means something.
 
 ## The kit to avoid
+
+This is about everyday screens. The big moments (celebrations, Party, the counter's black room) use light, weight and motion as hard as they like, as long as they come from the app's own things.
 
 Check every screen against these. Each hit needs a reason tied to the design idea, or it goes.
 
@@ -27,7 +29,7 @@ Check every screen against these. Each hit needs a reason tied to the design ide
 
 ### Colour and light
 - **Purple, indigo or blue-to-pink gradients**, gradient text, "aurora" blobs, mesh backgrounds.
-- **Glow**: coloured outer shadows, glowing borders, neon rings. (The current coach card has a gradient edge and glow; that's one to rethink.)
+- **Glow**: coloured outer shadows, glowing borders, neon rings. Light in a big moment (a celebration, Party) is something else: it's part of the scene.
 - **Gym-app dark mode**: near-black background with a single neon lime, electric orange or cyan accent.
 - **Default framework palettes**: Tailwind's emerald-500, rose-500, zinc and slate greys, shadcn defaults. Pick colours from the reference.
 - **Colour as decoration.** Colour should mean something, the way the bumper-plate colours mean plate weights. A colour that means nothing is noise.
@@ -65,28 +67,20 @@ Check every screen against these. Each hit needs a reason tied to the design ide
 ### Motion
 - **Something moving on every tap**: springy scale-downs, bounces, staggered fade-up on every list, page transitions that slide everything.
 - **Idle motion**: pulsing dots, breathing glows, looping gradients.
-- Follow the Motion rules in `CLAUDE.md`: motion only in answer to a tap, short, small, transform and opacity only. A few moments can be special (the food bars filling, the TNT blast) because they're rare.
+- Follow the Motion rules in `CLAUDE.md`: everyday motion answers a tap or news, short and small, transform and opacity only. The big moments have their own rule there: they get everything.
 
-### Words on screen (with the unslop skill)
+### Words on screen
 - " · " separated lists of counts ("5 lifts up · 3 new bests · 1 down"), exclamation marks, "Oops!", "You're all set!", "Let's get started", "Unlock", "Level up", "Crush it", "Journey".
 - Labels that describe the UI ("Your stats overview") instead of naming the thing ("Sleep").
 - Explainer text under every element. If something needs a paragraph to be understood, change the design.
 
 ## Where to look instead
 
-Start from a physical or cultural reference that has nothing to do with apps, then let it decide layout, type, colour, corners, marks and motion. Directions that fit a 100-day lifting challenge:
-
-- **A training logbook**: ruled paper, columns of figures, a pencil mark for a set done, a date in the margin, crossings-out kept. Dense, tabular, quiet.
-- **Gym hardware**: stamped steel, plate colours that mean weights, knurling, stencilled numbers, a loading chart bolted to the wall.
-- **A scoreboard or timing board**: segmented numerals, fixed grid, a few strong colours, numbers as the main event.
-- **A printed race bib, ticket or training plan poster**: big numbers, rules, perforations, a strict typographic grid.
-- **A wall calendar with 100 squares** you cross off, one day at a time.
-
-Pick one in chat 1 and write down its rules in `DESIGN.md`: typefaces, colour tokens and what each colour means, corners, how things are grouped, what a "mark" looks like, how numbers are set, what moves. From then on, apply those rules and stop reaching for the kit.
+The app's own idea is chosen: a tear-off day calendar on a wall, with real things on it (paper, a loaded bar, a belt, a stamp), and a black room where the phone counts. Its rules are in `DESIGN.md`. When something isn't covered there, ask what that object would do, done with care and money, then add the answer. Plain isn't the goal: avoiding the kit should make the app look more expensive, never emptier or simpler.
 
 ## Review pass (run on screenshots before showing the owner)
 
-Take 412×915 screenshots of every screen you touched, in light and dark, and check:
+Take 412×915 screenshots of every screen you touched, in Onyx at 130% text first (the owner's phone), then light and dark, then 360 px at 150%, and check:
 
 1. **Logo test.** Cover the app's name. Could this be any other fitness app or a generic template? If yes, it isn't done.
 2. **Kit count.** Count cards, pills, stock icons, gradients, glows and grey eyebrow labels on the screen. Each one needs a reason from `DESIGN.md`.
@@ -94,7 +88,8 @@ Take 412×915 screenshots of every screen you touched, in light and dark, and ch
 4. **Colour meaning.** For each colour on screen, say what it means. Drop the ones that mean nothing.
 5. **Squint test.** Blur your eyes (or downscale the screenshot to 25%). The structure should still read, without boxes doing all the work.
 6. **Thumb test.** The things used mid-workout are in reach of the thumb on a 6.9" phone, and tap targets are at least 44 px.
-7. **Words.** Run the unslop skill on every string you added or changed.
-8. **Reference test.** For three random elements, say which rule in `DESIGN.md` produced them.
+7. **Words.** The Words rules in `CLAUDE.md`, and `bench/tests/words.mjs`.
+8. **Worth it test.** Does it look expensive? If it's become plain, empty or childish while losing the kit, it isn't done either.
+9. **Reference test.** For three random elements, say which rule in `DESIGN.md` produced them.
 
-Report what you found and what you changed. If something stays on purpose, say why in one line.
+Fix what you find.

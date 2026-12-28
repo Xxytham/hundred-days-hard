@@ -1,18 +1,18 @@
 # Design: Cross it off
 
-The chosen direction for the redesign (picked by the owner in chat 1, 2026-11-30). Every screen follows these rules. When something isn't covered here, ask what a tear-off wall calendar printed with care would do, then add the answer to this file.
+The look the owner picked (2026-11-30). Every screen follows it. When something isn't covered here, ask what a tear-off wall calendar printed with care would do, then add the answer to this file.
 
-Reference mockup: `design/mockups/mock-calendar2.html` (published at https://claude.ai/artifact/2Y6JXmYUiEKQzVcac1fWgd). The earlier directions in `design/mockups/` were not picked; don't borrow from them unless this file says so.
+**It should feel expensive and sophisticated, never plain.** Fewer boxes and fewer words leave room for things made with real care: paper, steel, leather, ink, light. A screen that's only become emptier or simpler isn't finished, and neither is one with big childish buttons.
 
 ## The idea
 
 A **tear-off day calendar** on the wall: one sheet per day, its number printed huge, a binding strip on top and a block underneath that gets thinner as the days go. Behind it, a **100-square wall chart** where each finished day is filled in.
 
-A day where every task is done gets **crossed off**: one stroke of red marker through its number on the sheet, and its square turns red in the hundred. That is the app's one reward. Red means "done", nothing else. (Chat 1 called this a "red-letter day"; the owner dropped that name in chat 2.)
+A day where every task is done gets **crossed off**: one stroke of red marker through its number on the sheet, and its square turns red in the hundred. That's the day's reward; beating your best, a cheer and a win have their own. Red means "done", nothing else.
 
 What it borrows from apps that do this well:
-- One hero per screen (Oura, Whoop): on Today, the day number; in the workout remote, the weight; in Stats, the section's headline figure.
-- A reward for a whole day, not every tap (Streaks' gold days): crossing the day off.
+- One hero per screen (Oura, Whoop): on Now, the day number; in the workout, the weight; on a page of History, its headline figure.
+- Rewards for things that were earned, not for every tap (Streaks' gold days): crossing the day off, a new best, a win.
 - A real-world convention done properly (Flighty's airport boards): paper, binding, perforation, print, all drawn with care rather than suggested.
 - A dark mode with its own idea: the room goes dark, the paper sheet stays paper.
 - Feel: keys give under the thumb, ticks pop in, each paired with a buzz.
@@ -24,7 +24,7 @@ There are only three kinds of surface:
 | Surface | Token | What it is | Used for |
 |---|---|---|---|
 | **Wall** | `--wall` | The room the calendar hangs in | The page background. Most content sits straight on it, grouped by rules and the label column, never in cards. |
-| **Sheet** | `--sheet` + `--grain` | A sheet of calendar paper, with a faint grain | Today's day sheet, and the workout sheet (a torn-off page, with a perforated top edge). Nothing else. |
+| **Sheet** | `--sheet` + `--grain` | A sheet of calendar paper, with a faint grain | The day sheet, sheets that rise over the page, slips and pads on the Leaderboard: things that are paper. Never a box round a section. |
 | **Square** | `--sq` | One square of the hundred | Empty squares in the hundred and the heatmaps, task boxes, number-pad keys, unfilled bar tracks. |
 
 The day sheet sits on the **block**: a stack of hairline page edges whose height stands for the days left (about 13 px at day 34 of 100, down to a single edge on the last day).
@@ -51,7 +51,7 @@ Bumper-plate colours keep their meanings, red now means "done", and the neutrals
 | `--blue` | `#1D4FD8` | `#6E95FF` | **Not there yet / the thing you're editing.** Calories under the range, a night under the sleep goal, the selected number in the remote, the pad's Next key |
 | `--green` | `#12804A` | `#3CC783` | **Goal met.** Calories in range, protein reached, sleep goal met, a lift that went up (▲) |
 | `--yellow` | `#F5C518` | `#FFD23F` | **A new best.** Drawn as a highlighter stroke under the words (`linear-gradient` from 55% down), never as a fill or a badge |
-| over / down | `--red` is taken | | "Over a limit" (calories over the range, sodium over) and "a lift went down" use **ink with a strike or ▼**, not red. Over-the-range calories: the bar's fill switches to `--ink` and runs past the range bracket. Decided in chat 2: the figure stays ink and the line under the coach says "350 kcal over your range", with "So far" in the label column. |
+| over / down | `--red` is taken | | "Over a limit" (calories over the range, sodium over) and "a lift went down" use **ink with a strike or ▼**, not red. Over-the-range calories: the bar's fill switches to `--ink` and runs past the range bracket. The figure stays ink. |
 
 Partly done days in the hundred are `--red` mixed 28% into `--sq`. Partly filled task boxes (self-ticking tasks on their way) fill from the bottom with `--red` mixed 30%, so "almost a tick" reads as almost red.
 
@@ -59,16 +59,16 @@ The grain is an inline SVG `feTurbulence` at 5% opacity on sheets only, never be
 
 ## Type
 
-- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis, always at its sturdy text cut: `font-optical-sizing: none` on every element, because the `font` shorthand resets it, because at big sizes the display cut's hairlines vanished on the owner's phone, the 1 and 5 first): the calendar's numerals. The day number (168 px on Today), headline figures (calories, the remote's weight and reps, Stats headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
+- **Bodoni Moda** (Google Fonts, weights 500 to 900, optical size axis, always at its sturdy text cut: `font-optical-sizing: none` on every element, because the `font` shorthand resets it, because at big sizes the display cut's hairlines vanished on the owner's phone, the 1 and 5 first): the calendar's numerals. The day number (168 px on Now), headline figures (calories, the weight and reps in a workout, History's headlines, the streak count, sleep stage times), and the big words on sheets ("Push day"). Numbers only or a very short title. Never for sentences.
 - **Schibsted Grotesk** (400 to 900): everything else, including working numbers inside sentences, lists, set rows ("190 × 8") and the number pad keys, because they must be read fast.
-- Bundle both in `android/assets/fonts*` and `tools/wrap_page.py` like the current fonts, so the APK works offline. Saira Condensed and Figtree go once nothing uses them.
+- Bundle both in `android/assets/fonts*` and `tools/wrap_page.py` so the APK works offline.
 
 Sizes (four, plus the hero):
 
 | Role | Face | Size / weight |
 |---|---|---|
 | Hero number (day, remote weight) | Bodoni Moda | 168 px / 900 on the day sheet; 76–88 px elsewhere |
-| Figure (calories, weight, stats headline) | Bodoni Moda | 32–56 px / 800 |
+| Figure (calories, weight, a headline in History) | Bodoni Moda | 32–56 px / 800 |
 | Title (sheet title, sections) | Bodoni Moda 800 for a sheet title; Grotesk 800 21 px for an exercise | |
 | Body | Schibsted Grotesk | 16–17 px / 400–500 |
 | Label column, units, captions | Schibsted Grotesk | 13–14 px / 500–600, `--dim` |
@@ -77,20 +77,19 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 
 ## Layout and grouping
 
-- **The printed grid.** Below the sheet and the hundred, content is a two-column grid: an 82 px **label column** (Coach, Still to go, Calories, Protein, Weight) and the content column. Rows are separated by `--hair` rules. Tasks use the label column for their box. Inside the workout sheet the label column is 70 px (Chest, Set 1, Set 2).
+- **Rows on a rule.** Content sits on the wall in rows separated by `--hair` rules, the name on the left and what's left or how much on the right.
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The score of the head to head is pinned to the top of the screen, like a scoreboard: you left, them right, the leader's side in ink. Fixed sides, so it reads without names.
+- The score of the head to head is printed on the day sheet's binding, and scrolls with it: you left, them right, the leader's side in ink. Fixed sides, so it reads without names.
 - The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, Leaderboard, History. The one you're in is heavier with a short red bar on the rule above it. No icons.
-- **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. The one button that matters runs along the bottom, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
-- Section switchers (Stats sections, Push / Pull / Legs) are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
+- **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. No button along the bottom: tapping Now again brings up what you can train, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
+- Switchers between parts of a page are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
 
 ## The leaderboard's objects
 
 Everything on the Leaderboard is a thing you could pick up, drawn with one light from above and in front:
 - **Two pads of paper** on a wire binding, a week's score each. You are always on the left, they are always on the right. Whoever's behind is printed in grey.
-- **One real bar.** The day on show, loaded: your plates on the left, theirs on the right, each as wide as its points, and it tips to whoever is ahead. Rubber plates turned round (their edges curve, their inner face shows a little, the hub is steel), a knurled grip, a bolt it turns on. Red = a task done, black = a workout, yellow = a new best, and an outline = still on offer. The black and yellow plates have their name moulded into them, so nothing has to explain them; the red ones are counted underneath.
-- **Seven small scales**, one a day, the same bar in small. The side that lost the day is in shadow.
+- **One real bar.** The day on show, loaded: your plates on the left, theirs on the right, each as wide as its points, and it tips to whoever is ahead. Rubber plates turned round (their edges curve, their inner face shows a little, the hub is steel), a knurled grip, a bolt it turns on. Red = a task done, black = a workout, yellow = a new best. The black and yellow plates have their name moulded into them, so nothing has to explain them; the red ones are counted underneath.
 - **The belt**: saddle leather with cream stitching and a brushed steel plate. The holder's pad wears it. Its tally marks are the weeks they've had it. Close up it hangs down the page with a steel plate riveted on for every week, the best one in brass. Brown means the belt and nothing else.
 - **The stamp**: a cheer. A name in a double frame and the date, in red ink that didn't take everywhere. It comes down as a heavy steel block, the page jolts, the block lifts, and the print stays for good.
 - **Slips of paper** for what someone did, with room for the stamp.
@@ -106,7 +105,7 @@ The bar in the workout log is the same idea in the round: steel and rubber under
 
 ## Corners and edges
 
-Square. Paper and printed squares have no radius. The only round things are the backup dot and the check strokes. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
+Square. Paper and printed squares have no radius. The only round things are the ones that are round in life. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
 
 ## Marks
 
@@ -124,7 +123,7 @@ These are the app's own marks. Use them instead of icons.
 ## Numbers
 
 - Hero and figure numbers are Bodoni Moda with lining figures; working numbers in rows and sentences are Grotesk with `font-variant-numeric: tabular-nums` where they line up in columns.
-- Units sit small after the number in Grotesk (`203.6 lb`, `6h 59m` with h and m at half size in the Stats headline).
+- Units sit small after the number in Grotesk (`203.6 lb`, `6h 59m` with h and m at half size in a headline).
 - Keep thousands separators (1,340). Ranges use an en dash (2,200–2,400).
 - A number deserves size only when it's the answer to "how am I doing today". Everything else stays body size.
 
@@ -138,77 +137,45 @@ These are the app's own marks. Use them instead of icons.
 
 ## Motion
 
-The rules in `CLAUDE.md` (Design → Motion) still hold: only in answer to a tap, short, small, transform and opacity only, off under reduced motion. In this direction:
+`CLAUDE.md` (Design → Motion) has the rule: everyday motion is small and quick, the big moments get everything. In this direction:
 
-- **Crossing off the day** (the one big moment; the owner asked for "big though contained, game style"): on the tap that finishes the last task, a red marker strikes the day number through in one stroke (210 ms, a buzz as it lands), then the sheet jolts, about 28 scraps of calendar paper burst from the middle of the line and fall, and the streak number and today's square punch up (`runRed()` → `celebrate()`). All of it stays inside the day sheet and takes about 1.5 s; the line stays for the rest of the day. Reduced motion: the line just appears, with one buzz.
+- **Crossing off the day** ("big though contained, game style", the owner): on the tap that finishes the last task the page glides up to the day sheet, a stroke of red glass strikes the number through (320 ms), the sheet jolts and springs back, scraps of calendar paper burst from the line and fall (`crossNow()`, `celebrate()`; `docs/now.md`). It stays inside the day sheet; the line stays for the rest of the day.
+- **Past your best, a cheer, a win, Party, the test:** full screen and all out, each different (`docs/counter.md`, `docs/head-to-head.md`).
 - Number-pad keys and buttons press in (`scale(0.96)`, 90 ms), felt as the finger lands. **Every tap answers in the hand, a page as two beats, heavy things as a thud** (`docs/feel.md`). Sounds are for four moments only.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
-- Tabs and sheets as now (slide 200 ms, sheet rises).
-- Moving between days (decided in chat 2): the new sheet settles in, from about 10 px above with a 1.2° tilt going back (a page put back on the pad), from just below going on. 200 ms, transform and opacity, off under reduced motion.
+- A tab is simply there, as you left it. A page slides in (200 ms), a sheet rises.
+- Moving between days: the new sheet settles in, from about 10 px above with a 1.2° tilt going back (a page put back on the pad), from just below going on. 200 ms, transform and opacity, off under reduced motion.
 
 ## Words
 
-Follow the `unslop` skill and the Words rules in `CLAUDE.md`. In this direction:
+The Words rules in `CLAUDE.md`, checked by `bench/tests/words.mjs`. In this direction:
 - The calendar gives the app its words: "crossed off", "6 days crossed off in a row", "4 tasks to go", "Every task done". Don't stretch the metaphor further than that (no "tear off", "page" puns in labels).
-- Labels name the thing: Calories, Protein, Weight, Coach, Still to go.
+- Labels name the thing: Calories, Protein, Weight, Coach.
 - One short sentence beats a line of counts, and a few words beat a sentence: "Hide leaderboard", not "Hide the leaderboard".
 
 ## The coach's voice
 
 The coach is an **eloquent advisor**: a seasoned mentor who has walked many people through a hundred hard days and talks to them as an equal. Warm, unhurried, a little wry. Specific praise, suggestions rather than orders, one well-placed image or turn of phrase per note. Never a drill sergeant, never a report. No gym slogans, no exclamation marks.
 
-This lives in `COACH_VOICE` in `app.html`, shared by the Today note, the Stats notes and the first hello (whose moods come from `VIBES`). Change the coach's character there, not in each prompt. The facts, picks and rules about numbers are unchanged.
+This lives in `COACH_VOICE` in `app.html`, shared by the note on Now, the ones in History and the first hello (whose moods come from `VIBES`). Change the coach's character there, not in each prompt. The facts, picks and rules about numbers are unchanged.
 
-Visually the coach is not a card: its note sits in the printed grid with "Coach" and the time in the label column, numbers in bold. No avatar, no sparkle, no gradient edge.
-
-Since v1.1 the coach writes for the part of the day (morning, afternoon, evening, night, plus a workout just finished), and the zone says which beside "Coach" ("Morning", "After your workout"). The note ends with what's left today as one more sentence, in the note's own type with the numbers in bold: "Still to go today: 1,517 kcal, 134 g of protein, 1,378 steps, a lift and 3 tasks." (v1.1 drew these as a grid of Bodoni figures; the owner found it lopsided and slow to read: working numbers in a sentence are Grotesk.) The model never writes these numbers; they're worked out on every redraw, so they're never stale. Only a task ticked by hand moves them: its count rolls down, or the phrase strikes through and the sentence closes up, and the tapped row stays where it was on screen. Before the morning starts the zone says only "Your morning note comes when you wake up."
+Visually the coach is not a card: "Coach" in Bodoni on the wall with the part of the day beside it, then the note, whole, numbers in bold. No avatar, no sparkle, no gradient edge. It never lists what's left today: the list under it does.
 
 ## The crossed-off note (a deliberate exception)
 
-When every task is ticked, the coach writes a note of its own, and for that note only the rules above bend on purpose, because it's the day's one big reward (the owner asked for "a special dopamine hit when all goals are hit"):
+When every task is ticked, the coach writes a note of its own, and for that note only the rules above bend on purpose, because it's the day's reward (the owner asked for "a special dopamine hit when all goals are hit"):
 - It starts once the glide up and the stroke have played, so you see it begin.
 - The four plate colours run along the top of the coach zone (red, blue, green, yellow, as bands) while it writes, then stay still there for the rest of the day.
 - It types like code: a monospace face (`--code`, the phone's own), a prompt line "> day 34 of 100, every task done", a block cursor, and each new character lit in a plate colour for a moment before it settles to ink.
 - A light tick as it starts, a confirm buzz as it ends.
 - Later notes that day keep the monospace face and the bands; the meta says "Crossed off".
 - Reduced motion: still bands, no colour trail, no blinking, the text appears at once; the buzzes stay.
-This is the only place a third typeface or colour-as-celebration appears. Don't spread it.
+This is the only place a third typeface appears.
 
-## How the current pieces translate
+## The day sheet's top
 
-| Now | In this design |
-|---|---|
-| Day counter ring with gear | The day sheet: Bodoni day number, "Day of 100", gear glyph in the sheet's corner (tapping either opens Settings) |
-| Date and backup dot | Top line of the sheet: "Monday, 30 November" and the dot |
-| Day nav ‹ › | "‹ Sunday" and "Tuesday ›" under the block |
-| Streak with last 7 days | The hundred (20 × 5 squares) and "6 days crossed off in a row" under it |
-| Coach card | Coach row in the printed grid |
-| Food boxes | Calories and Protein rows: Bodoni figure, aim on the right, a thin bar with the range bracket. Tapping the figure opens the pad, as now |
-| Daily tasks | Rows with a square box in the label column |
-| Body weight | Weight row with a Bodoni figure |
-| + button | Gone since v1.10: tapping Now slides up the training sheet |
-| Workout sheet | A torn-off sheet (paper, perforated top), title in Bodoni |
-| Current set | The row printed in reverse (ink background, paper text) |
-| Remote | Bodoni weight and reps with a blue underline on the selected one, square − / + steppers, the pad as squares, + Set and a red Done |
-| Stats tiles | Section words on a rule; the section's headline figure; the hundred as a heatmap or a plain line; stage times as a three-column row |
-| Toasts | A strip of `--ink` with paper text, square, no icon; Undo in bold |
-
-## Review
-
-Before showing the owner anything, run the `ui-unslop` review pass on 412×915 screenshots in light and dark, and check that each new element traces back to a rule in this file.
-
-## Today in zones (owner feedback, chat 2)
-
-The owner found one long list of "rule, label, rule" flat: "no way to feel like you have entered a different space". So Today is built from zones, each its own kind of space, each opening with its name in Bodoni (`.z`, `.z-head`):
-- **Coach** on the wall, the note at 18 px.
-- **Food** on a tinted band (`--sq`) that runs to both screen edges: the line of what's still to go, then Calories and Protein side by side.
-- **Tasks** on a sheet of paper with a perforated top (`.paper`), "3 of 6" in the corner.
-- **The workout** printed in reverse (`.rev`: `--rev`/`--rev-ink`, set on `:root`).
-- **Weight** on the wall.
-This replaces "no cards" for Today: these are surfaces from the calendar's world (wall, band, paper, reversed print), not rounded cards.
-
-The day sheet's top: the weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. The green backup dot is gone (the owner called it an AI cliché): nothing shows while backups are fine, and "Backup due" (yellow underline) or "Back up now" appears by the date when one is due. Same on the other tabs' header.
+The weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. No status dots (the owner called the green one an AI cliché): nothing shows while backups are fine, and a small "Back up" key appears by the date when one is due.
 
 ## The counter
 Whatever the phone counts or times live happens in a room of its own, and deliberately isn't a calendar page: black in both themes, no paper, no Bodoni, one white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up. Every rep lays a band across the full width from the floor; the top is your best. Red is done, gold is past your best. A line of words sits on a black band of its own, clear of the seams. A finished set always fills the screen: nobody reads how far they fell short. Past the best, every rep gets a celebration, each different; the light in them is part of the design (a dark top edge, and calm versions for phones that count by light).
@@ -221,7 +188,7 @@ The figures are one person drawn from joints, seen from the side: on the page be
 
 ## Onyx (v1.9)
 
-A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next, + Workout) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
+A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
 
 ## The head to head
 

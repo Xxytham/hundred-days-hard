@@ -15,7 +15,7 @@ Only when the owner says they're ready, and says what they want. Until then this
 
 `create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` only if the owner named one. Title: `v1.20 ` and what it's about in one to three words ("v1.20 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
-Fill in the prompt below. The owner's words go in whole and unedited; what you add goes under "Settled so far". Nothing about their health data, their email or anyone's name.
+Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
 You're making the next update of 100 Days Hard, v1.20.
@@ -24,25 +24,15 @@ WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>
 
 SETTLED SO FAR
-<what was decided in the other chat, and why. Or: nothing yet>
+<what was decided in the other chat, and why. Nothing yet? Take this part out.>
 
-GO OR PLAN
-<PLAN: write the plan, end with one question, and build nothing until the owner says go in this chat.>
-<or GO: the owner has said go. Build it, test it and release it as one update.>
+<One of these two:>
+PLAN FIRST. Show the owner the plan, with anything you need to know, and build nothing until they say go here.
+GO. Build it, test it and release it.
 
-FIRST
-1. Read CLAUDE.md. "How the owner works with you" and "Working without waste" come before everything else.
-2. Read NEXT.md, then only the files in docs/ for what you're changing. Search app.html, don't read it whole.
-3. Tell the owner in two lines at most what you understood and what happens now.
+Read CLAUDE.md first: how the owner works, and how an update ships. Then "Waiting" in NEXT.md (the rest of that file is for the chat that started you), and only the docs for what you're changing.
 
-RULES THAT NEVER BEND
-- Simple and direct, in your replies and in the app.
-- No lost data, and old backups still restore. Never a new signing key: GitHub signs it, android/VERSION starts it.
-- One version for everybody at once: everything in bench/tests passes first, at 412 px with 130% text in Onyx and at 360 px with 150%.
-- No real names or personal data in the code. The repo is public.
-- Two surprises are hidden in the app (EGGS.md). Never say where, or hint at them.
-- Risky, or can't be undone: ask first.
+"Simple and direct" is about the words. The app itself should feel expensive and sophisticated, and do a lot.
 
-WHEN IT'S OUT
-One short message: what's new, what to try first, what you couldn't test on a real phone, what they have to decide. Then bring NEXT.md up to date.
+It's finished when it's out, the owner knows what's new, and CLAUDE.md, DESIGN.md, docs/ and NEXT.md say what's true now, including anything the owner told you about how to work.
 ```

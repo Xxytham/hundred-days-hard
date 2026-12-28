@@ -3,33 +3,35 @@
 A gym tracker for a 100-day challenge, built for the owner and shared with friends. One HTML file (`app.html`) is the whole app. It ships three ways:
 
 1. **Installed Android app (main one the owner uses).** `android/` wraps `app.html` in a WebView APK, locked to portrait (`screenOrientation`; the web manifest says portrait too). Data lives on the phone. Samsung Health numbers arrive through Health Connect.
-3. **iPhone home-screen web app** for friends, at https://xxytham.github.io/hundred-days-hard/ (GitHub Pages, built by `web/build.sh`). Data lives in that phone's browser storage. The friends' download page is `/get/`.
 2. **Claude artifact (web).** https://claude.ai/artifact/XAhfUhWMsa4JCgrTkEJTEE, published from `app.html`. Data lives in the artifact's database under the owner's private `data/users/<id>/` path.
+3. **iPhone home-screen web app** for friends, at https://xxytham.github.io/hundred-days-hard/ (GitHub Pages, built by `web/build.sh`). Data lives in that phone's browser storage. The friends' download page is `/get/`.
 
-**Design:** the app follows `DESIGN.md` ("Cross it off": a tear-off day calendar on the wall). `ROUND2.md` is the plan for v2.0 (a fresh design among it); read it before working on that. Read `DESIGN.md`, and load the `ui-unslop` and `unslop` skills (`.claude/skills/`), before changing anything the owner sees. `REDESIGN.md` is the record of the redesign that shipped as v1.0: its rules on what must not change still hold.
+**Design:** `DESIGN.md` ("Cross it off": a tear-off day calendar on the wall). Before changing how something looks, read it and load the `ui-unslop` skill. For the app's words, the rules under Design below are all you need; `unslop` is for longer writing. `ROUND2.md` has the bigger plan for v2.0, for when the owner brings it up.
 
 ## How the owner works with you
 
 The owner is not a programmer and reads on a phone.
 
-- **The one rule, for replies and for every word in the app: keep it simple and, more importantly, direct. Don't explain what they can already see.** The answer first, in plain words, short. Real numbers, even when they're not flattering. Say what you couldn't test on a real phone.
-- **Wait means wait.** When they plan, take notes, say "don't build yet", "I'll approve it" or that more messages are coming, nothing about the app gets built, pushed or released until they clearly say go ("go", "go ahead", "build it"). Answers, comments and new ideas in between aren't a go, and neither is silence. Read, search and draw meanwhile, and keep every wish in their own words (`NEXT.md`, Waiting). Once they've said it all, end with the plan and one question. A go covers the plan as it stands then: build it all, test it and release it as one update, without asking again.
-- **Otherwise:** a question, or "investigate", gets an answer and what you'd do about it, not a change. A plain request to change something is its own go: it joins the update being made, or ships by itself when there's none. Small things a go leaves open, you decide, and say what you chose.
-- **A new look is drawn first** (an artboard or pages to tap through) and built once they've picked, even after a go. A new switch or line in the look there is isn't one.
-- **One update, not a pile of small ones.** Few things finished beat many half done. Something obvious you notice on the way goes in; anything that's a matter of taste, you ask.
-- **Challenge a plan you'd do better**, in a line or two, with a recommendation. Not a list of options.
-- **Risky, or can't be undone: leave it for them.** Data, keys, the server, anything public.
-- **When they're asleep or away, never ask.** Ask everything before they go, carry on after a usage reset by yourself (`send_later`), push unfinished work to the branch `backup/night`, release what they said go to and nothing else, and settle matters of taste yourself. Have one short message ready: what's new, what to try first, what couldn't be tested, what they have to decide.
+- **The one rule, for replies and for every word in the app: simple and, more importantly, direct. Don't explain what they can already see.** The answer first, in plain words. Real numbers, even when they're not flattering.
+- **That's about the words. The app itself is never the easy version.** It should feel expensive and sophisticated, do a lot, and now and then blow you away. No oversized childish buttons, no beginner mode, no feature left out or watered down to keep things easy. Clean means less clutter on a screen, not less in it.
+- **Wait means wait.** When they plan, take notes, say "don't build yet", "I'll approve it" or that more messages are coming, nothing about the app gets built, pushed or released until they clearly say go ("go", "go ahead", "build it"). Answers, comments and new ideas in between aren't a go, and neither is silence. Read, search and draw meanwhile, and keep every wish in their own words (`NEXT.md`, Waiting). When they've said it all, show the plan, with whatever you really need to know; nothing, if nothing's open. A go covers the plan as it stands then: build it all, test it and release it as one update.
+- **A question gets an answer**, not a change. **A plain request to change something is its own go:** it joins the update being made, or ships by itself when there's none.
+- **A whole new look or screen is drawn before it's built** (an artboard, or pages to tap through), so they say go to something they've seen. Adding to a screen that's there isn't that.
+- **One update, not a pile of small ones.** Few things finished beat many half done. Something obvious you notice on the way goes in. A matter of taste goes in the plan; after the go you decide, and say what you chose.
+- **Challenge a plan you'd do better**, briefly, and say what you'd do.
+- **Risky, or can't be undone: leave it for them.** Deleting data, keys, the server, making something public that wasn't. Releasing what they said go to isn't one of these.
+- **When they're asleep or away, never ask.** Ask before they go, carry on after a usage reset by yourself (`send_later`), push unfinished work to the branch `backup/night`, release what they said go to and nothing else, and settle matters of taste yourself. They wake up to one short message.
+- **When something's out, say what's new**, and only if there is any: what's worth trying, what you couldn't test on a real phone, what they have to decide.
 - **Never blame or claim what you can't prove.** Auto Blocker was once blamed while it was off. When something has to be done outside the app, the app says exactly where, and opens it.
-- **A correction counts everywhere.** Fix it, look for the same thing on every screen, and make it a test (`bench/tests/words.mjs` for wording), so they never have to say it twice. Only what changes how you work goes in this file; it's read by every chat and every helper, so keep it short.
+- **A correction counts everywhere.** Fix it, look for the same thing on every screen, and make it a test (`bench/tests/words.mjs` for wording), so they never have to say it twice.
 
 ## Working without waste
 
 From an audit of the chat that made v1.9 to v1.19 (2026-12-28).
 
 - **One chat per update** (`NEXT.md`). That chat reread 467,000 tokens at every step by the end; a new one starts at about 60,000.
-- **Never wait inside a command.** Long tests, builds and releases run in the background while you do something else, and nothing is polled with `sleep`: a third of all tool time went there. A helper that sits idle for five minutes sends everything it knows again.
-- **Helpers:** a lookup goes to a small model. A fresh pair of eyes goes over a big release before it ships: the code and what it's meant to do, not what you think of it (one found 9 real problems in 15 minutes). Building is yours: the app is one file, and merging several people's work costs more than it saves. If a helper does build, give it one small job in a worktree of its own. Stop helpers nobody is waiting for.
+- **Never wait inside a command.** Long tests, builds and releases run in the background while you do something else, and nothing is polled with `sleep`: a third of all tool time went there. Don't leave a helper idle for five minutes either: its next step pays for everything it knows again.
+- **Helpers:** lookups go to a small model. A big release gets a fresh pair of eyes before it ships: give it the code and what it's meant to do, not your opinion (one found 9 real problems in 15 minutes). Build it yourself unless the parts are truly separate: the app is one file, and merging costs more than it saves. Stop helpers nobody is waiting for.
 - **Faster:** measure, take the worst thing first, keep only what's measurably better, and give the real numbers (`ROUND2.md`, `bench/`).
 
 ## Ground rules
@@ -40,7 +42,7 @@ From an audit of the chat that made v1.9 to v1.19 (2026-12-28).
 - **Never make a new signing key.** The APK is signed with the key in the `KEYSTORE_B64` Actions secret. A different key means the phone refuses the update unless the app is uninstalled, which wipes its data. `android/build.sh` refuses to sign without the real key; use `TEST=1` for local test builds.
 - **Bump `android/VERSION` (`code` +1, `name`) for every release** and add a `## v<name> · <Name>: short description` section to `CHANGELOG.md`. **Every update has a name of its own, in plain words, about what's in it (the owner, v1.13: "steer away from the metal, let's just call each update something unique, like the X update, or Revamped X, or Modified X behaviour, added X").** One to five words, the first with a capital, then a colon and a space, or the app reads it all as a description (`relParts()`, `UpdateJob.words()`). It's printed large in the note on Now ("**The Party update** is ready"), the notification and Settings, so keep it under about 28 letters. v1.9.1 to v1.12.1 were metals; no more. Pushing a VERSION change to `main` makes GitHub Actions build and publish the signed APK as a Release. **There's one version for everybody at once, so test fully first.**
 - After changing `app.html`, also republish the artifact (see below) so both versions stay the same.
-- **Two surprises are hidden in the app** (`EGGS.md`). Never tell the owner where, and never hint at it in the app or the changelog.
+- **There are surprises hidden in the app** (`EGGS.md`). Never tell the owner where, and never hint at it in the app or the changelog.
 
 ## Where things are written down
 
@@ -65,9 +67,15 @@ Read the file for what you're about to change; you don't need the others. Each s
 | `DESIGN.md` | The look. **Before changing anything the owner sees** |
 | `EGGS.md` | The surprises |
 | `NEXT.md` | What's waiting for the next update, and how a chat for it is started |
-| `ROUND2.md`, `REDESIGN.md` | Records of the two big rounds; their numbers and rules on what must not change still hold |
+| `ROUND2.md`, `REDESIGN.md` | The two big rounds: what was done, the numbers, and what's left for v2.0. Their rules on what must not change still hold |
 
-When you change how something works, change its file too, and take out what's no longer true instead of adding "since".
+## Keep these files true
+
+The next chat knows only what's written here, so this is part of every update, not something for later.
+
+- **How something works changed:** its file in `docs/`. **How it looks:** `DESIGN.md`. **What's waiting:** `NEXT.md`, its prompt too. **How to work with the owner:** this file, the same day they say it.
+- Change the line that was wrong instead of adding another one, and delete what's over. This file is read by every chat and every helper, so it stays short.
+- Say what should come out of it, not a ritual. "Always ask a question" or "always list four things" makes a chat do it when there's no reason to.
 
 ## File map
 
@@ -99,7 +107,7 @@ When you change how something works, change its file too, and take out what's no
 
 ## Seeing the owner's progress
 
-- **Web version:** `ArtifactData` `list` on collection `data/users/me` for the artifact URL above. Documents are `settings`, `goals` and one per date.
+- **Web version:** `db_list` (the `claude-artifacts` tools) on collection `data/users/me` of the artifact above. Documents are `settings`, `goals` and one per date.
 - **APK:** ask the owner to send a backup (Settings → "Send a copy to Drive or email") and attach the JSON to the chat.
 
 Treat that data as the owner's private health info. Read it to help them, and never paste it into the repo or the published page.
@@ -107,26 +115,23 @@ Treat that data as the owner's private health info. Read it to help them, and ne
 ## Shipping a change
 
 1. Edit `app.html` (and `android/` if native code changes).
-2. Regenerate test pages with `python3 tools/wrap_page.py android/assets/index.html` and `web/build.sh` (serve `dist/web` with `python3 -m http.server`). Test in Chromium with Playwright at 412×915 (the owner has a Samsung S25 Ultra). To exercise APK-only paths, inject a fake `window.AndroidBridge` with an init script (see the methods in `MainActivity.Bridge`). Check for page errors, and take screenshots for anything visual (screenshots and one-off scripts stay in the session's scratchpad; a check worth running again goes in `bench/tests/`). Before a release, all of it: `bash bench/tests/run.sh`, `node server/test.mjs` if the server changed, and `bench/phone/update.sh` if anything about updates did.
+2. Regenerate test pages with `python3 tools/wrap_page.py android/assets/index.html` and `web/build.sh` (serve `dist/web` with `python3 -m http.server`). Test in Chromium with Playwright at 412×915, in Onyx at 130% text first (that's the owner's phone, a Samsung S25 Ultra). To exercise APK-only paths, inject a fake `window.AndroidBridge` with an init script (see the methods in `MainActivity.Bridge`). Check for page errors, and take screenshots for anything visual (screenshots and one-off scripts stay in the session's scratchpad; a check worth running again goes in `bench/tests/`). Before a release, all of it: `bash bench/tests/run.sh`, `node server/test.mjs` if the server changed, and `bench/phone/update.sh` if anything about updates did.
 3. Optionally `TEST=1 android/build.sh` to check it compiles (the first Gradle run downloads a lot; later runs are quick). Don't hand that APK to the owner; it won't install over theirs.
-4. Bump `android/VERSION`, add the changelog section, commit, push to `main`. That triggers the "Build APK" workflow, which publishes the signed APK to the repo's Releases page. The owner installs it over the old one.
+4. Bump `android/VERSION`, add the changelog section, commit, push to `main`. That triggers the "Build APK" workflow, which publishes the signed APK to the repo's Releases page. Phones install it themselves (`docs/updates.md`).
    - Claude sessions can push `main`, but can't push or delete tags, view Actions runs, create releases, or set secrets (the session's GitHub proxy blocks those). Reading releases does work, so run `tools/check_release.sh` in the background after the push: it waits for the build, and checks that the APK's signer SHA-256 is `9851d428…fb26b`, its version, that it opens, and that the web app is new. If a build is missing, ask the owner to check the **Actions** tab, or the **Releases** page at https://github.com/Xxytham/hundred-days-hard/releases, and to use **Run workflow** on "Build APK" if a build needs re-running.
-5. Republish the web version: `Artifact` read of the URL first, then publish `app.html` with `url` set to it. Keep capabilities `{db: {}, user: {}, downloads: true}`. In a session with the `claude-artifacts` tools instead: `get_artifact` for the live version, then `publish_files` with `slug` and `base_version` and `dist/artifact/index.html` from `python3 tools/artifact.py` as `index.html` (`app.html` alone has no doctype). Capabilities carry over. Say you updated it, not that you published it.
+5. Update the artifact: `python3 tools/artifact.py` makes `dist/artifact/index.html` (`app.html` alone has no doctype). `get_artifact` for the live version, then `publish_files` with `slug`, `base_version` and that file as `index.html`. Its database carries over. Say you updated it, not that you published it.
 6. Take what shipped out of `NEXT.md`, and put in what's waiting now.
 
 ## Design
 
-**Motion.** Every animation follows the same rules, so none of them draw attention to themselves:
-- Only in answer to a tap, never looping or idle.
-- Short: about 200 ms (`--t`), easing out with `--ease`; leaving is quicker (about 120 ms) than arriving.
-- Small: moves of about 10 px or one slot, scale no lower than 0.95.
-- Cheap: animate `transform` and `opacity` only (a short color fade on a small element is fine). Never animate width, height or position, which force layout every frame. For bars, scale them with `scaleX`.
-- Keep animating elements in the DOM and change a class, rather than rebuilding them; new elements skip their transition.
-- Everything is switched off under `prefers-reduced-motion`.
-Deliberate exceptions: the crossed-off coach note (the plate colours running and the code-style typing, once a day, asked for; see `DESIGN.md`), the TNT heap and its Easter egg (rare, and asked for), and the food bars and the self-ticking task checkboxes count up over about 700 ms, driven by requestAnimationFrame (number, `clip-path` width and color together), because the owner wants to watch them fill.
-The pull-to-refresh spinner turns only while Samsung Health is being checked (at most 8 s), and the coach's barbell loader runs only until its first words arrive (usually a second or two), after which its words ink in as they're written.
-Logging a set moves straight on (no animation). Current uses: crossing off a day (the marker stroke, the jolt and the paper scraps, about 1.5 s, the one big moment), moving between days (`turnSheet()`), keys pressing in (`scale(0.96)`), a tick popping in, the + menu (fade and rise, staggered 30 ms, + turns to ×), a Settings switch's knob and an opening Settings row, the coach's ⋯ menu (fade and small drop), the goal strip slide, the food box fill, the sheet rising, rows sliding aside while you drag an exercise, and the Progress focus fading in.
+**Motion comes in two sizes.**
 
-**Words.** Say less, the way other apps do. **No articles in buttons, labels and short lines, and no full sentence where a few words do** (the owner, v1.17: "No need to be so grammatically correct in buttons/copy, for example, 'Hide the leaderboard' in this app would be 'hide leaderboard' in others"): "Hide leaderboard", "Send link", "Add exercise", "Restore backup", "Stops when you do." Don't reassure ("nothing is deleted", "not your data"), don't explain what's on the screen, don't cheer ("Showing up was the hard part"), and don't say how a thing works unless they'd be stuck without it. Don't string facts together with " · " separators or stack counts into a line ("5 lifts up · 3 new bests · 1 down"): the owner finds that hard to read and a tell of machine-written UI. Use one short sentence, and show the rest as a picture, a mark or a number in its own place. (Older screens still have a few " · " lines; reword them when you touch them.)
+*Everyday* (pages, sheets, switches, keys, ticks): felt more than noticed. In answer to a tap, about 200 ms (`--t`, `--ease`; leaving about 120 ms), small moves, never looping. Logging a set moves straight on.
 
-**Look.** `DESIGN.md` is the reference: "Cross it off", a tear-off day calendar on the wall. Three surfaces only (the wall, paper sheets with a faint grain, the squares of the hundred), square corners, rules instead of cards, Bodoni Moda for the big numbers and Schibsted Grotesk for everything else, sentence case, nothing below 13 px. Colours mean one thing each: **red = done** (a day crossed off, a ticked task, Done and Finish, the active tab), **blue = not there yet / what you're editing**, **green = goal met**, **yellow = a new best** (a highlighter stroke only). Over a limit or a lift going down is ink with ▼, never red. Dark mode: the room goes dark and the paper stays paper (`.paper` remaps the tokens to print colours). Onyx: everything is black, paper included (see Appearance). Tokens live on `:root` in `app.html`, light and dark. Run the `ui-unslop` review pass on 412×915 screenshots before showing the owner anything.
+*The big moments* (crossing off a day, every rep past your best, a cheer landing, the week's winner, Party, the end of the test) are why people come back, and get everything: light, weight, sound, haptics, each one different. The owner: "really put some oomph in those celebration animations, I want to be blown away!" `docs/counter.md` and `docs/feel.md` have what's there.
+
+Both: `transform` and `opacity` only (or a canvas or shader), because animating width, height or position stutters. Change a class on an element that stays instead of rebuilding it. Everything calms down under `prefers-reduced-motion`, and nothing gets in the way of the next tap.
+
+**Words.** Say less, the way other apps do. **No articles in buttons, labels and short lines, and no full sentence where a few words do** (the owner, v1.17: "No need to be so grammatically correct in buttons/copy, for example, 'Hide the leaderboard' in this app would be 'hide leaderboard' in others"): "Hide leaderboard", "Send link", "Add exercise", "Restore backup", "Stops when you do." Don't reassure ("nothing is deleted", "not your data"), don't explain what's on the screen, don't cheer ("Showing up was the hard part"), and don't say how a thing works unless they'd be stuck without it. Don't string facts together with " · " separators or stack counts into a line ("5 lifts up · 3 new bests · 1 down"): the owner finds that hard to read and a tell of machine-written UI. Use one short sentence, and show the rest as a picture, a mark or a number in its own place. `bench/tests/words.mjs` checks all of this.
+
+**Look.** `DESIGN.md` is the reference: "Cross it off", a tear-off day calendar on the wall. Three surfaces only (the wall, paper sheets with a faint grain, the squares of the hundred), square corners, rules instead of cards, Bodoni Moda for the big numbers and Schibsted Grotesk for everything else, sentence case, nothing below 13 px. Colours mean one thing each: **red = done** (a day crossed off, a ticked task, Done and Finish, the active tab), **blue = not there yet / what you're editing**, **green = goal met**, **yellow = a new best** (a highlighter stroke only). Over a limit or a lift going down is ink with ▼, never red. Dark mode: the room goes dark and the paper stays paper (`.paper` remaps the tokens to print colours). Onyx: everything is black, paper included (see Appearance). Tokens live on `:root` in `app.html`, light and dark. Look at real screenshots of what you changed before the owner does.

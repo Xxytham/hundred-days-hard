@@ -5,6 +5,8 @@ description: 'Writing and editing guardrail against AI slop in German and Englis
 
 # Unslop
 
+**In 100 Days Hard this is for longer writing only.** The app's own words, its changelog and replies to the owner follow Words and "How the owner works with you" in `CLAUDE.md`: short, clipped lines are what the owner wants there.
+
 Prevents and removes the patterns that make readers recognize text as AI-generated – in German and English. This file follows its own rules; the tells it quotes are data, not violations.
 
 ## Core principle: three levels, one universal rule
@@ -174,7 +176,7 @@ Mixed documents split by surface: the slide face follows this register, while sp
 
 Quick pass = P0 + P1. Full audit = all three. Severity ranks a finding after the register, tier thresholds, deliberate uses, and weak-alone calibration have been applied; it does not turn every listed form into a finding. Generic closers are P2 unless a separate P1 pattern applies.
 
-**Weak alone.** The weight of a signal depends on how unusual the same choice would be for a skilled human writer making it deliberately. A single dash, one hedge, one passive sentence, one synonym change, a „von X bis Y“ span, an English compound left hyphenated after its noun, straight quotes in German text: each is common in human writing and gets flagged only when other tells cluster in the same passage. Several weak signals together are evidence, not an automatic finding: they need a shared filler or repetitive function. Case 12 in `evals/cases.md` stays clean. Explicit register prohibitions, such as an em dash on a slide, still apply.
+**Weak alone.** The weight of a signal depends on how unusual the same choice would be for a skilled human writer making it deliberately. A single dash, one hedge, one passive sentence, one synonym change, a „von X bis Y“ span, an English compound left hyphenated after its noun, straight quotes in German text: each is common in human writing and gets flagged only when other tells cluster in the same passage. Several weak signals together are evidence, not an automatic finding: they need a shared filler or repetitive function. Explicit register prohibitions, such as an em dash on a slide, still apply.
 
 ## Guardrails: what must never happen while de-slopping
 
@@ -228,16 +230,7 @@ Apply the guardrails, register profile, thresholds, and exemptions to every item
 
 **Write**: the text only. Follow the rules without announcing them; the reader never hears about guidelines or rule numbers.
 
-## Maintaining this skill
-
-- **Learn from corrections.** When the user corrects output or reviews a document (slide comments, tracked changes, edits to a draft), generalize each correction into a rule or a before/after pair and fold it into this file or the catalog. One review can be worth a version.
-- **Invented examples only.** Never quote source material verbatim in rules or examples – rebuild every pattern with invented content from a different domain. Confidential inputs stay out of the skill, including in the git history.
-- **Version and log.** Bump the version and record the change in `CHANGELOG.md`.
-- **Regression-check.** After any change, run the cases in `evals/cases.md` in check mode and compare the findings to the expected results. The clean case has to stay clean; overflagging is a regression too.
-- **Two examples per pattern.** Every new pattern enters with one example it has to catch and one look-alike it has to leave alone. A rule without its protected counterpart turns into overflagging.
-
 ## References
 
 - `references/word-lists.md` – banned/suspect words and stock phrases, German and English, in three tiers with replacement suggestions. Load on every check/rewrite pass.
 - `references/pattern-catalog.md` – before/after examples in German and English, including the German special cases (en dash vs. em dash, the „Fazit“ ritual, salutation calques, sham-breadth constructions). Load when a pattern is unclear or examples are needed.
-- `evals/cases.md` – regression cases with expected findings, for checking skill changes.
