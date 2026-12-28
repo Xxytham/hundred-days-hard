@@ -95,6 +95,10 @@ Everything on the Leaderboard is a thing you could pick up, drawn with one light
 - **Slips of paper** for what someone did, with room for the stamp.
 They're objects: no glow, no gradient that isn't light on a material, and small radii only where the real thing has them.
 
+On the day's bar, green is food on target, and a thin white plate is food logged (v1.20).
+
+**Training together (v1.20)** is that same bar, thin, over every page while the two of you lift: you on the left, them on the right, a plate for each finished set, a little apart for each lift, gold for a new best. It isn't a scoreboard: it says what each is doing now (a set for a moment, then the rest) and nothing else. It's the one thing that may stay over other pages, so it's quiet: nothing on it loops, only what's new moves, and their new best shines in it instead of filling the screen. Opened, the bar is large with both workouts under it, set by set. The end is one of the big moments: every plate slides on, faster and faster, the number climbs with them, and it all comes down at once.
+
 Numbers are for scores, pictures for everything else. If the bar already says it, don't print it again.
 
 The counter (push-ups and holds) is the same idea in its own black room: a stack of lit red bands that fills the screen up to your best, and gold past it. Its small mark, four red bands with a gold one on top, is on every button that opens it.

@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS pairs (
   at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0  -- 1 = one of them left
 );
 -- The two of a pair training at the same time (v1.20): each one's workout as it goes, as locked as the boxes. A table of its
--- own, because it changes with every set. Not handed out once it's three hours old, and gone with the pair
+-- own, because it changes with every set. Not handed out once it's twelve hours old, and gone with the pair
 CREATE TABLE IF NOT EXISTS lives (id TEXT PRIMARY KEY, box0 TEXT, box1 TEXT, at0 INTEGER, at1 INTEGER);
 -- A party on everyone's own phone: a seat for each, for a few hours. room is empty until the ones that are there are locked in
 CREATE TABLE IF NOT EXISTS seats (

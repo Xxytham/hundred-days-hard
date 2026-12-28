@@ -33,9 +33,11 @@ days["YYYY-MM-DD"]: {
   autoTicks?: { taskId: bool },   tasks the app ticked by itself
   workout: null | { type: "push"|"pull"|"legs"|"core"|"upper"|"lower"|"other", saved, savedAt,
                     exercises: [{ id, name, unit, group?, setList: [{ w, r, done?, rir? (0–4, 4 = 4+; v1.5), kind? ("warm" | "fail" | "part"; v1.5), auto? (= r when the app counted or timed it; v1.9), t? (when it was ticked, epoch seconds; v1.13) }], last?, bump?, weight, reps, sets }] },   weight/reps/sets = best set and count. Drafts only: last = last time's sets (hints), bump = an accepted 'Try heavier' {w or r, at}, done: false = the placeholder of an exercise not started yet
+  also?: [workout, …],   that day's other workouts, all saved (v1.20). `workout` is the one in hand: the one going, or the one last looked at
   updatedAt
 }
 ```
+**More than one workout in a day (v1.20):** never read `day.workout` to learn what was lifted: `partsOn(day, saved)` has all of a day's workouts in order, `liftsOn(date, type)` its finished lifts as one workout (a copy when there's more than one: don't change it). `dropPart()` and `takePart()` change which one is in hand. An older version leaves `also` alone, and shows the one in `workout`.
 Backup file: `{ app: "100-days-hard", format: 1, exportedAt, settings, goals, days, motor? }` (`motor`: what the phone's haptics can do, in words; only read by a person). `settings.haptics`: "off" or "light", unset = full; `settings.sounds: false` = off.
 
-On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `party` (with the key of one that's on, while it lasts), `partyWho`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.
+On this phone only, never in a backup (localStorage, all `hundred-days-hard.…`): `duo` (the head to head, whoever has its key can read both boxes), `mate` (training together: `head-to-head.md`), `party` (with the key of one that's on, while it lasts), `partyWho`, `repLeft`, `test`, `testNo`, `raceSeen`, `scoreSeen`, `weekSeen`, `fxSeen`, `snake`, `coach`, `theme` and the like. Safe to lose, except `duo`.

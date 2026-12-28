@@ -8,7 +8,7 @@
 //                with a key only the two phones have, and gets the other's back. id and key are worked out from it.
 //                If the other is training right now, live = {box, at}: see below.
 //   POST /live   {id, key, s, box?}         the same two while they train: the workout as it goes, a small box of its own,
-//                locked with the same key. Only for a pair that's there. The other's comes back as long as it's under 3 hours old.
+//                locked with the same key. Only for a pair that's there. The other's comes back as long as it's under 12 hours old.
 //   POST /two    {id, key, leave: true}     over: both boxes are deleted, and the other phone is told once it asks.
 //   POST /party  {id, c, door?, lock?, show?, box?, gone?}   up to eight phones in one party. They find each other like a pair does: asking at
 //                the same moment from the same network. lock = the promises of everyone who's there, which makes them a party;
@@ -18,7 +18,7 @@
 //   DELETE /me   {id, key}                  the public board (up to v1.9-beta.5) is off. This deletes someone's entry from
 //                it, which the app does by itself after updating. Everything else it had answers "closed".
 // Nothing is logged.
-const DAY = 86400000, ALIVE = 8000, SEATS = 8, KEEP = 400, MAXBOX = 24000, PAIRS = 40, MAXLIVE = 9000, LIVE = 3 * 3600000;
+const DAY = 86400000, ALIVE = 8000, SEATS = 8, KEEP = 400, MAXBOX = 24000, PAIRS = 40, MAXLIVE = 24000, LIVE = 12 * 3600000;
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json", "cache-control": "no-store" } });
 const no = (error, status = 400) => json({ error }, status);

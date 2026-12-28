@@ -18,7 +18,7 @@ The owner (v1.16): "Cut down on the sounds for now, let's focus on haptics. I cu
 
 ## Sounds
 
-Four, and no more without the owner asking: `rest` (you're rested), `day` (the day's crossed off), `best` (a new best: in the log, at the counter's end, a new age in the test), `win` (a party's winner, the belt). One instrument for all of them: a felt-struck, bronze, slowly fading note in a large quiet room. Nothing scratchy, nothing for a tap.
+Four, and no more without the owner asking: `rest` (you're rested), `day` (the day's crossed off), `best` (a new best: in the log, at the counter's end, a new age in the test), `win` (a party's winner, the belt, and since v1.20 the end of training together). One instrument for all of them: a felt-struck, bronze, slowly fading note in a large quiet room. Nothing scratchy, nothing for a tap.
 
 - `window.SND` is a `<script>` of its own between `MOVE` and the app: `play(name, ms)`, `cut(seconds)`, `render(name, seconds)` for the tests. No files; it works offline. It sleeps once the last note has faded.
 - In the app: `tone(name, ms)`, `toneCut()`. Never while something's counted, never on silent or vibrate (`AndroidBridge.loud()`; an iPhone's side switch silences it by itself), never with `settings.sounds === false`.

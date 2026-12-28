@@ -4723,7 +4723,7 @@ window.SND = (function () {
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
     if (bridge && bridge.updateHold && setupReady) { const g = going(); bridge.updateHold(g ? g[1] : 0, hasAnyData()); }
-    duoNative(); // the head to head, for cheers and training together while the app is closed
+    mateBye(); duoNative(); // the head to head, for cheers and training together while the app is closed
     liveLeave(); // a workout going: its next sets to the lock screen
   };
   document.addEventListener("visibilitychange", () => { if (document.hidden) leaving(); });
@@ -7803,10 +7803,10 @@ window.SND = (function () {
   const nameOf = (p) => (p === "me" ? "You" : themName());
 
   // ---------- sending and getting ----------
-  async function boardAsk(path, method, body) {
+  async function boardAsk(path, method, body, bye) { // bye: sent as the app is left
     const stop = new AbortController(), t = setTimeout(() => stop.abort(), 12000);
     try {
-      const res = await fetch(BOARD_URL + path, { method: method || "GET", cache: "no-store", signal: stop.signal, ...(body ? { body: JSON.stringify(body) } : {}) });
+      const res = await fetch(BOARD_URL + path, { method: method || "GET", cache: "no-store", signal: stop.signal, ...(bye ? { keepalive: true } : {}), ...(body ? { body: JSON.stringify(body) } : {}) });
       return await res.json();
     } catch (e) { return { error: "offline" }; } finally { clearTimeout(t); }
   }
@@ -7843,7 +7843,9 @@ window.SND = (function () {
   function rulesAgree(D) {
     const T = D.them; if (!T || !(T.pt >= 2)) return;
     const l = [D.from, T.from].filter((x) => x && parseISO(x).getDay() === 1).sort(), from = l[0] || addDays(lbWeek().week, 7);
-    if (from !== D.from) { D.from = from; lb.again = true; }
+    if (from === D.from) return;
+    D.from = from; lb.again = true;
+    Object.keys(D.mine.past).filter((k) => k >= from).forEach((k) => { delete D.mine.past[k]; delete D.mine.sc[k]; }); // closed here by the old rules before this phone had heard: counted again
   }
   setInterval(() => { if (document.hidden) return; partyNoted(); if (view === "race" || Date.now() - (lb.tried || 0) > 50000) lbSend(); }, 15000); // while you're looking at it; anywhere else once a minute, whether the last one got through or not
   // The other one is in Party, waiting for you
@@ -8492,14 +8494,14 @@ window.SND = (function () {
   let mate = { me: null, them: null, ch: null, seen: 0, end: 0, asked: 0, got: 0, sent: "", sentAt: 0, busy: false, on: false, page: "", say: {} };
   try { const m = JSON.parse(localStorage.getItem(MATE_KEY) || "null"); if (m) Object.assign(mate, { them: m.them || null, ch: m.ch || null, seen: +m.seen || 0, end: +m.end || 0 }); } catch (e) { /* none yet */ }
   const mateKeep = () => { try { localStorage.setItem(MATE_KEY, JSON.stringify({ them: mate.them, ch: mate.ch, seen: mate.seen, end: mate.end })); } catch (e) { /* the server has it */ } };
-  const mateCan = () => lbOn() && !!duo.them && duo.live !== false && !!S().setupDone;
+  const mateCan = () => lbOn() && !!duo.them && duo.them.pt >= 2 && duo.live !== false && !!S().setupDone; // an app from before v1.20 has no part in it
   const mateSets = (m) => (m ? m.x.reduce((a, x) => a + x[2].length, 0) : 0);
   // This phone's side, from today's workout
   let mateMade = {};
   function mateMine() {
     const t = todayISO(), day = peekDay(t), w = day.workout; if (!w || !mateCan()) return null;
     const last = lastLogged(w), lt = last ? last.x.t * 1000 : 0, st = w.startedAt || 0;
-    if (!st || Date.now() - Math.max(st, lt, w.saved ? w.savedAt || 0 : 0) > LIVE_FOR) return null;
+    if (!st || (!w.saved && Date.now() - Math.max(st, lt) > LIVE_FOR)) return null; // one that's done stays until midnight: the other one may still be at it
     if (mateMade.w === w && mateMade.at === day.updatedAt && mateMade.lt === lt && mateMade.saved === w.saved && mateMade.u === S().unit) return mateMade.o; // asked every second
     mateMade = { w, at: day.updatedAt, lt, saved: w.saved, u: S().unit, o: mateBuild(t, w, last, lt, st) }; return mateMade.o;
   }
@@ -8534,16 +8536,21 @@ window.SND = (function () {
   const mateGoing = (m) => !!m && !!m.id && !m.end && Date.now() - Math.max(m.st, m.lt) < MATE_FOR;
   const mateTill = (m) => m.end || Math.max(m.st, m.lt);
   const mateBoth = (a, b) => !!a && !!b && !!a.id && !!b.id && a.st < mateTill(b) + 60000 && b.st < mateTill(a) + 60000;
+  // Mine, as far as it belongs with theirs: this morning's has nothing to do with their evening
+  const mateWith = () => { const m = mate.me; return m && (!m.end || mateBoth(m, mate.them)) ? m : null; };
   // Something was logged here: across within half a second
   let mateT = 0;
   function mateSoon() { if (!mateCan() || practice) return; clearTimeout(mateT); mateT = setTimeout(() => { mateLook(); mateTalk(); }, 400); }
-  async function mateTalk(ask) {
-    if (!mateCan() || document.hidden) return;
-    if (mate.busy) { mate.again = true; return; }
+  // The screen goes dark right after a set, or the end: what hasn't gone across yet does now, and Android lets that finish
+  function mateBye() { if (!mateCan() || practice) return; clearTimeout(mateT); mate.me = mateMine(); mateTalk(false, true); }
+  async function mateTalk(ask, bye) {
+    if (!mateCan() || (document.hidden && !bye)) return;
+    if (mate.busy && !bye) { mate.again = true; return; }
+    if (mate.ch && Date.now() - (mate.ch.at[mate.ch.at.length - 1] || 0) > 3 * 3600000) { mate.ch = null; mateKeep(); } // a cheer from hours ago has long landed
     const D = duo, m = mate.me, body = m || mate.sent || mate.ch ? { v: 1, s: D.s, id: 0, x: [], ...(m || {}), ...(mate.ch ? { ch: mate.ch } : {}) } : null, sig = body ? JSON.stringify(body) : "";
     const send = body && (sig !== mate.sent || (m && !m.end && Date.now() - mate.sentAt > 60000)); if (!send && !ask) return;
     mate.busy = true; mate.asked = Date.now();
-    const r = await boardAsk("/live", "POST", { ...duoDoor(D), s: D.s, ...(send ? { box: seal(from64(D.key), { ...body, c: Date.now() }, 1024) } : {}) });
+    const r = await boardAsk("/live", "POST", { ...duoDoor(D), s: D.s, ...(send ? { box: seal(from64(D.key), { ...body, c: Date.now() }, 1024) } : {}) }, bye);
     mate.busy = false; if (duo !== D) return;
     if (r.ok && !r.gone) { mate.got = Date.now(); if (send) { mate.sent = sig; mate.sentAt = Date.now(); } if (r.live) mateGot(r.live, r.now); }
     if (mate.again) { mate.again = false; mateSoon(); }
@@ -8552,8 +8559,10 @@ window.SND = (function () {
   // What came back, here or with the week's box: what's new in it is said in the bar for a moment
   function mateGot(l, now) {
     if (!mateCan() || !l || typeof l.box !== "string") return;
-    if (mate.raw === l.box) return; const T = mateClean(unseal(from64(duo.key), l.box), +l.at || 0, +now || Date.now()), was = mate.them; if (!T) return;
-    if (was && T.c < was.c) return; // an older one handed over again
+    if (mate.raw === l.box) return;
+    const T = mateClean(unseal(from64(duo.key), l.box), +l.at || 0, +now || Date.now()), was = mate.them; if (!T) return;
+    if (was && +l.at < (was.at || 0)) return; // an older one handed over again. By the server's clock: theirs may have been put right meanwhile
+    T.at = +l.at || 0;
     const n = mateSets(T), had = was && was.id === T.id ? mateSets(was) : n; mate.raw = l.box; mate.them = T; mateKeep();
     if (n > had && mateGoing(T)) {
       const at = T.x.map((x, i) => ({ x, i, was: ((was.x.find((y) => y[0] === x[0]) || [0, 0, []])[2]) })).filter((q) => q.x[2].length > q.was.length).pop(), k = at && at.x[2].length - 1;
@@ -8603,7 +8612,7 @@ window.SND = (function () {
   }
   const mateHTML = ([dim, big], name, gold) => (name ? '<span class="mt-n">' + name + "</span>" : "") + (dim ? "<span>" + dim + "</span>" : "") + "<b" + (gold ? ' class="gold"' : ' class="num"') + ">" + esc(big) + "</b>";
   function mateDraw() {
-    const m = mate.me, T = mate.them, l = mateEl.querySelector(".mt-l"), r = mateEl.querySelector(".mt-r"); if (!T) return;
+    const m = mateWith(), T = mate.them, l = mateEl.querySelector(".mt-l"), r = mateEl.querySelector(".mt-r"); if (!T) return;
     const put = (e, h, say) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } if (e.getAttribute("aria-label") !== say) e.setAttribute("aria-label", say); }, name = duo.name || "Them";
     put(l, m ? mateHTML(mateSays(m, true)) : '<b class="mt-go">Train too</b>', m ? "Your workout" : "Train too");
     const s = mateSays(T, false), gold = mate.say.gold && mate.say.till > Date.now() && !T.end;
@@ -8617,7 +8626,7 @@ window.SND = (function () {
     const o = how || {}, sides = [mateSide(me), mateSide(them)], bolt = H * 0.23, room = W / 2 - 16 - bolt - H * 0.12, was = cv._ids || null, now = performance.now();
     const need = (l, w, g) => l.reduce((a, p) => a + w + (p.gap ? g : 0), 0); let w = Math.min(H * 0.33, 22), g = H * 0.26; const most = Math.max(...sides.map((l) => need(l, w, g))); if (most > room) { const k = room / most; w *= k; g *= k; }
     sides.forEach((l, s) => { let x = bolt + H * 0.12; l.forEach((p, i) => { if (p.gap) x += g; p.x = x + w / 2; p.w = w; x += w; const key = s + p.id; if (o.all) { p.at = now + o.all(s, i, l.length); p.ms = 260; } else if (was && !was.has(key) && !reduceMotion && !document.hidden) { p.at = now; p.ms = 300; } }); });
-    cv._ids = new Set(sides.flatMap((l, s) => l.map((p) => s + p.id))); cv._b = { W, H, sides, land: o.land || null }; if (cv._raf) cancelAnimationFrame(cv._raf); cv._raf = 0; barMateStep(cv, now);
+    cv._ids = new Set(sides.flatMap((l, s) => l.map((p) => s + p.id))); cv._b = { W, H, sides, full: !!o.full, land: o.land || null }; if (cv._raf) cancelAnimationFrame(cv._raf); cv._raf = 0; barMateStep(cv, now);
   }
   function barMateStep(cv, now) {
     const B = cv._b, px = Math.min(3, window.devicePixelRatio || 1), W = B.W, H = B.H, g = cv.getContext("2d"), hh = H + 8; let busy = false;
@@ -8643,19 +8652,19 @@ window.SND = (function () {
     matePg.hidden = false; document.documentElement.classList.add("mate-open"); mate.key = ""; mateFill(); mateTalk(true);
   }
   function mateClose() { if (!mate.page) return; const end = mate.page === "end"; mate.page = ""; matePg.hidden = true; matePg.innerHTML = ""; document.documentElement.classList.remove("mate-open"); (mate.ts || []).forEach(clearTimeout); mate.ts = []; if (end) { toneCut(0.3); mateLook(); } }
-  const mateNow = (m, me) => { if (!m || !m.id) return ""; const s = mateSays(m, me); return m.end ? "Done" : s[0] ? "Resting " + s[1] : m.nx && mateSets(m) && /set/.test(s[1]) ? "" : ""; };
+  const mateNow = (m, me) => { if (!m || !m.id) return ""; const s = mateSays(m, me); return m.end ? "Done" : s[0] ? "Resting " + s[1] : ""; };
   function mateFill() {
-    const m = mate.me, T = mate.them; if (!T || mate.page !== "both") return;
+    const m = mateWith(), T = mate.them; if (!T || mate.page !== "both") return;
     const col = (q, me) => {
-      const u = S().unit, l = q ? q.x : [], open = q && !q.end && q.nx, now = '<p class="mt-now num" data-me="' + (me ? 1 : 0) + '"></p>';
-      return '<div class="mt-col' + (me ? "" : " r") + '">' + (l.length ? l.map((x, i) => "<section><h3>" + esc(x[0]) + "</h3>" + x[2].map((s) => { const t = mateSet(x[0], x[1], s), w = t.split(" × "); return '<p class="num">' + (s[2] ? '<b class="gold">' + esc(t) + "</b>" : w[1] ? "<b>" + w[0] + "</b> × " + w[1] : "<b>" + esc(t) + "</b>") + "</p>"; }).join("") + (open && open[0] === x[0] ? '<p class="num dim">Next ' + esc(mateSet(open[0], open[3], [open[1], open[2]])) + "</p>" : "") + (i === l.length - 1 ? now : "") + "</section>").join("") : q && q.id ? "<section><h3>" + esc(q.y) + "</h3>" + now + "</section>" : "") + "</div>"; void u;
+      const l = q ? q.x : [], open = q && !q.end && q.nx, now = '<p class="mt-now num" data-me="' + (me ? 1 : 0) + '"></p>';
+      return '<div class="mt-col' + (me ? "" : " r") + '">' + (l.length ? l.map((x, i) => "<section><h3>" + esc(x[0]) + "</h3>" + x[2].map((s) => { const t = mateSet(x[0], x[1], s), w = t.split(" × "); return '<p class="num">' + (s[2] ? '<b class="gold">' + esc(t) + "</b>" : w[1] ? "<b>" + w[0] + "</b> × " + w[1] : "<b>" + esc(t) + "</b>") + "</p>"; }).join("") + (open && open[0] === x[0] ? '<p class="num dim">Next ' + esc(mateSet(open[0], open[3], [open[1], open[2]])) + "</p>" : "") + (i === l.length - 1 ? now : "") + "</section>").join("") : q && q.id ? "<section><h3>" + esc(q.y) + "</h3>" + now + "</section>" : "") + "</div>";
     };
     const n = [mateSets(m), mateSets(T)], can = mateCheerable(), k = JSON.stringify([m && [m.x, m.nx, m.end, m.id], T.x, T.nx, T.end, T.id, innerWidth, can, S().unit]);
     if (k !== mate.key) {
       mate.key = k;
       matePg.querySelector(".mt-top").innerHTML = "<span><b>You</b><em class=\"num\">" + n[0] + '</em></span><small>sets</small><span class="r"><b>' + themName() + '</b><em class="num">' + n[1] + "</em></span>";
       matePg.querySelector(".mt-cols").innerHTML = col(m, true) + col(T, false);
-      const cv = matePg.querySelector("canvas"); barMate(cv, matePg.clientWidth, 96, m, T); cv._b.full = true; barMateStep(cv, performance.now());
+      const cv = matePg.querySelector("canvas"); barMate(cv, matePg.clientWidth, 96, m, T, { full: true });
       const at = mate.ch && mate.ch.at[mate.ch.at.length - 1];
       matePg.querySelector(".mt-foot").innerHTML = '<button class="btn secondary" data-action="mate-me">' + (m ? "Your workout" : "Train too") + "</button>" + (can ? '<button class="btn" data-action="mate-cheer">Cheer</button>' : '<span class="mt-st">' + (at ? '<canvas class="stamp" data-id="mate' + at + '" data-by="' + esc(duo.me || "Me") + '" data-at="0" role="img" aria-label="Cheered"' + (mate.clap ? ' style="visibility:hidden"' : "") + "></canvas>" : "") + "</span>");
       stampsDraw(matePg);
@@ -8695,10 +8704,10 @@ window.SND = (function () {
     matePg.innerHTML = '<div class="mt-in"><div class="mt-mid"><p>' + (sum > 0 ? "Lifted together" : "Done together") + '</p><h2 class="num" style="--n:' + t.length + '" aria-label="' + t + '">' + (reduceMotion ? t : 0) + "</h2><small>" + (sum > 0 ? S().unit : "sets") + '</small></div><canvas aria-hidden="true"></canvas><div class="mt-two"><div><span>You</span>' + best(m) + '</div><div class="r"><span>' + themName() + "</span>" + best(T) + '</div></div><div class="mt-foot"><button class="btn done" data-action="mate-x">Done</button></div></div>';
     matePg.hidden = false; document.documentElement.classList.add("mate-open");
     const cv = matePg.querySelector("canvas"), h2 = matePg.querySelector("h2"), H = Math.min(132, innerHeight * 0.15), W = matePg.clientWidth; mate.ts = [];
-    if (reduceMotion) { barMate(cv, W, H, m, T); cv._b.full = true; barMateStep(cv, 0); feel("slam", { p: 0.6 }); tone("win"); return; }
+    if (reduceMotion) { barMate(cv, W, H, m, T, { full: true }); feel("slam", { p: 0.6 }); tone("win"); return; }
     // Set by set, in from both ends, faster and faster; the number climbs with them, then it all comes down at once
     const all = Math.max(mateSets(m), mateSets(T)), step = Math.min(150, 1700 / all), at = (i) => 420 + step * all * (1 - (1 - i / all) ** 1.35), end = at(all - 1) + 260; let hits = 0;
-    barMate(cv, W, H, m, T, { all: (s, i) => at(i) + s * step * 0.45, land: (s, p) => { hits++; feel("plate", { w: 0.25 + 0.65 * (hits / n) }); } }); cv._b.full = true;
+    barMate(cv, W, H, m, T, { full: true, all: (s, i) => at(i) + s * step * 0.45, land: (s, p) => { hits++; feel("plate", { w: 0.25 + 0.65 * (hits / n) }); } });
     const t0 = performance.now(), run = (x) => { if (mate.page !== "end" || !h2.isConnected) return; const k = Math.max(0, Math.min(1, (x - t0 - 420) / (end - 420))); h2.textContent = Math.round(big * k * k * (3 - 2 * k)).toLocaleString(); if (k < 1) requestAnimationFrame(run); else h2.textContent = t; }; requestAnimationFrame(run);
     const two = [...matePg.querySelectorAll(".mt-two > div")]; two.forEach((e) => (e.style.opacity = "0"));
     mate.ts.push(setTimeout(() => {
@@ -8710,7 +8719,7 @@ window.SND = (function () {
   }
   // The left half, or Your workout: to where you train, whatever is open
   function mateGoMe() {
-    const t = todayISO(), w = peekDay(t).workout, m = mate.me; mateClose();
+    const t = todayISO(), w = peekDay(t).workout, m = mateWith(); mateClose();
     if (!sheet.hidden && !sheetMode && viewDate === t && w && !w.saved) return; // it's right there
     if (sheetMode === "plan") return; // about to start
     if (!sheet.hidden) closeSheet(); trayGo(false);
@@ -8730,7 +8739,7 @@ window.SND = (function () {
     if (!bridge || !bridge.duo) return; let seen = 0; try { seen = +localStorage.getItem(CH_SEEN) || 0; } catch (e) { /* none */ }
     try { bridge.duo(lbOn() && duo.them ? JSON.stringify({ url: BOARD_URL, ...duoDoor(duo), s: duo.s, lock: toHex(lockKey(from64(duo.key))), name: String(duo.name || "Them").slice(0, 20), seen }) : ""); } catch (e) { /* an older app */ }
   }
-  const mateNative = () => (mateCan() ? { ...duoDoor(duo), s: duo.s, url: BOARD_URL, lock: toHex(lockKey(from64(duo.key))), name: String(duo.name || "Them").slice(0, 20), seen: mate.seen, mine: mate.me ? { v: 1, s: duo.s, ...mate.me, ...(mate.ch ? { ch: mate.ch } : {}) } : null } : null);
+  const mateNative = () => (mateCan() ? { seen: mate.seen, mine: mate.me ? { v: 1, s: duo.s, ...mate.me, ...(mate.ch ? { ch: mate.ch } : {}) } : null } : null);
 
   // ---------- back after two days or more away: the hundred, and nothing about what was missed ----------
   function backAgain() {
@@ -11171,14 +11180,14 @@ window.SND = (function () {
   function liftsOn(d, type) {
     const l = partsOn(state.days[d], true).filter((w) => !type || w.type === type);
     if (type || l.length < 2) return l[l.length - 1] || null;
-    const had = liftSeen.get(d); if (had && d !== viewDate) return had;
+    const had = liftSeen.get(d), day = state.days[d]; if (had && had.day === day && d !== viewDate) return had.out; // another copy of that day came in: made again
     const out = { ...l[l.length - 1], startedAt: l[0].startedAt, exercises: [] }, by = {};
     l.forEach((w) => w.exercises.forEach((e) => {
       const k = exKey(e.name), f = by[k], sets = ensureSets(e);
       if (!f) { by[k] = { ...e, pt: w.type, setList: sets.slice() }; out.exercises.push(by[k]); return; }
       f.setList.push(...sets.map((x) => (e.unit === f.unit ? x : { ...x, w: half(toUnit(+x.w || 0, e.unit || S().unit, f.unit || S().unit)) }))); f.sets = f.setList.length;
     }));
-    if (d !== viewDate) liftSeen.set(d, out); else liftSeen.delete(d);
+    if (d !== viewDate) liftSeen.set(d, { day, out }); else liftSeen.delete(d);
     return out;
   }
   // The one in hand goes; the last of the others takes its place
@@ -12521,7 +12530,8 @@ window.SND = (function () {
   function workoutCheer(date) {
     const all = savedSessions(null).filter((d) => d >= S().startDate && d <= date && d !== PRACTICE_DATE), wk = all.filter((d) => d > addDays(date, -7));
     if (!all.length) return "";
-    return all.length === 1 ? "First workout this round" : ordn(all.length) + " workout this round" + (wk.length > 1 ? ", " + ordn(wk.length) + " this week" : "");
+    const count = (l) => l.reduce((a, d) => a + partsOn(state.days[d], true).length, 0), n = count(all), k = count(wk); // two in a day are two
+    return n === 1 ? "First workout this round" : ordn(n) + " workout this round" + (k > 1 ? ", " + ordn(k) + " this week" : "");
   }
   // ---------- the bar (workout log) ----------
   // One end of a loaded barbell, seen a little from the end of it: steel, rubber, and a number on every plate. Each thing
@@ -16087,6 +16097,7 @@ window.SND = (function () {
     trayGo(false);
     if (!sheet.hidden) closeSheet();
     view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
+    const done = partsOn(peekDay(viewDate), true).find((x) => x.type === type); if (done) takePart(viewDate, partAt(done));
     startWorkout(type);
   };
 

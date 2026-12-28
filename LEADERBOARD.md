@@ -26,6 +26,13 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 - The belt and what's at stake, so week 9 is as good as week 2. Points, pairing and encryption didn't change.
 - Not built: a dare with a push-up number. The page would have been busier for it.
 
+**v1.20, the owner's words:** "make sure workout performance affects it", "logging food and hitting your daily target/minimum should reward a lot of points, just enough so missing a day will disadvantage you compared to an opponent who has been logging and reaching their target each day, but it shouldn't be the only thing that matters to win", then "Don't think there should be a penalty for not logging, it should just push us to log by meaning we can get more points by the end of the week". So:
+- **Tasks 70, workouts 20, new bests 10, as before. Food up to 35 on top: a week can reach 135.** Food: 2 for logging, 5 on target (the calorie range, or the minimum when building).
+- **A workout is 3 for doing it and up to 2 for the share of its lifts that matched or beat last time**, against your own numbers only: 5 from about three quarters, 4 from about a quarter. Cardio alone is 3. Still the first 4 a week, and one a day however many you do.
+- **Never minus points, and nothing on screen about points lost or missed.** Past the range later in the day, the 5 is a 2 again, without a word.
+- New points start on a Monday, on both phones at once; past weeks keep their scores.
+- Training together: nobody starts it or invites. Their new best stays in the bar, the big moment is the end. A cheer for every set they finish.
+
 **v1.17, the owner's words:** "This section also makes no sense, and 'A day.' out of nowhere also makes no sense. Make the leaderboard simpler", "No need for loser line". So: the scores, today, Points as one plain list with both of you in it, then the wins. The loser line, the seven small scales and the page about points are gone.
 
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).
@@ -58,6 +65,7 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 
 - Monday to Sunday, everyone from 0. One clock for everybody, so the week closes at the same moment.
 - **Out of 100.** Each day is worth 10, by the share of that day's tasks done (5 of 6 = 8). The first 4 workouts are 5 each. The first 2 new bests are 5 each. 70 + 20 + 10.
+- (Food on top since v1.20, and a workout is 3 to 5: see above.)
 - Caps are deliberate: a fifth workout earns nothing, so nobody trains hurt for points. Ties share a place.
 - Everything counted works on an iPhone without a watch. Strongest stays in Stats, How you compare.
 - Guards: at least 3 tasks to join; adding or removing a task counts from the next Monday; a closed week can't be edited; a new best uses the old rule (over 10% needs a second session). Ticks are still on trust. Keep the watch mark on a person's page.

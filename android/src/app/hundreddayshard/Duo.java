@@ -7,12 +7,15 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.math.BigInteger;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.Base64;
@@ -23,26 +26,36 @@ import java.util.Iterator;
  * hour (SyncJob), and with a workout on the lock screen (Live) every set logged there goes across at once, as if the app were
  * open, and brings back how far they are.
  *
- * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share. It never
- * leaves the phone, and it's gone once the two part. The lock is the page's own (TweetNaCl's secretbox: XSalsa20 and
+ * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share. It's kept where
+ * Android's own backups don't look, never leaves the phone, and it's gone once the two part. The lock is the page's own (TweetNaCl's secretbox: XSalsa20 and
  * Poly1305), so either side opens what the other has locked. Everything from "the lock" down is plain Java and runs on a
  * computer too: bench/tests/lock.mjs checks it against the page's.
  */
 final class Duo {
     private Duo() { }
 
-    private static final String KEPT = "duo", TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive";
+    private static final String TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
 
-    /** From the page: {url, id, key, s, lock, name, seen: the last cheer it has shown, live: the same while training}, or "" when there's nobody (any more). */
-    static void from(Context c, String json) {
-        if (json == null || json.isEmpty()) prefs(c).edit().remove(KEPT).remove(TOLD).remove(TOLD_LIVE).apply();
-        else prefs(c).edit().putString(KEPT, json).apply();
+    private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "duo.json"); }
+
+    /** From the page: {url, id, key, s, lock, name, seen: the last cheer it has shown}, or "" when there's nobody (any more). */
+    static synchronized void from(Context c, String json) {
+        if (json == null || json.isEmpty()) {
+            file(c).delete();
+            prefs(c).edit().remove(TOLD).remove(TOLD_LIVE).apply();
+        } else {
+            File t = new File(c.getNoBackupFilesDir(), "duo.json.new");
+            try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return; }
+            t.renameTo(file(c)); // whole or not at all
+        }
         SyncJob.schedule(c);
     }
 
-    static boolean on(Context c) { return !prefs(c).getString(KEPT, "").isEmpty(); }
+    static boolean on(Context c) { return file(c).exists(); }
+
+    private static synchronized JSONObject kept(Context c) throws Exception { return new JSONObject(new String(Files.readAllBytes(file(c).toPath()), StandardCharsets.UTF_8)); }
 
     // ---------- about once an hour: did they cheer? ----------
 
@@ -51,11 +64,11 @@ final class Duo {
             if (MainActivity.visible || !on(c) || !Note.may(c)) return;
             java.time.LocalTime t = java.time.LocalTime.now();
             if (t.getHour() >= 22 || Today.quiet(Today.read(c))) return; // nothing at night: the next one in the morning says it
-            JSONObject d = new JSONObject(prefs(c).getString(KEPT, "{}")), r = ask(d, "/two", null);
+            JSONObject d = kept(c), r = ask(d, "/two", null);
             JSONObject box = r == null ? null : open(d.optString("lock"), r.optString("box"));
             JSONObject l = box == null || box.optInt("s") == d.optInt("s") ? null : box.optJSONObject("cheers");
             if (l == null) return;
-            long told = Math.max(prefs(c).getLong(TOLD, 0), d.optLong("seen")), last = told;
+            long told = Math.max(Math.max(prefs(c).getLong(TOLD, 0), d.optLong("seen")), System.currentTimeMillis() - 3 * 86400000L), last = told; // from last week isn't news
             String what = "";
             int n = 0;
             for (Iterator<String> i = l.keys(); i.hasNext(); ) {
@@ -80,7 +93,7 @@ final class Duo {
 
     // ---------- a workout on the lock screen ----------
 
-    /** A set was logged there: into what the other phone gets. s = Live's own state; its "duo" is the page's hand-over with mine in it. */
+    /** A set was logged there: into what the other phone gets. s = Live's own state; its "duo" is {seen, mine} from the page. */
     static void set(JSONObject s, JSONObject x, long now) {
         try {
             JSONObject d = s.optJSONObject("duo"), m = d == null ? null : d.optJSONObject("mine");
@@ -102,14 +115,14 @@ final class Duo {
     /** Sends it, and says what came back: "Dad, 7 sets" for beside the workout, or null. A cheer in it is a notification of its own. */
     static String live(Context c, JSONObject s, boolean send) {
         try {
-            JSONObject d = s.optJSONObject("duo"), m = d == null ? null : d.optJSONObject("mine");
-            if (m == null) return null;
-            JSONObject r = ask(d, "/live", send ? seal(d.optString("lock"), new JSONObject(m.toString()).put("c", System.currentTimeMillis()), 1024) : null), l = r == null ? null : r.optJSONObject("live");
+            JSONObject mate = s.optJSONObject("duo"), m = mate == null ? null : mate.optJSONObject("mine");
+            if (m == null || !on(c)) return null;
+            JSONObject d = kept(c), r = ask(d, "/live", send ? seal(d.optString("lock"), new JSONObject(m.toString()).put("c", System.currentTimeMillis()), 1024) : null), l = r == null ? null : r.optJSONObject("live");
             JSONObject t = l == null ? null : open(d.optString("lock"), l.optString("box"));
             if (t == null || t.optInt("s") == d.optInt("s")) return null;
             JSONObject ch = t.optJSONObject("ch");
             JSONArray at = ch != null && ch.optLong("to") == m.optLong("id") ? ch.optJSONArray("at") : null;
-            long last = 0, told = Math.max(prefs(c).getLong(TOLD_LIVE, 0), d.optLong("seen"));
+            long last = 0, told = Math.max(prefs(c).getLong(TOLD_LIVE, 0), mate.optLong("seen"));
             for (int i = 0; at != null && i < at.length(); i++) last = Math.max(last, at.optLong(i));
             if (last > told) {
                 prefs(c).edit().putLong(TOLD_LIVE, last).apply();

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Training together (v1.20): two phones and the real server code. node bench/tests/mate.mjs [together,rules,trouble,twice] [--shots=<folder>]
+// Training together (v1.20): two phones and the real server code. node bench/tests/mate.mjs [together,rules,trouble,gaps,digits,twice] [--shots=<folder>]
 //   together  one starts and the other's bar comes, both lift, a new best, a cheer, the page with both, the end on both phones
 //   rules     the points: both on the new version start on the same Monday, one on v1.19 keeps the old ones on both, food only ever adds
 //   trouble   no signal, locked, closed and opened again, one just stops, switched off, nonsense and someone else's box, typing
+//   gaps      done first and back hours later, locked right after a set, this morning's workout and their evening, a clock put right, a very long workout
+//   digits    a week over 100 on the winner's plate, the belt, the replay and what the widget gets
 //   twice     two workouts in one day: kept, counted once each, an older version leaves them alone
 import { chromium, checkout, serve, open } from "../lib.mjs";
 import { DUO_KEY } from "../seed.mjs";
 import { serve as cloud, db } from "../../server/local.mjs";
-const want = (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "together,rules,trouble,twice").split(","), shots = (process.argv.find((a) => a.startsWith("--shots=")) || "").slice(8);
+const want = (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "together,rules,trouble,gaps,digits,twice").split(","), shots = (process.argv.find((a) => a.startsWith("--shots=")) || "").slice(8);
 const c = checkout("work"), s = await serve(c.out), browser = await chromium.launch(); let bad = 0, n = 0, old = null;
 const ok = (t, yes, more) => { n++; if (!yes) bad++; console.log((yes ? "ok   " : "BAD  ") + t + (yes || more == null ? "" : ": " + (typeof more === "string" ? more : JSON.stringify(more)).slice(0, 700))); };
 const REAL = Date.now, WED = Date.parse("2026-12-30T18:00:00-05:00"), WEEK = "2026-12-28";
@@ -111,6 +113,35 @@ S.trouble = async () => {
   await a.page.evaluate(() => window.__shortcut("workout")); await nap(a, 300); await finish(a); ok("and what you did together still counts", await wait(a, () => !!document.querySelector("#mate-pg.mt-end:not([hidden])"), null, 5000), await text(a, "#mate-pg")); await act(a, '#mate-pg [data-action="mate-x"]');
   // Switched off
   await tick(b, 1); await nap(b, 800); await a.page.evaluate(() => { window.__appBack(); }); await act(a, ".gear"); await nap(a, 200); await act(a, '[data-action="set-page"][data-p="you"]'); await nap(a, 150); await a.page.evaluate(() => document.querySelector("#st-board .st-main").click()); await nap(a, 200); await snap(a, "32-switch"); ok("Settings can turn it off", await act(a, '[data-action="lb-live"]')); await nap(a, 1500); ok("then nothing shows", !(await text(a, "#mate"))); ok("and nothing more is sent", await (async () => { a.sent.length = 0; await nap(a, 5000); return !a.sent.some((x) => x.startsWith("/live")); })()); await end(a, b);
+};
+
+// The phone's screen goes dark, or comes back
+const dark = (p, on) => p.page.evaluate((x) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => x }); Object.defineProperty(document, "visibilityState", { configurable: true, get: () => (x ? "hidden" : "visible") }); document.dispatchEvent(new Event("visibilitychange")); if (!x) window.__onResume(); }, on);
+const log = async (p) => { await p.page.evaluate(() => window.__shortcut("workout")); await nap(p, 350); };
+S.gaps = async () => {
+  const q = two(11), [a, b] = await Promise.all([phone(q, "Alex", { from: WEEK }), phone(q, "Dad", { from: WEEK })]); await meet(a, b);
+  await start(b, "legs"); await tick(b, 2); await start(a, "push"); await tick(a, 2); await meet(a, b); ok("both on", !!(await text(a, "#mate")) && !!(await text(b, "#mate")));
+  // Locked the moment a set is ticked, and the moment it's finished
+  const k = (await plates(a))[1].length; await b.page.evaluate(() => { const t = [...document.querySelectorAll('#sheet [data-action="set-tick"]')].find((e) => e.getAttribute("aria-pressed") !== "true" && !e.classList.contains("on")); t.click(); }); await dark(b, true); ok("locked right after a set: it still goes across", await wait(a, (n) => document.querySelector("#mate canvas")._b.sides[1].length > n, k, 7000), [k, await plates(a)]); await dark(b, false); await nap(b, 500);
+  // Done first, then the phone is put away for hours
+  await finish(b); await dark(b, true); ok("so does being done", await wait(a, () => /Dad Done/.test(document.querySelector("#mate").innerText.replace(/\s+/g, " ")), null, 7000), await text(a, "#mate")); await finish(a); ok("the second one sees the end", await wait(a, () => !!document.querySelector("#mate-pg.mt-end:not([hidden])"), null, 5000)); await nap(a, 1500);
+  await later(q, 3 * 3600000, a, b); await dark(b, false); ok("three hours later, so does the first one", await wait(b, () => !!document.querySelector("#mate-pg.mt-end:not([hidden])"), null, 12000), [await text(b, "#mate"), (await day(b)).workout.saved]); await act(a, '#mate-pg [data-action="mate-x"]'); await act(b, '#mate-pg [data-action="mate-x"]'); await nap(b, 300); await b.page.evaluate(() => window.__appBack()); await a.page.evaluate(() => window.__appBack()); await nap(a, 300);
+  // Their second workout, in the evening: mine from before has nothing to do with it
+  await start(b, "push"); await tick(b, 1); await news(a); ok("theirs in the evening: Train too, not Done", await wait(a, () => /^Train too/.test(document.querySelector("#mate").innerText), null, 9000), await text(a, "#mate")); ok("and only their plates", (await plates(a))[0] === "" && (await plates(a))[1].length === 1, await plates(a));
+  // Their clock is put right, an hour back
+  await b.page.evaluate(() => { const D = Date; window.Date = class extends D { constructor(...x) { if (x.length) super(...x); else super(D.now() - 3600000); } static now() { return D.now() - 3600000; } }; }); await tick(b, 1); ok("their clock goes back an hour: their sets still come", await wait(a, () => document.querySelector("#mate canvas")._b.sides[1].length >= 2, null, 9000), await plates(a)); await end(a, b);
+  // A workout as long as they come
+  const r = two(12), many = (d, t) => { d.days[t].workout = { type: "push", saved: false, savedAt: null, startedAt: WED - 3600000, exercises: Array.from({ length: 30 }, (x, i) => ({ id: "x" + i, name: "A lift with a rather long name for a phone, number " + i, unit: "lb", group: "chest", last: [], setList: Array.from({ length: 20 }, (y, j) => ({ w: 187.5, r: 12, t: Math.floor(WED / 1000) - 900 + i * 20 + j })) })) }; };
+  const [c1, d1] = await Promise.all([phone(r, "Alex", { from: WEEK, edit: many }), phone(r, "Dad", { from: WEEK })]); await meet(c1, d1); await news(d1); ok("600 sets go across too", await wait(d1, () => !document.querySelector("#mate").hidden && document.querySelector("#mate canvas")._b.sides[1].length === 600, null, 9000), [await text(d1, "#mate"), c1.sent.filter((x) => x.startsWith("/live")).map((x) => x.length).join()]); await act(d1, '#mate [data-action="mate-page"]'); await nap(d1, 600); ok("and the page takes it", !(await over(d1, "#mate-pg *")).length, await over(d1, "#mate-pg *")); await snap(d1, "50-long"); await end(c1, d1);
+};
+
+S.digits = async () => {
+  const good = (d) => Object.keys(d.days).forEach((k) => { const x = d.days[k]; if (k >= "2026-12-21") { Object.keys(x.habits).forEach((h) => (x.habits[h] = true)); x.kcal = 2400; } }), MON = Date.parse("2027-01-04T13:00:00-05:00");
+  await Promise.all([[null, 1.3, 13], [{ width: 360, height: 740 }, 1.5, 14]].map(async ([size, big, i]) => {
+    const q = two(i), [a, b] = await Promise.all([phone(q, "Alex", { from: "2026-12-21", edit: good, now: MON, size, big, extra: { "hundred-days-hard.weekSeen": "x" } }), phone(q, "Dad", { from: "2026-12-21", edit: good, now: MON, extra: { "hundred-days-hard.weekSeen": "x" } })]); await a.page.evaluate(() => { window.__b.log = true; }); await meet(a, b); await nap(a, 7600);
+    ok("the replay ends over 100", await wait(a, () => [...document.querySelectorAll("#sheet .pad-n:not(.pad-old)")].some((e) => +e.innerText > 100), null, 9000), await text(a, "#sheet")); await nap(a, 600); await snap(a, "60-replay-" + big); ok("and fits", !(await over(a, "#sheet .rc-pads *")).length, await over(a, "#sheet .rc-pads *")); await act(a, '[data-action="lb-winner"]'); await nap(a, 2400); await snap(a, "61-winner-" + big); const w = await a.page.evaluate(() => { const r = document.querySelector(".wb-p").getBoundingClientRect(); return [[...document.querySelectorAll(".wb-p em")].map((e) => +e.innerText), [...document.querySelectorAll(".wb-p em")].every((e) => { const x = e.getBoundingClientRect(); return x.left >= r.left + 10 && x.right <= r.right - 10; })]; }); ok("the winner's plate holds both", w[0].every((x) => x > 100 && x <= 135) && w[1], w);
+    await act(a, '[data-action="lb-start"]'); await nap(a, 600); await act(a, '[data-action="lb-belt"]'); await nap(a, 500); await snap(a, "62-belt-" + big); ok("the belt too", /1[0-3]\d/.test(await text(a, "#sheet .bt-weeks")) && !(await over(a, "#sheet .bt-weeks *")).length, [await text(a, "#sheet .bt-weeks"), await over(a, "#sheet .bt-weeks *")]); await end(a, b);
+  }));
 };
 
 S.twice = async () => {

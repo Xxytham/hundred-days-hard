@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.20 · Train together: every set, on both phones
+- Lift at the same time as the one you're head to head with: a bar on top shows both of you, a plate for every set. It comes by itself.
+- Tap their half for both workouts side by side, and cheer. A new best shines in the bar.
+- Both done? See what you lifted together.
+- Food counts: 2 points for logging, 5 on target, on top of the 100. It starts the Monday after you've both updated.
+- Workouts: 3 points, 5 if your lifts match last time.
+- Cheers are notifications now.
+- Two workouts in one day: tap Now again after the first.
+- Settings, You and the challenge: turn Train together off.
+
 ## v1.19 · The Update update: it goes in by itself
 - New versions download over Wi-Fi and go in while you're away. No taps.
 - Never during a workout, a count, a party or a test.
