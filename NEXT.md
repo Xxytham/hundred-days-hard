@@ -17,9 +17,9 @@ v1.19 (code 134) is out. The next one is v1.20, code 135.
 
 ## Starting the chat for it
 
-Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", and a go said there counts in the new chat. Push `NEXT.md` first: the new chat starts from what's on `main`.
+Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` only if the owner named one. Title: `v1.20 ` and what it's about in one to three words ("v1.20 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.20 ` and what it's about in one to three words ("v1.20 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
@@ -32,9 +32,7 @@ WHAT THE OWNER WANTS (their words)
 SETTLED SO FAR
 <what was decided in the other chat, and why. Nothing yet? Take this part out.>
 
-<One of these two:>
-PLAN FIRST. Show the owner the plan, with anything you need to know, and build nothing until they say go here.
-GO. Build it, test it and release it.
+CONFIRM FIRST. Read up, then tell the owner in one short message what you're going to build, what you decided yourself, and anything that differs from what they said or saw, so they can catch it. Build nothing until they say go here.
 
 Read CLAUDE.md first: how the owner works, and how an update ships. Then "Waiting" in NEXT.md (the rest of that file is for the chat that started you), and only the docs for what you're changing.
 
