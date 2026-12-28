@@ -8586,7 +8586,7 @@ window.SND = (function () {
     const n = mateSets(T), had = was && was.id === T.id ? mateSets(was) : n; mate.raw = l.box; mate.them = T; mateKeep();
     if (n > had && mateGoing(T)) {
       const at = T.x.map((x, i) => ({ x, i, was: ((was.x.find((y) => y[0] === x[0]) || [0, 0, []])[2]) })).filter((q) => q.x[2].length > q.was.length).pop(), k = at && at.x[2].length - 1;
-      if (at) { const g = at.x[2].findIndex((q, j) => q[2] && !(at.was[j] || [])[2]), i = g >= 0 ? g : k; mate.say = { t: mateSet(at.x[0], at.x[1], at.x[2][i]), gold: g >= 0, till: Date.now() + (g >= 0 ? 9000 : 4000) }; if (g >= 0 && !under()) buzz("confirm"); }
+      if (at) { const g = at.x[2].findIndex((q, j) => q[2] && !(at.was[j] || [])[2]), i = g >= 0 ? g : k; mate.say = { held: isIso(at.x[0]), t: mateSet(at.x[0], at.x[1], at.x[2][i]), gold: g >= 0, till: Date.now() + (g >= 0 ? 9000 : 4000) }; if (g >= 0 && !under()) buzz("confirm"); }
     }
     mateCheers();
   }
@@ -8598,10 +8598,10 @@ window.SND = (function () {
   const mateClock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + pad2(s % 60); };
   // What someone's doing: [dim, strong]
   function mateSays(m, me) {
-    const n = mateSets(m), gone = Date.now() - m.lt, last = me && mate.meSay && mate.meSay.till > Date.now() ? mate.meSay.t : "";
+    const n = mateSets(m), gone = Date.now() - m.lt, last = me && mate.meSay && mate.meSay.till > Date.now() ? mate.meSay : null, say = (q) => [q.held ? "Held" : "", q.t]; // a time on its own would read like the rest
     if (m.end) return ["", "Done"];
-    if (!me && mate.say.till > Date.now()) return ["", mate.say.t];
-    if (last) return ["", last];
+    if (!me && mate.say.till > Date.now()) return say(mate.say);
+    if (last) return say(last);
     if (!m.lt || !n) return ["", m.y];
     return gone > 15 * 60000 || (!me && Date.now() - mate.got > 45000) ? ["", n + (n === 1 ? " set" : " sets")] : ["Rest", mateClock(gone)]; // no word from them, or none from the server: only what's certain
   }
@@ -8614,7 +8614,7 @@ window.SND = (function () {
   function mateLook() {
     if (!mateCan()) { mate.me = null; if (mate.on) mateShow(false); if (mate.page) mateClose(); return; }
     const was = mate.me, m = (mate.me = mateMine()), T = mate.them;
-    if (m && was && m.id === was.id && mateSets(m) > mateSets(was) && !m.end) { const l = m.x.map((x) => ({ x, n: x[2].length, o: ((was.x.find((y) => y[0] === x[0]) || [0, 0, []])[2]).length })).find((q) => q.n > q.o); if (l) mate.meSay = { t: mateSet(l.x[0], l.x[1], l.x[2][l.n - 1]), till: Date.now() + 4000 }; }
+    if (m && was && m.id === was.id && mateSets(m) > mateSets(was) && !m.end) { const l = m.x.map((x) => ({ x, n: x[2].length, o: ((was.x.find((y) => y[0] === x[0]) || [0, 0, []])[2]).length })).find((q) => q.n > q.o); if (l) mate.meSay = { held: isIso(l.x[0]), t: mateSet(l.x[0], l.x[1], l.x[2][l.n - 1]), till: Date.now() + 4000 }; }
     mateShow(mateGoing(T) || (!!m && !m.end && mateBoth(m, T)));
     if (mate.on) mateDraw(); if (mate.page === "both") mateFill();
     mateOver();
@@ -8637,7 +8637,7 @@ window.SND = (function () {
     const put = (e, h, say) => { if (e._h !== h) { e._h = h; e.innerHTML = h; } if (e.getAttribute("aria-label") !== say) e.setAttribute("aria-label", say); }, name = duo.name || "Them";
     put(l, m ? mateHTML(mateSays(m, true)) : '<b class="mt-go">Train too</b>', m ? "Your workout" : "Train too");
     const s = mateSays(T, false), gold = mate.say.gold && mate.say.till > Date.now() && !T.end;
-    put(r, gold ? '<b class="gold">' + themName() + " " + esc(s[1]) + "</b>" : mateHTML(s, themName()), name + "'s workout");
+    put(r, gold ? '<b class="gold">' + themName() + " " + (s[0] ? s[0].toLowerCase() + " " : "") + esc(s[1]) + "</b>" : mateHTML(s, themName()), name + "'s workout");
     const k = JSON.stringify([m && m.x, T.x, T.id, innerWidth, iron().key]); if (k !== mate.drawn) { mate.drawn = k; barMate(mateEl.querySelector("canvas"), innerWidth, 26, m, T); }
   }
   // The bar itself, any size: a plate for each set, a little apart for each lift, gold for a new best. Drawn like the one on
