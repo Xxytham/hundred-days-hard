@@ -4424,9 +4424,9 @@ window.SND = (function () {
   function cut(s) { if (!now || !K) return; const b = now, t = K.C.currentTime; now = null; try { b.g.gain.setValueAtTime(b.g.gain.value, t); b.g.gain.linearRampToValueAtTime(0, t + (s || 0.2)); setTimeout(() => b.g.disconnect(), (s || 0.2) * 1000 + 100); } catch (e) { /* ignore */ } }
   const SND = {
     names: Object.keys(S),
-    // at: in how many ms. Woken too late (an iPhone waits for a tap), it's not made at all
+    // at: in how many ms. Woken too late (an iPhone waits for a tap), it's not made at all, and goes back to sleep
     play(name, at) {
-      const k = S[name] && open(); if (!k) return; const t0 = performance.now(), go = () => { if (performance.now() - t0 > 250) return; cut(0.12); now = make(k, k.C.currentTime + 0.004 + (at || 0) / 1000, name); sleep(now.end - k.C.currentTime + 2.6); };
+      const k = S[name] && open(); if (!k) return; const t0 = performance.now(), go = () => { if (performance.now() - t0 > 250) { sleep(0.1); return; } cut(0.12); now = make(k, k.C.currentTime + 0.004 + (at || 0) / 1000, name); sleep(now.end - k.C.currentTime + 2.6); };
       try { if (k.C.state === "running") go(); else { const p = k.C.resume(); if (p && p.then) p.then(go, () => {}); } } catch (e) { /* silent */ }
     },
     cut,
