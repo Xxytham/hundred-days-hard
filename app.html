@@ -9546,7 +9546,7 @@ window.SND = (function () {
     "float rr=length(p-e);if(A>0.){float r=A*1150.;c+=vec3(1.,.34,.26)*exp(-pow((rr-r)/(9.+A*70.),2.))*exp(-A*4.6)*.9;}",
     "c+=vec3(1.,.30,.24)*B*(.22+.9*exp(-rr/240.))+vec3(1.)*B*B*exp(-rr/90.);c=1.-exp(-c*1.25);gl_FragColor=vec4(c,clamp(max(c.r,max(c.g,c.b)),0.,1.));}"].join("\n");
   function endFire(B, E) {
-    const cv = document.createElement("canvas"), q = Math.min(1.5, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, S = { F: 0, H: 0, B: 0 }, t0 = performance.now(); let gl = null, raf = 0, at = 0, dead = false; cv.className = "en-fx"; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
+    const cv = document.createElement("canvas"), W = innerWidth, H = innerHeight, S = { F: 0, H: 0, B: 0 }, t0 = performance.now(); let q = Math.min(1.5, window.devicePixelRatio || 1), gl = null, raf = 0, at = 0, dead = false, n = 0, first = 0; cv.className = "en-fx"; cv.width = Math.round(W * q); cv.height = Math.round(H * q);
     const none = { S, blast() {}, stop() {} };
     try {
       gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false }); if (!gl) return none; const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -9556,6 +9556,7 @@ window.SND = (function () {
       const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
       const draw = (now) => {
         if (dead) return; if (!B.cv.isConnected || endT !== E) { stop(); return; } const r = B.cv.getBoundingClientRect(), { X, Y } = boPlaces(B); for (let i = 0; i < 8; i++) { pts[i * 2] = r.left + BO_X + X(i); pts[i * 2 + 1] = r.top + Y(boVal(B, me, i)); }
+        if (++n === 3) first = now; else if (n === 15 && now - first > 12 * 24) { q *= 0.55; cv.width = Math.round(W * q); cv.height = Math.round(H * q); } // a phone that can't keep up: coarser, it's only light
         const T = (now - t0) / 1000; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2fv(U.P, pts); gl.uniform1f(U.T, T + 5); gl.uniform1f(U.F, S.F); gl.uniform1f(U.H, S.H); gl.uniform1f(U.B, S.B); gl.uniform1f(U.A, at ? (now - at) / 1000 : 0); gl.uniform1f(U.Q, q); gl.drawArrays(gl.TRIANGLES, 0, 3); raf = requestAnimationFrame(draw);
       };
       boTween(B, S, "F", 1, 640, 0, null, (x) => Math.pow(x, 2.3)); boTween(B, S, "H", 0.5, 640, 0, null, linE); raf = requestAnimationFrame(draw);
