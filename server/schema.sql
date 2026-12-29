@@ -25,6 +25,17 @@ CREATE INDEX IF NOT EXISTS seats_room ON seats (room);
 -- Two phones that share a head to head find each other from anywhere: a door only their key gives, for as long as a seat waits
 CREATE TABLE IF NOT EXISTS doors (id TEXT PRIMARY KEY, door TEXT NOT NULL); -- seats.id
 CREATE INDEX IF NOT EXISTS doors_door ON doors (door);
+-- A pair adding a third person (v1.22). One row for each phone of a pair that's adding (door: what the two know each other by, from
+-- the key they share) and one for each phone that looks for a pair and can be a third (door empty; the rest is in waits, under the
+-- same id). room is empty until all three are settled at once. For a few hours, so one that was closed at the last moment still hears
+CREATE TABLE IF NOT EXISTS thirds (
+  id TEXT PRIMARY KEY, net TEXT NOT NULL, door TEXT NOT NULL DEFAULT '', room TEXT,
+  c TEXT NOT NULL, show TEXT, box TEXT,      -- the promise of its key, the key, and what it tells the other two, unreadable here
+  ok INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL, gone INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS thirds_net ON thirds (net, at);
+CREATE INDEX IF NOT EXISTS thirds_room ON thirds (room);
+CREATE INDEX IF NOT EXISTS thirds_door ON thirds (door);
 
 -- The public board (up to v1.9-beta.5) is off. Its tables stay until everyone in them has updated: that deletes their rows.
 CREATE TABLE IF NOT EXISTS players (
