@@ -157,7 +157,7 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-c { position: relative; min-width: 0; height: clamp(84px, 12.4vh, 112px); padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
 .tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 8px; font-size: min(16px, 3.9vw / var(--tz)); line-height: 1.2; font-weight: 750; white-space: nowrap; } .tr-c em { position: absolute; left: 9px; top: 7px; font-style: normal; font-size: min(23px, 5.6vw / var(--tz)); line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
 .tr-pty { grid-column: span 2; } .tr-pty.one { grid-column: auto; } .pt-b { position: absolute; left: 0; right: 0; top: 0; bottom: 34px; display: grid; gap: 2px; }
-.tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: hidden; }
+.tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: visible; } /* the tile cuts off what's too much, so no head is shaved */ .tr-c .rep-pic[data-k="jump"] .fl { display: none; }
 .tr-c.on .rep-pic { left: auto; right: 6px; width: 64%; } /* room for the number */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
@@ -314,6 +314,7 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .np-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); }
 .np-head b { font-family: var(--font-display); font-size: 16px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--ink); }
 body.np-on { padding-bottom: calc(340px + var(--sab)); } /* room to scroll the last box above the pad */
+.numpad.gone { animation: none; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .numpad { animation: none; } }
 .foot-row .btn { padding: 14px 12px; font-size: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn.go { background: var(--green); color: var(--on-color); }
@@ -401,7 +402,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .su-w .field { font-family: var(--font-display); font-size: 30px; font-weight: 800; padding: 4px 0; }
 .su-u { font-size: 15px; color: var(--dim); }
 .su-w small { grid-column: 1 / -1; }
-.su-need { margin: 0; padding: 4px 0 4px 12px; border-left: 3px solid var(--blue); font-size: 15px; color: var(--ink); }
+.miss > .su-l, .miss > .hint { color: var(--blue); font-weight: 700; } .miss .pick button { box-shadow: inset 0 0 0 1px var(--blue); border-color: var(--blue); } .miss .field { border-color: var(--blue); }
 .suggest { display: grid; gap: 4px; padding: 12px 0 0; border-top: 2px solid var(--ink); } /* printed under a rule, like Today's zones: no card */
 .suggest b { font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1.05; }
 
@@ -828,8 +829,8 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
   display: flex; align-items: center; gap: 14px;
 }
 .toast[hidden] { display: none; }
-/* A message never blocks a tap: only its Undo catches one. While the workout sheet or the number pad is up, messages show
-   at the top, clear of the remote and the keys. */
+/* A message never blocks a tap: only its Undo catches one. Over a sheet's buttons or the workout's pad when it has them
+   (toastPlace()), else at the top while a sheet or the number pad is up. */
 .toast { pointer-events: none; }
 .toast button { pointer-events: auto; }
 html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 10px); }
@@ -1276,7 +1277,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 .mini-x path { fill: none; stroke: #D4202C; stroke-width: 11; stroke-linecap: round; opacity: 0.8; }
 .mini-x .xh { stroke: #FFFFFF; stroke-width: 2; opacity: 0.6; }
 .top .plate small { font-size: 11px; font-weight: 600; color: var(--sheet-dim); }
-.top .eyebrow { font-size: 14px; }
+.top .eyebrow { font-size: 14px; } .top .eyebrow:has(> [hidden]) { display: none; } .top-text { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; } .top-text h1 { order: -1; } .top .bk-due { margin: 0; } /* the Back up key, when it's due, beside the title */
 /* Progress */
 .tick-group { font-family: var(--font-body); font-size: 14px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ink); border-top: 1px solid var(--hair); }
 .tick-focus { --fc: var(--ink); box-shadow: inset 3px 0 0 var(--ink); padding-left: 12px; background: none; }
@@ -1558,7 +1559,7 @@ html.big .wl-rest span { display: none; }
 .wl5-t { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; }
 .wl5-l { margin: 6px 0 0; font-size: 15px; color: var(--dim); }
 .wl5-l b.up { color: var(--green); }
-.wl5-eh { display: flex; align-items: flex-start; gap: 12px; }
+.wl5-eh > .wl5-menu:not(.up) { top: 40px; } .wl5-eh { position: relative; display: flex; align-items: flex-start; gap: 12px; }
 .wl5-en { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .wl5-en > span { font-size: 15px; color: var(--dim); }
 .wl5-aim { flex: none; min-width: 72px; min-height: 52px; padding: 4px 8px; box-sizing: border-box; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -1569,6 +1570,8 @@ html.big .wl-rest span { display: none; }
 .wl5-bar { display: block; width: 100%; border: 0; padding: 0; background: none; }
 .wl5-bar canvas { display: block; pointer-events: none; }
 .wl5-barw .wl5-menu { right: 16px; }
+/* While the pad is up everything sits closer and the bar is smaller, so a warm-up and three sets fit over it. The room under the rows lets the page stop at a clean edge (wlReveal()). */
+.wl5.pu .wl5-sec { padding-top: 12px; } .wl5.pu .wl5-ex { padding-bottom: 96px; } .wl5.pu .wl5-barw { margin-top: 4px; } .wl5-bar { transform-origin: 0 0; } .wl5.pu .wl5-bar { transform: scale(0.75); } .wl5.pu .wl5-th { padding: 12px 0 8px; }
 .wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
 .wl5-menu.bars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 /* A new best: the highlighter runs through the row (winPlay()), and stays under "New best" */
@@ -1594,7 +1597,7 @@ html.big .wl-rest span { display: none; }
 .wl5-th, .wl5-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 0.95fr) 30px; column-gap: 12px; align-items: center; }
 .wl5-th { padding: 22px 0 10px; font-size: 13px; color: var(--dim); }
 .wl5-th span:first-child, .wl5-th span:nth-child(3), .wl5-th span:nth-child(4) { text-align: center; }
-.wl5-rows { position: relative; display: grid; gap: 12px; }
+.wl5-rows { position: relative; display: grid; gap: 8px; }
 .wl5-frame { position: absolute; z-index: 1; pointer-events: none; box-shadow: inset 0 0 0 2px var(--blue); } .wl5-c.on.coming { box-shadow: none; background: var(--w1); }
 .wl5-n { width: 30px; height: 30px; background: var(--w1); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--w6); }
 .wl5-row.next .wl5-n, .wl5-row.sel .wl5-n { color: var(--ink); }
@@ -1634,7 +1637,7 @@ html.big .wl-rest span { display: none; }
 .wl5-add { display: grid; gap: 8px; padding-top: 10px; }
 .wl5-add small { font-size: 13px; color: var(--dim); }
 .wl5-add div { display: flex; gap: 8px; }
-.wl5-add .field { flex: 1; min-width: 0; }
+.wl5-add .field { flex: 1; min-width: 0; } .wl5-add p { margin: 0; font-size: 15px; font-weight: 600; color: var(--dim); }
 /* The counter (v1.9), for push-ups and for timed holds: its own room, black in both themes. Every rep or second lays a red band across the whole screen, from the
    floor up; the top is last time's count. One plain number over it, read from a push-up above it. */
 .repx { --ink: #FFFFFF; --dim: #B4B2AD; position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; background: #121212; color: #FFFFFF; touch-action: none; }
@@ -1952,7 +1955,7 @@ html.big .wl-rest span { display: none; }
 .wl5-ask p { margin: 0; font-size: 16px; line-height: 1.45; }
 .wl5-ask .wl-btns { padding-top: 8px; }
 @media (max-height: 800px) {
-  .wl5-g { min-height: 72px; } .wl5-gc b { font-size: 24px; } .wl5-sec { padding-top: 16px; } .wl5-th { padding-top: 14px; } .wl5-rows { gap: 8px; }
+  .wl5-g { min-height: 72px; } .wl5-gc b { font-size: 24px; } .wl5-sec { padding-top: 16px; } .wl5-th { padding-top: 14px; }
   .sheet .wl5-pm { width: 48px; height: 48px; } .wl5-rv b { font-size: 40px; } .wl5-keys { grid-auto-rows: minmax(44px, auto); } .wl5-pad { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .wl5-menu, .wl5-ask { animation: none; } }
@@ -1968,8 +1971,8 @@ html.big .wl-rest span { display: none; }
 .pl-tabs button.past i::before { background: var(--red); }
 .pl-tabs button.on { color: var(--ink); font-weight: 700; }
 .pl-tabs button.on i::before { background: var(--ink); }
-.pl-top { padding-top: 22px; }
-.plan .pl-list { margin-top: 10px; }
+.pl-none { margin-top: 24px; }
+.plan .pl-list { margin-top: 14px; }
 .pl-more { min-height: 54px; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 0; text-align: left; font-size: 16px; font-weight: 600; color: var(--ink); }
 .pl-add { margin-top: 12px; }
 .wl-btns.fin { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
@@ -2018,7 +2021,7 @@ html.big .wl-rest span { display: none; }
 .bd-mbar .early { left: 0; background: var(--red); opacity: 0.3; }
 .bd-mbar .now { background: var(--red); }
 .bd-mbar .rng { top: 0; height: 18px; box-sizing: border-box; border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); }
-.bd-mw { font-size: 13px; color: var(--dim); text-align: right; white-space: nowrap; }
+.bd-mw { min-width: calc(6.8em * var(--tz)); font-size: 13px; color: var(--dim); text-align: right; white-space: nowrap; } /* the same for every muscle, so the marks at 10 and 20 line up */
 .bd2 .bd-list { margin-top: 2px; }
 .bd2 .bd-row { display: grid; gap: 10px; padding: 16px 0; border-top: 1px solid var(--hair); }
 .bd2 .bd-row:first-child { border-top: 1px solid var(--hair); }
@@ -2148,10 +2151,9 @@ body.setup .toast { bottom: auto; top: calc(var(--st) + 10px); } /* Next and Bac
 .sc-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .sc-row em { flex: none; font: 800 min(26px, 34px / var(--tz))/1 var(--font-display); font-variant-numeric: lining-nums; } .sc-row .you, .sc-row .you b { flex: none; } .sc-row.n3 { padding: 0 14px !important; gap: 8px; font-size: min(16px, 4.2vw / var(--tz)) !important; } .sc-row.n3 > span { gap: 6px; } .sc-row.n3 em { font-size: min(26px, 6.7vw / var(--tz)); } .sc-row.n3 b { min-width: 1.9em; }
 .sc-row.n2 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: min(10px, 1.9vw); font-size: min(16px, 20px / var(--tz), 5vw / var(--tz)) !important; } .sc-row.n2 > span { gap: min(9px, 1.7vw); } .sc-row.n2 em { font-size: min(26px, 34px / var(--tz), 8vw / var(--tz)); } .sc-row.n2 > :nth-child(2) { grid-area: 1 / 3; justify-self: end; max-width: 100%; } .sc-row > .lb-clk { grid-area: 1 / 2; display: flex; align-items: center; font-size: min(15px, 19px / var(--tz), 4.1vw / var(--tz)); font-weight: 600; white-space: nowrap; color: rgba(244, 244, 242, 0.62); } .sc-row > .lb-clk i { font-size: 0.87em; margin: 0 0.3em 0 1px; color: inherit; } .sc-row > .lb-clk i:last-child { margin-right: 0; }
 .sc-in { display: flex; align-items: center; justify-content: space-between; padding: 0 18px !important; } .sc-in b { font-weight: 700; } .sc-in span { opacity: 0.7; font-weight: 600; }
-.sc-fly { position: fixed; z-index: 30; margin: -13px 0 0 -14px; pointer-events: none; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.sc-row > span > .sc-plus { position: absolute; top: 50%; margin: -13px 0 0 -14px; z-index: 2; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.sc-row > :not(.you) > .sc-plus { background: #4A4A4F; }
-@keyframes sc-plus { 0% { transform: translateY(8px); opacity: 0; } 16%, 72% { transform: translateY(var(--y, 32px)); opacity: 1; } 100% { transform: translateY(calc(var(--y, 32px) + 8px)); opacity: 0; } }
+.sc-row > span > .sc-plus { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; pointer-events: none; font-style: normal; font-weight: 800; white-space: nowrap; color: #FF4B4B; font-variant-numeric: tabular-nums; } /* in the name's place for a moment, beside the number */
+.sc-row > :not(.you) > .sc-plus { color: #C9C9CC; }
+.nr { position: relative; } .sc-fly { position: absolute; right: 0; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; font: 800 17px/1.2 var(--font-body); font-variant-numeric: tabular-nums; color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .sc-row > span { transition: none; } .sc-plus { display: none; } }
 body.no-top .top { display: none; }
 .st-item, .st-tasks { scroll-margin-top: calc(var(--st) + 62px); }
@@ -2172,7 +2174,7 @@ body.no-top .top { display: none; }
 .bo-in em { display: block; margin-top: 3px; font: 800 min(54px, ((100vw - 32px) / var(--n) - 14px) / 1.82 / var(--tz))/1.02 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; color: color-mix(in srgb, var(--ink) 58%, var(--wall)); transition: color 260ms ease; } .hi > .bo-in em { color: var(--ink); }
 .bo-in small { display: block; margin-top: 2px; min-height: 1.3em; font-size: min(14px, 3.9vw / var(--tz)); line-height: 1.3; font-weight: 500; color: var(--dim); white-space: nowrap; }
 /* What's new, over the chart: a line that stays, and a tap tells it again */
-.bo-say { display: flex; align-items: center; width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; overflow: hidden; } .bo-say.none { height: 14px; }
+.bo-say { display: flex; align-items: center; width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; overflow: hidden; transition: opacity 180ms ease; } .bo-say.none { height: 14px; }
 .bo-say span { display: block; font-size: min(17px, 5vw / var(--tz)); line-height: 1.2; font-weight: 650; white-space: nowrap; } .bo-say span.l { font-size: min(14px, 3.8vw / var(--tz)); line-height: 1.18; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bo-ch { position: relative; } .bo-cv, .bo-in-cv { display: block; width: calc(100% + 16px); margin: 0 0 -14px -16px; touch-action: pan-y; } 
 .bo-days { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .bo-days > * { min-width: 0; height: 36px; padding: 0 0 6px; border: 0; background: none; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); text-align: center; display: grid; place-items: center; } .bo-days > .on { color: var(--ink); font-weight: 750; } .bo-days > :disabled { opacity: 0.55; }
@@ -2187,10 +2189,10 @@ body.no-top .top { display: none; }
 .bo-go { width: 7px; height: 12px; margin-left: 9px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 .bo > .lb-note { margin: 12px 0 0; } .bo-k { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; } .bo-k .btn { min-height: 50px; padding: 8px 6px; font-size: min(16px, 4.2vw / var(--tz)); }
 .bo-week { margin-top: 30px; } .bo-week h2 { font: 600 min(14px, 4.2vw / var(--tz))/1.3 var(--font-body); color: var(--dim); padding-bottom: 9px; }
-.bo-wins { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); } .bo-did { margin: 2px 0 6px; } .bo-did[hidden] { display: none; }
+.bo-wins { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); } .bo-did { margin: 2px 0 4px; } .bo-did[hidden], .bo.day > :is(.bo-week, .more) { display: none; } .bo.day > .bo-say { opacity: 0; } /* a day looked at: nothing about the whole week, or today */
 .bo-win { min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 12px; } .bo-win > span { min-width: 0; } .bo-win b { font-size: min(17px, 4.8vw / var(--tz)); line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; } .bo-win small { display: block; margin-top: 2px; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); }
 .bo-win .ch-key { min-width: 0; min-height: 46px; padding: 0 16px; background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--w5); font-size: min(16px, 4.4vw / var(--tz)); font-weight: 650; } .bo-win .ch-key:active { transform: none; background: var(--ink); color: var(--wall); } .bo-win .stamp { width: 118px; height: 62px; margin: -4px 0; rotate: -5deg; } .bo-win .stamp + .stamp { margin-left: -46px; }
-.bo-did + .bo-t { margin-top: 0; }
+.bo-did + .bo-t { margin-top: 0; } .bo-did .bo-win { min-height: 52px; padding: 5px 0; } .bo-did .bo-win .ch-key { position: relative; min-height: 38px; } .bo-did .ch-key::after { content: ""; position: absolute; inset: -5px 0; } .bo-did .bo-win .stamp { width: 95px; height: 50px; margin: -5px 0; } .bo-did .bo-win .stamp + .stamp { margin-left: -36px; }
 /* One person's week, the weeks before, how points work */
 .bo-h.bo-bk { justify-content: flex-start; align-items: center; gap: 4px; min-height: 54px; padding: 0 0 6px; } .bo-h.bo-bk h1 { flex: 1; } .bo-h.bo-bk h1 b { font-size: min(30px, 9.4vw / var(--tz)); }
 .wh-n { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; padding: 14px 0 6px; } .wh-n em { font: 800 min(76px, 21vw / var(--tz))/0.95 var(--font-display); font-variant-numeric: lining-nums; } .wh-n p { margin: 0 0 6px; text-align: right; font-size: min(15px, 4.2vw / var(--tz)); line-height: 1.4; color: var(--dim); } .wh-n p b { font-weight: 600; color: var(--ink); }
@@ -2474,7 +2476,7 @@ body.on-today #main { gap: 16px; }
 .gl-boxes { display: flex; gap: 8px; } .gl-box { flex: 1 1 0; min-width: 0; min-height: 82px; display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 12px 6px 6px; background: var(--sq); box-shadow: inset 0 -3px 0 var(--edge); cursor: text; } .gl-box:focus-within { box-shadow: inset 0 -3px 0 var(--blue); } .gl-box input { width: calc((var(--c) * 0.63em + 0.12em) * var(--tz)); min-width: 0.8em; max-width: 82%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); text-align: right; font: 900 calc(min(46px, 11vw) / var(--tz) * 1.08)/1.1 var(--font-display); font-variant-numeric: lining-nums; } .gl-box span { font-size: min(16px, 4.2vw / var(--tz)); color: var(--dim); white-space: nowrap; }
 .gl-boxes:has(> :nth-child(3)) input { font-size: calc(min(36px, 8.6vw) / var(--tz) * 1.08); }
 .gl-nm { display: grid; gap: 2px; } .gl-nm span { font-size: 15px; font-weight: 600; color: var(--dim); } .gl-nm .field { font-size: 20px; font-weight: 700; min-height: 52px; }
-.gl-mh { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; margin: 4px 0 -8px; } .gl-mh h2 { font-size: min(29px, 8vw / var(--tz)); margin-right: 4px; } .gl-mh > span { margin-left: auto; font-size: min(16px, 4.5vw / var(--tz)); color: var(--dim); } .gl-mh span b { color: var(--ink); font-weight: 650; } .gl-ar { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--ink); } .gl-ar:disabled { opacity: 0.25; } .gl-ar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
+.gl-mh { display: flex; align-items: center; flex-wrap: wrap; gap: 0 2px; margin: 4px 0 -8px; } .gl-mh h2 { font-size: min(29px, 8vw / var(--tz)); margin-right: 4px; } .gl-mh > span { margin-left: auto; min-width: calc(8.8em * var(--tz)); text-align: right; font-size: min(16px, 4.5vw / var(--tz)); color: var(--dim); } .gl-mh span b { color: var(--ink); font-weight: 650; } .gl-ar { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; color: var(--ink); } .gl-ar:disabled { opacity: 0.25; } .gl-ar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 .gl-wd, .gl-ds { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; } .gl-wd { padding: 4px 0; font-size: min(14px, 4vw / var(--tz)); font-weight: 650; color: var(--dim); } .gl-ds button { position: relative; width: 100%; height: 44px; border: 0; background: none; padding: 0; color: var(--ink); } .gl-ds button { display: grid; place-items: center; } .gl-ds b { font: 800 min(25px, 6.6vw / var(--tz))/1 var(--font-display); padding-top: 3px; font-variant-numeric: lining-nums; } .gl-ds button:disabled { color: color-mix(in srgb, var(--dim) 55%, var(--wall)); } .gl-ds .gl-ring { inset: 0 auto auto 50%; width: 50px; height: 44px; margin-left: -25px; } .gl-ds .est::after { content: ""; position: absolute; left: 50%; bottom: 2px; width: 22px; height: 4px; margin-left: -11px; background: var(--green); }
 .gl-est { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; min-height: calc(40px * var(--tz) + 12px); padding: 12px 0 0; border-top: 1px solid var(--hair); font-size: min(17px, 5vw / var(--tz)); font-weight: 600; } .gl-est b { margin-left: auto; font: 900 min(36px, 10vw / var(--tz))/1 var(--font-display); font-variant-numeric: lining-nums; } .gl-est .up { color: var(--green); }
 .gl-foot { display: grid; gap: 10px; } .gl-foot .btn, .gl-one > .btn { min-height: 58px; font-size: min(19px, 5.4vw / var(--tz)); font-weight: 800; }
@@ -2533,7 +2535,7 @@ html.mate-open, html.mate-open body { overflow: hidden; overscroll-behavior: non
 <div class="app">
   <header class="top">
     <div class="top-text">
-      <div class="eyebrow"><span id="hdr-date"></span><button class="bk-dot" id="bk-dot" data-action="open-settings" data-to="st-backup" hidden></button></div>
+      <div class="eyebrow"><button class="bk-dot" id="bk-dot" data-action="open-settings" data-to="st-backup" hidden></button></div>
       <h1 id="hdr-title">Today</h1>
     </div>
     <button class="plate" id="plate" data-action="open-settings" aria-label="Challenge day. Open settings.">
@@ -5388,7 +5390,6 @@ window.SND = (function () {
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === view ? "page" : "false"));
     const title = { today: viewDate === t ? "Today" : dayRef(viewDate, true), race: "Leaderboard", history: "History", settings: "Settings" }[view];
     document.getElementById("hdr-title").textContent = title;
-    document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
     if (view === "history") { stampsDraw(main); drawNew(); }
     drawStrip(); edges();
@@ -6046,10 +6047,11 @@ window.SND = (function () {
   let lastTick = "";
   let redJumped = false; // the day just crossed off at the top of the page: the tapped task doesn't pull it down again
   function keepTask(id, fn) {
-    const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null;
+    const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null, was = doneOpen ? rowsWere() : null;
     fn();
     const b = q(), jumped = redJumped; redJumped = false;
     if (y0 == null || !b || jumped) return;
+    if (was && rowsGlide(was)) return; // it's in the other list now: the page stays, the rows make room
     const dy = b.getBoundingClientRect().top - y0;
     if (Math.abs(dy) > 1) window.scrollBy(0, dy);
   }
@@ -6641,8 +6643,9 @@ window.SND = (function () {
   }
   function alertsPage() {
     const a = alertsNow || {}, why = alertsWhy(), s = S(), off = a.off || [], last = a.last ? new Date(a.last) : null;
-    const body = (k, t) => (t ? stDesc(t) : "") + '<div class="btn-row">' + (off.includes(k) ? '<button class="btn" data-action="alerts-fix" data-k="' + k + '">Turn on</button>' : '<button class="btn secondary" data-action="alerts-show" data-k="' + k + '">Preview</button>') + "</div>";
-    const row = (key, k, t, text, sw) => stRow(key, t, off.includes(k) && !(sw && !sw.on) ? "Off in Android" : "", body(k, text), { sw, warn: true });
+    const fix = (k, t) => '<button class="btn secondary" data-action="alerts-fix" data-k="' + k + '">' + t + "</button>";
+    const body = (k, t, sw) => (t ? stDesc(t) : "") + '<div class="btn-row">' + (!sw && !off.includes(k) && a.ok ? fix(k, "Turn off") : "") + (off.includes(k) ? '<button class="btn" data-action="alerts-fix" data-k="' + k + '">Turn on</button>' : '<button class="btn secondary" data-action="alerts-show" data-k="' + k + '">Preview</button>') + "</div>";
+    const row = (key, k, t, text, sw) => { const no = (off.includes(k) && !(sw && !sw.on)) || (!sw && a.ok === false); return stRow(key, t, no ? "Off in Android" : !sw && a.ok ? "On" : "", body(k, text, sw), { sw, warn: no, muted: !no }); }; // one without a switch is switched in the phone's settings: Turn off opens them
     return (why ? '<div class="nt-why"><span>' + ALERTS[why][0] + '</span><button class="btn" data-action="alerts-fix">' + ALERTS[why][1] + "</button></div>" : "") +
       stGroup("Notifications", [
         row("notifs", "goals", "Targets", "Steps" + (foodOn() ? ", protein, calories" : "") + ", sleep and finished days.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
@@ -6760,15 +6763,22 @@ window.SND = (function () {
     const kg = draft.unit === "lb" ? +draft.weight / KG_TO_LB : +draft.weight;
     const cm = draft.unit === "lb" ? ((+draft.heightFt || 0) * 12 + (+draft.heightIn || 0)) * 2.54 : +draft.heightCm;
     const age = +draft.age, bf = BODYFAT[draft.bodyFat] ? BODYFAT[draft.bodyFat][1] : null;
-    const need = [];
-    if (!AIMS[draft.aim]) need.push("your calorie goal");
-    if (!draft.sex) need.push("male or female");
-    if (!draft.age) need.push("your age"); else if (!(age >= 13 && age <= 100)) need.push("an age between 13 and 100");
-    if (draft.unit === "lb" ? !draft.heightFt : !draft.heightCm) need.push("your height");
-    else if (!(cm >= 120 && cm <= 230)) need.push(draft.unit === "lb" ? "your height in feet and inches, like 5 and 10" : "your height in cm, like 178");
-    if (!draft.weight) need.push("your weight"); else if (!(kg >= 30 && kg <= 320)) need.push("your weight in " + draft.unit);
-    if (!ACTIVITY[draft.activity]) need.push("your activity level");
+    const need = []; // the rows (data-n) with nothing in them yet, or something that can't be
+    if (!AIMS[draft.aim]) need.push("aim");
+    if (!draft.sex) need.push("sex");
+    if (!(age >= 13 && age <= 100)) need.push("age");
+    if (!(cm >= 120 && cm <= 230)) need.push("h");
+    if (!(kg >= 30 && kg <= 320)) need.push("weight");
+    if (!ACTIVITY[draft.activity]) need.push("activity");
     return { need, kg, cm, age, bf };
+  }
+  // Next with something missing: the page goes to the first row it needs, and all of them stay marked in blue until they're filled
+  let suMiss = false;
+  const suNeeds = () => (draft.mode === "suggest" ? suggestCheck().need : AIMS[draft.aim] ? [] : ["aim"]);
+  function suMark() { const need = suMiss ? suNeeds() : []; main.querySelectorAll("[data-n]").forEach((e) => e.classList.toggle("miss", need.includes(e.dataset.n))); }
+  function suShow() {
+    suMiss = true; suMark(); const l = [...main.querySelectorAll("[data-n].miss")]; if (!l.length) return; buzz("tick"); l[0].scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    if (!reduceMotion && l[0].animate) l.forEach((e) => [...e.children].forEach((c) => c.animate([{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 240, delay: 160, easing: "ease-in-out" })));
   }
   function suggestTargets() {
     const c = suggestCheck();
@@ -6804,10 +6814,11 @@ window.SND = (function () {
     suGuessWeight();
     if (w && !draft.wTouched && document.activeElement !== w) w.value = draft.weight;
     if (r) r.innerHTML = suggestionHTML();
+    suMark();
   }
   function suggestionHTML() {
     const t = suggestTargets();
-    if (!t) return '<p class="su-need">Still need ' + suggestCheck().need.join(", ") + ".</p>";
+    if (!t) return "";
     return '<div class="suggest"><span class="hint">Suggested for ' + (draft.aim === "lose" ? "losing fat" : "building muscle") + '</span><b class="num">' + calText(draft.aim, t.kcal) + "</b><b class=\"num\">" + t.protein + " g protein</b></div>";
   }
   function setupSteps() {
@@ -6945,7 +6956,8 @@ window.SND = (function () {
     } else if (key === "goals") {
       const unitSeg = '<div class="form"><span class="hint">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>";
       const modeSeg = '<span class="seg" role="group" aria-label="How to set targets"><button data-action="su-mode" data-v="suggest" aria-pressed="' + (draft.mode === "suggest") + '">Suggest</button><button data-action="su-mode" data-v="manual" aria-pressed="' + (draft.mode === "manual") + '">Enter my own</button></span>';
-      const aimPick = '<div class="form"><span class="hint">Calorie goal</span>' + pick("su-aim", AIMS, draft.aim) +
+      const need = suMiss ? suNeeds() : [], n = (k) => '" data-n="' + k + '"', miss = (k) => (need.includes(k) ? " miss" : "") + n(k);
+      const aimPick = '<div class="form' + miss("aim") + '><span class="hint">Calorie goal</span>' + pick("su-aim", AIMS, draft.aim) +
         "</div>";
       let inner;
       if (draft.mode === "suggest") {
@@ -6956,14 +6968,14 @@ window.SND = (function () {
           '<b class="num" id="su-v-' + k + '">' + val + '</b><button class="sbtn su-step" data-action="su-step" data-k="' + k + '" data-d="1" aria-label="More">+</button></span>';
         inner = aimPick +
           '<div class="su-grid">' +
-          '<div class="su-r"><span class="su-l">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
-          '<div class="su-r"><span class="su-l">Age</span>' + stp("age", draft.age, "Age") + "</div>" +
-          '<div class="su-r"><span class="su-l">Height</span>' + stp("h", suHeightTxt(), "Height") + "</div>" +
-          '<div class="su-r"><span class="su-l">Weight</span><span class="su-w"><input class="field num" id="su-weight" type="number" inputmode="decimal" min="30" max="700" step="0.1" value="' + esc(draft.weight) + '" aria-label="Weight in ' + draft.unit + '">' +
+          '<div class="su-r' + miss("sex") + '><span class="su-l">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
+          '<div class="su-r' + miss("age") + '><span class="su-l">Age</span>' + stp("age", draft.age, "Age") + "</div>" +
+          '<div class="su-r' + miss("h") + '><span class="su-l">Height</span>' + stp("h", suHeightTxt(), "Height") + "</div>" +
+          '<div class="su-r' + miss("weight") + '><span class="su-l">Weight</span><span class="su-w"><input class="field num" id="su-weight" type="number" inputmode="decimal" min="30" max="700" step="0.1" value="' + esc(draft.weight) + '" aria-label="Weight in ' + draft.unit + '">' +
             '<span class="su-u">' + draft.unit + '</span><small class="hint" id="su-wnote">' + (draft.wTouched ? "" : "Estimate") + "</small></span></div>" +
           '<div class="su-r"><span class="su-l">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>" +
           '<div class="su-r su-top"><span class="su-l">Body fat<small>optional</small></span>' + pick("su-bf", BODYFAT, draft.bodyFat) + "</div>" +
-          '<div class="su-r su-top"><span class="su-l">Activity</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
+          '<div class="su-r su-top' + miss("activity") + '><span class="su-l">Activity</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
           "</div>" +
           '<div id="su-result">' + suggestionHTML() + "</div>";
       } else {
@@ -7227,8 +7239,8 @@ window.SND = (function () {
     }
     tasks.forEach((h) => rows.push(task(h)));
     // The weigh-in: first until it's done, last on a past day. Just typed, it stays where it is for a moment and says how you did
-    const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight"), fresh = isToday && !!w && !doneOpen && (rowOut.weight || (rowWas[viewDate] || {}).weight === false), good = fresh && d != null && Math.abs(d) >= 0.05 && Math.sign(d) === weightWay();
-    const row = { id: "weight", done: !!w, seen: true, html: '<button class="nr-w' + (ed ? " editing" : "") + (fresh ? " fresh" : "") + (fresh && weighed ? " in" : "") + '" id="weight-box" data-action="np-food" data-k="weight" aria-label="Body weight' + (w ? ": " + w + " " + u : "") + '"><span class="habit-name">' + (w || !isToday ? "Weight" : "Weigh in") +
+    const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight"), fresh = isToday && !!w && (rowOut.weight || (rowWas[viewDate] || {}).weight === false), good = fresh && d != null && Math.abs(d) >= 0.05 && Math.sign(d) === weightWay();
+    const row = { id: "weight", done: !!w, seen: true, html: '<button class="nr-w' + (ed ? " editing" : "") + (fresh ? " fresh" : "") + (fresh && weighed ? " in" : "") + '" id="weight-box" data-action="np-food" data-k="weight" aria-label="Weight' + (w ? ": " + w + " " + u : "") + '"><span class="habit-name">' + (w || !isToday ? "Weight" : "Weigh in") +
       (d != null ? '<small class="habit-under num' + (good ? " good" : "") + '">' + (Math.abs(d) < 0.05 ? "same as " : signed(d, 1, "") + " since ") + dayRef(prev.date) + "</small>" : "") + "</span>" +
       '<span class="habit-sub num' + (w || ed ? "" : " dim") + '" id="weight">' + (ed ? npShow("weight", w ?? (prev ? prev.weight : "")) : w ? w : prev ? (isToday ? "last " : "") + prev.weight : isToday ? "" : "–") + "</span>" + (w || prev || ed ? '<span class="u">' + u + "</span>" : "") + "</button>" };
     weighed = false;
@@ -7242,17 +7254,28 @@ window.SND = (function () {
     const links = (needs ? '<button class="linkbtn" data-action="health-connect">' + (health === "granted" ? "Allow all from " + SRC() : "Connect " + SRC()) + "</button>" : "") +
       (foodOn() && health === "granted" && day.kcalSrc === "manual" ? '<button class="linkbtn" data-action="use-health">Use ' + SRC() + " food</button>" : "") +
       (tasks.length ? "" : '<p class="empty">No daily tasks yet. Add them in Settings.</p>');
-    if (!isToday) return '<section class="z z-tasks" aria-label="That day"><div class="nr-list">' + rows.map(wrap).join("") + "</div>" + (day.workout ? "" : '<button class="linkbtn" data-action="now-lift">Add a workout</button>') + links + "</section>" + workoutPanel(day);
+    if (!isToday) return '<section class="z z-tasks" aria-label="That day"><div class="nr-list">' + rows.map(wrap).join("") + "</div>" + (day.workout ? "" : '<button class="linkbtn" data-action="now-lift">Add workout</button>') + links + "</section>" + workoutPanel(day);
     const was = rowWas[viewDate];
     rows.forEach((r) => {
       if (!r.done) delete rowOut[r.id];
-      else if (!rowOut[r.id] && !doneOpen && ((was && was[r.id] === false) || !r.seen)) rowOut[r.id] = true; // done just now, or since you last looked
+      else if (!rowOut[r.id] && ((was && was[r.id] === false) || !r.seen)) rowOut[r.id] = true; // done just now, or since you last looked
     });
     rowWas[viewDate] = Object.fromEntries(rows.map((r) => [r.id, r.done]));
     const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
     return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + left.map(wrap).join("") + "</div>" +
       (done.length || lift ? '<button class="nr-fold" data-action="now-done" aria-expanded="' + doneOpen + '">Done<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (doneOpen ? '<div class="nr-list nr-done">' + done.map(wrap).join("") + "</div>" : "") : "") + links + "</section>" + (doneOpen && lift ? workoutPanel(day) : "");
+  }
+  // With Done open a row goes from one list to the other: the rest glide to their new places and it comes in at its own
+  const nrAll = () => [...main.querySelectorAll(".z-tasks .nr, .z-tasks .nr-fold")], rowsWere = () => new Map(nrAll().map((e) => [e.dataset.r || "fold", { y: topOf(e), done: !!e.closest(".nr-done") }]));
+  function rowsGlide(was) {
+    let moved = false;
+    nrAll().forEach((e) => {
+      const w = was.get(e.dataset.r || "fold"), d = w ? w.y - topOf(e) : 0, over = !w || w.done !== !!e.closest(".nr-done"); if (over) moved = true;
+      if (reduceMotion || !e.animate) return;
+      if (over) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 80, easing: "ease-out", fill: "backwards" }); else if (Math.abs(d) > 1) e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 220, easing: SETTLE });
+    });
+    return moved;
   }
   // Rows done just now leave once you've seen it: they fade, and what's below closes up. Not under a sheet or the pad,
   // nor while the day is being crossed off.
@@ -7269,6 +7292,7 @@ window.SND = (function () {
     const sec = main.querySelector(".z-tasks"), els = ids.map((k) => sec && sec.querySelector('.nr[data-r="' + k + '"]')).filter(Boolean);
     const end = () => { ids.forEach((k) => delete rowOut[k]); if (view === "today") render(); };
     if (reduceMotion || !els.length || !els[0].animate) { end(); return; }
+    if (doneOpen) { els.forEach((e, i) => { const a = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }); if (!i) a.onfinish = () => { const was = rowsWere(); end(); rowsGlide(was); }; }); return; }
     const ease = "cubic-bezier(0.2, 0.8, 0.2, 1)", all = [...sec.querySelectorAll(".nr"), ...[...sec.children].filter((e) => !e.classList.contains("nr-list"))];
     let up = 0;
     const go = [];
@@ -8392,17 +8416,17 @@ window.SND = (function () {
     return (lbWk = { hour, week, today, ends, no: Math.round(diffDays(LB_WEEK1, week) / 7) + 1 });
   }
   const pad2 = (n) => String(n).padStart(2, "0");
-  // 3d 04h 12m, then 41:20:36 in the last 48 hours, then 42:10 in the last hour. The strip leaves the minutes out at first.
-  function lbClock(small) {
+  // "3 days left", as the leaderboard says it, then 41:20:36 in the last 48 hours, then 42:10 in the last hour
+  function lbClock() {
     const s = Math.max(0, Math.ceil((lbWeek().ends - lbNow()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-    if (s >= 172800) return [[Math.floor(h / 24), "d"], [pad2(h % 24), "h"]].concat(small ? [] : [[pad2(m), "m"]]).map(([n, u]) => n + "<i>" + u + "</i>").join("");
+    if (s > 172800) return 6 - lbWeek().today + " days left";
     return s >= 3600 ? pad2(h) + ":" + pad2(m) + ":" + pad2(s % 60) : pad2(m) + ":" + pad2(s % 60);
   }
   const lbLeft = () => lbWeek().ends - lbNow();
   let lbShownWeek = "";
   function lbTick() {
     if (document.hidden || !boardCan()) return;
-    document.querySelectorAll(".lb-clk").forEach((e) => { const t = lbClock(e.dataset.s === "1"); if (e.innerHTML !== t) e.innerHTML = t; e.classList.toggle("hour", lbLeft() < 3600000); e.classList.toggle("fast", lbLeft() < 172800000); });
+    document.querySelectorAll(".lb-clk").forEach((e) => { const t = lbClock(); if (e.innerHTML !== t) e.innerHTML = t; e.classList.toggle("hour", lbLeft() < 3600000); e.classList.toggle("fast", lbLeft() < 172800000); });
     const w = lbWeek().week, was = lbShownWeek; lbShownWeek = w; // first, because drawing ticks the clock too
     if (was && was !== w) { lbMine = null; drawStrip(); lbDraw(); if (view === "race" && sheet.hidden) render(); setTimeout(() => lbSend(true), 1500 + Math.random() * 2000); } // the week just closed: everyone from 0
   }
@@ -8929,7 +8953,7 @@ window.SND = (function () {
     const v = scoreShown().p, l = people(), claps = newCheers(), k = JSON.stringify([l.map((p) => [p.kid, p.name]), claps]);
     if (el.dataset.k !== k) {
       el.dataset.k = k;
-      el.innerHTML = '<button class="sc-row n' + l.length + '" data-action="lb-open">' + l.map((p) => '<span data-w="' + p.kid + '"' + (p.me ? ' class="you"' : "") + "><b>" + esc(p.name) + "</b>" + (p.me && claps ? '<i class="sc-st" role="img" aria-label="' + claps + (claps === 1 ? " new cheer" : " new cheers") + '"></i>' : "") + '<em class="num" data-sc="' + p.kid + '"></em></span>').join("") + (l.length === 2 ? '<small class="lb-clk num" data-s="1">' + lbClock(true) + "</small>" : "") + "</button>"; // two of you leave room for how long the week still goes
+      el.innerHTML = '<button class="sc-row n' + l.length + '" data-action="lb-open">' + l.map((p) => '<span data-w="' + p.kid + '"' + (p.me ? ' class="you"' : "") + "><b>" + esc(p.name) + "</b>" + (p.me && claps ? '<i class="sc-st" role="img" aria-label="' + claps + (claps === 1 ? " new cheer" : " new cheers") + '"></i>' : "") + '<em class="num" data-sc="' + p.kid + '"></em></span>').join("") + (l.length === 2 ? '<small class="lb-clk num">' + lbClock() + "</small>" : "") + "</button>"; // two of you leave room for how long the week still goes
     }
     el.querySelectorAll("[data-sc]").forEach((e) => { if (!e.dataset.run) e.textContent = v[e.dataset.sc]; });
     if (!el.querySelector("[data-run]")) scoreLead(v); el.firstChild.setAttribute("aria-label", l.map((p) => p.name + " " + v[p.kid]).join(", ") + ". Open the leaderboard.");
@@ -8943,26 +8967,32 @@ window.SND = (function () {
   }
   function scoreSoon() {
     if (!lbOn() || !links().length || scT || view !== "today") return;
-    const v = scoreShown().p, n = scoresNow(); if (Object.keys(n).some((k) => n[k] !== v[k])) scT = setTimeout(scoreRun, 500);
+    const v = scoreShown().p, n = scoresNow(), at = document.querySelector("[data-sc]"); if (Object.keys(n).some((k) => n[k] !== v[k])) scT = setTimeout(scoreRun, scTap && at && scAway(at.getBoundingClientRect()) ? 240 : 500); // sooner in its row, which leaves
   }
-  // Scrolled away: the points show where you tapped, and the score itself counts up once you see it again
+  // Scrolled away: the points show at the end of the row you tapped, in place of what it says there, and leave with it. The score itself counts up once you see it again
   let scIO = null, scFly = 0, scTap = null;
-  main.addEventListener("click", (ev) => { scTap = ev.target.closest(".nr") ? { x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, true);
+  const scAway = (box) => box.bottom < mateTop() + 4 || box.top > innerHeight - 50;
+  main.addEventListener("click", (ev) => { const row = ev.target.closest(".nr"); scTap = row ? { r: row.dataset.r, t: Date.now() } : null; }, true);
   function scoreLater(was, now) {
     const up = now.me - Math.max(was.me, scFly || 0);
     if (up > 0 && scTap && Date.now() - scTap.t < 2500 && !reduceMotion) {
-      const p = document.createElement("i"); p.className = "sc-fly"; p.textContent = "+" + up; p.style.left = Math.min(innerWidth - 30, scTap.x) + "px"; p.style.top = scTap.y - 24 + "px";
-      document.body.appendChild(p); setTimeout(() => p.remove(), 1500); buzz("tick");
+      const row = main.querySelector('.nr[data-r="' + scTap.r + '"]'), p = document.createElement("i"); if (row && row.animate) { p.className = "sc-fly"; p.textContent = "+" + up; row.appendChild(p); plusIn(p, row.querySelector(".habit-sub")); buzz("tick"); }
     }
     if (up > 0) scFly = now.me; scTap = null;
     const e = document.querySelector("[data-sc]"); if (!e || !window.IntersectionObserver) return;
     if (scIO) scIO.disconnect(); scIO = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) { scIO.disconnect(); scIO = null; scoreSoon(); } }); scIO.observe(e);
   }
+  // "+2" comes up from below where a few words are, and they come back once it's gone. Run by the page and not by CSS, which would start again each time the day sheet is drawn anew
+  function plusIn(p, words) {
+    const ms = 1300, ease = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+    if (words) words.animate([{ opacity: 1, transform: "none", easing: ease }, { opacity: 0, transform: "translateY(-6px)", offset: 0.1 }, { opacity: 0, transform: "translateY(6px)", offset: 0.88, easing: ease }, { opacity: 1, transform: "none" }], { duration: ms });
+    p.animate([{ opacity: 0, transform: "translateY(8px)", easing: ease }, { opacity: 1, transform: "none", offset: 0.16 }, { opacity: 1, transform: "none", offset: 0.8 }, { opacity: 0, transform: "translateY(-6px)", offset: 0.92 }, { opacity: 0, transform: "none" }], { duration: ms, fill: "both" }).onfinish = () => p.remove();
+  }
   function scoreRun() {
     scT = 0;
     if (!lbOn() || !links().length || document.hidden || !sheet.hidden || (rep && rep.ph) || pEl() || testEl()) return; // not on screen: it runs the next time the strip is drawn
     const at = document.querySelector("[data-sc]"), box = at && at.getBoundingClientRect(); if (!box) return;
-    if (box.bottom < mateTop() + 4 || box.top > innerHeight - 50) { scoreLater(scoreShown().p, scoresNow()); return; }
+    if (scAway(box)) { scoreLater(scoreShown().p, scoresNow()); return; }
     scFly = 0; const was = scoreShown().p, now = scoresNow(), first = (v) => v.me >= Math.max(...Object.values(v));
     scSeen = { week: lbWeek().week, p: now }; scoreKeep();
     if (now.me > was.me) buzz(first(now) && !first(was) ? "confirm" : "tick");
@@ -8970,7 +9000,8 @@ window.SND = (function () {
       const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return; const no = (e._run = (e._run || 0) + 1); // a count still running from before stops
       if (reduceMotion || !e.animate) { e.textContent = b; return; }
       if (b < a) { delete e.dataset.run; e.textContent = b; return; } // something was taken back: just the number, no show
-      const p = document.createElement("i"); p.className = "sc-plus"; p.textContent = "+" + (b - a); e.parentNode.appendChild(p); p.style.left = e.offsetLeft + e.offsetWidth / 2 + "px"; setTimeout(() => p.remove(), 1500);
+      const who = e.parentNode, nm = who.querySelector("b"), p = document.createElement("i"); who.querySelectorAll(".sc-plus").forEach((x) => x.remove()); nm.getAnimations().forEach((x) => x.cancel());
+      p.className = "sc-plus"; p.textContent = "+" + (b - a); p.style.left = nm.offsetLeft + "px"; p.style.width = nm.offsetWidth + "px"; who.appendChild(p); plusIn(p, nm);
       e.dataset.run = 1; const t0 = performance.now(), step = (t) => { if (e._run !== no) return; const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
     });
     setTimeout(() => { if (scoreEl.isConnected && scoreLead(scSeen.p, true)) feel("slot"); }, reduceMotion ? 0 : 620); // once the numbers are in
@@ -9481,7 +9512,7 @@ window.SND = (function () {
     B.l.forEach((p) => {
       const e = sc.querySelector('[data-p="' + p.kid + '"]'); if (!e) return; const n = r(p), k = "s" + p.kid, now = N.l.find((x) => x.kid === p.kid) || p.p, td = p.p.d[Math.max(0, dayAt)] || [0, 0, 0, 0];
       const today = Math.round(day(p, Math.min(p.t, B.today + 1))), more = B.run ? n - (B.run.from[p.kid] || 0) : 0, w = (i) => parseISO(addDays(N.W.week, i)).toLocaleDateString(undefined, { weekday: "short" });
-      const small = B.end && at == null ? "" : look ? (td[1] ? td[0] + " of " + td[1] + " tasks" : "") : at != null ? (dayAt < p.T ? Math.round(day(p, dayAt + 1)) + (dayAt === B.today ? " today" : " on " + w(dayAt)) : "") : more > 0 ? "+" + more + (more === 1 ? " point" : " points") : boOld(now, w) || (p.t > B.today ? today : 0) + " today";
+      const small = B.end && at == null ? "" : look ? (td[1] && B.kind < 1 ? td[0] + " of " + td[1] + " tasks" : "") : at != null ? (dayAt < p.T ? Math.round(day(p, dayAt + 1)) + (dayAt === B.today ? " today" : " on " + w(dayAt)) : "") : more > 0 ? "+" + more + (more === 1 ? " point" : " points") : boOld(now, w) || (p.t > B.today ? today : 0) + " today";
       if (B.html[k + "a"] !== (p.a > 0.98 ? 1 : p.a)) { B.html[k + "a"] = p.a > 0.98 ? 1 : p.a; e.style.opacity = p.a > 0.98 ? "" : p.a; }
       put(e.querySelector("em"), k, String(n)); put(e.querySelector("small"), k + "t", small); if (B.html[k + "c"] !== (n === top)) { B.html[k + "c"] = n === top; e.classList.toggle("hi", n === top); }
     });
@@ -9493,6 +9524,7 @@ window.SND = (function () {
       if (row.classList.contains("h")) { em.forEach((e, i) => { const p = l[i]; put(e, "n" + i, p ? p.name : ""); if (B.html["m" + i] !== !!(p && p.me)) { B.html["m" + i] = !!(p && p.me); e.classList.toggle("hi", !!(p && p.me)); } }); return; }
       if (kn != null) { vals = kinds.map((k) => Math.round(k[+kn])); txt = vals.map(String); } else if (row.dataset.action === "lb-weeks") { const past = B.past && B.past.n === N ? B.past.l : (B.past = { n: N, l: weeksPast(N.l) }).l; vals = l.map((p) => past.filter((x) => x.won.includes(p.kid)).length); txt = vals.map(String); }
       else { const k = contestKey(N.W.no); vals = l.map((p) => { const c = p.p.c; return c && c.k === k ? c.v : 0; }); txt = vals.map((x) => (x ? contestTxt(k, x) : "\u2013")); }
+      if (kn != null && !look && !B.end && dayAt > B.today) { vals = vals.map(() => 0); txt = vals.map(() => "\u2013"); } // a likely score hasn't come from anything yet
       const mx = Math.max(0, ...vals); em.forEach((e, i) => { put(e, ri + "v" + i, i < n ? txt[i] : "", true); const hi = i < n && vals[i] === mx && mx > 0; if (B.html[ri + "h" + i] !== hi) { B.html[ri + "h" + i] = hi; e.classList.toggle("hi", hi); } });
     });
     if (B.end) { const up = B.H === B.CH ? "" : "translateY(" + (B.H - B.CH).toFixed(1) + "px)"; if (B.html.up !== up) { B.html.up = up; root.querySelector(".bo-days").style.transform = root.querySelector(".en-low").style.transform = up; } }
@@ -9535,7 +9567,12 @@ window.SND = (function () {
   // Under the chart: what each of you did on the day that's looked at
   function boDid(B) {
     const e = main.querySelector(".bo-did"); if (!e) return; const d = B.day >= 0 ? addDays(boN.W.week, B.day) : "", h = d ? boN.l.slice().sort((a, b) => !!a.me - !!b.me).map((p) => p.wins.filter((w) => w.d === d).map((w) => winRow(p, w, true)).join("")).join("") : "";
-    if (B.did === h && !e.hidden === !!h) return; B.did = h; e.innerHTML = h; e.hidden = !h; stampsDraw(e); if (h && e.animate && !reduceMotion) e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    const page = e.parentNode, day = !!d, open = !e.hidden || !!h; if (B.did === h && !e.hidden === !!h && page.classList.contains("day") === day) return;
+    const next = e.nextElementSibling, y0 = topOf(next), y = window.scrollY; page.style.minHeight = ""; page.classList.toggle("day", day); page.querySelector(".bo-say").inert = day; // the rest of the page makes room, or closes up
+    const same = B.did === h && !e.hidden === !!h; if (!same) { B.did = h; e.innerHTML = h; e.hidden = !h; stampsDraw(e); }
+    const short = y - (document.documentElement.scrollHeight - innerHeight); if (short > 0) { page.style.minHeight = page.offsetHeight + short + "px"; window.scrollTo(0, y); } // less under it now: the page stays where it is
+    if (open) glide(after(e).filter((x) => x.offsetParent), next.offsetParent ? y0 : null, 220);
+    if (h && !same && e.animate && !reduceMotion) e.animate([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
 
   // ---------- one person's week, how points work, and the weeks before ----------
@@ -11641,12 +11678,12 @@ window.SND = (function () {
   // How a line stat moved since its first reading: "+1.8 since day 1", or "same as day 1" when it hasn't (never "0 bpm")
   const sinceFirst = (b) => (Math.abs(b.ch) < 0.5 * 10 ** -b.m.dec ? "same as day " : signed(b.ch, b.m.dec, b.m.unit()) + " since day ") + b.pts[0].n;
   const lineTxt = (m, v) => (m.comma ? fmt(v) : v.toFixed(m.dec)) + m.unit();
-  // The big figure for one stat: its latest reading (line stats) or this week's average (bar stats), and what it is
+  // The big figure for one stat: its latest reading (line stats) or the average of the last 7 days (bar stats), and what it is
   function statHero(b) {
     const m = b.m, name = lowName(m.name);
     if (m.kind === "line") return { v: lineTxt(m, b.last.v), s: name + (b.note ? ", asleep" : ""), tone: b.pts.length < 2 || b.flat ? "" : b.good ? "up" : "down" };
     if (b.avg == null && !m.signed && b.dates[b.dates.length - 1] === todayISO() && b.vals[b.vals.length - 1] != null) return { v: m.show(b.vals[b.vals.length - 1]), s: name + " today", tone: "" }; // the first day: no average yet
-    return { v: b.avg == null ? "–" : m.show(b.avg), s: m.total ? name + " this week" : "average " + name + (/sleep/i.test(m.name) ? " a night" : " a day"), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
+    return { v: b.avg == null ? "–" : m.show(b.avg), s: (m.total ? name : b.dates.length > 7 ? name + (/sleep/i.test(m.name) ? " a night" : " a day") : "average " + name + (/sleep/i.test(m.name) ? " a night" : " a day")) + (b.dates.length > 7 ? ", last 7 days" : ""), tone: b.ok == null ? "" : b.ok ? "up" : "down" };
   }
   // Units sit small after a big number ("2,176 kcal", "7 h 08 m"), in the text face
   const unitSmall = (h) => h.replace(/ ?([A-Za-zµ]+(?:\/[A-Za-z]+)?) ?/g, (x, u) => "<small>" + (x[0] === " " ? "&nbsp;" : "") + u + (x.endsWith(" ") ? "&nbsp;" : "") + "</small>");
@@ -12278,7 +12315,7 @@ window.SND = (function () {
     const tracking = stGroup("Tracking", [
       stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
       stRow("rowing", "Rowing", "", "", { sw: { action: "row-mode", v: rowOn() ? "off" : "on", on: rowOn() } }),
-      stRow("unit", "Weight in", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
+      stRow("unit", "Units", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
       coachOk && stRow("coach", "Coach", aiState === "downloadable" ? "Needs a download" : aiState === "downloading" ? "Getting ready" : m === "min" ? "One line" : "",
         aiState === "downloadable" ? '<div class="btn-row"><button class="btn" data-action="coach-setup">Download coach</button></div>'
           : stSeg([["coach-mode", "data-v", "on", "In full", m === "on"], ["coach-mode", "data-v", "min", "One line", m === "min"], ["coach-mode", "data-v", "off", "Off", m === "off"]]),
@@ -13126,14 +13163,14 @@ window.SND = (function () {
       "</section>";
   }
   // A lift's trend: its best set's score (est. 1RM, body weight counted) over its last sessions, this one last
-  function liftSpark(e, date) {
+  function liftSpark(e, date, better) { // green when it went up today, as its mark does
     const bw = bodyFinder(), key = exKey(e.name), ds = savedSessions(null, date).concat([date]).slice(-12), pts = [];
     ds.forEach((d) => { const w = d === date ? peekDay(d).workout : liftsOn(d), x = w && w.exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) pts.push(sessionBest(x, bw(d)).score); });
     const v = pts.slice(-8);
     if (v.length < 2) return "";
-    const lo = Math.min(...v), hi = Math.max(...v), up = v[v.length - 1] >= v[0], P = v.map((y, i) => [4 + i * (112 / (v.length - 1)), 25 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * 20]);
+    const lo = Math.min(...v), hi = Math.max(...v), P = v.map((y, i) => [4 + i * (112 / (v.length - 1)), 25 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * 20]);
     const [x, y] = P[P.length - 1];
-    return '<svg class="bd-spark' + (up ? " up" : "") + '" viewBox="0 0 120 30" aria-hidden="true"><polyline points="' + P.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/><rect x="' + (x - 3).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" width="6" height="6"/></svg>';
+    return '<svg class="bd-spark' + (better ? " up" : "") + '" viewBox="0 0 120 30" aria-hidden="true"><polyline points="' + P.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '"/><rect x="' + (x - 3).toFixed(1) + '" y="' + (y - 3).toFixed(1) + '" width="6" height="6"/></svg>';
   }
   function nextTimeTip(e, date) {
     const vd = viewDate; viewDate = addDays(date, 1);
@@ -13150,7 +13187,7 @@ window.SND = (function () {
     const vol = moved(w.exercises), vol0 = lastW ? moved(lastW.exercises) : 0, sets = rows.reduce((a, r) => a + r.n, 0), sets0 = lastW ? lastW.exercises.reduce((a, e) => a + workSets(e).length, 0) : 0;
     const delta = (a, b) => { const by = b > 0 ? Math.round(Math.abs(a / b - 1) * 100) : 0; return b > 0 ? '<small class="bd-d ' + (by ? (a > b ? "up" : "down") : "") + '">' + (by ? by + (a > b ? "% more" : "% less") : "Same") + "</small>" : ""; }; // than last time: the line under the figures says which day that was
     const comp = rows.filter((r) => r.prev).length;
-    const head = !comp ? (lastW ? "All new lifts this time" : "Your first " + typeName(w.type).toLowerCase() + " day") : up === comp ? (comp === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + comp + " lifts" : down ? "A lighter day than last time" : "Holding steady";
+    const head = !comp ? (lastW ? "All new lifts this time" : "Your first " + typeName(w.type).toLowerCase() + " day") : up === rows.length ? (up === 1 ? "Stronger than last time" : "Stronger on every lift") : up ? "Stronger on " + up + " of " + rows.length + " lifts" : down ? "A lighter day than last time" : "Holding steady";
     const strip = rows.length > 1 ? '<div class="bd-strip" role="img" aria-label="' + up + " up, " + down + " down, " + prs + " new bests" + '">' + rows.map((r, j) => {
       const k = r.pr ? "pr" : r.chg == null ? "new" : r.chg > 0.5 ? "up" : r.chg < -0.5 ? "down" : "same";
       return '<i class="bd-m ' + k + '" style="--i:' + j + '">' + (k === "up" || k === "pr" ? "▲" : k === "down" ? "▼" : k === "new" ? "+" : "=") + "</i>"; }).join("") + "</div>" : "";
@@ -13171,10 +13208,10 @@ window.SND = (function () {
       const pill = st === "new" ? "New" : st === "same" ? "= Same" : (st === "up" ? "▲ " : "▼ ") + Math.abs(r.chg).toFixed(Math.abs(r.chg) < 10 ? 1 : 0) + "%";
       const chips = doneSets(r.e).map((x) => { const lf = x.kind === "fail" ? "failure" : x.rir != null ? (x.rir >= 4 ? "4+ left" : x.rir + " left") : x.kind === "part" ? "partial" : "";
         return '<span class="bd-chip' + (x.kind === "warm" ? " warm" : "") + '"><b>' + (x.kind === "warm" ? "W " : "") + esc(setTxt(x, r.e)) + "</b>" + (lf ? "<small>" + lf + "</small>" : "") + "</span>"; }).join("");
-      const best = "Best set " + esc(setTxt({ w: r.now.rawW, r: r.now.r }, r.e) + unitTail(r.e, r.now.rawW > 0)) + (r.prev ? ", was " + esc(setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e)) + "." : ". The first time, so it sets the mark.");
+      const now = setTxt({ w: r.now.rawW, r: r.now.r }, r.e), then = r.prev && setTxt({ w: r.prev.sb.rawW, r: r.prev.sb.r }, r.e), best = "Best set " + esc(now + unitTail(r.e, r.now.rawW > 0)) + (then && then !== now ? ", was " + esc(then) : "");
       const tip = w.saved && date === (savedSessions(w.type).pop() || date) ? nextTimeTip(r.e, date) : "";
       return '<li class="bd-row" style="--i:' + i++ + '"><div class="bd-rh"><span class="bd-name">' + esc(r.e.name) + "</span>" + (r.pr ? '<span class="bd-pr">New best</span>' : "") + '<span class="chg ' + (st === "up" ? "up" : st === "down" ? "down" : "") + '">' + pill + "</span></div>" +
-        '<div class="bd-chips">' + chips + '</div><div class="bd-best"><span>' + best + "</span>" + liftSpark(r.e, date) + "</div>" + (tip ? '<p class="bd-tip">' + WL_IC.arrow + esc(tip) + "</p>" : "") + "</li>";
+        '<div class="bd-chips">' + chips + '</div><div class="bd-best"><span>' + best + "</span>" + liftSpark(r.e, date, st === "up") + "</div>" + (tip ? '<p class="bd-tip">' + WL_IC.arrow + esc(tip) + "</p>" : "") + "</li>";
     }).join("");
     return '<div class="sheet-inner bd bd2"><div class="grab"></div>' +
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + dayLabel(date) + "</span>" + WS_X + "</div>" +
@@ -13398,12 +13435,12 @@ window.SND = (function () {
     if (v == null || !(v >= 0)) return;
     if (np.t === "set") {
       const c = npSetOf(); if (!c) return;
-      if (np.f === "w") c.cs.w = half(v); else c.cs.r = Math.round(v); delete c.cs.fill;
+      if (np.f === "w") { c.cs.w = half(v); ownW.add(c.cs); } else c.cs.r = Math.round(v); delete c.cs.fill;
       syncEx(c.e); save(viewDate);
     } else if (np.t === "weight") {
       const d = getDay(viewDate), w = v > 0 ? Math.round(v * 10) / 10 : null;
       if (weightOf(d) === w) return;
-      weighed = !!w && !weightOf(d) && viewDate === todayISO() && !doneOpen;
+      weighed = !!w && !weightOf(d) && viewDate === todayISO();
       setWeight(d, w); save(viewDate); if (weighed) feel("ok"); else toast(w ? "Weight saved" : "Weight cleared");
     } else {
       const d = getDay(viewDate), n = Math.round(v), key = np.t;
@@ -13411,7 +13448,7 @@ window.SND = (function () {
       const hadGoal = d.protein != null && d.protein >= TG(viewDate).proteinGoal;
       d[key] = n; d.kcalSrc = "manual";
       if (!hadGoal || (d.autoTicks && d.autoTicks.protein)) autoProteinHabit(d, viewDate);
-      save(viewDate); toast(key === "kcal" ? foodCheer(viewDate) || "Saved" : "Saved");
+      save(viewDate); if (viewDate === todayISO()) feel("ok"); else toast("Saved"); // today's number and bar count up: that says it
     }
   }
   const npKeys = (next) => {
@@ -13433,7 +13470,7 @@ window.SND = (function () {
     const on = !!np && np.t !== "set";
     numpadEl.hidden = !on; document.body.classList.toggle("np-on", on);
     if (!on) { numpadEl.innerHTML = ""; return; }
-    const name = { kcal: "Calories", protein: "Protein", weight: "Body weight" }[np.t];
+    const name = { kcal: "Calories", protein: "Protein", weight: "Weight" }[np.t];
     numpadEl.innerHTML = '<div class="np-head"><b>' + name + "</b><span>" + (np.t === "weight" ? S().unit : np.t === "protein" ? "grams" : "kcal") + (viewDate === todayISO() ? " today" : " on " + dayRef(viewDate)) + "</span></div>" + npKeys(npNextLabel());
   }
   // Keep the box you're typing into above the pad
@@ -13453,7 +13490,10 @@ window.SND = (function () {
   function npClose() {
     if (!np) return;
     const t = np.t; npCommit(); np = null;
-    if (t === "set") { if (!sheet.hidden) drawWorkout(); renderUnder(); } else { drawNumpad(); render(); }
+    if (t === "set") { if (!sheet.hidden) drawWorkout(); renderUnder(); return; }
+    const y = window.scrollY, pad = !reduceMotion && !numpadEl.hidden && numpadEl.animate && numpadEl.cloneNode(true); // what's left of it drops out; the tabs under it can be pressed already
+    drawNumpad(); render(); const d = window.scrollY - y; if (Math.abs(d) > 1 && !reduceMotion) [...main.children].forEach((e) => e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 200, easing: SETTLE })); // the room it took is gone: a page scrolled to its end comes down
+    if (pad) { pad.removeAttribute("id"); pad.classList.add("gone"); pad.setAttribute("aria-hidden", "true"); document.body.appendChild(pad); pad.animate([{ transform: "none" }, { transform: "translateY(100%)" }], { duration: 130, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }).onfinish = () => pad.remove(); }
   }
   // Repaint just the numbers being typed (no redraw, so a held − or + and quick taps aren't disturbed)
   function npPaint() {
@@ -13555,7 +13595,7 @@ window.SND = (function () {
     const e = findEx(btn.dataset.id), f = btn.dataset.f, dir = +btn.dataset.d, cs = e && ensureSets(e)[+btn.dataset.k];
     if (!cs) return false;
     if (np && npOn("set", e.id, np.f)) npCommit(); // a number you'd typed counts, then the step moves it
-    if (f === "w") cs.w = Math.max(0, half(cs.w + dir * stepFor(e.unit)));
+    if (f === "w") { cs.w = Math.max(0, half(cs.w + dir * stepFor(e.unit))); ownW.add(cs); }
     else cs.r = Math.max(0, (+cs.r || 0) + dir * (isIso(e.name) ? ISO_STEP : 1)); // a hold steps 5 seconds
     delete cs.fill; syncEx(e);
     paintSet(e);
@@ -13638,8 +13678,9 @@ window.SND = (function () {
   // before, else where its name says, else the coach sorts it (or it lands in the day's first group).
   const FIND_X = '<button type="button" class="find-x" data-action="find-x" data-keepfocus aria-label="Clear">×</button>';
   function addForm(w, g) {
-    return '<form class="wl5-add" id="wl5-add"><div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Search or add new" aria-label="Search or add new" value="' + esc(wAddQ) + '">' + FIND_X +
-      '<button class="wl-key ink sm" type="submit">Add</button></div><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>";
+    const out = findEx(wAdding), word = "Search or add new";
+    return '<form class="wl5-add" id="wl5-add">' + (out ? "<p>Instead of " + esc(out.name) + "</p>" : "") + '<div><input class="field" id="wl5-add-in" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="' + word + '" aria-label="' + word + (out ? ", instead of " + esc(out.name) : "") + '" value="' + esc(wAddQ) + '">' + FIND_X +
+      '<button class="wl-key ink sm" type="submit">' + (out ? "Swap" : "Add") + '</button></div><div class="wl5-sugg" id="wl5-sugg">' + addSuggHTML(wAddQ, w, g, "wl-add-pick") + "</div></form>";
   }
   // ---------- the workout log, v1.5 (beta) ----------
   // Starting a workout plans it first, one muscle group at a time (planHTML): every exercise you've done in that group
@@ -13710,7 +13751,7 @@ window.SND = (function () {
   // From one group to another: the piece that's done turns red from the left, and the group's page comes in from its side
   function planTurn(to) {
     const from = planD.gi, gi = Math.max(0, Math.min(planD.groups.length - 1, to)), dir = gi > from ? 1 : -1; planD.gi = gi; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; if (gi === from || reduceMotion || !sheet.animate) return;
-    partIn([...sheet.querySelectorAll(".pl-top, .pl-list, .pl-add")], dir);
+    partIn([...sheet.querySelectorAll(".pl-none, .pl-list, .pl-add")], dir);
     [...sheet.querySelectorAll(".pl-tabs i")].forEach((e, i) => { if (i === gi || (i >= from && i < gi)) try { e.animate([{ transformOrigin: dir > 0 ? "0 50%" : "100% 50%", transform: "scaleX(0)" }, { transformOrigin: dir > 0 ? "0 50%" : "100% 50%", transform: "none" }], { pseudoElement: "::before", duration: 200, easing: SETTLE }); } catch (x) { /* an older phone */ } });
   }
   function planPicked() {
@@ -13734,12 +13775,11 @@ window.SND = (function () {
     sheet.innerHTML = '<div class="sheet-inner ws plan wl">' +
       '<div class="ws-head wl-head"><div class="wl-ttl"><h2>Plan ' + esc(typeName(P.type).toLowerCase()) + ' day</h2><span class="meta">' + (practice ? "Practice run, nothing is saved" : n + (n === 1 ? " exercise" : " exercises") + " picked") + "</span></div>" + WS_X + "</div>" +
       (P.groups.length > 1 ? tabs : "") +
-      '<div class="pl-top"><h3 class="wl-name">' + esc(groupWord(g)) + '</h3><p class="wl-aim">' + (list.length ? picked.length + " picked" : "Nothing here yet") + "</p></div>" +
-      (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : "") +
+      (list.length ? '<div class="pl-list">' + plRows(P, list, hide) + "</div>" : '<p class="wl-aim pl-none">Nothing here yet</p>') +
       '<form class="pl-add" id="pl-add"><input class="field" id="pl-new" placeholder="Search or add new" maxlength="60" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" aria-label="Search or add new, ' + esc(groupWord(g)) + '">' + FIND_X + '<button class="wl-key tone sm" type="submit">Add</button></form><div class="wl5-sugg pl-sugg" id="pl-sugg"></div>' +
-      '<div class="sheet-foot wl-foot"><div class="wl-btns' + (P.gi ? "" : " one") + '">' + (P.gi ? key("tone", "plan-back", WL_IC.back + "Back") : "") +
+      '<div class="sheet-foot wl-foot"><div class="wl-btns' + (last || !n ? " one" : "") + '">' + // the same as last time is one tap; the groups on top go back
       (last ? key("red", "plan-start", WL_IC.check + "Start " + esc(typeName(P.type).toLowerCase()) + " day", !n)
-        : key("ink", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
+        : (n ? key("red", "plan-start", WL_IC.check + "Start") : "") + key("tone", "plan-next", "Next: " + esc(groupWord(nextG)) + WL_IC.arrow)) + "</div></div></div>";
     finding();
   }
   // Adds an exercise to the plan's group on screen by name (picked from the search, or typed)
@@ -14087,7 +14127,8 @@ window.SND = (function () {
   }
   function barHTML(e) {
     if (barOf(e) == null) return "";
-    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + barH() + 'px" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
+    const h = barH(), pad = np && np.t === "set"; // the pad's up: three quarters of its size (.pu)
+    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + h + "px" + (pad ? ";margin-bottom:-" + h / 4 + "px" : "") + '" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
   }
   function barMenu(e) {
     if (wBarMenu !== e.id) return "";
@@ -14334,13 +14375,13 @@ window.SND = (function () {
     const r = row.getBoundingClientRect(), from = [];
     if (tick) { const t = tick.getBoundingClientRect(); from.push({ x: t.left + t.width / 2, y: t.top + t.height / 2, w: 8, n: 16 + 26 * p, up: 1 }); }
     if (rack && rack.id === e.id && rack.cv.isConnected && rack.cv.parentNode.closest(".wl5-ex")) {
-      const b = rack.cv.getBoundingClientRect(), up = 9 + 13 * p, wide = rack.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
+      const b = rack.cv.getBoundingClientRect(), z = b.width / rack.W || 1, up = 9 + 13 * p, wide = rack.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
       rack.ps.forEach((q) => { const s = P.find((z) => z[0] === q.w); q.gold = rack.art.pl["g" + e.unit + q.w] || (rack.art.pl["g" + e.unit + q.w] = barPlate([s[0], s[1], s[2], BAR_GOLD, "#1A1204"], rack.art.u, rack.art.dpr, rack.art.font)); });
       rack.win = { t0: performance.now(), p }; if (!rack.raf) rack.raf = requestAnimationFrame(barTick);
       // Up off the rack, the plates a beat behind the bar, and down hard
       rack.cv.style.transformOrigin = "0 50%";
       rack.cv.animate([{ transform: "none", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(" + -up * 0.8 + "px) rotate(" + (0.5 + p) + "deg)", offset: 0.17, easing: "ease-in-out" }, { transform: "translateY(" + -up + "px) rotate(" + (-0.4 - 0.7 * p) + "deg)", offset: 0.3, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }, { transform: "translateY(3px) rotate(" + (0.4 + 0.5 * p) + "deg)", offset: WIN_T / 720, easing: "ease-out" }, { transform: "translateY(" + -up * 0.22 + "px) rotate(-0.4deg)", offset: 0.6, easing: "ease-in" }, { transform: "translateY(1px) rotate(0.15deg)", offset: 0.78 }, { transform: "none" }], { duration: 720 });
-      from.push({ x: b.left + barX0() + wide / 2, y: b.top + b.height / 2 + rack.art.u * 0.9, w: wide / 2 + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
+      from.push({ x: b.left + (barX0() + wide / 2) * z, y: b.top + b.height / 2 + rack.art.u * 0.9 * z, w: (wide / 2) * z + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
     } else from.push({ x: r.left + r.width / 2, y: r.bottom - 6, w: r.width / 2, n: 10 + 30 * p, up: 0.6 });
     setTimeout(() => winSparks(from, p), WIN_T);
   }
@@ -14378,7 +14419,7 @@ window.SND = (function () {
   // set. Nothing moves on by itself: a finished group offers Next, and the last one Finish workout. Each exercise has
   // its own ⋯ (rename, move to another group, up or down, skip today), so there's no separate reorder screen.
   let wGroupsAt = 0; // where the group boxes were scrolled to, while the bar has their place
-  let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false;
+  let wGroup = null, wExMenu = null, wMoveMenu = null, wFinishAsk = false, wAdding = false; // wAdding: the search is open; the id of an exercise = what's picked takes its place
   let wShownKey = null, wSlide = 0; // the group and exercise last drawn, and which way the next one slides in
   let wAddQ = ""; // what's typed in the add box, kept across redraws
   function addFocus() { const f = document.getElementById("wl5-add-in"); if (f) f.focus(); }
@@ -14388,9 +14429,10 @@ window.SND = (function () {
     const name = String(raw || "").trim().replace(/\s+/g, " "), w = getDay(viewDate).workout;
     if (!name || !w) return;
     const own = groupsFor(w.type), show = (g) => { wGroup = own.includes(g) ? g : OTHER; };
-    const ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
+    const out = findEx(wAdding), ex0 = wExtra.find((x) => exKey(x.name) === exKey(name)), dup = w.exercises.find((x) => exKey(x.name) === exKey(name));
     if (document.activeElement) document.activeElement.blur();
     wAdding = false; wAddQ = "";
+    if (out && !dup) { swapEx(w, out, ex0 ? takeExtra(w, ex0.id) : newEx(name, w.type, knownGroup(name, w.type) ?? out.group)); return; }
     if (ex0) { takeExtra(w, ex0.id); wFocus = ex0.id; show(ex0.group); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout(); return; }
     if (dup) { wFocus = dup.id; show(dup.group); drawWorkout(); toast(dup.name + " is already in this workout"); return; }
     const kg = knownGroup(name, w.type), gg = guessAny(name), here = wGroup && wGroup !== OTHER ? wGroup : null;
@@ -14401,6 +14443,13 @@ window.SND = (function () {
     show(g); buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
     if (kg == null && gg == null && here == null) aiSortExercise(ne, w.type); // neither your history, the name nor the group on screen says where it goes
     if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
+  }
+  // The machine's taken: another exercise in this one's place, for today, like Skip today. Next time's picks are what was done, as always
+  function swapEx(w, out, ne) {
+    const d0 = viewDate, own = groupsFor(w.type), put = (ww, a, b) => { ww.exercises = ww.exercises.filter((x) => x !== b); const i = ww.exercises.indexOf(a); if (i < 0) return; ww.exercises.splice(i, 1, b); };
+    put(w, out, ne); if (np && np.id === out.id) np = null; wFocus = ne.id; wGroup = own.includes(ne.group) ? ne.group : OTHER;
+    buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
+    toast(out.name + " swapped", () => { const ww = partLike(d0, w), n2 = ww && ww.exercises.find((x) => x.id === ne.id); if (!n2 || doneSets(n2).length) return; put(ww, n2, out); if (wFocus === ne.id) { wFocus = out.id; wGroup = own.includes(out.group) ? out.group : OTHER; } if (np && np.id === ne.id) np = null; save(d0); render(); if (!sheet.hidden) drawWorkout(); });
   }
   const exFinished = (x) => exState(x) === "done" && !ensureSets(x).some((y) => !isDone(y));
   // Last time's sets that aren't in today's list yet become rows to tick (pending, done: false)
@@ -14416,6 +14465,13 @@ window.SND = (function () {
     for (let i = l.length; i < plan; i++) { const x = last[i] || l[l.length - 1] || { w: 0, r: 10 }; l.push({ w: x.w, r: x.r, done: false, ...(x.kind ? { kind: x.kind } : {}), ...(last.length ? {} : { fill: 1 }) }); } // fill: nothing to go by yet, so it follows the set before it
   }
   const noLoad = (n) => /sit.?ups?|crunch|press.?ups?|\b(leg|knee) raises?|burpee|mountain climb|air squat|body.?weight|\bjump|plank|bird.?dog|superman|hollow|flutter|\bv.?ups?\b|toes.to.bar|stretch/i.test(n) && !/cable|machine|weighted/i.test(n); // done without a weight as a rule: 0 is right
+  // Heavier (or lighter) than last time: the sets still to do take the weight too, if they were at the same one as this set last
+  // time (150, 160, 170 stays a ladder) and nobody has typed or stepped theirs. Reps stay last time's
+  const ownW = new WeakSet(), carriedW = new WeakSet();
+  function carryWeight(e, l, x) {
+    const work = l.filter((y) => y.kind !== "warm"), lw = lastSetsOf(e).filter((y) => y.kind !== "warm"), a = work.indexOf(x), was = (i) => (lw[i] || lw[lw.length - 1]).w; if (a < 0 || !lw.length || work.slice(a + 1).some(isDone)) return; // the last one ticked says
+    work.forEach((y, i) => { if (i > a && !isDone(y) && y.w !== x.w && !ownW.has(y) && was(i) === was(a) && (y.w === was(i) || carriedW.has(y))) { y.w = x.w; carriedW.add(y); } });
+  }
   const zeroAsked = new Set(); // the lifts it has asked the weight of, until the log closes
   // A set is ticked (or unticked). Ticking one with 0 reps removes it instead: a set of nothing isn't a set.
   // `log` (the pad's red key) never unticks: a set already logged keeps its tick and takes what you typed.
@@ -14442,6 +14498,7 @@ window.SND = (function () {
       }
     }
     if (isDone(x) && !was) for (let i = l.indexOf(x) + 1; i < l.length; i++) if (l[i].fill && !isDone(l[i])) { l[i].w = x.w; l[i].r = x.r; } // a new exercise: the next sets take this one's numbers
+    if (isDone(x)) carryWeight(e, l, x); // also once a slip in it is put right
     const win = isDone(x) && !was && !w.saved && !(rep && rep.hf) && winNow(e, l.indexOf(x)); // the counter is over the log: it had its gold there
     if (win && rack && !reduceMotion) rack.stay = performance.now() + 1240; // the plates for the next set wait until it's had its moment
     const logs = isDone(x) && !was && !win && !reduceMotion, from = logs && frameAt(), rested = !!sheet.querySelector("#wl-rest");
@@ -14452,7 +14509,8 @@ window.SND = (function () {
   // The blue frame round what you're editing goes from one number to the next. The numbers are there at once, and a key cuts it short
   let frameEnd = null;
   const frameAt = () => { const c = reduceMotion ? null : sheet.querySelector(".wl5-c.on"); return c ? c.getBoundingClientRect() : null; };
-  function frameGo(from) {
+  function frameGo(from) { queueMicrotask(() => frameRun(from)); } // after logGlide(), which moves what it runs over
+  function frameRun(from) {
     if (frameEnd) frameEnd(); const to = from && sheet.querySelector(".wl5-c.on"), rows = to && to.closest(".wl5-rows"); if (!rows || !to.animate) return;
     const at = to.getBoundingClientRect(), b = rows.getBoundingClientRect(), dx = from.left - at.left, dy = from.top - at.top; if ((!dx && !dy) || Math.abs(dy) > innerHeight / 2) return;
     const f = document.createElement("i"); f.className = "wl5-frame"; f.style.cssText = "left:" + (at.left - b.left) + "px;top:" + (at.top - b.top) + "px;width:" + at.width + "px;height:" + at.height + "px"; rows.appendChild(f); to.classList.add("coming");
@@ -15183,8 +15241,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   const HF_D = '<svg class="hf-d" viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg>';
   function hfPut(t) { document.querySelectorAll("#rep .hf-d").forEach((s) => (s.innerHTML = hfNum(t))); }
-  function hfBlocks(e) { // the sets: done ones with what they came to, the coming ones with last time's
-    const h = rep.hf, l = ensureSets(e); return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : "") + "</i>"; }).join("");
+  function hfBlocks(e, end) { // the sets: done ones with what they came to, the coming ones with last time's. At the end the best one says so, because the number under them is all of them
+    const h = rep.hf, l = ensureSets(e), top = end && l.length < 5 ? Math.max(...l.map((x, k) => (h.gold[k] && isDone(x) ? +x.r || 0 : 0))) : 0; return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : top && h.gold[k] && +x.r === top ? "<small>best</small>" : "") + "</i>"; }).join("");
   }
   function hfDraw(how) {
     const o = document.getElementById("rep"), x = rep, h = x.hf, e = findEx(x.id), P = x.ph; if (!o || !e) return; const old = how === "in" && !reduceMotion ? o.querySelector(".rep-room > .rep-st") : null, end = P === "end", L = h.last; h.sec = null; h.act = null; h.an.forEach((a) => a.cancel()); h.an = [];
@@ -15192,7 +15250,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     o.querySelector(".rep-top").innerHTML = "<span>" + (P === "rest" ? "Rest<small>Next: " + hfName(h.k).replace(/^S/, "s").replace(/^W/, "w") + "</small>" : esc(x.name) + "<small>" + (end ? hfDone(e) : hfName(h.k)) + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const key = (d) => '<button class="rep-k dk" data-action="rep-step" data-d="' + d + '" aria-label="' + (d < 0 ? "One less" : "One more") + '">' + (d < 0 ? WL_IC.minus : WL_IC.plus) + "</button>";
     const foot = '<div class="hf-ft">' + (L ? '<div class="hf-fx">' + key(-1) + '<span><small>' + hfName(L.k).replace(/( of |, ).*$/, "") + '</small><b class="num hf-n">' + repTxt({ n: L.n }) + "</b></span>" + key(1) + "</div>" : "") + (end ? '<button class="rep-k" data-action="hf-stop">Done</button>' : '<div class="rep-two"><button class="rep-k dk" data-action="hf-more">+15 s</button><button class="rep-k dk" data-action="hf-stop">Stop</button></div>') + "</div>";
-    o.querySelector(".rep-in").innerHTML = '<div class="hf-room"><div class="hf-lane"><svg class="rep-pic hf-man" aria-hidden="true"><g></g></svg><div class="hf-bs">' + hfBlocks(e) + '</div></div><div class="hf-sky"' + (end ? "" : ' role="timer"') + ">" + (end ? '<div class="rep-st"></div>' + HF_D + '<p class="hf-say num"></p>' : HF_D + '<div class="hf-lit"><div>' + HF_D + "</div></div>") + foot + "</div></div>";
+    o.querySelector(".rep-in").innerHTML = '<div class="hf-room"><div class="hf-lane"><svg class="rep-pic hf-man" aria-hidden="true"><g></g></svg><div class="hf-bs">' + hfBlocks(e, end) + '</div></div><div class="hf-sky"' + (end ? "" : ' role="timer"') + ">" + (end ? '<div class="rep-st"></div>' + HF_D + '<p class="hf-say num"></p>' : HF_D + '<div class="hf-lit"><div>' + HF_D + "</div></div>") + foot + "</div></div>";
     if (end) hfSum(how === "in"); else if (P === "go") { h.calm = Date.now() - h.to > 3000; hfGo(); } else { hfLevel(how === "in"); hfSec(Math.ceil((h.to - Date.now()) / 1000)); }
     if (how === "in") h.in = Date.now(); hfManGo();
     const room = o.querySelector(".hf-room"), b = room.querySelectorAll(".hf-b")[L ? L.k : -1]; if (!old || !b || !old.animate) return;
@@ -15225,7 +15283,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function hfSum(play) {
     const o = document.getElementById("rep"), h = rep.hf, e = findEx(rep.id), st = o.querySelector(".hf-sky .rep-st"), w = workSets(e), l = w.map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = w.map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
     st.style.cssText = "--of:" + N + ";--gap:" + (N > 45 ? 1 : 2) + "px"; st.innerHTML = all > 150 ? "<b>" + "<i></i>".repeat(150) + "</b>" : l.map((n) => '<b style="flex:' + n + '">' + "<i></i>".repeat(n) + "</b>").join("");
-    o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "New best " + top : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
+    o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "In " + hfDone(e) : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
     if (!play || reduceMotion || !st.animate) return; let sum = 0; hfPut(""); const x = rep, bs = [...st.children];
     bs.forEach((b, i) => { b.animate([{ transform: "translateY(-" + (st.offsetHeight + 40) + "px)" }, { transform: "none" }], { duration: 380, delay: 480 + i * 340, fill: "backwards", easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }).onfinish = () => { if (rep !== x || x.ph !== "end" || !b.isConnected) return; sum += bs.length === l.length ? l[i] : all; hfPut(String(sum)); feel("slab", { p: 0.4 + 0.5 * i / bs.length }); st.animate([{ transform: "translateY(5px)" }, { transform: "none" }], { duration: 160, easing: "ease-out" }); }; });
     o.querySelector(".hf-say").animate([{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 700 + bs.length * 340, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" });
@@ -15996,13 +16054,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     syncEx(e); save(viewDate); renderUnder(); drawWorkout();
     toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
-  // Keep the row being typed into above the pad
+  // Keep the row being typed into above the pad. The page stops where something begins, so the header never cuts a name, the
+  // bar or a row in half; logGlide() takes it there
   function wlReveal() {
     const row = sheet.querySelector(".wl5-row.sel"), foot = sheet.querySelector(".wl-foot");
     if (!row || !foot) return;
-    const r = row.getBoundingClientRect(), f = foot.getBoundingClientRect(), head = sheet.querySelector(".ws-head"), top = head ? head.getBoundingClientRect().bottom : 0;
-    if (r.bottom > f.top - 8) sheet.scrollTop += r.bottom - f.top + 12;
-    else if (r.top < top + 8) sheet.scrollTop -= top + 8 - r.top;
+    const r = row.getBoundingClientRect(), f = foot.getBoundingClientRect(), head = sheet.querySelector(".ws-head"), top = (head ? head.getBoundingClientRect().bottom : 0) + 8, y = sheet.scrollTop;
+    if (r.bottom <= f.top - 6 && r.top >= top) return;
+    const need = y + r.bottom - f.top + 10, stops = [...sheet.querySelectorAll(".wl5-eh, .wl5-barw, .wl5-th, .wl5-row")].map((el) => y + el.getBoundingClientRect().top - top + (el.className === "wl5-th" ? 8 : 0)); // the headings bring their own room
+    sheet.scrollTop = need <= 0 ? 0 : stops.find((s) => s >= need - 1) ?? y + r.top - top;
   }
   // An exercise's menu opens under its ⋯, or above it when there isn't room below (the last ones in a group sat under the
   // edge of the screen, v1.8.4); if neither side fits it all, the roomier side, scrolling inside
@@ -16035,7 +16095,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (wExMenu !== x.id) return "";
       if (wMoveMenu === x.id) return '<div class="wl5-menu" role="menu"><span class="wl5-mh">Move to</span>' + groupsFor(w.type).filter((y) => y !== x.group).map((y) => '<button data-action="wl-move" data-id="' + x.id + '" data-g="' + esc(y) + '" role="menuitem">' + esc(groupLabel(y, w.type) || typeName(w.type)) + "</button>").join("") + "</div>";
       const inW = !!findEx(x.id);
-      return '<div class="wl5-menu" role="menu"><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
+      return '<div class="wl5-menu" role="menu">' + (inW && !doneSets(x).length ? '<button data-action="wl-swap" data-id="' + x.id + '" role="menuitem">Swap</button>' : "") + '<button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
         (groupsFor(w.type).some((y) => y !== x.group) && groupsFor(w.type).length > 1 ? '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Change group</button>' : "") +
         (inW ? '<button data-action="wl-up" data-id="' + x.id + '" role="menuitem">Move up</button><button data-action="wl-down" data-id="' + x.id + '" role="menuitem">Move down</button>' : "") +
         (x.id === wFocus && !isCable(x.name) && !isAssisted(x.name) && !isIso(x.name) && !isBodyMove(x.name) ? '<button data-action="wl-bar" data-id="' + x.id + '" role="menuitem">Bar</button>' : "") +
@@ -16045,7 +16105,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const lastTxt = (x) => { const l = lastSetsOf(x).filter((y) => y.kind !== "warm"); if (!l.length) return "New"; const s = l.map((y) => setTxt(y, x)); return "Last " + (s.every((y) => y === s[0]) && s.length > 1 ? l.length + " × " + s[0] : s.join(", ")); };
     const plainRow = (x) => {
       if (renaming === x.id || (renameAsk && renameAsk.id === x.id)) return editRow(x);
-      const f = exFinished(x), n = doneSets(x).length;
+      const f = exFinished(x), n = workSets(x).length; // without the warm-ups, as over its rows
       return '<div class="wl5-x' + (f ? " done" : "") + '"><button class="wl5-xb" data-action="focus-ex" data-id="' + x.id + '"><span class="wl5-box">' + (f ? CHECK : "") + '</span><span class="wl5-xn">' + esc(x.name) + '</span><span class="wl5-xs">' +
         (exState(x) === "done" ? n + (n === 1 ? " set" : " sets") : esc(lastTxt(x))) + "</span></button>" + dots(x) + exMenu(x) + "</div>";
     };
@@ -16086,12 +16146,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
           '<button class="wl5-tick' + (d ? " on" : "") + '" data-action="set-tick" data-id="' + e.id + '" data-k="' + i + '" aria-label="' + (d ? "Untick" : "Tick") + " set " + lab(i) + '">' + (d ? CHECK : "") + "</button></div>";
       }).join("");
       const seg = isCable(e.name) ? '<span class="seg sm wl5-seg" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
-      const head = renaming === e.id || (renameAsk && renameAsk.id === e.id) ? editRow(e) :
-        '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? (doneN === 1 ? "1 set" : "All " + doneN + " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
-        (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + "</div>";
-      const chips = typing ? "" : '<div class="wl5-chips">' + (w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
-        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "") + "</div>";
-      const others = list.filter((x) => x !== e), auto = typing ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
+      // Every set done: nothing more to offer, and ⋯ sits by the name when there's nothing beside it
+      const over = nextIdx < 0 && doneN > 0, named = !(renaming === e.id || (renameAsk && renameAsk.id === e.id)), tools = dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "");
+      const offers = (over || w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
+        (hv && !over ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg, bare = !typing && !offers && named;
+      const head = !named ? editRow(e) :
+        '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? doneN + (doneN === 1 ? " set" : " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
+        (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + (bare ? tools : "") + "</div>";
+      const chips = typing || bare ? "" : '<div class="wl5-chips">' + offers + '<span class="wl-sp"></span>' + tools + "</div>";
+      const others = list.filter((x) => x !== e), auto = typing || over ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
       body = '<section class="wl5-sec wl5-ex">' + head + barHTML(e) + chips + (auto ? '<div class="wl5-cmpr">' + auto + "</div>" : "") +
         '<div class="wl5-th"><span>Set</span><span>Previous</span><span>' + esc(e.unit) + (isAssisted(e.name) ? " assist" : "") + "</span><span>" + (iso ? "Time" : "Reps") + "</span><span></span></div>" +
         '<div class="wl5-rows">' + rows + "</div>" + (typing ? "" : '<button class="wl5-plus" data-action="set-more" data-id="' + e.id + '" aria-label="Add a set">' + WL_IC.plus + "</button>") + "</section>" +
@@ -16153,16 +16216,18 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const x = c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
     s.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
   }
-  // The pad going up or down moves what's above it: it glides there instead of jumping. Returns what to run once the new
-  // page is up (and scrolled), or null.
-  let wPadUp = false;
-  function barGlide(padUp) {
+  // The pad going up or down, or the page scrolling on to the next set (wlReveal()), moves the exercise: it glides there
+  // instead of jumping. Returns what to run once the new page is up and scrolled, or null. Several redraws in one go are one glide.
+  let wPadUp = false, wGliding = false;
+  function logGlide(padUp) {
     const was = wPadUp, key = wShownKey, sel = [".wl5-eh", ".wl5-barw", ".wl5-th", ".wl5-rows"]; wPadUp = padUp;
-    if (was === padUp || reduceMotion || wSlide || !sheet.querySelector(".wl5-ex")) return null;
+    if (wGliding || reduceMotion || wSlide || !sheet.querySelector(".wl5-ex")) return null; wGliding = true;
     const y0 = sel.map((q) => { const el = sheet.querySelector(q); return el && el.getBoundingClientRect().top; });
     return () => {
-      if (wShownKey !== key || wPadUp !== padUp) return;
+      wGliding = false; if (wShownKey !== key || wPadUp !== padUp) return;
       sel.forEach((q, i) => { const el = sheet.querySelector(q), d = el && y0[i] != null ? y0[i] - el.getBoundingClientRect().top : 0; if (Math.abs(d) > 3 && Math.abs(d) < 400) el.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
+      if (was === padUp) return;
+      const bar = sheet.querySelector(".wl5-bar"), small = { transform: "scale(0.75)" }, full = { transform: "none" }; if (bar) bar.animate(padUp ? [full, small] : [small, full], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       if (!padUp) sheet.querySelectorAll(".wl5-groups, .wl5-chips, .wl5-ex .wl5-cmpr, .wl5-plus, .wl5-list").forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 110, easing: "ease-out", fill: "backwards" })); // what the pad had covered, once the name and the rows have gone past
       const pad = padUp && sheet.querySelector(".wl5-pad"); if (pad) pad.animate([{ transform: "translateY(60px)" }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
     };
@@ -16181,13 +16246,13 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard workout</button>' : "") + "</div>";
       const right = restHTML(w) || '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
-      const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), glide = barGlide(padUp); // the bar takes the groups' place while the pad is up
+      const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), closing = wPadUp && !padUp, glide = logGlide(padUp); // the bar takes the groups' place while the pad is up
       if (gl) wGroupsAt = gLeft;
-      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
+      sheet.innerHTML = '<div class="sheet-inner ws wl wl5' + (padUp ? " pu" : "") + '"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
-      sheet.scrollTop = scroll;
-      barAttach(); if (glide) queueMicrotask(glide);
+      sheet.scrollTop = closing ? 0 : scroll; // the pad's gone: the exercise from its top, with the group boxes whole
+      barAttach(); queueMicrotask(toastPlace); if (glide) queueMicrotask(glide);
       if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
         const dir = wSlide, secs = [...sheet.querySelectorAll(".wl5-sec")]; wSlide = 0;
         sheet.scrollTop = 0;
@@ -16442,7 +16507,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function toast(msg, undo) {
     toastEl.textContent = msg; toastUndo = undo || null;
     if (undo) { const b = document.createElement("button"); b.dataset.action = "toast-undo"; b.textContent = "Undo"; toastEl.appendChild(b); }
-    toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 4000 : 2200);
+    toastEl.hidden = false; toastPlace(); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 4000 : 2200);
+  }
+  // On a sheet with buttons at the bottom: just over them, or over the pad, so the title, the rest clock and ⋯ stay free. When
+  // the set being typed is there, under the header instead
+  function toastPlace() {
+    const foot = !toastEl.hidden && !sheet.hidden && sheet.querySelector(".sheet-foot"); toastEl.style.top = toastEl.style.bottom = "";
+    if (!foot) return;
+    const y = foot.getBoundingClientRect().top - toastEl.offsetHeight - 8, row = sheet.querySelector(".wl5-row.sel"), head = sheet.querySelector(".ws-head");
+    toastEl.style.bottom = "auto"; toastEl.style.top = (row && head && row.getBoundingClientRect().bottom > y ? head.getBoundingClientRect().bottom + 8 : y) + "px";
   }
   function hideToast() { toastEl.hidden = true; toastUndo = null; }
 
@@ -16459,8 +16532,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // What a tap feels like, before whatever it does adds its own (feel() keeps the heaviest). Keys are felt as the finger goes
   // down, the way a real one is; everything else once it's a tap and not the start of a scroll.
   const FELT_DOWN = new Set(["np-key", "rep-step", "party-fix", "test-fix", "test-age", "su-step", "rw-key", "ex-step", "me-age"]), FELT_OWN = new Set(["gd-day", "toggle-habit", "toggle-step", "tab", "close-sheet", "tray-close", "party-x", "rep-close", "test-x", "tnt-boom"]);
-  const FELT_INTO = new Set(["mate-page", "mate-me", "hist", "hist-go", "hist-all", "stat-more", "rc-more", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "gl-open", "gl-new", "gl-change", "gd-pick", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair", "lb-add", "lb-who", "lb-how", "lb-weeks", "lb-week"]);
-  const FELT_BACK = new Set(["gl-back", "gm-x", "lb-back", "mate-x", "plan-back", "setup-back", "set-more-back", "set-back", "rename-cancel", "find-x", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "tr-stop", "tr-no", "note-x", "test-no", "goal-untick"]);
+  const FELT_INTO = new Set(["mate-page", "mate-me", "hist", "hist-go", "hist-all", "stat-more", "rc-more", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "gl-open", "gl-new", "gl-change", "gd-pick", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "wl-swap", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair", "lb-add", "lb-who", "lb-how", "lb-weeks", "lb-week"]);
+  const FELT_BACK = new Set(["gl-back", "gm-x", "lb-back", "mate-x", "setup-back", "set-more-back", "set-back", "rename-cancel", "find-x", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "tr-stop", "tr-no", "note-x", "test-no", "goal-untick"]);
   document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button[data-action]"); if (b && !b.disabled && FELT_DOWN.has(b.dataset.action)) feel("key"); }, { capture: true, passive: true });
   document.addEventListener("focusin", (ev) => { if (ev.target.matches && ev.target.matches("input:not([type=checkbox]), textarea, select")) feel("into"); }); // a box to write in opens
   function tapFeel(a, el) {
@@ -16526,7 +16599,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "now-done": {
         const y0 = topOf(el), below = () => { const f = main.querySelector(".nr-fold"), d = main.querySelector(".nr-done"); return after(d || f).concat(after(main.querySelector(".z-tasks"))); }, n0 = topOf(below()[0]);
         doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"), d = main.querySelector(".nr-done"); if (e) window.scrollBy(0, topOf(e) - y0);
-        glide(below(), n0, 200); if (d && !reduceMotion && d.animate) d.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 0.3 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 200, easing: SETTLE });
+        glide(below(), n0, 200); if (d) { const up = Math.min(d.getBoundingClientRect().bottom + 12 - document.querySelector(".nav").getBoundingClientRect().top, topOf(e) - 70 - mateTop()); if (up > 0) window.scrollBy({ top: up, behavior: reduceMotion ? "auto" : "smooth" }); } // near the bottom of the screen: the page comes up until they're in view
+        if (d && !reduceMotion && d.animate) d.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 0.3 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 200, easing: SETTLE });
         const v = e && !reduceMotion && e.querySelector(".chev"); if (v && v.animate) v.animate([{ transform: "rotate(" + (doneOpen ? 0 : 180) + "deg)" }, { transform: "rotate(" + (doneOpen ? 180 : 0) + "deg)" }], { duration: 200, easing: SETTLE });
         break;
       }
@@ -16574,10 +16648,10 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         if (key === "goals") {
           if (draft.mode === "suggest") {
             const t = suggestTargets();
-            if (!t) { const e = main.querySelector(".su-need"); if (!e) break; buzz("tick"); e.scrollIntoView({ block: "nearest" }); if (!reduceMotion) e.animate([{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 240, easing: "ease-in-out" }); break; } // it says right there what's missing
+            if (!t) { suShow(); break; }
             draft.kcal = t.kcal; draft.protein = t.protein;
           } else {
-            if (!AIMS[draft.aim]) { toast("Pick a calorie goal: Lose fat or Build muscle"); break; }
+            if (!AIMS[draft.aim]) { suShow(); break; }
             const kc = Math.round(+document.getElementById("su-kcal").value), pn = Math.round(+document.getElementById("su-protein").value);
             if (!(kc >= 500 && kc <= 15000) || !(pn >= 1 && pn <= 500)) { toast(kc >= 500 && kc <= 15000 ? "Type your protein in grams" : "Type your calories"); break; }
             draft.kcal = kc; draft.protein = pn;
@@ -16640,7 +16714,6 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "plan-go": if (planD) planTurn(+el.dataset.i); break;
       case "plan-more": if (planD) { planD.more[planD.groups[planD.gi]] = true; drawPlan(); } break;
       case "plan-next": if (planD) { planTyped(); planTurn(planD.gi + 1); } break;
-      case "plan-back": if (planD) planTurn(planD.gi - 1); break;
       case "plan-start": if (planD) { planTyped(); planStart(); } break;
       case "focus-ex": {
         const w = day().workout; if (!w) break;
@@ -16738,7 +16811,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       }
       case "wl-add-pick": wlAddName(el.dataset.n); break;
       case "pl-add-pick": plAddName(el.dataset.n); break;
-      case "wl-add-open": wAdding = true; wAddQ = ""; wEdit = wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); addFocus(); break;
+      case "wl-add-open": case "wl-swap": wAdding = a === "wl-swap" ? el.dataset.id : true; wAddQ = ""; wEdit = wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); addFocus(); break;
       case "find-x": { // clears what's typed; on an empty box, leaves the search
         const i = findBox(); if (!i) break;
         if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); } else { i.blur(); if (wAdding) { wAdding = false; drawWorkout(); } }
@@ -17243,7 +17316,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     else if (["su-age", "su-hft", "su-hin", "su-hcm", "su-weight"].includes(t.id)) {
       draft[{ "su-age": "age", "su-hft": "heightFt", "su-hin": "heightIn", "su-hcm": "heightCm", "su-weight": "weight" }[t.id]] = t.value;
       if (t.id === "su-weight") { draft.wTouched = true; const n = document.getElementById("su-wnote"); if (n) n.textContent = ""; }
-      const r = document.getElementById("su-result"); if (r) r.innerHTML = suggestionHTML();
+      const r = document.getElementById("su-result"); if (r) r.innerHTML = suggestionHTML(); suMark();
     }
   });
 

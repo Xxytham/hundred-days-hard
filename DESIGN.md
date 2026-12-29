@@ -80,7 +80,7 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 - **Rows on a rule.** Content sits on the wall in rows separated by `--hair` rules, the name on the left and what's left or how much on the right.
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink; with two, the time the week still has is between them.
+- The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink; with two, "3 days left" is between them, and a clock in the last 48 hours. Points come up in the name's place, in red, beside the number that's counting: nothing is ever laid over the date or a row.
 - The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, Leaderboard, History. The one you're in is heavier with a short red bar on the rule above it. No icons.
 - **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. No button along the bottom: tapping Now again brings up what you can train, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
 - Switchers between parts of a page are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
@@ -145,9 +145,9 @@ These are the app's own marks. Use them instead of icons.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
 - A tab is simply there, as you left it. A page slides in (200 ms), a sheet rises. Parts of a page slide from the side they're on, and the red bar goes along.
-- **Nothing jumps.** What has to make room glides there (200 to 240 ms), and what comes in comes out from behind it, never through it. A finger always hits what it saw.
+- **Nothing jumps.** What has to make room glides there (200 to 240 ms), and what comes in comes out from behind it, never through it. A page that has to scroll by itself stops where something begins, so a header never cuts a name in half. A finger always hits what it saw.
 - **Only what's new draws itself.** A line runs on from the last day you saw, today's square turns red as you look at the hundred for the first time since. Nothing new, nothing moves.
-- An answer comes where you're looking: a weigh-in says "−1.3 since day 33" in its own row, not in a message over the list.
+- An answer comes where you're looking: a weigh-in says "−1.3 since day 33" in its own row, not in a message over the list. What the screen already shows needs no message at all. One that's needed (Undo) lies just over the buttons at the bottom, never on a header or a clock.
 - Moving between days: the new sheet settles in, from about 10 px above with a 1.2° tilt going back (a page put back on the pad), from just below going on. 200 ms, transform and opacity, off under reduced motion.
 
 ## Words
