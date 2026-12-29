@@ -2148,10 +2148,9 @@ body.setup .toast { bottom: auto; top: calc(var(--st) + 10px); } /* Next and Bac
 .sc-row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .sc-row em { flex: none; font: 800 min(26px, 34px / var(--tz))/1 var(--font-display); font-variant-numeric: lining-nums; } .sc-row .you, .sc-row .you b { flex: none; } .sc-row.n3 { padding: 0 14px !important; gap: 8px; font-size: min(16px, 4.2vw / var(--tz)) !important; } .sc-row.n3 > span { gap: 6px; } .sc-row.n3 em { font-size: min(26px, 6.7vw / var(--tz)); } .sc-row.n3 b { min-width: 1.9em; }
 .sc-row.n2 { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: min(10px, 1.9vw); font-size: min(16px, 20px / var(--tz), 5vw / var(--tz)) !important; } .sc-row.n2 > span { gap: min(9px, 1.7vw); } .sc-row.n2 em { font-size: min(26px, 34px / var(--tz), 8vw / var(--tz)); } .sc-row.n2 > :nth-child(2) { grid-area: 1 / 3; justify-self: end; max-width: 100%; } .sc-row > .lb-clk { grid-area: 1 / 2; display: flex; align-items: center; font-size: min(15px, 19px / var(--tz), 4.1vw / var(--tz)); font-weight: 600; white-space: nowrap; color: rgba(244, 244, 242, 0.62); } .sc-row > .lb-clk i { font-size: 0.87em; margin: 0 0.3em 0 1px; color: inherit; } .sc-row > .lb-clk i:last-child { margin-right: 0; }
 .sc-in { display: flex; align-items: center; justify-content: space-between; padding: 0 18px !important; } .sc-in b { font-weight: 700; } .sc-in span { opacity: 0.7; font-weight: 600; }
-.sc-fly { position: fixed; z-index: 30; margin: -13px 0 0 -14px; pointer-events: none; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.sc-row > span > .sc-plus { position: absolute; top: 50%; margin: -13px 0 0 -14px; z-index: 2; font: 800 17px/26px var(--font-body); min-width: 28px; padding: 0 5px; text-align: center; background: var(--red); color: #FFFFFF; font-style: normal; animation: sc-plus 1400ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.sc-row > :not(.you) > .sc-plus { background: #4A4A4F; }
-@keyframes sc-plus { 0% { transform: translateY(8px); opacity: 0; } 16%, 72% { transform: translateY(var(--y, 32px)); opacity: 1; } 100% { transform: translateY(calc(var(--y, 32px) + 8px)); opacity: 0; } }
+.sc-row > span > .sc-plus { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: flex-end; pointer-events: none; font-style: normal; font-weight: 800; white-space: nowrap; color: #FF4B4B; font-variant-numeric: tabular-nums; } /* in the name's place for a moment, beside the number */
+.sc-row > :not(.you) > .sc-plus { color: #C9C9CC; }
+.nr { position: relative; } .sc-fly { position: absolute; right: 0; top: 0; bottom: 0; display: flex; align-items: center; pointer-events: none; font: 800 17px/1.2 var(--font-body); font-variant-numeric: tabular-nums; color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .sc-row > span { transition: none; } .sc-plus { display: none; } }
 body.no-top .top { display: none; }
 .st-item, .st-tasks { scroll-margin-top: calc(var(--st) + 62px); }
@@ -8374,17 +8373,17 @@ window.SND = (function () {
     return (lbWk = { hour, week, today, ends, no: Math.round(diffDays(LB_WEEK1, week) / 7) + 1 });
   }
   const pad2 = (n) => String(n).padStart(2, "0");
-  // 3d 04h 12m, then 41:20:36 in the last 48 hours, then 42:10 in the last hour. The strip leaves the minutes out at first.
-  function lbClock(small) {
+  // "3 days left", as the leaderboard says it, then 41:20:36 in the last 48 hours, then 42:10 in the last hour
+  function lbClock() {
     const s = Math.max(0, Math.ceil((lbWeek().ends - lbNow()) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-    if (s >= 172800) return [[Math.floor(h / 24), "d"], [pad2(h % 24), "h"]].concat(small ? [] : [[pad2(m), "m"]]).map(([n, u]) => n + "<i>" + u + "</i>").join("");
+    if (s > 172800) return 6 - lbWeek().today + " days left";
     return s >= 3600 ? pad2(h) + ":" + pad2(m) + ":" + pad2(s % 60) : pad2(m) + ":" + pad2(s % 60);
   }
   const lbLeft = () => lbWeek().ends - lbNow();
   let lbShownWeek = "";
   function lbTick() {
     if (document.hidden || !boardCan()) return;
-    document.querySelectorAll(".lb-clk").forEach((e) => { const t = lbClock(e.dataset.s === "1"); if (e.innerHTML !== t) e.innerHTML = t; e.classList.toggle("hour", lbLeft() < 3600000); e.classList.toggle("fast", lbLeft() < 172800000); });
+    document.querySelectorAll(".lb-clk").forEach((e) => { const t = lbClock(); if (e.innerHTML !== t) e.innerHTML = t; e.classList.toggle("hour", lbLeft() < 3600000); e.classList.toggle("fast", lbLeft() < 172800000); });
     const w = lbWeek().week, was = lbShownWeek; lbShownWeek = w; // first, because drawing ticks the clock too
     if (was && was !== w) { lbMine = null; drawStrip(); lbDraw(); if (view === "race" && sheet.hidden) render(); setTimeout(() => lbSend(true), 1500 + Math.random() * 2000); } // the week just closed: everyone from 0
   }
@@ -8905,7 +8904,7 @@ window.SND = (function () {
     const v = scoreShown().p, l = people(), claps = newCheers(), k = JSON.stringify([l.map((p) => [p.kid, p.name]), claps]);
     if (el.dataset.k !== k) {
       el.dataset.k = k;
-      el.innerHTML = '<button class="sc-row n' + l.length + '" data-action="lb-open">' + l.map((p) => '<span data-w="' + p.kid + '"' + (p.me ? ' class="you"' : "") + "><b>" + esc(p.name) + "</b>" + (p.me && claps ? '<i class="sc-st" role="img" aria-label="' + claps + (claps === 1 ? " new cheer" : " new cheers") + '"></i>' : "") + '<em class="num" data-sc="' + p.kid + '"></em></span>').join("") + (l.length === 2 ? '<small class="lb-clk num" data-s="1">' + lbClock(true) + "</small>" : "") + "</button>"; // two of you leave room for how long the week still goes
+      el.innerHTML = '<button class="sc-row n' + l.length + '" data-action="lb-open">' + l.map((p) => '<span data-w="' + p.kid + '"' + (p.me ? ' class="you"' : "") + "><b>" + esc(p.name) + "</b>" + (p.me && claps ? '<i class="sc-st" role="img" aria-label="' + claps + (claps === 1 ? " new cheer" : " new cheers") + '"></i>' : "") + '<em class="num" data-sc="' + p.kid + '"></em></span>').join("") + (l.length === 2 ? '<small class="lb-clk num">' + lbClock() + "</small>" : "") + "</button>"; // two of you leave room for how long the week still goes
     }
     el.querySelectorAll("[data-sc]").forEach((e) => { if (!e.dataset.run) e.textContent = v[e.dataset.sc]; });
     if (!el.querySelector("[data-run]")) scoreLead(v); el.firstChild.setAttribute("aria-label", l.map((p) => p.name + " " + v[p.kid]).join(", ") + ". Open the leaderboard.");
@@ -8919,26 +8918,32 @@ window.SND = (function () {
   }
   function scoreSoon() {
     if (!lbOn() || !links().length || scT || view !== "today") return;
-    const v = scoreShown().p, n = scoresNow(); if (Object.keys(n).some((k) => n[k] !== v[k])) scT = setTimeout(scoreRun, 500);
+    const v = scoreShown().p, n = scoresNow(), at = document.querySelector("[data-sc]"); if (Object.keys(n).some((k) => n[k] !== v[k])) scT = setTimeout(scoreRun, scTap && at && scAway(at.getBoundingClientRect()) ? 240 : 500); // sooner in its row, which leaves
   }
-  // Scrolled away: the points show where you tapped, and the score itself counts up once you see it again
+  // Scrolled away: the points show at the end of the row you tapped, in place of what it says there, and leave with it. The score itself counts up once you see it again
   let scIO = null, scFly = 0, scTap = null;
-  main.addEventListener("click", (ev) => { scTap = ev.target.closest(".nr") ? { x: ev.clientX, y: ev.clientY, t: Date.now() } : null; }, true);
+  const scAway = (box) => box.bottom < mateTop() + 4 || box.top > innerHeight - 50;
+  main.addEventListener("click", (ev) => { const row = ev.target.closest(".nr"); scTap = row ? { r: row.dataset.r, t: Date.now() } : null; }, true);
   function scoreLater(was, now) {
     const up = now.me - Math.max(was.me, scFly || 0);
     if (up > 0 && scTap && Date.now() - scTap.t < 2500 && !reduceMotion) {
-      const p = document.createElement("i"); p.className = "sc-fly"; p.textContent = "+" + up; p.style.left = Math.min(innerWidth - 30, scTap.x) + "px"; p.style.top = scTap.y - 24 + "px";
-      document.body.appendChild(p); setTimeout(() => p.remove(), 1500); buzz("tick");
+      const row = main.querySelector('.nr[data-r="' + scTap.r + '"]'), p = document.createElement("i"); if (row && row.animate) { p.className = "sc-fly"; p.textContent = "+" + up; row.appendChild(p); plusIn(p, row.querySelector(".habit-sub")); buzz("tick"); }
     }
     if (up > 0) scFly = now.me; scTap = null;
     const e = document.querySelector("[data-sc]"); if (!e || !window.IntersectionObserver) return;
     if (scIO) scIO.disconnect(); scIO = new IntersectionObserver((l) => { if (l.some((x) => x.isIntersecting)) { scIO.disconnect(); scIO = null; scoreSoon(); } }); scIO.observe(e);
   }
+  // "+2" comes up from below where a few words are, and they come back once it's gone. Run by the page and not by CSS, which would start again each time the day sheet is drawn anew
+  function plusIn(p, words) {
+    const ms = 1300, ease = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+    if (words) words.animate([{ opacity: 1, transform: "none", easing: ease }, { opacity: 0, transform: "translateY(-6px)", offset: 0.1 }, { opacity: 0, transform: "translateY(6px)", offset: 0.88, easing: ease }, { opacity: 1, transform: "none" }], { duration: ms });
+    p.animate([{ opacity: 0, transform: "translateY(8px)", easing: ease }, { opacity: 1, transform: "none", offset: 0.16 }, { opacity: 1, transform: "none", offset: 0.8 }, { opacity: 0, transform: "translateY(-6px)", offset: 0.92 }, { opacity: 0, transform: "none" }], { duration: ms, fill: "both" }).onfinish = () => p.remove();
+  }
   function scoreRun() {
     scT = 0;
     if (!lbOn() || !links().length || document.hidden || !sheet.hidden || (rep && rep.ph) || pEl() || testEl()) return; // not on screen: it runs the next time the strip is drawn
     const at = document.querySelector("[data-sc]"), box = at && at.getBoundingClientRect(); if (!box) return;
-    if (box.bottom < mateTop() + 4 || box.top > innerHeight - 50) { scoreLater(scoreShown().p, scoresNow()); return; }
+    if (scAway(box)) { scoreLater(scoreShown().p, scoresNow()); return; }
     scFly = 0; const was = scoreShown().p, now = scoresNow(), first = (v) => v.me >= Math.max(...Object.values(v));
     scSeen = { week: lbWeek().week, p: now }; scoreKeep();
     if (now.me > was.me) buzz(first(now) && !first(was) ? "confirm" : "tick");
@@ -8946,7 +8951,8 @@ window.SND = (function () {
       const a = was[e.dataset.sc], b = now[e.dataset.sc]; if (a === b) return; const no = (e._run = (e._run || 0) + 1); // a count still running from before stops
       if (reduceMotion || !e.animate) { e.textContent = b; return; }
       if (b < a) { delete e.dataset.run; e.textContent = b; return; } // something was taken back: just the number, no show
-      const p = document.createElement("i"); p.className = "sc-plus"; p.textContent = "+" + (b - a); e.parentNode.appendChild(p); p.style.left = e.offsetLeft + e.offsetWidth / 2 + "px"; setTimeout(() => p.remove(), 1500);
+      const who = e.parentNode, nm = who.querySelector("b"), p = document.createElement("i"); who.querySelectorAll(".sc-plus").forEach((x) => x.remove()); nm.getAnimations().forEach((x) => x.cancel());
+      p.className = "sc-plus"; p.textContent = "+" + (b - a); p.style.left = nm.offsetLeft + "px"; p.style.width = nm.offsetWidth + "px"; who.appendChild(p); plusIn(p, nm);
       e.dataset.run = 1; const t0 = performance.now(), step = (t) => { if (e._run !== no) return; const k = Math.min(1, (t - t0) / 600); e.textContent = Math.round(a + (b - a) * (1 - (1 - k) ** 3)); if (k < 1 && e.isConnected) requestAnimationFrame(step); else delete e.dataset.run; }; requestAnimationFrame(step);
     });
     setTimeout(() => { if (scoreEl.isConnected && scoreLead(scSeen.p, true)) feel("slot"); }, reduceMotion ? 0 : 620); // once the numbers are in
