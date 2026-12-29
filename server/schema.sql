@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS doors (id TEXT PRIMARY KEY, door TEXT NOT NULL); -- s
 CREATE INDEX IF NOT EXISTS doors_door ON doors (door);
 -- A pair adding a third person (v1.22). One row for each phone of a pair that's adding (door: what the two know each other by, from
 -- the key they share) and one for each phone that looks for a pair and can be a third (door empty; the rest is in waits, under the
--- same id). room is empty until all three are settled at once. For a few hours, so one that was closed at the last moment still hears
+-- same id). room is empty until all three are settled at once. Half a day, or a month once there's a yes, so one that was closed at the last moment still hears
 CREATE TABLE IF NOT EXISTS thirds (
   id TEXT PRIMARY KEY, net TEXT NOT NULL, door TEXT NOT NULL DEFAULT '', room TEXT,
   c TEXT NOT NULL, show TEXT, box TEXT,      -- the promise of its key, the key, and what it tells the other two, unreadable here
