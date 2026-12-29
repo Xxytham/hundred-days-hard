@@ -1677,7 +1677,7 @@ html.big .wl-rest span { display: none; }
 .rep-nx { position: absolute; left: 0; right: 0; height: calc(100% / var(--of)); background: #6E1118; border-top: 2px solid transparent; background-clip: padding-box; transform: scaleX(0); transition: transform 60ms linear; } .gold .rep-nx { display: none; }
 .repx.flip .rep-main > *, .repx.flip .rep-fx { rotate: 180deg; } .rep-k.lg { min-height: 88px; font-size: 24px; }
 /* Push-ups with the phone left on the floor (v1.22). The pause bar: a white bar that sinks, and every push-up knocks it up */
-.hf.ph-count .rep-foot { display: block; min-height: 0; padding: 0; } .hf.ph-count .rep-st { bottom: calc(76px + var(--sab)); } .rep-mark span { font-weight: 600; }
+.hf.ph-count .rep-foot { display: block; min-height: 0; padding: 0; } .hf.ph-count .rep-st { bottom: calc(76px + var(--sab)); } .hf .rep-mark span { font-weight: 600; }
 .hf-p { position: relative; display: block; width: 100%; height: calc(76px + var(--sab)); padding: 0; border: 0; background: rgba(0, 0, 0, 0.99); } .hf-p span, .hf-p i { position: absolute; inset: 0; display: block; } .hf-p i { border-top: 12px solid #FFFFFF; background: rgba(43, 43, 43, 0.99); will-change: transform; } /* not quite solid: under something solid Chromium leaves out the wrong end of the celebrations' canvas, and a strip at the top is empty */
 /* The rest: seen from low down and far off. --ft: what the keys take */
 .repx.hf:not(.ph-count):not(.ph-ready) { background: #000000; } .hf-room { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: #000000; }
@@ -14376,8 +14376,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // The last five seconds the whole room goes light and dark by turns, one a second: seen without looking
   function hfSec(s) {
     const h = rep.hf, k = document.querySelector("#rep .hf-sky"); if (!k) return; h.sec = s; hfPut(s > 99 ? Math.floor(s / 60) + ":" + pad2(s % 60) : String(Math.max(0, s))); if (reduceMotion) { hfLevel(); if (h.man) h.man(performance.now()); } k.setAttribute("aria-label", "Rest, " + s + " seconds");
-    const last = s <= 5; k.classList.toggle("last", last); k.classList.toggle("lit", last && s % 2 === 0); if (!last) return; if (rep.sense) rep.sense.play(Date.now(), 900);
-    const d = k.querySelector(".hf-d"); if (!reduceMotion && d.animate) d.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+    const last = s <= 5 && !reduceMotion; k.classList.toggle("last", last); k.classList.toggle("lit", last && s % 2 === 0); if (!last) return; if (rep.sense) rep.sense.play(Date.now(), 900);
+    const d = k.querySelector(".hf-d"); if (d.animate) d.animate([{ transform: "scale(1.16)" }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
   function hfGo() {
     const x = rep, h = x.hf, o = document.getElementById("rep"), k = o && o.querySelector(".hf-sky"); if (!k) return; o.classList.remove("ph-rest"); o.classList.add("ph-go"); h.an.forEach((a) => a.cancel()); h.an = []; h.sec = 0; k.classList.remove("last"); k.classList.toggle("lit", !h.calm); k.setAttribute("aria-label", "Go"); hfPut("GO");
