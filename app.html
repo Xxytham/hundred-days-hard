@@ -4550,6 +4550,14 @@ window.SND = (function () {
     } catch (e) { return null; }
   }
 
+  // Saved settings, with what's new since then. A field of the wrong kind (a damaged copy) is the usual one again: every page reads these, so it would keep the app from opening
+  function readSettings(o) {
+    const d = defaultSettings(), s = { ...d, ...(o && typeof o === "object" ? o : {}) };
+    if (!Array.isArray(s.habits) || !s.habits.every((h) => h && typeof h === "object" && h.id)) s.habits = Array.isArray(s.habits) ? s.habits.filter((h) => h && typeof h === "object" && h.id) : d.habits;
+    if (!/^\d{4}-\d\d-\d\d$/.test(s.startDate)) s.startDate = d.startDate;
+    if (s.rounds != null && !Array.isArray(s.rounds)) delete s.rounds;
+    return s;
+  }
   const state = { settings: defaultSettings(), days: {}, goals: defaultGoals() };
   let goalV = 0; // goes up with every save, so what a goal's date is worked out from is kept until then
   let weighted = false; // names of exercises ever done with weight, see everWeighted(); false while saved days are being read in
@@ -4590,7 +4598,7 @@ window.SND = (function () {
     const saved = readNew(JSON.parse(localStorage.getItem(LOCAL_KEY) || "null"));
     if (saved) rev = saved.rev || "";
     if (saved && saved.settings) {
-      state.settings = { ...defaultSettings(), ...saved.settings };
+      state.settings = readSettings(saved.settings);
       // A day that can't be read is kept as it is: one odd day never costs the others
       Object.keys(saved.days || {}).forEach((k) => { const d = readDay(saved.days[k]); if (d) state.days[k] = d; else odd[k] = saved.days[k]; });
       if (Object.keys(odd).length) try { localStorage.setItem(LOCAL_KEY + ".odd", JSON.stringify(odd)); } catch (e) { /* no room: the whole copy has them */ } // and once more beside it, in case that day is logged again
@@ -4797,7 +4805,7 @@ window.SND = (function () {
     queueMicrotask(() => { writing = false; writeNew(); pushWidget(); scheduleFileBackup(); });
   }
   function writeNew() {
-    if (!changed.size) return;
+    if (!changed.size || stale) return;
     if (!rev || changed.size > 30) { foldIn(); return; }
     const n = { rev, days: {} };
     changed.forEach((id) => { if (id === "settings" || id === "goals") n[id] = state[id]; else if (state.days[id] || odd[id]) n.days[id] = state.days[id] || odd[id]; });
@@ -4805,12 +4813,22 @@ window.SND = (function () {
   }
   // Everything into the whole copy. The newer pieces are only cleared once it's written.
   function foldIn() {
+    if (stale) return;
     const r = Date.now().toString(36) + "-" + Math.round(performance.now() * 1000).toString(36);
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...stored(), rev: r })); } catch (e) { return; }
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...stored(), rev: r })); } catch (e) { noRoom(); return; }
     rev = r; changed.clear();
     try { localStorage.removeItem(NEW_KEY); } catch (e) { /* the same data twice does no harm */ }
   }
   function persistLocal() { foldIn(); pushWidget(); }
+  // Not even the whole copy fits: said, once a minute at most, because it's gone when the app closes. The next change tries again
+  let noRoomAt = 0;
+  function noRoom() { if (mode === "claude" || Date.now() - noRoomAt < 60000) return; noRoomAt = Date.now(); setTimeout(() => toast("Storage full. Not saved"), 0); }
+  // The web app in two tabs: what the one in front saves makes the one behind it out of date. It writes nothing from then on, and reads it all again as it comes back
+  let stale = false;
+  if (isWebApp) {
+    window.addEventListener("storage", (ev) => { if ((document.hidden || !document.hasFocus()) && (ev.key === LOCAL_KEY || ev.key === NEW_KEY) && ev.newValue) stale = true; });
+    const again = () => { if (!document.hidden && stale) location.reload(); }; document.addEventListener("visibilitychange", again); window.addEventListener("focus", again);
+  }
   // Leaving the app: a number still being typed is kept, then everything is written at once, because the phone may close
   // the app any moment from here.
   const leaving = () => {
@@ -4985,7 +5003,7 @@ window.SND = (function () {
         const busy = pending[doc.id] || inflight[doc.id];
         if (doc.id === "settings") {
           gotSettings = true;
-          if (!busy) { state.settings = { ...defaultSettings(), ...doc.data() }; if (state.settings.setupDone === undefined) state.settings.setupDone = true; }
+          if (!busy) { state.settings = readSettings(doc.data()); if (state.settings.setupDone === undefined) state.settings.setupDone = true; }
         }
         else if (doc.id === "goals") { gotGoals = true; const g = doc.data(); if (!busy && g && Array.isArray(g.list)) state.goals = normGoals(g); }
         else if (/^\d{4}-\d\d-\d\d$/.test(doc.id) && !busy) { const d = readDay(doc.data()); if (d) state.days[doc.id] = d; }
@@ -5048,7 +5066,7 @@ window.SND = (function () {
     // A phone with nothing logged yet (setup just done) takes the backup's settings whole; otherwise the newer ones win
     const empty = !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d]));
     if (b.settings && (empty || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) {
-      state.settings = { ...defaultSettings(), ...b.settings };
+      state.settings = readSettings(b.settings);
       save("settings", { keepStamp: true });
     }
     if (b.goals && Array.isArray(b.goals.list) && (b.goals.updatedAt || 0) > (state.goals.updatedAt || 0)) {
@@ -6530,7 +6548,7 @@ window.SND = (function () {
   function fromBefore() {
     let b = null; try { const t = bridge && bridge.updateBefore ? bridge.updateBefore() : ""; b = t ? JSON.parse(t) : null; } catch (e) { return; }
     if (!b || b.app !== "100-days-hard" || !b.days) return;
-    if (b.settings && (b.settings.updatedAt || 0) > (S().updatedAt || 0)) { state.settings = { ...defaultSettings(), ...b.settings }; save("settings", { keepStamp: true }); }
+    if (b.settings && (b.settings.updatedAt || 0) > (S().updatedAt || 0)) { state.settings = readSettings(b.settings); save("settings", { keepStamp: true }); }
     if (b.goals && Array.isArray(b.goals.list) && (b.goals.updatedAt || 0) > (state.goals.updatedAt || 0)) { state.goals = normGoals(b.goals); save("goals", { keepStamp: true }); }
     Object.keys(b.days).forEach((d) => {
       if (!/^\d{4}-\d\d-\d\d$/.test(d) || odd[d]) return;
@@ -8490,7 +8508,13 @@ window.SND = (function () {
   const shared = (wins) => wins.filter((w) => (w.k !== "weight" && !w.b) || duo.weight !== false);
   const winId = (week, w) => week + "|" + w.k + "|" + (w.k === "goal" ? w.i : w.n);
   // A week that's over is written down the first time the app sees it closed, and never changes again
-  function closeWeeks() { const made = {}; linksAll().forEach((D) => closeFor(D, made)); }
+  // Not before it's really over on this phone: Samsung Health has said how Sunday ended (20 seconds at most), and a workout that went
+  // on over midnight is in (it's Sunday's; until noon at the latest)
+  function weekOpen() {
+    const W = lbWeek(), now = Date.now(), w = peekDay(addDays(W.week, -1)).workout; if (w && !w.saved && W.today === 0 && nyAt(lbNow()).h < 12) return true;
+    if (health !== "granted" || healthSyncedAt + lb.skew >= W.ends - 7 * 86400000) return false; if (!lb.hold || now - lb.hold > 60000) lb.hold = now; return now - lb.hold < 20000;
+  }
+  function closeWeeks() { if (weekOpen()) return; const made = {}; linksAll().forEach((D) => closeFor(D, made)); }
   function closeFor(D, made) {
     const W = lbWeek(), M = D.mine; let did = false;
     if (lb.at) Object.keys(M.sc).filter((k) => k >= W.week).forEach((k) => { delete M.sc[k]; delete M.past[k]; did = true; }); // closed while this phone's clock was ahead: it isn't over (only once the server has said what time it is, or a clock that's behind would open weeks that are done)
@@ -8546,7 +8570,7 @@ window.SND = (function () {
     mateBack();
     lb.busy = true; lb.tried = Date.now();
     await Promise.all(l.map(async (x) => {
-      x.box = force || x.sig !== lbSent.get(x.D) || Date.now() - (x.D.wrote || 0) > 6 * 3600000 ? sealBox(x.D, { ...x.out, n: x.D.n + 1, at: lbNow() }) : null;
+      x.box = force || x.sig !== lbSent.get(x.D) || Date.now() - (x.D.wrote || 0) > 6 * 3600000 ? sealBox(x.D, { ...x.out, n: (x.n = Math.max(x.D.n + 1, Math.floor(lbNow() / 1000))), at: lbNow() }) : null; // n = which is newer. By the time, so a phone put back from an old copy isn't behind its own boxes
       x.r = await boardAsk("/two", "POST", { ...duoDoor(x.D), s: x.D.s, ...(x.box ? { box: x.box } : {}) });
     }));
     lb.busy = false;
@@ -8554,7 +8578,7 @@ window.SND = (function () {
     lb.fail = !got.some((x) => x.r.ok);
     got.filter((x) => x.r.ok && !x.r.gone).forEach((x) => { const { D, r, box, sig } = x;
       const off = r.now - Date.now(); lb.at = Date.now(); lb.skew = Math.abs(off) > 20000 && Math.abs(off) < 8 * 86400000 ? off : 0; lbWk = null; if (lbWeek().week !== m.week) lb.again = true; // the clock here was off: that was the wrong week's box
-      if (box) { D.n++; D.wrote = Date.now(); lbSent.set(D, sig); }
+      if (box) { D.n = x.n; D.wrote = Date.now(); lbSent.set(D, sig); }
       const T = r.box ? cleanBox(unseal(from64(D.key), r.box)) : null;
       if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { x.news = !D.them || T.n > D.them.n; D.them = T; D.name = T.name; delete D.wait; rulesAgree(D); } // an older box handed over again is ignored
       duoKeep(); mateGot(D, r.live, r.now);
@@ -14391,6 +14415,7 @@ window.SND = (function () {
     const l = ensureSets(e), last = lastPlan(e), plan = plannedSets(e);
     for (let i = l.length; i < plan; i++) { const x = last[i] || l[l.length - 1] || { w: 0, r: 10 }; l.push({ w: x.w, r: x.r, done: false, ...(x.kind ? { kind: x.kind } : {}), ...(last.length ? {} : { fill: 1 }) }); } // fill: nothing to go by yet, so it follows the set before it
   }
+  const noLoad = (n) => /sit.?ups?|crunch|press.?ups?|\b(leg|knee) raises?|burpee|mountain climb|air squat|body.?weight|\bjump|plank|bird.?dog|superman|hollow|flutter|\bv.?ups?\b|toes.to.bar|stretch/i.test(n) && !/cable|machine|weighted/i.test(n); // done without a weight as a rule: 0 is right
   const zeroAsked = new Set(); // the lifts it has asked the weight of, until the log closes
   // A set is ticked (or unticked). Ticking one with 0 reps removes it instead: a set of nothing isn't a set.
   // `log` (the pad's red key) never unticks: a set already logged keeps its tick and takes what you typed.
@@ -14400,7 +14425,7 @@ window.SND = (function () {
     const typing = np && np.t === "set" && np.id === e.id;
     const was = isDone(x);
     // A lift you've never done starts at 0 lb, and that's not what you lifted: the first tap asks for the weight, a second logs it as it is
-    if (!was && +x.r > 0 && !(+x.w > 0) && !zeroAsked.has(e.id) && !isBodyMove(e.name) && !isIso(e.name) && !lastSetsOf(e).length && !l.some(isDone)) { zeroAsked.add(e.id); curSet[e.id] = k; wFocus = e.id; wExMenu = null; feel("into"); npOpen({ t: "set", id: e.id, f: "w", hide: true }); return; }
+    if (!was && +x.r > 0 && !(+x.w > 0) && !zeroAsked.has(e.id) && !isBodyMove(e.name) && !noLoad(e.name) && !isIso(e.name) && !lastSetsOf(e).length && !l.some(isDone)) { zeroAsked.add(e.id); curSet[e.id] = k; wFocus = e.id; wExMenu = null; feel("into"); npOpen({ t: "set", id: e.id, f: "w", hide: true }); return; }
     if (was && !log) { x.done = false; delete x.t; delete x.rest; buzz("tick"); }
     else if (!(+x.r > 0)) {
       l.splice(k, 1);
@@ -15026,7 +15051,7 @@ window.SND = (function () {
     const l = ensureSets(e);
     if (k < 0 || !l[k]) { l.push({ ...nextSet(e), done: false }); k = l.length - 1; }
     l[k].r = x.n; if (x.n > 0 && x.n === x.count && !x.tap) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
-    tickSet(e, k, true);
+    zeroAsked.add(e.id); tickSet(e, k, true); // counted: it's done, whatever it weighed
   }
   function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); }
   function quickDel(d, id) {
@@ -15101,7 +15126,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
     const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
-    tickSet(e, x.k, true, at); repForget();
+    zeroAsked.add(e.id); tickSet(e, x.k, true, at); repForget();
     h.last = { k: x.k, n: x.n, at: x.at, best: x.best, was: h.was, from, out: Date.now() }; if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
     h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || HF_REST) / 10)) : restFor(e) || HF_REST; h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
     x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (how === "hand") feel("done"); if (document.hidden) return;
@@ -15774,7 +15799,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function testClose() {
     const o = testEl(); if (!o) return; clearTimeout(ttT); cancelAnimationFrame(ttRaf); clearInterval(o.beat); if (window.FX && window.FX.off) window.FX.off();
     if (test && (test.ph === "end" || !TT.some((T) => test.res[T.k]))) { test = null; testKeepState(); } else if (test) testKeepState();
-    test = null; repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true); if (sheet.hidden) afterSheet();
+    test = null; if (rep && rep.test) repClose(true); repGrow(null, false, o); clearTimeout(ttW); repAwake(false); render(true); if (sheet.hidden) afterSheet();
   }
   function testAgeBy(d) { meAge = Math.max(13, Math.min(90, meAge + d)); const b = document.querySelector("#test .rep-n"); if (b) { b.textContent = meAge; b.className = "rep-n num w" + String(meAge).length; } }
   function testDraw() {
