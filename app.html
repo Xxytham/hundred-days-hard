@@ -402,7 +402,7 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .su-w .field { font-family: var(--font-display); font-size: 30px; font-weight: 800; padding: 4px 0; }
 .su-u { font-size: 15px; color: var(--dim); }
 .su-w small { grid-column: 1 / -1; }
-.su-need { margin: 0; padding: 4px 0 4px 12px; border-left: 3px solid var(--blue); font-size: 15px; color: var(--ink); }
+.miss > .su-l, .miss > .hint { color: var(--blue); font-weight: 700; } .miss .pick button { box-shadow: inset 0 0 0 1px var(--blue); border-color: var(--blue); } .miss .field { border-color: var(--blue); }
 .suggest { display: grid; gap: 4px; padding: 12px 0 0; border-top: 2px solid var(--ink); } /* printed under a rule, like Today's zones: no card */
 .suggest b { font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1.05; }
 
@@ -1559,7 +1559,7 @@ html.big .wl-rest span { display: none; }
 .wl5-t { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; }
 .wl5-l { margin: 6px 0 0; font-size: 15px; color: var(--dim); }
 .wl5-l b.up { color: var(--green); }
-.wl5-eh { display: flex; align-items: flex-start; gap: 12px; }
+.wl5-eh > .wl5-menu:not(.up) { top: 40px; } .wl5-eh { position: relative; display: flex; align-items: flex-start; gap: 12px; }
 .wl5-en { flex: 1; min-width: 0; display: grid; gap: 4px; }
 .wl5-en > span { font-size: 15px; color: var(--dim); }
 .wl5-aim { flex: none; min-width: 72px; min-height: 52px; padding: 4px 8px; box-sizing: border-box; box-shadow: inset 0 0 0 1.5px var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -6744,15 +6744,22 @@ window.SND = (function () {
     const kg = draft.unit === "lb" ? +draft.weight / KG_TO_LB : +draft.weight;
     const cm = draft.unit === "lb" ? ((+draft.heightFt || 0) * 12 + (+draft.heightIn || 0)) * 2.54 : +draft.heightCm;
     const age = +draft.age, bf = BODYFAT[draft.bodyFat] ? BODYFAT[draft.bodyFat][1] : null;
-    const need = [];
-    if (!AIMS[draft.aim]) need.push("your calorie goal");
-    if (!draft.sex) need.push("male or female");
-    if (!draft.age) need.push("your age"); else if (!(age >= 13 && age <= 100)) need.push("an age between 13 and 100");
-    if (draft.unit === "lb" ? !draft.heightFt : !draft.heightCm) need.push("your height");
-    else if (!(cm >= 120 && cm <= 230)) need.push(draft.unit === "lb" ? "your height in feet and inches, like 5 and 10" : "your height in cm, like 178");
-    if (!draft.weight) need.push("your weight"); else if (!(kg >= 30 && kg <= 320)) need.push("your weight in " + draft.unit);
-    if (!ACTIVITY[draft.activity]) need.push("your activity level");
+    const need = []; // the rows (data-n) with nothing in them yet, or something that can't be
+    if (!AIMS[draft.aim]) need.push("aim");
+    if (!draft.sex) need.push("sex");
+    if (!(age >= 13 && age <= 100)) need.push("age");
+    if (!(cm >= 120 && cm <= 230)) need.push("h");
+    if (!(kg >= 30 && kg <= 320)) need.push("weight");
+    if (!ACTIVITY[draft.activity]) need.push("activity");
     return { need, kg, cm, age, bf };
+  }
+  // Next with something missing: the page goes to the first row it needs, and all of them stay marked in blue until they're filled
+  let suMiss = false;
+  const suNeeds = () => (draft.mode === "suggest" ? suggestCheck().need : AIMS[draft.aim] ? [] : ["aim"]);
+  function suMark() { const need = suMiss ? suNeeds() : []; main.querySelectorAll("[data-n]").forEach((e) => e.classList.toggle("miss", need.includes(e.dataset.n))); }
+  function suShow() {
+    suMiss = true; suMark(); const l = [...main.querySelectorAll("[data-n].miss")]; if (!l.length) return; buzz("tick"); l[0].scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    if (!reduceMotion && l[0].animate) l.forEach((e) => [...e.children].forEach((c) => c.animate([{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 240, delay: 160, easing: "ease-in-out" })));
   }
   function suggestTargets() {
     const c = suggestCheck();
@@ -6788,10 +6795,11 @@ window.SND = (function () {
     suGuessWeight();
     if (w && !draft.wTouched && document.activeElement !== w) w.value = draft.weight;
     if (r) r.innerHTML = suggestionHTML();
+    suMark();
   }
   function suggestionHTML() {
     const t = suggestTargets();
-    if (!t) return '<p class="su-need">Still need ' + suggestCheck().need.join(", ") + ".</p>";
+    if (!t) return "";
     return '<div class="suggest"><span class="hint">Suggested for ' + (draft.aim === "lose" ? "losing fat" : "building muscle") + '</span><b class="num">' + calText(draft.aim, t.kcal) + "</b><b class=\"num\">" + t.protein + " g protein</b></div>";
   }
   function setupSteps() {
@@ -6929,7 +6937,8 @@ window.SND = (function () {
     } else if (key === "goals") {
       const unitSeg = '<div class="form"><span class="hint">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>";
       const modeSeg = '<span class="seg" role="group" aria-label="How to set targets"><button data-action="su-mode" data-v="suggest" aria-pressed="' + (draft.mode === "suggest") + '">Suggest</button><button data-action="su-mode" data-v="manual" aria-pressed="' + (draft.mode === "manual") + '">Enter my own</button></span>';
-      const aimPick = '<div class="form"><span class="hint">Calorie goal</span>' + pick("su-aim", AIMS, draft.aim) +
+      const need = suMiss ? suNeeds() : [], n = (k) => '" data-n="' + k + '"', miss = (k) => (need.includes(k) ? " miss" : "") + n(k);
+      const aimPick = '<div class="form' + miss("aim") + '><span class="hint">Calorie goal</span>' + pick("su-aim", AIMS, draft.aim) +
         "</div>";
       let inner;
       if (draft.mode === "suggest") {
@@ -6940,14 +6949,14 @@ window.SND = (function () {
           '<b class="num" id="su-v-' + k + '">' + val + '</b><button class="sbtn su-step" data-action="su-step" data-k="' + k + '" data-d="1" aria-label="More">+</button></span>';
         inner = aimPick +
           '<div class="su-grid">' +
-          '<div class="su-r"><span class="su-l">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
-          '<div class="su-r"><span class="su-l">Age</span>' + stp("age", draft.age, "Age") + "</div>" +
-          '<div class="su-r"><span class="su-l">Height</span>' + stp("h", suHeightTxt(), "Height") + "</div>" +
-          '<div class="su-r"><span class="su-l">Weight</span><span class="su-w"><input class="field num" id="su-weight" type="number" inputmode="decimal" min="30" max="700" step="0.1" value="' + esc(draft.weight) + '" aria-label="Weight in ' + draft.unit + '">' +
+          '<div class="su-r' + miss("sex") + '><span class="su-l">Body</span>' + pick("su-sex", { m: ["Male"], f: ["Female"] }, draft.sex) + "</div>" +
+          '<div class="su-r' + miss("age") + '><span class="su-l">Age</span>' + stp("age", draft.age, "Age") + "</div>" +
+          '<div class="su-r' + miss("h") + '><span class="su-l">Height</span>' + stp("h", suHeightTxt(), "Height") + "</div>" +
+          '<div class="su-r' + miss("weight") + '><span class="su-l">Weight</span><span class="su-w"><input class="field num" id="su-weight" type="number" inputmode="decimal" min="30" max="700" step="0.1" value="' + esc(draft.weight) + '" aria-label="Weight in ' + draft.unit + '">' +
             '<span class="su-u">' + draft.unit + '</span><small class="hint" id="su-wnote">' + (draft.wTouched ? "" : "Estimate") + "</small></span></div>" +
           '<div class="su-r"><span class="su-l">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>" +
           '<div class="su-r su-top"><span class="su-l">Body fat<small>optional</small></span>' + pick("su-bf", BODYFAT, draft.bodyFat) + "</div>" +
-          '<div class="su-r su-top"><span class="su-l">Activity</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
+          '<div class="su-r su-top' + miss("activity") + '><span class="su-l">Activity</span>' + pick("su-activity", ACTIVITY, draft.activity) + "</div>" +
           "</div>" +
           '<div id="su-result">' + suggestionHTML() + "</div>";
       } else {
@@ -15200,8 +15209,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   const HF_D = '<svg class="hf-d" viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg>';
   function hfPut(t) { document.querySelectorAll("#rep .hf-d").forEach((s) => (s.innerHTML = hfNum(t))); }
-  function hfBlocks(e) { // the sets: done ones with what they came to, the coming ones with last time's
-    const h = rep.hf, l = ensureSets(e); return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : "") + "</i>"; }).join("");
+  function hfBlocks(e, end) { // the sets: done ones with what they came to, the coming ones with last time's. At the end the best one says so, because the number under them is all of them
+    const h = rep.hf, l = ensureSets(e), top = end && l.length < 5 ? Math.max(...l.map((x, k) => (h.gold[k] && isDone(x) ? +x.r || 0 : 0))) : 0; return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : top && h.gold[k] && +x.r === top ? "<small>best</small>" : "") + "</i>"; }).join("");
   }
   function hfDraw(how) {
     const o = document.getElementById("rep"), x = rep, h = x.hf, e = findEx(x.id), P = x.ph; if (!o || !e) return; const old = how === "in" && !reduceMotion ? o.querySelector(".rep-room > .rep-st") : null, end = P === "end", L = h.last; h.sec = null; h.act = null; h.an.forEach((a) => a.cancel()); h.an = [];
@@ -15209,7 +15218,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     o.querySelector(".rep-top").innerHTML = "<span>" + (P === "rest" ? "Rest<small>Next: " + hfName(h.k).replace(/^S/, "s").replace(/^W/, "w") + "</small>" : esc(x.name) + "<small>" + (end ? hfDone(e) : hfName(h.k)) + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const key = (d) => '<button class="rep-k dk" data-action="rep-step" data-d="' + d + '" aria-label="' + (d < 0 ? "One less" : "One more") + '">' + (d < 0 ? WL_IC.minus : WL_IC.plus) + "</button>";
     const foot = '<div class="hf-ft">' + (L ? '<div class="hf-fx">' + key(-1) + '<span><small>' + hfName(L.k).replace(/( of |, ).*$/, "") + '</small><b class="num hf-n">' + repTxt({ n: L.n }) + "</b></span>" + key(1) + "</div>" : "") + (end ? '<button class="rep-k" data-action="hf-stop">Done</button>' : '<div class="rep-two"><button class="rep-k dk" data-action="hf-more">+15 s</button><button class="rep-k dk" data-action="hf-stop">Stop</button></div>') + "</div>";
-    o.querySelector(".rep-in").innerHTML = '<div class="hf-room"><div class="hf-lane"><svg class="rep-pic hf-man" aria-hidden="true"><g></g></svg><div class="hf-bs">' + hfBlocks(e) + '</div></div><div class="hf-sky"' + (end ? "" : ' role="timer"') + ">" + (end ? '<div class="rep-st"></div>' + HF_D + '<p class="hf-say num"></p>' : HF_D + '<div class="hf-lit"><div>' + HF_D + "</div></div>") + foot + "</div></div>";
+    o.querySelector(".rep-in").innerHTML = '<div class="hf-room"><div class="hf-lane"><svg class="rep-pic hf-man" aria-hidden="true"><g></g></svg><div class="hf-bs">' + hfBlocks(e, end) + '</div></div><div class="hf-sky"' + (end ? "" : ' role="timer"') + ">" + (end ? '<div class="rep-st"></div>' + HF_D + '<p class="hf-say num"></p>' : HF_D + '<div class="hf-lit"><div>' + HF_D + "</div></div>") + foot + "</div></div>";
     if (end) hfSum(how === "in"); else if (P === "go") { h.calm = Date.now() - h.to > 3000; hfGo(); } else { hfLevel(how === "in"); hfSec(Math.ceil((h.to - Date.now()) / 1000)); }
     if (how === "in") h.in = Date.now(); hfManGo();
     const room = o.querySelector(".hf-room"), b = room.querySelectorAll(".hf-b")[L ? L.k : -1]; if (!old || !b || !old.animate) return;
@@ -15242,7 +15251,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function hfSum(play) {
     const o = document.getElementById("rep"), h = rep.hf, e = findEx(rep.id), st = o.querySelector(".hf-sky .rep-st"), w = workSets(e), l = w.map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = w.map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
     st.style.cssText = "--of:" + N + ";--gap:" + (N > 45 ? 1 : 2) + "px"; st.innerHTML = all > 150 ? "<b>" + "<i></i>".repeat(150) + "</b>" : l.map((n) => '<b style="flex:' + n + '">' + "<i></i>".repeat(n) + "</b>").join("");
-    o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "New best " + top : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
+    o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "In " + hfDone(e) : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
     if (!play || reduceMotion || !st.animate) return; let sum = 0; hfPut(""); const x = rep, bs = [...st.children];
     bs.forEach((b, i) => { b.animate([{ transform: "translateY(-" + (st.offsetHeight + 40) + "px)" }, { transform: "none" }], { duration: 380, delay: 480 + i * 340, fill: "backwards", easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }).onfinish = () => { if (rep !== x || x.ph !== "end" || !b.isConnected) return; sum += bs.length === l.length ? l[i] : all; hfPut(String(sum)); feel("slab", { p: 0.4 + 0.5 * i / bs.length }); st.animate([{ transform: "translateY(5px)" }, { transform: "none" }], { duration: 160, easing: "ease-out" }); }; });
     o.querySelector(".hf-say").animate([{ opacity: 0, transform: "scale(1.5)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: 700 + bs.length * 340, fill: "backwards", easing: "cubic-bezier(0.5, 0, 0.9, 0.4)" });
@@ -16105,12 +16114,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
           '<button class="wl5-tick' + (d ? " on" : "") + '" data-action="set-tick" data-id="' + e.id + '" data-k="' + i + '" aria-label="' + (d ? "Untick" : "Tick") + " set " + lab(i) + '">' + (d ? CHECK : "") + "</button></div>";
       }).join("");
       const seg = isCable(e.name) ? '<span class="seg sm wl5-seg" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
-      const head = renaming === e.id || (renameAsk && renameAsk.id === e.id) ? editRow(e) :
+      // Every set done: nothing more to offer, and ⋯ sits by the name when there's nothing beside it
+      const over = nextIdx < 0 && doneN > 0, named = !(renaming === e.id || (renameAsk && renameAsk.id === e.id)), tools = dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "");
+      const offers = (over || w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
+        (hv && !over ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg, bare = !typing && !offers && named;
+      const head = !named ? editRow(e) :
         '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? doneN + (doneN === 1 ? " set" : " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
-        (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + "</div>";
-      const chips = typing ? "" : '<div class="wl5-chips">' + (w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
-        (hv ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg + '<span class="wl-sp"></span>' + dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "") + "</div>";
-      const others = list.filter((x) => x !== e), auto = typing ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
+        (tgt ? '<span class="wl5-aim"><b>' + esc(tgt) + "</b><small>" + (iso ? "aim" : "rep aim") + "</small></span>" : "") + (bare ? tools : "") + "</div>";
+      const chips = typing || bare ? "" : '<div class="wl5-chips">' + offers + '<span class="wl-sp"></span>' + tools + "</div>";
+      const others = list.filter((x) => x !== e), auto = typing || over ? "" : isIso(e.name) ? isoBtn(e) : repBtn(e);
       body = '<section class="wl5-sec wl5-ex">' + head + barHTML(e) + chips + (auto ? '<div class="wl5-cmpr">' + auto + "</div>" : "") +
         '<div class="wl5-th"><span>Set</span><span>Previous</span><span>' + esc(e.unit) + (isAssisted(e.name) ? " assist" : "") + "</span><span>" + (iso ? "Time" : "Reps") + "</span><span></span></div>" +
         '<div class="wl5-rows">' + rows + "</div>" + (typing ? "" : '<button class="wl5-plus" data-action="set-more" data-id="' + e.id + '" aria-label="Add a set">' + WL_IC.plus + "</button>") + "</section>" +
@@ -16604,10 +16616,10 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         if (key === "goals") {
           if (draft.mode === "suggest") {
             const t = suggestTargets();
-            if (!t) { const e = main.querySelector(".su-need"); if (!e) break; buzz("tick"); e.scrollIntoView({ block: "nearest" }); if (!reduceMotion) e.animate([{ transform: "none" }, { transform: "translateX(-7px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 240, easing: "ease-in-out" }); break; } // it says right there what's missing
+            if (!t) { suShow(); break; }
             draft.kcal = t.kcal; draft.protein = t.protein;
           } else {
-            if (!AIMS[draft.aim]) { toast("Pick a calorie goal: Lose fat or Build muscle"); break; }
+            if (!AIMS[draft.aim]) { suShow(); break; }
             const kc = Math.round(+document.getElementById("su-kcal").value), pn = Math.round(+document.getElementById("su-protein").value);
             if (!(kc >= 500 && kc <= 15000) || !(pn >= 1 && pn <= 500)) { toast(kc >= 500 && kc <= 15000 ? "Type your protein in grams" : "Type your calories"); break; }
             draft.kcal = kc; draft.protein = pn;
@@ -17272,7 +17284,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     else if (["su-age", "su-hft", "su-hin", "su-hcm", "su-weight"].includes(t.id)) {
       draft[{ "su-age": "age", "su-hft": "heightFt", "su-hin": "heightIn", "su-hcm": "heightCm", "su-weight": "weight" }[t.id]] = t.value;
       if (t.id === "su-weight") { draft.wTouched = true; const n = document.getElementById("su-wnote"); if (n) n.textContent = ""; }
-      const r = document.getElementById("su-result"); if (r) r.innerHTML = suggestionHTML();
+      const r = document.getElementById("su-result"); if (r) r.innerHTML = suggestionHTML(); suMark();
     }
   });
 
