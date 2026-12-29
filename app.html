@@ -1820,7 +1820,7 @@ html.big .wl-rest span { display: none; }
 
 /* Rowing (v1.6) */
 .row-how { margin: 0; font-size: 15px; }
-.row-dists { gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; }
+.row-dists { gap: 4px 10px; justify-content: space-between; flex-wrap: wrap; } .secs.row-dists button { font-size: min(16px, 4.5vw / var(--tz)); }
 .row-list { list-style: none; margin: 0; padding: 0; display: grid; }
 .row-t { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; padding: 10px 0; border-top: 1px solid var(--hair); }
 .row-t:first-child { border-top: 0; } .row-t.pu { grid-template-columns: minmax(64px, max-content) minmax(0, 1fr) auto; align-items: center; padding: 6px 0; } .row-t.pu .row-d { font-family: var(--font-display); font-size: 26px; font-weight: 800; } .row-t.pu small { font-size: 15px; } .row-t.pu .del { grid-row: 1; }
@@ -2226,7 +2226,7 @@ body.no-top .top { display: none; }
 .wk7 .su-sheet b { position: relative; min-height: 26px; font-size: 26px; } .wk7 .su-sheet b.w3 { font-size: 20px; line-height: 26px; }
 .wk7 .mini-bind { display: none; } .wk7 .su-sheet::after { content: ""; position: absolute; bottom: 0; width: 18px; height: 3px; } .wk7 .on .su-sheet::after { background: var(--ink); } .wk7 .now .su-sheet::after { background: var(--red); }
 .wk7 .su-sheet b { color: var(--ink); } .wk7 button:not(.on):not(:disabled) .su-sheet b { color: var(--dim); }
-.wk7 .mini-x { visibility: hidden; } .wk7 .x .mini-x, .day.done .wk7 .on .mini-x { visibility: visible; }
+.wk7 .mini-x { visibility: hidden; } .wk7 .x .mini-x, .day.done:not(.x-draw) .wk7 .on .mini-x { visibility: visible; }
 .wk7 button:disabled { opacity: 0.4; cursor: default; }
 
 /* What's left today: calories with its bar, then the tasks. The box ticks, the rest of the row opens its history. */
@@ -8216,7 +8216,7 @@ window.SND = (function () {
     const ck = countedKinds();
     if (ck.length === 1) { const pu = kindDays(ck[0]); out.push(["pushups", KIND[ck[0]].name, num(kindTxt(ck[0], kindBest(ck[0]))) + "<small> best</small>", spark(pu.map((x) => x.sum), "")]); }
     else if (ck.length) { const by = {}; ck.filter((k) => !KIND[k].hold && !KIND[k].max).forEach((k) => kindDays(k).forEach((x) => (by[x.d] = (by[x.d] || 0) + x.sum))); const wk = addDays(todayISO(), -((parseISO(todayISO()).getDay() + 6) % 7)), ds = Object.keys(by).sort(), n = ds.filter((d) => d >= wk).reduce((a, d) => a + by[d], 0); out.push(["pushups", "Counter", ds.length ? num(fmt(n || ds.reduce((a, d) => a + by[d], 0))) + "<small> " + (n ? "this week" : "in all") + "</small>" : "", spark(ds.map((d) => by[d]), "")]); }
-    { const l = testDays(), n = l.map((x) => x.n).filter((x) => x != null); out.push(["test", "Fitness test", n.length ? n[n.length - 1] + (testOld() ? "" : "<small> of 100</small>") : l.length ? "" : HG_NONE("Not taken"), spark(testOld() ? n.map((x) => -x) : n, "")]); }
+    { const l = testDays(), n = l.map((x) => x.n).filter((x) => x != null); out.push(["test", "Fitness test", n.length ? n[n.length - 1] + (testOld() ? "" : "<small> of 100</small>") : l.length ? "" : HG_NONE("Not taken"), n.length > 1 ? spark(testOld() ? n.map((x) => -x) : n, "") : ""]); }
     { const next = goalSort(aimGoals().map(goalView)).find((o) => o.st === "ok"), steps = handGoals().flatMap((g) => g.steps), n = aimGoals().length; out.push(["goals", "Goals", next ? goalDate(next.d) + "<small> next</small>" : n ? n + "<small> set</small>" : steps.length ? num(steps.filter((x) => x.done).length + " of " + steps.length) : HG_NONE("None yet"), ""]); }
     if (rowOn()) {
       const l = rowEfforts(), days = [...new Set(l.map((e) => e.d))].slice(-8), p = rowPredict(l, todayISO());

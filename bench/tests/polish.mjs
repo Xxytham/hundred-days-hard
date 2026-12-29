@@ -62,6 +62,9 @@ const J = [
     const l = await q.frames(() => [!!document.querySelector(".finish"), !!document.querySelector("#day-sheet.done")], () => q.click('.nr [data-id="water"]', 0), 4200), stroke = l.find((x) => x[1][1]), fin = l.find((x) => x[1][0]);
     ok("crossed off first", stroke && fin && fin[0] - stroke[0] > 400, [stroke, fin]); ok("then the round", /^100 days\. Done\.$/.test(await q.txt("#h-fin"))); await q.shot("");
   }),
+  () => run("the week", { edit: LAST }, async (q) => {
+    const l = await q.frames(() => { const e = document.querySelector(".wk7 .on .mini-x"), d = document.querySelector("#day-sheet"); return [d.classList.contains("done"), getComputedStyle(e).visibility === "visible"]; }, () => q.click('.nr [data-id="water"]', 0), 3500), a = l.find((x) => x[1][0]), b = l.find((x) => x[1][1]); ok("the small number is struck after the big one, not before", a && b && b[0] - a[0] > 250, [a, b]);
+  }),
   () => run("last day, still", { days: 100, edit: LAST, reduced: true }, async (q) => { await q.click('.nr [data-id="water"]', 1500); ok("reduced motion: it's there too", (await q.has("#day-sheet.done")) && (await q.has(".finish"))); }),
   // The room the sounds ring in is worked out ahead, so the marker never waits for it
   () => run("sounds", { settle: 100, init: () => { const A = window.AudioContext; window.__ac = []; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac.push(performance.now()); } }; } }, async (q) => { await q.w(5200); ok("made while nothing goes on", (await q.ev(() => window.__ac.length)) === 1); const t = await q.ev(() => { const t0 = performance.now(); window.SND.play("day"); return performance.now() - t0; }); ok("nothing left to work out", t < 25, t); ok("one is enough", (await q.ev(() => window.__ac.length)) === 1); }),
@@ -86,6 +89,8 @@ const J = [
     const b = () => { const e = document.querySelector("#main .s-hero b"); return e ? e.firstChild.nodeValue : ""; }; await q.click('.hg[data-k="body"]', 700); await q.back(); await q.click('.tab[data-tab="today"]', 300); await q.click(".nr-fold", 200); await q.click("#weight-box", 300); await q.pad(["2", "0", "8", ".", "4"]); await q.ev(() => document.querySelector('#numpad [data-k="next"]').click()); await q.w(400); await go(); await q.w(300);
     const l = (await q.frames(b, () => q.click('.hg[data-k="body"]', 0), 1100)).map((x) => x[1]).filter(Boolean); ok("the number runs from the old one to the new", new Set(l).size > 4 && l[l.length - 1] === "208.4" && parseFloat(l[0]) > 210, [l[0], l[l.length - 1], new Set(l).size]); ok("nothing left over", !(await q.has(".ch clipPath"))); await q.back(); ok("once", new Set((await q.frames(b, () => q.click('.hg[data-k="body"]', 0), 700)).map((x) => x[1]).filter(Boolean)).size === 1);
   }),
+  // A card on Now that's put away: it goes, and what's under it closes up
+  () => run("card", { test: true, days: 25 }, async (q) => { const l = (await q.frames(() => { const e = document.querySelector(".z-coach"); return e ? e.getBoundingClientRect().top : null; }, () => q.click('[data-action="test-no"]', 0), 800)).filter((x) => x[1] != null); ok("the page closes up", l[0][1] - l[l.length - 1][1] > 100 && jumps(l) < 90, [l[0][1], l[l.length - 1][1], jumps(l)]); ok("and it's gone", !(await q.has(".tt-now"))); }),
   // A row in Settings makes room as it opens, and nothing blinks when something in it changes
   () => run("settings", {}, async (q) => {
     await q.click(".gear", 300); await q.click('[data-action="set-page"][data-p="targets"]', 350); const y = () => { const e = document.getElementById("st-protein"); return e ? e.getBoundingClientRect().top : null; };
