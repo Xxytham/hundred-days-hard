@@ -1569,6 +1569,8 @@ html.big .wl-rest span { display: none; }
 .wl5-bar { display: block; width: 100%; border: 0; padding: 0; background: none; }
 .wl5-bar canvas { display: block; pointer-events: none; }
 .wl5-barw .wl5-menu { right: 16px; }
+/* While the pad is up everything sits closer and the bar is smaller, so a warm-up and three sets fit over it. The room under the rows lets the page stop at a clean edge (wlReveal()). */
+.wl5.pu .wl5-sec { padding-top: 12px; } .wl5.pu .wl5-ex { padding-bottom: 96px; } .wl5.pu .wl5-barw { margin-top: 4px; } .wl5-bar { transform-origin: 0 0; } .wl5.pu .wl5-bar { transform: scale(0.75); } .wl5.pu .wl5-th { padding: 12px 0 8px; }
 .wl5-menu.bars button { display: flex; align-items: center; justify-content: space-between; min-height: 46px; padding: 0 18px; }
 .wl5-menu.bars svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: square; }
 /* A new best: the highlighter runs through the row (winPlay()), and stays under "New best" */
@@ -1594,7 +1596,7 @@ html.big .wl-rest span { display: none; }
 .wl5-th, .wl5-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 0.95fr) 30px; column-gap: 12px; align-items: center; }
 .wl5-th { padding: 22px 0 10px; font-size: 13px; color: var(--dim); }
 .wl5-th span:first-child, .wl5-th span:nth-child(3), .wl5-th span:nth-child(4) { text-align: center; }
-.wl5-rows { position: relative; display: grid; gap: 12px; }
+.wl5-rows { position: relative; display: grid; gap: 8px; }
 .wl5-frame { position: absolute; z-index: 1; pointer-events: none; box-shadow: inset 0 0 0 2px var(--blue); } .wl5-c.on.coming { box-shadow: none; background: var(--w1); }
 .wl5-n { width: 30px; height: 30px; background: var(--w1); display: grid; place-items: center; font-size: 15px; font-weight: 700; color: var(--w6); }
 .wl5-row.next .wl5-n, .wl5-row.sel .wl5-n { color: var(--ink); }
@@ -1952,7 +1954,7 @@ html.big .wl-rest span { display: none; }
 .wl5-ask p { margin: 0; font-size: 16px; line-height: 1.45; }
 .wl5-ask .wl-btns { padding-top: 8px; }
 @media (max-height: 800px) {
-  .wl5-g { min-height: 72px; } .wl5-gc b { font-size: 24px; } .wl5-sec { padding-top: 16px; } .wl5-th { padding-top: 14px; } .wl5-rows { gap: 8px; }
+  .wl5-g { min-height: 72px; } .wl5-gc b { font-size: 24px; } .wl5-sec { padding-top: 16px; } .wl5-th { padding-top: 14px; }
   .sheet .wl5-pm { width: 48px; height: 48px; } .wl5-rv b { font-size: 40px; } .wl5-keys { grid-auto-rows: minmax(44px, auto); } .wl5-pad { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .wl5-menu, .wl5-ask { animation: none; } }
@@ -14069,7 +14071,8 @@ window.SND = (function () {
   }
   function barHTML(e) {
     if (barOf(e) == null) return "";
-    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + barH() + 'px" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
+    const h = barH(), pad = np && np.t === "set"; // the pad's up: three quarters of its size (.pu)
+    return '<div class="wl5-barw"><button class="wl5-bar" style="height:' + h + "px" + (pad ? ";margin-bottom:-" + h / 4 + "px" : "") + '" data-action="wl-bar" data-id="' + e.id + '"></button>' + barMenu(e) + "</div>";
   }
   function barMenu(e) {
     if (wBarMenu !== e.id) return "";
@@ -14316,13 +14319,13 @@ window.SND = (function () {
     const r = row.getBoundingClientRect(), from = [];
     if (tick) { const t = tick.getBoundingClientRect(); from.push({ x: t.left + t.width / 2, y: t.top + t.height / 2, w: 8, n: 16 + 26 * p, up: 1 }); }
     if (rack && rack.id === e.id && rack.cv.isConnected && rack.cv.parentNode.closest(".wl5-ex")) {
-      const b = rack.cv.getBoundingClientRect(), up = 9 + 13 * p, wide = rack.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
+      const b = rack.cv.getBoundingClientRect(), z = b.width / rack.W || 1, up = 9 + 13 * p, wide = rack.ps.reduce((a, q) => a + q.p.t, 0), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"];
       rack.ps.forEach((q) => { const s = P.find((z) => z[0] === q.w); q.gold = rack.art.pl["g" + e.unit + q.w] || (rack.art.pl["g" + e.unit + q.w] = barPlate([s[0], s[1], s[2], BAR_GOLD, "#1A1204"], rack.art.u, rack.art.dpr, rack.art.font)); });
       rack.win = { t0: performance.now(), p }; if (!rack.raf) rack.raf = requestAnimationFrame(barTick);
       // Up off the rack, the plates a beat behind the bar, and down hard
       rack.cv.style.transformOrigin = "0 50%";
       rack.cv.animate([{ transform: "none", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(" + -up * 0.8 + "px) rotate(" + (0.5 + p) + "deg)", offset: 0.17, easing: "ease-in-out" }, { transform: "translateY(" + -up + "px) rotate(" + (-0.4 - 0.7 * p) + "deg)", offset: 0.3, easing: "cubic-bezier(0.6, 0, 0.9, 0.5)" }, { transform: "translateY(3px) rotate(" + (0.4 + 0.5 * p) + "deg)", offset: WIN_T / 720, easing: "ease-out" }, { transform: "translateY(" + -up * 0.22 + "px) rotate(-0.4deg)", offset: 0.6, easing: "ease-in" }, { transform: "translateY(1px) rotate(0.15deg)", offset: 0.78 }, { transform: "none" }], { duration: 720 });
-      from.push({ x: b.left + barX0() + wide / 2, y: b.top + b.height / 2 + rack.art.u * 0.9, w: wide / 2 + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
+      from.push({ x: b.left + (barX0() + wide / 2) * z, y: b.top + b.height / 2 + rack.art.u * 0.9 * z, w: (wide / 2) * z + 10, n: 30 + 80 * p, up: 0.55, dust: 9 + 14 * p });
     } else from.push({ x: r.left + r.width / 2, y: r.bottom - 6, w: r.width / 2, n: 10 + 30 * p, up: 0.6 });
     setTimeout(() => winSparks(from, p), WIN_T);
   }
@@ -14433,7 +14436,8 @@ window.SND = (function () {
   // The blue frame round what you're editing goes from one number to the next. The numbers are there at once, and a key cuts it short
   let frameEnd = null;
   const frameAt = () => { const c = reduceMotion ? null : sheet.querySelector(".wl5-c.on"); return c ? c.getBoundingClientRect() : null; };
-  function frameGo(from) {
+  function frameGo(from) { queueMicrotask(() => frameRun(from)); } // after logGlide(), which moves what it runs over
+  function frameRun(from) {
     if (frameEnd) frameEnd(); const to = from && sheet.querySelector(".wl5-c.on"), rows = to && to.closest(".wl5-rows"); if (!rows || !to.animate) return;
     const at = to.getBoundingClientRect(), b = rows.getBoundingClientRect(), dx = from.left - at.left, dy = from.top - at.top; if ((!dx && !dy) || Math.abs(dy) > innerHeight / 2) return;
     const f = document.createElement("i"); f.className = "wl5-frame"; f.style.cssText = "left:" + (at.left - b.left) + "px;top:" + (at.top - b.top) + "px;width:" + at.width + "px;height:" + at.height + "px"; rows.appendChild(f); to.classList.add("coming");
@@ -15977,13 +15981,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     syncEx(e); save(viewDate); renderUnder(); drawWorkout();
     toast("Set " + (k + 1) + " removed", () => { const x = findEx(id); if (!x) return; x.setList = was; syncEx(x); save(viewDate); render(); if (!sheet.hidden) drawWorkout(); });
   }
-  // Keep the row being typed into above the pad
+  // Keep the row being typed into above the pad. The page stops where something begins, so the header never cuts a name, the
+  // bar or a row in half; logGlide() takes it there
   function wlReveal() {
     const row = sheet.querySelector(".wl5-row.sel"), foot = sheet.querySelector(".wl-foot");
     if (!row || !foot) return;
-    const r = row.getBoundingClientRect(), f = foot.getBoundingClientRect(), head = sheet.querySelector(".ws-head"), top = head ? head.getBoundingClientRect().bottom : 0;
-    if (r.bottom > f.top - 8) sheet.scrollTop += r.bottom - f.top + 12;
-    else if (r.top < top + 8) sheet.scrollTop -= top + 8 - r.top;
+    const r = row.getBoundingClientRect(), f = foot.getBoundingClientRect(), head = sheet.querySelector(".ws-head"), top = (head ? head.getBoundingClientRect().bottom : 0) + 8, y = sheet.scrollTop;
+    if (r.bottom <= f.top - 6 && r.top >= top) return;
+    const need = y + r.bottom - f.top + 10, stops = [...sheet.querySelectorAll(".wl5-eh, .wl5-barw, .wl5-th, .wl5-row")].map((el) => y + el.getBoundingClientRect().top - top + (el.className === "wl5-th" ? 8 : 0)); // the headings bring their own room
+    sheet.scrollTop = need <= 0 ? 0 : stops.find((s) => s >= need - 1) ?? y + r.top - top;
   }
   // An exercise's menu opens under its ⋯, or above it when there isn't room below (the last ones in a group sat under the
   // edge of the screen, v1.8.4); if neither side fits it all, the roomier side, scrolling inside
@@ -16134,16 +16140,18 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const x = c.offsetLeft - (s.clientWidth - c.offsetWidth) / 2;
     s.scrollTo({ left: Math.max(0, x), behavior: reduceMotion ? "auto" : "smooth" });
   }
-  // The pad going up or down moves what's above it: it glides there instead of jumping. Returns what to run once the new
-  // page is up (and scrolled), or null.
-  let wPadUp = false;
-  function barGlide(padUp) {
+  // The pad going up or down, or the page scrolling on to the next set (wlReveal()), moves the exercise: it glides there
+  // instead of jumping. Returns what to run once the new page is up and scrolled, or null. Several redraws in one go are one glide.
+  let wPadUp = false, wGliding = false;
+  function logGlide(padUp) {
     const was = wPadUp, key = wShownKey, sel = [".wl5-eh", ".wl5-barw", ".wl5-th", ".wl5-rows"]; wPadUp = padUp;
-    if (was === padUp || reduceMotion || wSlide || !sheet.querySelector(".wl5-ex")) return null;
+    if (wGliding || reduceMotion || wSlide || !sheet.querySelector(".wl5-ex")) return null; wGliding = true;
     const y0 = sel.map((q) => { const el = sheet.querySelector(q); return el && el.getBoundingClientRect().top; });
     return () => {
-      if (wShownKey !== key || wPadUp !== padUp) return;
+      wGliding = false; if (wShownKey !== key || wPadUp !== padUp) return;
       sel.forEach((q, i) => { const el = sheet.querySelector(q), d = el && y0[i] != null ? y0[i] - el.getBoundingClientRect().top : 0; if (Math.abs(d) > 3 && Math.abs(d) < 400) el.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); });
+      if (was === padUp) return;
+      const bar = sheet.querySelector(".wl5-bar"), small = { transform: "scale(0.75)" }, full = { transform: "none" }; if (bar) bar.animate(padUp ? [full, small] : [small, full], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
       if (!padUp) sheet.querySelectorAll(".wl5-groups, .wl5-chips, .wl5-ex .wl5-cmpr, .wl5-plus, .wl5-list").forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, delay: 110, easing: "ease-out", fill: "backwards" })); // what the pad had covered, once the name and the rows have gone past
       const pad = padUp && sheet.querySelector(".wl5-pad"); if (pad) pad.animate([{ transform: "translateY(60px)" }, { transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
     };
@@ -16162,12 +16170,12 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         (!nLogged && !w.saved ? '<button data-action="w-discard" role="menuitem">Discard workout</button>' : "") + "</div>";
       const right = restHTML(w) || '<span class="wl-time num" id="wl-time">' + (nLogged ? elapsedTxt(w) : "") + "</span>";
       const leaving = wSlide && !reduceMotion ? [...sheet.querySelectorAll(".wl5-sec")].map((el) => ({ el, r: el.getBoundingClientRect() })) : [];
-      const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), glide = barGlide(padUp); // the bar takes the groups' place while the pad is up
+      const padUp = !!(np && np.t === "set"), stage = padUp && G.body.includes("wl5-barw"), closing = wPadUp && !padUp, glide = logGlide(padUp); // the bar takes the groups' place while the pad is up
       if (gl) wGroupsAt = gLeft;
-      sheet.innerHTML = '<div class="sheet-inner ws wl wl5"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
+      sheet.innerHTML = '<div class="sheet-inner ws wl wl5' + (padUp ? " pu" : "") + '"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + typeName(w.type) + " day</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
-      sheet.scrollTop = scroll;
+      sheet.scrollTop = closing ? 0 : scroll; // the pad's gone: the exercise from its top, with the group boxes whole
       barAttach(); if (glide) queueMicrotask(glide);
       if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
         const dir = wSlide, secs = [...sheet.querySelectorAll(".wl5-sec")]; wSlide = 0;
