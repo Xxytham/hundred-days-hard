@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.23 · The Swap update: another exercise in its place
+- Machine taken? Tap ⋯, Swap.
+- Same workout as last time: Start is on the first page.
+- Going heavier? The next sets take the new weight.
+- A warm-up and three sets fit over the number pad. Nothing jumps or gets cut off.
+- Points for a task show once, right by your score.
+- Leaderboard: tap a day and see only that day.
+- Sunday night counts in full, workouts past midnight too.
+- Fixed: reps the phone counted for a brand new exercise weren't always logged.
+
 ## v1.22 · New Leaderboard: see who passed you
 - Open it and watch what happened since last time: who passed you, new bests, goals, cheers.
 - One chart for the week. You're the red line, brighter the further you're ahead.
