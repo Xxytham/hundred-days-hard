@@ -36,6 +36,7 @@ Two who are paired (A, B) tap Add person, the third (C) taps Pair up, all on the
 - **Someone else on the same Wi-Fi** who taps Pair up at that moment can be the one that's found, as with two: the number is on their phone and not on the one in front of you. They get no name and nothing else before somebody says Same without looking. **That look is the one thing no code can do for them**, so "on all three phones" has to stay in the question.
 - **A fourth phone** can't get into a room that's settled, is told others are pairing, and three is the most.
 - **What C gets:** two keys, never the one A and B share. **What the server learns:** that three phones on one network joined up, and that two of them were paired. No names, no weeks.
+- **Someone they did let in, with an app of their own,** can't reach into what the two have: the Monday of the points comes from the two alone (`set: 1` on the links a third makes), so nobody new can have them count old weeks again. Whatever else is in a box is cleaned as always (`cleanBox()`).
 - **What it doesn't do:** someone who's in could tell the other two different points. That has always been so with two as well.
 - `node bench/trio.mjs` plays all of it, `server/test.mjs` the server's side.
 

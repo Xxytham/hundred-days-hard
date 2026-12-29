@@ -8189,7 +8189,7 @@ window.SND = (function () {
   // here, from what's on this phone and what's in the other's box. Not in the web artifact, whose page can't reach other sites.
   // duo = { key, s: which of the two boxes is ours, n: how many times we've written it, me, name: theirs, weight: false =
   // don't share it, since, wait: not confirmed on the other phone yet, mine: { past, sc, cheers }, them: their last box,
-  // pt: what their app knew as they paired, saw: the last cheer of theirs that was shown }. duo2 = the same, for the third
+  // pt: what their app knew as they paired, set: 1 = the Monday of the points came with a third person (threeDone()), saw: the last cheer of theirs that was shown }. duo2 = the same, for the third
   // person: only ever beside a duo, and it takes its place when that one ends.
   // It stays on this phone: never in a backup, because whoever has the key can read both boxes.
   const BOARD_URL = "https://board.hundred-days-hard.workers.dev", DUO_KEY = "hundred-days-hard.duo", DUO2_KEY = "hundred-days-hard.duo2";
@@ -8453,7 +8453,7 @@ window.SND = (function () {
   // Both apps know the points of v1.20 (pt): they start next Monday. The two may hear of each other on either side of a
   // midnight, so the earlier Monday counts, and since both see both, they always end up with the same one.
   function rulesAgree(D) {
-    const T = D.them; if (!T || !(T.pt >= 2)) return;
+    const T = D.them; if (!T || !(T.pt >= 2) || D.set) return;
     const l = linksAll().map((x) => x.from).concat(T.from).filter((x) => x && parseISO(x).getDay() === 1).sort(), from = l[0] || addDays(lbWeek().week, 7);
     rulesFrom(from);
   }
@@ -8651,13 +8651,14 @@ window.SND = (function () {
   }
   // The three are settled. How long until the next question, or 0 when it's over
   function threeMeet(t, r) {
-    const bad = (say) => { threeEnd(say || "That didn’t match. Try again."); return 0; }, ids = r.seats.map((x) => x.c).concat(t.c).sort();
+    const bad = (say) => { threeEnd(say || "That didn’t match. Try again."); return 0; }; if (!Array.isArray(r.seats) || !r.seats.every((x) => x && typeof x.c === "string" && (!x.show || /^[0-9a-f]{128}$/.test(x.show)))) return bad();
+    const ids = r.seats.map((x) => x.c).concat(t.c).sort();
     if (!t.set) { if (ids.length !== 3 || new Set(ids).size !== 3) return bad(); t.set = ids; t.ph = "meet"; t.metAt = Date.now(); lbDraw(true); return 60; } // from here nobody can come in, so now the keys can be shown
     if (ids.join() !== t.set.join()) return bad();
     if (t.ph === "meet" && Date.now() - t.metAt > 15000) return bad("One of the phones didn’t answer. Try again.");
     const others = t.set.filter((c) => c !== t.c);
     if (!t.num && t.show) {
-      for (const x of r.seats) if (x.show && !t.shows[x.c]) { const u = fromHex(x.show); if (u.length !== 64 || toHex(hashOf(u)).slice(0, 64) !== x.c) return bad(); t.shows[x.c] = u; }
+      for (const x of r.seats) if (x.show && !t.shows[x.c]) { const u = fromHex(x.show); if (toHex(hashOf(u)).slice(0, 64) !== x.c) return bad(); t.shows[x.c] = u; }
       if (!others.every((c) => t.shows[c])) return 200;
       const all = t.set.map((c) => (c === t.c ? t.show : t.shows[c])); t.s = {};
       others.forEach((c) => { t.pk[c] = hashOf(nacl.box.before(t.shows[c].slice(0, 32), t.sk), ...all, [t.c, c].sort().join(), "three").slice(0, 32); t.s[c] = t.c < c ? 0 : 1; });
@@ -8682,14 +8683,15 @@ window.SND = (function () {
     const t = tr; if (!t || t.ph !== "same" || t.yes || Date.now() - t.sameAt < 700) return; // not by a tap meant for the page before
     t.yes = true; t.box = threeBox(t); threeKeep(t); buzz("confirm"); lbDraw(); clearTimeout(t.timer); threeAsk();
   }
-  // All three said yes. The rules of the points are the ones the two had
+  // All three said yes. The rules of the points are the ones the two had: whatever the new one says about them counts for nothing
+  // (set), now or later, or somebody new could have the two count their old weeks again
   function threeDone(t) {
-    const from = t.set.map((c) => (t.bx[c] || {}).f).concat(t.pal ? duo.from : "").filter((d) => /^\d{4}-\d\d-\d\d$/.test(d || "") && parseISO(d).getDay() === 1).sort()[0] || addDays(lbWeek().week, 7), back = t.ph === "back";
+    const from = (t.pal ? [duo && duo.from, (t.bx[t.palC] || {}).f] : t.set.map((c) => (t.bx[c] || {}).f)).filter((d) => /^\d{4}-\d\d-\d\d$/.test(d || "") && parseISO(d).getDay() === 1).sort()[0] || addDays(lbWeek().week, 7), back = t.ph === "back";
     if (t.pal ? !duo || duo.key !== t.pal.key : duo && !linksAll().every((d) => threeLinks(t).some((n) => n.key === d.key))) { threeEnd(); return; } // the pair ended meanwhile
     threeLinks(t).forEach(({ c, ...o }) => {
       if (linksAll().some((d) => d.key === o.key)) return; // it was kept already, and the phone closed right after
       if (duo2 && duo2.key !== o.key) { noteLeft([duo2]); duo2 = null; } // one that was never heard of
-      const D = linkNew({ ...o, from, ...(duo && duo.live === false ? { live: false } : {}) }, t.bx[c].was); if (duo) duo2 = D; else duo = D;
+      const D = linkNew({ ...o, from, set: 1, ...(duo && duo.live === false ? { live: false } : {}) }, t.bx[c].was); if (duo) duo2 = D; else duo = D;
     });
     tr = null; rulesFrom(from); duoKeep(); threeKeep(null); awake(false); delete S().boardNo; save("settings"); lbMine = null;
     if (back) { lbSend(true); render(true); toast(t.pal ? threeName(t.bx[t.set.find((c) => c !== t.c && c !== t.palC)]) + " joined" : "You’re in with " + listOf(linksAll().map((d) => d.name))); return; }
@@ -8705,7 +8707,7 @@ window.SND = (function () {
   function lbThree(title) {
     const t = tr;
     if (t.ph === "same") {
-      const n = { i: 1 }, row = (c) => { const o = t.bx[c] || {}, me = c === t.c, yes = me ? t.yes : o.ok; return '<li class="' + (yes ? "on" + tpNow("y" + c, true) : "") + '"><b>' + (me ? "You" : esc(c === t.palC ? t.pal.name : o.ok ? threeName(o) : t.pal ? "New phone" : "Phone " + ++n.i)) + "</b><span>" + (yes ? "Same" : "Checking") + "</span></li>"; };
+      const n = { i: 1 }, row = (c) => { const o = t.bx[c] || {}, me = c === t.c, yes = me ? t.yes : o.ok; return '<li class="' + (yes ? "on" + tpNow("y" + c, true) : "") + '"><b>' + (me ? "You" : esc(c === t.palC ? t.pal.name || "Them" : o.ok ? threeName(o) : t.pal ? "New phone" : "Phone " + ++n.i)) + "</b><span>" + (yes ? "Same" : "Checking") + "</span></li>"; };
       return '<div class="lbp tp">' + tpHead(title) + '<p class="tp-q">Same number on all three phones?</p><p class="pr-num tp-n num" aria-label="' + t.num.split("").join(" ") + '">' + t.num.slice(0, 3) + "<span></span>" + t.num.slice(3) + '</p><ul class="tp-l">' + [t.c].concat(t.palC || [], t.set.filter((c) => c !== t.c && c !== t.palC)).map(row).join("") + "</ul>" + tpNote(t.off ? "No connection" : "") +
         '<div class="lb-foot two">' + (t.yes ? '<button class="btn secondary" data-action="tr-stop">Cancel</button>' : '<button class="btn secondary" data-action="tr-no">Different</button><button class="btn" data-action="tr-yes">Same</button>') + "</div></div>";
     }
