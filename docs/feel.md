@@ -4,7 +4,7 @@ The owner (v1.16): "Cut down on the sounds for now, let's focus on haptics. I cu
 
 ## Haptics
 
-**The rules:** every tap answers. Small things tick, a page is two beats (it comes, it's there), heavy things thud. What lands on the screen lands in the hand at that moment. **While push-ups are counted there's nothing at all** (`onFloor()`): the phone's on the floor, it would only rattle. Squats and sit-ups are felt rep by rep, because there it's on you.
+**The rules:** every tap answers. Small things tick, a page is two beats (it comes, it's there), heavy things thud. What lands on the screen lands in the hand at that moment. **While push-ups are counted there's nothing at all** (`onFloor()`): the phone's on the floor, it would only rattle. Squats and sit-ups are felt rep by rep, because there it's on you. In a workout the phone stays on the floor between sets too (v1.22): a set ends without a buzz, and only "rested" is felt there, because a phone rattling on the floor is heard.
 
 - **`feel(name, o)`** in `app.html` ("how it feels in the hand"). `FEEL` has every name with its score; some are worked out from `o` (`w` a plate's weight, `p` how hard, `k` how close to your best). Calls in the same instant are one: the heaviest plays. So whatever a tap does can add its own on top of the tap's.
 - **A score** is steps with spaces between: a letter for what, 1 to 100 for how strong, `@` how many ms after the one before. `c` click, `t` tick, `l` low tick, `d` thud, `s` spin, `r`/`R` quick/slow rise, `f` fall, `h…:ms` a hum, `B` a blast. Two beats under about 45 ms apart are one to a hand; strengths have to be a third apart to be told apart.

@@ -10,6 +10,7 @@
 #   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
+#   hands, pause   push-ups with the phone left on the floor: sets, rests, what goes wrong; and made-up people doing them, for the timing
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
@@ -77,6 +78,10 @@ party4 ../party.mjs far
 party5 ../party.mjs calls
 saved ../saved.mjs
 words words.mjs
+hands1 hands.mjs three,slow,late,early
+hands2 hands.mjs hand,away,lock,extra
+hands3 hands.mjs weight,fresh,best,small,calm,web
+pause ../count/pause.mjs 150
 ways moves/ways.mjs
 d10 moves/d10.mjs
 stall moves/stall.mjs

@@ -1,6 +1,6 @@
 # Does the counting hold? Made-up people and phones, and what to try with a real one
 
-Run from here: `node sim.mjs squat 400`, `node sim.mjs situp 400` (sets counted out of `app.html`; `MOVE=file` tries another copy), `node light.mjs` (push-ups by light and proximity, with the celebrations' own light from `light.json`). `body.mjs` is the made-up person and phone; `squats`, `situps`, `other` (plank, jump), `nothing` (what must not count) and `hard` (styles kept apart from tuning) are what they do. `test-model.js` is the crowd the test's number was checked on.
+Run from here: `node sim.mjs squat 400`, `node sim.mjs situp 400` (sets counted out of `app.html`; `MOVE=file` tries another copy), `node light.mjs` (push-ups by light and proximity, with the celebrations' own light from `light.json`). `body.mjs` is the made-up person and phone; `squats`, `situps`, `other` (plank, jump), `nothing` (what must not count) and `hard` (styles kept apart from tuning) are what they do. `test-model.js` is the crowd the test's number was checked on. `node pause.mjs 400` (`WHY=1` says which ones went wrong) is push-ups in a workout with the phone left on the floor: three sets, the breaths, the rests and what happens in them.
 The real recordings it was tried on are MM-Fit's (a public dataset, 21 workouts, a sensor in the ear); its gyroscope numbers are twice too big and its samples come late and in bunches.
 
 ## Thresholds
@@ -17,6 +17,8 @@ The real recordings it was tried on are MM-Fit's (a public dataset, 21 workouts,
 3. Ten sit-ups, five crunches; end one set sitting, one lying.
 4. Three jumps against a wall mark. Always too high or low by the same: `+ 0.008` in jump() is seconds of flight, 0.01 s is about 1.2 cm at 30 cm.
 5. Plank: let the hips sink on purpose. No sag shown: move the phone 5 cm towards the shoulders.
+
+6. Push-ups in a workout, phone left on the floor: ten and stop; ten with a long breath before the last; ten and lie down on it; walk past it in a rest; start early. A set that ends too soon: `8000` in `hfWait()`. One too many from lying down: `HF_LYING`.
 
 ## What a real phone could do differently
 - Samsung's gravity sensor may lag more than 250 ms while the trunk leans quickly: fast squats would look shallower.
