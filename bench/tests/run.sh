@@ -14,7 +14,7 @@
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
-#   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
+#   pair, trio, party, saved (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
 cat > "$OUT/list" <<L
 t-num t.mjs numbers,cross
@@ -46,6 +46,11 @@ feel1 feel.mjs tones,browse,log
 feel2 feel.mjs push,held
 feel3 feel.mjs test
 pair ../pair.mjs
+trio1 ../trio.mjs join,once
+trio2 ../trio.mjs evil
+trio3 ../trio.mjs quiet
+trio4 ../trio.mjs back,old
+trio5 ../trio.mjs live,far
 goals1 goals.mjs set,states
 goals2 goals.mjs moments,rounds
 goals3 goals.mjs pair,old

@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Build;
 import android.util.SizeF;
 import android.view.View;
@@ -15,6 +18,8 @@ import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Home-screen widget: Now in small. The week's score on the binding, the day number (crossed off once the app has crossed it
  *  off), a square per task, and what's left today; a task the app can't tick by itself is ticked right there (Tick). The
@@ -92,6 +97,8 @@ public class Widget extends AppWidgetProvider {
     /** Text in the widget grows with the phone's, up to 15%: there's no more room in it. */
     static float type(Context c) { return Math.max(0.9f, Math.min(1.15f, c.getResources().getConfiguration().fontScale)); }
 
+    private static final int[][] PLACES = {{R.id.w_p0, R.id.w_n0, R.id.w_s0}, {R.id.w_p1, R.id.w_n1, R.id.w_s1}, {R.id.w_p2, R.id.w_n2, R.id.w_s2}};
+
     /** The widget with room for this many lines of what's left; 0 or less = narrow, without the list (-3 = as tall as 3 lines). */
     static RemoteViews draw(Context c, JSONObject s, int lines) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
@@ -109,19 +116,43 @@ public class Widget extends AppWidgetProvider {
         v.setViewVisibility(R.id.w_bind, race != null ? View.GONE : View.VISIBLE);
         v.setInt(R.id.w_strip, "setBackgroundColor", k.bind);
         v.setInt(R.id.w_bind, "setBackgroundColor", k.bind);
-        if (race != null) { // whoever's behind is fainter
-            int me = race[0] < race[1] ? 0xFF9A9A98 : 0xFFF4F4F2, it = race[1] < race[0] ? 0xFF9A9A98 : 0xFFF4F4F2;
-            String name = s.optJSONObject("race").optString("n", "Them");
-            v.setImageViewBitmap(R.id.w_me, Art.figure(c, new String[] {String.valueOf(race[0])}, 19, me));
-            v.setImageViewBitmap(R.id.w_it, Art.figure(c, new String[] {String.valueOf(race[1])}, 19, it));
-            v.setTextColor(R.id.w_you, me);
-            v.setTextColor(R.id.w_them, it);
-            v.setTextViewText(R.id.w_them, name);
-            Tick.size(v, R.id.w_you, 13 * ts);
-            Tick.size(v, R.id.w_them, 13 * ts);
-            v.setViewVisibility(R.id.w_you, list ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.w_them, list ? View.VISIBLE : View.GONE);
-            v.setContentDescription(R.id.w_strip, "You " + race[0] + ", " + name + " " + race[1]);
+        if (race != null) { // as on Now's binding: whoever leads first, everyone behind fainter
+            JSONObject r = s.optJSONObject("race"), third = r.optJSONObject("u");
+            String[] who = {"You", r.optString("n", "Them"), third == null ? "" : third.optString("n", "Them")};
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < race.length; i++) order.add(i);
+            order.sort((a, b) -> race[b] - race[a]); // level: you, then in the order they joined
+            int count = order.size();
+            boolean tight = count > 2 && race[order.get(0)] > 99;
+            float dp = c.getResources().getDisplayMetrics().density, room = 208 * dp; // what a widget 240 dp wide has for them
+            Bitmap[] figs = new Bitmap[count];
+            for (int i = 0; i < count; i++) {
+                figs[i] = Art.figure(c, new String[] {String.valueOf(race[order.get(i)])}, tight ? 14 : 19, race[order.get(i)] < race[order.get(0)] ? 0xFF9A9A98 : 0xFFF4F4F2);
+                room -= figs[i].getWidth() + 7 * dp + (i > 0 ? 6 * dp : 0);
+            }
+            // The numbers always fit. The names share what's left, the short ones first; a long one is cut
+            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            p.setTypeface(Typeface.DEFAULT_BOLD); p.setTextSize((tight ? 12 : 13) * ts * dp);
+            List<Integer> small = new ArrayList<>(order);
+            small.sort((a, b) -> Float.compare(p.measureText(who[a]), p.measureText(who[b])));
+            int[] wide = new int[3];
+            for (int i = 0; i < count; i++) { int n = small.get(i); wide[n] = (int) Math.min(Math.ceil(p.measureText(who[n])) + 2 * dp, Math.max(0, room / (count - i))); room -= wide[n]; }
+            StringBuilder says = new StringBuilder();
+            for (int i = 0; i < 3; i++) {
+                boolean on = i < count;
+                v.setViewVisibility(PLACES[i][0], on ? View.VISIBLE : View.GONE);
+                if (i == 2) v.setViewVisibility(R.id.w_gap, on ? View.VISIBLE : View.GONE);
+                if (!on) continue;
+                int n = order.get(i);
+                v.setImageViewBitmap(PLACES[i][2], figs[i]);
+                v.setTextViewText(PLACES[i][1], who[n]);
+                v.setTextColor(PLACES[i][1], race[n] < race[order.get(0)] ? 0xFF9A9A98 : 0xFFF4F4F2);
+                v.setInt(PLACES[i][1], "setMaxWidth", wide[n]);
+                Tick.size(v, PLACES[i][1], (tight ? 12 : 13) * ts);
+                v.setViewVisibility(PLACES[i][1], list ? View.VISIBLE : View.GONE);
+                says.append(i > 0 ? ", " : "").append(who[n]).append(' ').append(race[n]);
+            }
+            v.setContentDescription(R.id.w_strip, says);
             v.setOnClickPendingIntent(R.id.w_strip, open(c, 6, "race"));
         }
         boolean low = Math.abs(lines) < 3; // two lines tall: a smaller number, and no squares under it

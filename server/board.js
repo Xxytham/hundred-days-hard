@@ -1,9 +1,17 @@
 // The server for the head to head and Party (Cloudflare Worker + D1). See docs/head-to-head.md and docs/counter.md.
 //
-// Two phones share a week with each other and nobody else. The server knows neither who they are nor what they share:
+// Two phones share a week with each other and nobody else (three people are three such pairs). The server knows neither who
+// they are nor what they share:
 //   POST /pair   {id, c, show?, ok?, no?}   two phones finding each other. Both have to be asking at the same moment from
 //                the same network (the same address on the internet). c is a promise of the phone's public key, show the
 //                key itself, sent once each has the other's promise; ok = the person saw the same number on both phones.
+//                three (since v1.22) = this phone can also be the third one of a pair that's adding someone: then the answer
+//                says three, and it goes on at /three. Alone it's told what the others here are doing (busy, adding), and
+//                once it has said yes whether one more is waiting (more). Without it everything is as it was.
+//   POST /three  {id, c, door, show?, box?, ok?, gone?}   a pair adding a third person, all three on the same network at the same
+//                moment. The two find each other by door, worked out from the key they share; the third is one that asks /pair.
+//                Whoever's there is settled for all three at once, then show, as above. box: what this phone tells the other
+//                two, locked for each. ok = its yes. Once all three have said yes it's settled, and nobody can take it back here.
 //   POST /two    {id, key, s, box?}         a pair's two boxes. Each phone leaves its week in its own (s = 0 or 1), locked
 //                with a key only the two phones have, and gets the other's back. id and key are worked out from it.
 //                If the other is training right now, live = {box, at}: see below.
@@ -38,13 +46,14 @@ async function pair(req, env, now) {
   const b = await read(req, 2000); if (!b || !hex(b.id, 32) || !hex(b.c, 64)) return no("bad");
   const DB = env.DB, net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || ""));
   await DB.prepare("DELETE FROM waits WHERE at < ?").bind(now - 5 * 60000).run();
-  if (b.no) { await DB.prepare("UPDATE waits SET gone = 1, at = ? WHERE id = ?").bind(now, b.id).run(); return json({ ok: true }); }
+  if (b.no) { await DB.batch([DB.prepare("UPDATE waits SET gone = 1, at = ? WHERE id = ?").bind(now, b.id), DB.prepare("UPDATE thirds SET gone = 1 WHERE id = ? AND ok = 0").bind(b.id)]); return json({ ok: true }); }
   let me = await DB.prepare("SELECT * FROM waits WHERE id = ?").bind(b.id).first();
   if (me && (me.c !== b.c || me.gone)) return no("gone", 409);
   if (!me) {
     const n = await DB.prepare("SELECT COUNT(*) AS n FROM waits WHERE net = ? AND at > ?").bind(net, now - ALIVE).first();
     if (n.n >= 20) return no("busy", 429);
     await DB.prepare("INSERT INTO waits (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now).run();
+    if (b.three) await DB.batch([DB.prepare("DELETE FROM thirds WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO thirds (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)]);
   } else {
     // The network has to stay the same until they've found each other
     if (!me.peer && me.net !== net) await DB.prepare("UPDATE waits SET net = ? WHERE id = ?").bind(net, b.id).run();
@@ -54,18 +63,60 @@ async function pair(req, env, now) {
   }
   me = await DB.prepare("SELECT * FROM waits WHERE id = ?").bind(b.id).first();
   if (!me.peer) {
-    const o = await DB.prepare("SELECT id FROM waits WHERE net = ? AND id <> ? AND peer IS NULL AND gone = 0 AND at > ? ORDER BY at DESC LIMIT 1").bind(net, b.id, now - ALIVE).first();
-    if (!o) return json({ ok: true, peer: null });
-    await DB.batch([ // both or neither, even with a third phone asking at the same moment
-      DB.prepare("UPDATE waits SET peer = ?2 WHERE id = ?1 AND peer IS NULL AND EXISTS (SELECT 1 FROM waits o WHERE o.id = ?2 AND o.peer IS NULL)").bind(b.id, o.id),
+    const free = " AND NOT EXISTS (SELECT 1 FROM thirds t WHERE t.id = waits.id AND t.room IS NOT NULL)"; // not already the third of a pair
+    const o = await DB.prepare("SELECT id FROM waits WHERE net = ? AND id <> ? AND peer IS NULL AND gone = 0 AND at > ?" + free + " ORDER BY at DESC LIMIT 1").bind(net, b.id, now - ALIVE).first();
+    if (o) await DB.batch([ // both or neither, even with a third phone asking at the same moment
+      DB.prepare("UPDATE waits SET peer = ?2 WHERE id = ?1 AND peer IS NULL AND EXISTS (SELECT 1 FROM waits o WHERE o.id = ?2 AND o.peer IS NULL AND NOT EXISTS (SELECT 1 FROM thirds t WHERE t.id = ?2 AND t.room IS NOT NULL))" + free).bind(b.id, o.id),
       DB.prepare("UPDATE waits SET peer = ?1 WHERE id = ?2 AND peer IS NULL AND EXISTS (SELECT 1 FROM waits o WHERE o.id = ?1 AND o.peer = ?2)").bind(b.id, o.id),
     ]);
-    me = await DB.prepare("SELECT * FROM waits WHERE id = ?").bind(b.id).first();
-    if (!me.peer) return json({ ok: true, peer: null });
+    if (o) me = await DB.prepare("SELECT * FROM waits WHERE id = ?").bind(b.id).first();
+    if (!me.peer) return json({ ok: true, peer: null, ...(b.three ? await around(DB, b.id, net, now) : {}) });
   }
   const p = await DB.prepare("SELECT * FROM waits WHERE id = ?").bind(me.peer).first();
   if (!p || p.gone || p.peer !== b.id || (p.at < now - 60000 && !p.ok)) { await DB.prepare("UPDATE waits SET gone = 1 WHERE id = ?").bind(b.id).run(); return no("gone", 409); }
-  return json({ ok: true, peer: { c: p.c, ...(me.show && p.show ? { show: p.show } : {}), ...(p.ok ? { ok: p.ok } : {}) } });
+  const more = b.three && me.ok && p.ok && (await DB.prepare("SELECT 1 FROM waits" + NEWONE).bind(net, now - ALIVE).first()); // paired, and one more is waiting here
+  return json({ ok: true, peer: { c: p.c, ...(me.show && p.show ? { show: p.show } : {}), ...(p.ok ? { ok: p.ok } : {}) }, ...(more ? { more: true } : {}) });
+}
+
+// ---------- a third person ----------
+// Someone who can be added: looking for a pair right now, with an app that knows how
+const NEWONE = " WHERE net = ?1 AND at > ?2 AND peer IS NULL AND gone = 0 AND EXISTS (SELECT 1 FROM thirds t WHERE t.id = waits.id AND t.room IS NULL AND t.gone = 0)";
+// What a phone that has found nobody is told: it's the third of a pair now, or what the others here are doing
+async function around(DB, id, net, now) {
+  const t = await DB.prepare("SELECT room FROM thirds WHERE id = ?").bind(id).first(); if (t && t.room) return { three: true };
+  const n = await DB.prepare("SELECT (SELECT COUNT(*) FROM waits WHERE net = ?1 AND at > ?2 AND peer IS NOT NULL AND gone = 0) + (SELECT COUNT(*) FROM thirds WHERE net = ?1 AND at > ?2 AND room IS NOT NULL AND gone = 0) AS busy, (SELECT COUNT(*) FROM thirds WHERE net = ?1 AND at > ?2 AND door <> '' AND room IS NULL AND gone = 0) AS adding").bind(net, now - ALIVE).first();
+  return { ...(n.busy ? { busy: true } : {}), ...(n.adding ? { adding: true } : {}) };
+}
+async function three(req, env, now) {
+  const b = await read(req, 9000); if (!b || !hex(b.id, 32) || !hex(b.c, 64)) return no("bad");
+  const DB = env.DB, box = typeof b.box === "string" && b.box.length <= 7000 && B64.test(b.box) ? b.box : null; if (b.box != null && !box) return no("bad");
+  const mine = () => DB.prepare("SELECT * FROM thirds WHERE id = ?").bind(b.id).first(), room = "SELECT COUNT(*) FROM thirds t WHERE t.room = thirds.room";
+  let me = await mine();
+  if (me ? me.c !== b.c || me.gone : !hex(b.door, 64)) return no("gone", 409);
+  if (b.gone) { // unless all three have said yes: then it's settled, and leaving is what's left
+    await DB.prepare("UPDATE thirds SET gone = 1, at = ? WHERE id = ? AND (room IS NULL OR (" + room + " AND t.ok = 1) < 3)").bind(now, b.id).run(); me = await mine(); if (!me || me.gone) return json({ ok: true });
+  }
+  if (!me || !me.room) {
+    const net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || ""));
+    if (!me) {
+      const n = await DB.prepare("SELECT COUNT(*) AS n FROM thirds WHERE net = ? AND at > ? AND door <> ''").bind(net, now - ALIVE).first(); if (n.n >= 20) return no("busy", 429);
+      await DB.batch([DB.prepare("DELETE FROM thirds WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO thirds (id, net, door, c, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.door, b.c, now)]); me = await mine(); if (!me || me.c !== b.c) return no("gone", 409);
+    } else if (me.door && (me.net !== net || now - me.at > 2500)) await DB.prepare("UPDATE thirds SET at = ?, net = ? WHERE id = ?").bind(now, net, b.id).run();
+    const pal = me.door && (await DB.prepare("SELECT id FROM thirds WHERE door = ? AND id <> ? AND net = ? AND room IS NULL AND gone = 0 AND at > ? ORDER BY at DESC LIMIT 1").bind(me.door, b.id, net, now - ALIVE).first());
+    const one = await DB.prepare("SELECT id FROM waits" + NEWONE + " ORDER BY at DESC LIMIT 1").bind(net, now - ALIVE).first();
+    if (pal && one) { // all three or none, even with others asking at the same moment
+      await DB.prepare("UPDATE thirds SET room = ?1, at = ?4 WHERE id IN (?1, ?2, ?3) AND (SELECT COUNT(*) FROM thirds WHERE id IN (?1, ?2, ?3) AND room IS NULL AND gone = 0) = 3 AND EXISTS (SELECT 1 FROM waits w WHERE w.id = ?3 AND w.peer IS NULL AND w.gone = 0)").bind(b.id, pal.id, one.id, now).run();
+      me = await mine();
+    }
+    if (!me.room) { const old = !one && (await DB.prepare("SELECT 1 FROM waits WHERE net = ? AND at > ? AND peer IS NULL AND gone = 0 AND NOT EXISTS (SELECT 1 FROM thirds t WHERE t.id = waits.id)").bind(net, now - ALIVE).first()); return json({ ok: true, now, room: false, pal: !!pal, new: !!one, ...(old ? { old: true } : {}) }); } // old: someone's looking with an app from before v1.22
+  }
+  // The three are settled. A key once shown stays, and so does a yes; nobody sees anybody's key before showing their own
+  const show = !me.show && hex(b.show, 128) ? b.show : null, yes = !me.ok && b.ok && box && me.show ? 1 : 0;
+  if (show || (box && !me.ok) || yes || !(now - me.at <= 2500)) await DB.prepare("UPDATE thirds SET at = ?1, show = COALESCE(show, ?2), box = CASE WHEN ok = 1 THEN box ELSE COALESCE(?3, box) END, ok = CASE WHEN ?4 = 1 AND (" + room + " AND t.gone = 1) = 0 THEN 1 ELSE ok END WHERE id = ?5").bind(now, show, box, yes, b.id).run();
+  const l = (await DB.prepare("SELECT id, c, show, box, ok, at, gone FROM thirds WHERE room = ? ORDER BY c").bind(me.room).all()).results, done = l.length === 3 && l.every((x) => x.ok);
+  if (!done && (l.length !== 3 || l.some((x) => x.gone || (!x.ok && x.at < now - 60000)))) { await DB.prepare("UPDATE thirds SET gone = 1 WHERE id = ?").bind(b.id).run(); return no("gone", 409); } // one stopped, or went quiet without a yes
+  const shown = !!l.find((x) => x.id === b.id).show;
+  return json({ ok: true, now, room: true, ...(done ? { done: true } : {}), seats: l.filter((x) => x.id !== b.id).map((x) => ({ c: x.c, ...(shown && x.show ? { show: x.show } : {}), ...(x.box ? { box: x.box } : {}) })) });
 }
 
 async function two(req, env, now) {
@@ -161,6 +212,7 @@ export default {
       if (path === "/two" && req.method === "POST") return await two(req, env, now);
       if (path === "/live" && req.method === "POST") return await live(req, env, now);
       if (path === "/party" && req.method === "POST") return await party(req, env, now);
+      if (path === "/three" && req.method === "POST") return await three(req, env, now);
       if (path === "/me" && req.method === "DELETE") return await forget(req, env);
       if (path === "/board" || path === "/me" || path.startsWith("/w/")) return no("closed", 410);
       return no("not found", 404);

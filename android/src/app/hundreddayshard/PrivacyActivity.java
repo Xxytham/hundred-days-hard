@@ -21,10 +21,10 @@ public class PrivacyActivity extends Activity {
                 + "and so your daily tasks can tick themselves.\n\n"
                 + "It only reads. It never writes to Health Connect. The numbers stay on this phone, in the app and in "
                 + "its backup file in Download/100 Days Hard. The one exception is the head to head, and only if you pair with someone.\n\n"
-                + "A head to head is between two phones that paired in the same room. The other person sees your first name, how many of your daily tasks "
+                + "A head to head is between two or three phones that paired in the same room. The others see your first name, how many of your daily tasks "
                 + "you did each day, your workouts, new bests, days in a row, rowing times and your best set in the week's contest, whether you logged food and landed on your target (as points, never what or how much), "
                 + "the goals you set, how far along they are and the best sets behind them (a body weight goal only as how much is left to go), "
-                + "and, unless you switch them off, how much your weight has changed or has left to go (never your weight) and your workout as it goes, set by set. It is locked on your phone and can only be opened on the other one: "
+                + "and, unless you switch them off, how much your weight has changed or has left to go (never your weight) and your workout as it goes, set by set. It is locked on your phone, for each of them on its own, and can only be opened on theirs: "
                 + "the server that passes it on can't read it. What you eat, your sleep, heart rate, age and sex are never sent. Leaving, in Settings under Head to head, deletes what you shared.\n\n"
                 + "You can turn access off at any time in Health Connect.");
         ScrollView s = new ScrollView(this);
