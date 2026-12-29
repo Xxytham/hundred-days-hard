@@ -64,14 +64,14 @@ export const scores = (page, root = "#main") => page.evaluate((r) => { const e =
 export const told = (page) => page.waitForFunction(() => { const e = document.querySelector("#main .bo"); return e && !e.dataset.tell; }, null, { timeout: 25000 }).then(() => page.waitForTimeout(150)).then(() => true, () => false);
 export const addsUp = (b) => Object.keys(b.v).length > 1 && Object.keys(b.v).every((k) => b.v[k] === b.sums[k]);
 
-export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false, fresh = false, edit = null, size = null, web = false, more = null, scale = 1, test = false } = {}) {
+export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false, fresh = false, edit = null, size = null, web = false, more = null, scale = 1, test = false, tz = "America/New_York" } = {}) {
   const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days }), D = other(today);
   if (edit) edit(data, today); // change the made-up data before the app sees it
   const local = { "hundred-days-hard.v1": JSON.stringify(data), "hundred-days-hard.coachIntro": JSON.stringify({ started: true }), "hundred-days-hard.lastOpen": String((frozen || Date.now()) - 1000), "hundred-days-hard.rowHr": "1", ...(duo ? { "hundred-days-hard.duo": JSON.stringify(D.mine), "hundred-days-hard.weekSeen": D.last } : {}), ...(theme ? { "hundred-days-hard.theme": theme } : {}) };
   if (!test) local["hundred-days-hard.testNo"] = data.settings.startDate + ":" + [1, 25, 50, 75, 100].filter((x) => x <= days).pop(); // the test's card on Now is put away, unless it's asked for
   if (fresh) Object.keys(local).forEach((k) => delete local[k]); // just installed
   if (theme) { data.settings.theme = theme; local["hundred-days-hard.v1"] = JSON.stringify(data); }
-  const ctx = await browser.newContext({ viewport: size || { width: 412, height: 915 }, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: "America/New_York", reducedMotion: reduced ? "reduce" : "no-preference" });
+  const ctx = await browser.newContext({ viewport: size || { width: 412, height: 915 }, deviceScaleFactor: scale, hasTouch: true, isMobile: true, locale: "en-US", timezoneId: tz, reducedMotion: reduced ? "reduce" : "no-preference" });
   const page = await ctx.newPage(), errors = [];
   page.on("pageerror", (e) => errors.push(String(e.stack || e)));
   // Nothing leaves this machine: the leaderboard, GitHub and fonts are answered here

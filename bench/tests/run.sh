@@ -65,6 +65,7 @@ board2 board.mjs once,wait
 board3 board.mjs hands,calm,pages
 board4 board.mjs fits
 board5 board.mjs end
+board6 board.mjs left
 mate1 mate.mjs together
 mate2 mate.mjs rules
 mate3 mate.mjs trouble
@@ -83,6 +84,7 @@ words words.mjs
 hands1 hands.mjs three,slow,late,early
 hands2 hands.mjs hand,away,lock,extra
 hands3 hands.mjs weight,fresh,best,small,calm,web
+hands4 hands.mjs brush,warm,rests,pad,ten,midnight
 pause ../count/pause.mjs 150
 polish polish.mjs
 ways moves/ways.mjs

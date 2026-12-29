@@ -9201,7 +9201,8 @@ window.SND = (function () {
   }
   const boWait = (B, ms, f) => { if (reduceMotion && !B.slow) { f(); return; } B.tw.push({ o: {}, k: "x", to: 1, ms: 1, t: B.T + ms, f, e: linE }); boRun(B); };
   function boRun(B) { if (!B.raf) { B.last = performance.now(); B.raf = requestAnimationFrame((t) => boTick(B, t)); } }
-  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; B.tw = []; B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); boLook(B); }
+  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; if (B.tw.length) B.rest = null; B.tw = []; // cut off: drawn again, even if nothing's new
+    B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); boLook(B); }
   // The moves are dropped, or the finger's chart is gone: what's looked at goes to where it was heading, at once. Half way, the scores would be old ones that look like today's
   function boLook(B) {
     if (B.back != null) B.day = B.back; B.back = B.scrub = null; const on = B.day >= 0; B.at = on ? B.day + 1 : null; B.dayA = B.bandA = on ? 1 : 0; for (let j = 0; j < 4; j++) B.kw[j] = B.kind < 0 || B.kind === j ? 1 : 0;
@@ -15910,7 +15911,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const day = getDay(x.w), w = partsOn(day).find((y) => y.exercises.some((e) => e.id === x.id)), n = Math.round(x.n), auto = x.c === x.n ? { auto: w ? n : true } : {};
     if (w) { const e = w.exercises.find((y) => y.id === x.id), l = e.setList || (e.setList = []), k = l[x.s] && !isDone(l[x.s]) ? x.s : l.length, o = l[l.length - 1]; const { done, ...was } = l[k] || { w: o ? o.w : 0 }; l[k] = { ...was, r: n, t: Math.floor(x.at / 1000), ...auto }; syncEx(e, bodyFinder()(x.w)); if (w.saved) autoMetricHabits(day, x.w); }
     else quickAdd(x.w, x.k, { id: uid(), n, at: x.at, ...auto });
-    save(x.w); render(true); toast("Yesterday: " + kindN(x.k, n) + " saved");
+    save(x.w); render(true); setTimeout(() => toast("Yesterday: " + kindN(x.k, n) + " saved"), 2600); // a new day has things of its own to say first
   }
   function repFound() {
     if (rep || pEl()) return; let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); } catch (e) { /* ignore */ } repForget();
