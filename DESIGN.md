@@ -144,7 +144,10 @@ These are the app's own marks. Use them instead of icons.
 - Number-pad keys and buttons press in (`scale(0.96)`, 90 ms), felt as the finger lands. **Every tap answers in the hand, a page as two beats, heavy things as a thud** (`docs/feel.md`). Sounds are for four moments only.
 - A tick pops in (200 ms); a box filling for a self-ticking task keeps the 700 ms count-up the owner likes.
 - Food bars keep the 700 ms count-up (number, `clip-path`, colour).
-- A tab is simply there, as you left it. A page slides in (200 ms), a sheet rises.
+- A tab is simply there, as you left it. A page slides in (200 ms), a sheet rises. Parts of a page slide from the side they're on, and the red bar goes along.
+- **Nothing jumps.** What has to make room glides there (200 to 240 ms), and what comes in comes out from behind it, never through it. A finger always hits what it saw.
+- **Only what's new draws itself.** A line runs on from the last day you saw, today's square turns red as you look at the hundred for the first time since. Nothing new, nothing moves.
+- An answer comes where you're looking: a weigh-in says "−1.3 since day 33" in its own row, not in a message over the list.
 - Moving between days: the new sheet settles in, from about 10 px above with a 1.2° tilt going back (a page put back on the pad), from just below going on. 200 ms, transform and opacity, off under reduced motion.
 
 ## Words

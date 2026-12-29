@@ -12,6 +12,7 @@
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   hands, pause   push-ups with the phone left on the floor: sets, rests, what goes wrong; and made-up people doing them, for the timing
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
+#   polish  what was put right in v1.22, frame by frame: nothing jumps, blinks or gives a moment away; a tap hits what was pressed
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
@@ -83,6 +84,7 @@ hands1 hands.mjs three,slow,late,early
 hands2 hands.mjs hand,away,lock,extra
 hands3 hands.mjs weight,fresh,best,small,calm,web
 pause ../count/pause.mjs 150
+polish polish.mjs
 ways moves/ways.mjs
 d10 moves/d10.mjs
 stall moves/stall.mjs
