@@ -1690,7 +1690,7 @@ html.big .wl-rest span { display: none; }
 .repx.hf:not(.ph-count):not(.ph-ready) { background: #000000; } .hf-room { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: #000000; }
 .hf-lane { flex: none; position: relative; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); } .hf-man.rep-pic { width: 100%; max-width: none; height: 88px; max-height: none; margin: 0; overflow: visible; --pb: #000000; } .hf-lane .hf-man { padding: 0; }
 .hf-bs { display: flex; gap: 6px; } .hf-b { flex: 1 1 0; min-width: 0; height: 38px; display: flex; align-items: center; gap: 7px; padding: 0 9px; overflow: hidden; background: #1D1D1D; color: #9B9995; font-style: normal; white-space: nowrap; } .hf-b b { font-size: min(24px, 6.4vw / var(--tz)); font-weight: 900; letter-spacing: -0.03em; } .hf-b small { font-size: min(15px, 3.7vw / var(--tz)); font-weight: 600; }
-.hf-b.nx { flex-grow: 1.7; background: #3C3C3C; color: #FFFFFF; } .hf-b.on { background: #DA222E; color: #FFFFFF; } .hf-b.best { background: #F6C41C; color: #121212; }
+.hf-bs:has(> :nth-child(7)) { gap: 4px; } .hf-bs:has(> :nth-child(7)) .hf-b { padding: 0; justify-content: center; } .hf-bs:has(> :nth-child(7)) b { font-size: min(18px, 4.4vw / var(--tz)); } .hf-b.nx { flex-grow: 1.7; background: #3C3C3C; color: #FFFFFF; } .hf-b.on { background: #DA222E; color: #FFFFFF; } .hf-b.best { background: #F6C41C; color: #121212; }
 .hf-sky { flex: 1; min-height: 0; position: relative; overflow: hidden; --ft: calc(94px + var(--sab)); background: #000000; color: #FFFFFF; } .hf-d { position: absolute; left: 14px; top: 16px; width: calc(100% - 28px); height: calc(100% - 16px - var(--ft)); fill: currentColor; } .held .hf-sky, .hand .hf-sky { --ft: calc(166px + var(--sab)); } .ph-go:not(.held):not(.hand) .hf-sky { --ft: calc(18px + var(--sab)); }
 .hf-lit { position: absolute; inset: 0; overflow: hidden; background: #FFFFFF; color: #000000; transform: translateY(100%); will-change: transform; } .hf-lit > div { position: absolute; inset: 0; transform: translateY(-100%); will-change: transform; } .last .hf-lit, .ph-go .hf-lit { display: none; } .hf-sky.lit { background: #FFFFFF; color: #000000; }
 .hf-ft { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; gap: 10px; padding: 0 max(14px, var(--sar)) calc(16px + var(--sab)) max(14px, var(--sal)); } .hf-ft .rep-k.dk { background: #1D1D1D; } .ph-go:not(.held):not(.hand) .hf-ft { display: none; }
@@ -2206,7 +2206,7 @@ body.no-top .top { display: none; }
 .en.said .en-won { opacity: 1; } .en.said .bo-sc { opacity: 0; border-color: transparent; } .en.burn.said .en-won i { animation: en-cool 2600ms cubic-bezier(0.3, 0, 0.6, 1) both; } @keyframes en-cool { from { opacity: 1; } to { opacity: 0; } } .en.done .en-won { opacity: 1; } .en.done .bo-sc { opacity: 0; } .en.look .en-won { opacity: 0; } .en.look .bo-sc { opacity: 1; }
 .en-top { border-bottom: 1px solid var(--hair); margin-bottom: 14px; } .en .bo-sc { border: 0; } .en .bo-ch { z-index: 1; } .en-low { flex: 1; display: flex; flex-direction: column; opacity: 0; } .en.done .en-low { opacity: 1; transition: opacity 420ms ease 160ms; }
 .en-fx { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; } .en-hdr { position: fixed; z-index: 4; width: 520px; height: 520px; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: transform, opacity; }
-.en .bo-r { min-height: 41px; } .en .lb-foot .btn { font-size: min(17px, 4.8vw / var(--tz)); } .en-st { flex: none; display: grid; place-items: center; } .en-st .stamp { width: 122px; height: 64px; margin: 0; }
+.lb-foot.two:has(> :nth-child(3)) { flex-wrap: wrap; } .lb-foot.two > .btn { min-width: 0; overflow-wrap: anywhere; } .lb-foot.two > :nth-child(3) { flex: 1 0 100%; } .en .bo-r { min-height: 41px; } .en .lb-foot .btn { font-size: min(17px, 4.8vw / var(--tz)); } .en-st { flex: none; display: grid; place-items: center; } .en-st .stamp { width: 122px; height: 64px; margin: 0; }
 .bo-sc.set *, .bo-sc.set > *::before { transition: none; }
 @media (prefers-reduced-motion: reduce) { .bo-sc > *, .bo-in, .bo-sc > *::before, .bo-in em { transition: none; } .en.burn.said .en-won i { animation: none; } }
 #main > .lb-note { margin: 0; } #main > .linkbtn { justify-self: start; }
@@ -9044,13 +9044,14 @@ window.SND = (function () {
   //
   // people(): everyone in the week, you first. week(w) = { d: seven days, w: wins, c: contest } or null; known = the last day
   // of this week they've told about (-1 = none yet); sc, past = their scores and days of the weeks before.
+  const scoredTo = (w, days) => { let k = -1; weekBits(byRules(w, days)).forEach((q, i) => { if (bitSum(q) > 0) k = i; }); return k; }; // east of New York it's tomorrow already, and what's done then counts: everywhere, or the chart and the scores would disagree
   const NO_WEEK = () => [0, 1, 2, 3, 4, 5, 6].map(() => [0, 0, 0, 0]);
   function people() {
     const W = lbWeek(), l = links(), my = myWeek(), M = l.length ? l.map((L) => L.mine) : duo ? [duo.mine] : [];
-    const me = { id: "me", kid: "me", name: "You", me: true, known: W.today, sc: Object.assign({}, ...M.map((m) => m.sc)), past: Object.assign({}, ...M.map((m) => m.past)) };
+    const me = { id: "me", kid: "me", name: "You", me: true, known: Math.max(W.today, scoredTo(W.week, my.days)), sc: Object.assign({}, ...M.map((m) => m.sc)), past: Object.assign({}, ...M.map((m) => m.past)) };
     me.week = (w) => (w === W.week ? { d: byRules(w, my.days), w: shared(my.wins), c: my.contest } : me.past[w] || null);
     return [me].concat(l.map((L, i) => {
-      const T = L.them, sc = { ...(T.sc || {}) }, known = T.week === W.week ? Math.min(W.today, Math.max(0, diffDays(W.week, nyAt(T.at).d))) : -1;
+      const T = L.them, sc = { ...(T.sc || {}) }, known = T.week === W.week ? Math.max(scoredTo(W.week, T.days), Math.min(W.today, Math.max(0, diffDays(W.week, nyAt(T.at).d)))) : -1;
       if (T.week && T.week < W.week && sc[T.week] == null) sc[T.week] = lbPoints(byRules(T.week, T.days)); // over, but not closed on their phone yet
       return { id: i, kid: linkId(L), name: L.name || "Them", L, known, at: T.at, sc, past: T.past || {}, week: (w) => (T.week === w ? { d: byRules(w, T.days), w: T.wins || [], c: T.contest } : (T.past || {})[w] || null) };
     }));
@@ -9200,10 +9201,15 @@ window.SND = (function () {
   }
   const boWait = (B, ms, f) => { if (reduceMotion && !B.slow) { f(); return; } B.tw.push({ o: {}, k: "x", to: 1, ms: 1, t: B.T + ms, f, e: linE }); boRun(B); };
   function boRun(B) { if (!B.raf) { B.last = performance.now(); B.raf = requestAnimationFrame((t) => boTick(B, t)); } }
-  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; B.tw = []; B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); }
+  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; B.tw = []; B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); boLook(B); }
+  // The moves are dropped, or the finger's chart is gone: what's looked at goes to where it was heading, at once. Half way, the scores would be old ones that look like today's
+  function boLook(B) {
+    if (B.back != null) B.day = B.back; B.back = B.scrub = null; const on = B.day >= 0; B.at = on ? B.day + 1 : null; B.dayA = B.bandA = on ? 1 : 0; for (let j = 0; j < 4; j++) B.kw[j] = B.kind < 0 || B.kind === j ? 1 : 0;
+    if (!B.end && B.l.length) B.finA = B.l[0].fin == null || B.kind >= 0 ? 0 : 1;
+  }
   function boTick(B, now) {
     B.raf = 0; if (!B.cv || !B.cv.isConnected) { boStop(B); if (B.gone) B.gone(); return; }
-    if (B.live && !B.live()) { if (B.gone) B.gone(); return; }
+    if (B.live && !B.live()) { if (B.gone) B.gone(); if (!B.end && !B.raf && B.tw.length) { boStop(B); boPaint(B); } return; }
     const dt = Math.max(0, Math.min(50, now - B.last)); B.last = now; B.T += dt; boBlack = !!B.end;
     B.tw.slice().forEach((a) => { if (B.T < a.t || !B.tw.includes(a)) return; if (a.from == null) a.from = a.o[a.k] || 0; const x = Math.min(1, (B.T - a.t) / a.ms); a.o[a.k] = a.from + (a.to - a.from) * a.e(x); if (x >= 1) { B.tw.splice(B.tw.indexOf(a), 1); if (a.f) a.f(); } });
     if (B.each) B.each(); if (B.run && B.plan) boStand(B, B.plan, B.plan.s);
@@ -9353,7 +9359,7 @@ window.SND = (function () {
     const N = boN || (boN = boardNow()), week = N.W.week;
     stampsDraw(main); if (lb.page === "replay" && !sheet.hidden) return;
     if (!bo || bo.week !== week) { if (bo) boStop(bo); bo = boMake(main, { week, dom: boDom, live: boLive, gone: boGone }); }
-    const B = bo, had = B.l; B.N = N; B.today = N.W.today; B.short = N.short; const fresh = B.cv !== cv; if (fresh) { B.cv = cv; B.html = {}; B.did = null; boTouch(B, cv); boMarks(B); }
+    const B = bo, had = B.l; B.N = N; B.today = N.W.today; B.short = N.short; const fresh = B.cv !== cv; if (fresh) { if (B.cv && (B.scrub != null || B.back != null)) boStop(B); B.cv = cv; B.html = {}; B.did = null; boTouch(B, cv); boMarks(B); }
     B.l = N.l.map((p, i) => { const w = had.find((x) => x.kid === p.kid); return Object.assign(w || { kid: p.kid, a: 1, r: 0, b: p.bits, t: p.T }, { name: p.name, me: !!p.me, i: i - 1, T: p.T, fin: p.fin, p }); });
     if (B.fitKey !== raceKept.key || B.cv !== B.fitCv) { B.fitCv = cv; B.fitKey = raceKept.key; boFit(B, boRoom()); } if (fresh && B.day >= 0) boDid(B);
     if (B.run && !B.run.again && B.l.length === Object.keys(B.plan.b).length && B.l.every((p) => B.plan.b[p.kid])) { boPaint(B); return; } // it carries on, and looks again when it's over
@@ -9544,13 +9550,13 @@ window.SND = (function () {
   const cheerList = () => links().flatMap((L) => { const at = cheerSaw(L), c = L.them.cheers || {}; return Object.keys(c).filter((k) => c[k] > at).map((id) => ({ id, at: c[id], L })); }).sort((a, b) => a.at - b.at);
   const cheerSeen = (l) => { l.forEach((x) => { x.L.saw = Math.max(cheerSaw(x.L), x.at); }); if (l.length) duoKeep(); };
   const newCheers = () => Math.min(5, cheerList().length);
-  // As one beat each: "Dad cheered your squat", or "Dad cheered 3 times"
+  // As one beat each: "Dad cheered your squat", or "Dad cheered 3 times". What they cheered may be gone (a set put right): then there's nothing to tell, and it's seen
   function cheerBeats() {
     const l = cheerList(); if (!l.length) return []; const my = boN ? boN.l[0].wins : [], last = addDays(lbWeek().week, -7), old = ((boN ? boN.l : people())[0].past[last] || {}).w || [], find = (id) => my.find((w) => winId(lbWeek().week, w) === id) || old.find((w) => winId(last, w) === id) || goalWon(id);
     const what = (id) => { const w = find(id), n = w && lowLift(String(w.n)); return !w ? (/\|week$/.test(id) ? "your week" : "") : w.k === "goal" ? (w.b ? "your weight goal" : "your " + n + " goal") : w.k === "best" ? "your " + n : w.k === "row" ? "your " + fmt(+w.n) + " m row" : w.k === "run" ? "your " + w.v + " days in a row" : "your weight"; };
-    return links().map((L) => { const c = l.filter((x) => x.L === L).map((x) => ({ ...x, t: what(x.id) })).filter((x) => x.t); if (!c.length) return null; const x = c[c.length - 1]; return { kid: linkId(L), by: L.name || "Them", id: x.id, at: x.at, n: Math.min(3, c.length), say: (L.name || "They") + " cheered " + (c.length > 1 ? c.length + " times" : x.t) }; }).filter(Boolean);
+    return links().map((L) => { const all = l.filter((x) => x.L === L), c = all.map((x) => ({ ...x, t: what(x.id) })).filter((x) => x.t); if (!c.length) { if (boN) cheerSeen(all); return null; } const x = c[c.length - 1]; return { kid: linkId(L), by: L.name || "Them", id: x.id, at: x.at, to: all[all.length - 1].at, n: Math.min(3, c.length), say: (L.name || "They") + " cheered " + (c.length > 1 ? c.length + " times" : x.t) }; }).filter(Boolean);
   }
-  const cheersTold = (l) => cheerSeen(l.map((c) => ({ L: links().find((L) => linkId(L) === c.kid), at: c.at })).filter((x) => x.L));
+  const cheersTold = (l) => cheerSeen(l.map((c) => ({ L: links().find((L) => linkId(L) === c.kid), at: c.to || c.at })).filter((x) => x.L));
   const stampHTML = (id, by, at) => '<canvas class="stamp"' + (lb.clap === id ? ' style="visibility:hidden"' : "") + ' data-id="' + esc(id) + '" data-by="' + esc(by) + '" data-at="' + (at || 0) + '" role="img" aria-label="' + esc(by) + ' cheered"></canvas>';
   // Cheer, or your stamp once you have. L = whose it is, when it isn't the first of the others
   const cheerBtn = (id, mine, label, L) => { const D = L || duo; return mine ? stampHTML(id, D.me || "Me", D.mine.cheers[id]) : '<button class="ch-key" data-action="lb-cheer" data-l="' + linkId(D) + '" data-w="' + esc(id) + '" aria-label="' + esc(label) + '">Cheer</button>'; };
@@ -9655,7 +9661,7 @@ window.SND = (function () {
   }
   // o.still: it's been drawn already (a cheer was given on it): as it ends
   function replayRun(still) {
-    const root = sheet.querySelector(".en"), cv = root && root.querySelector(".bo-cv"), L = weekLast(); if (!cv || !L) return; if (endT) endStop(); if (bo) boStop(bo); root.classList.remove("done", "said", "burn", "look");
+    const root = sheet.querySelector(".en"), cv = root && root.querySelector(".bo-cv"), L = weekLast(); if (!cv || !L) return; if (endT) endStop(); if (bo && bo.run) boGone(); if (bo) boStop(bo); root.classList.remove("done", "said", "burn", "look");
     const B = boMake(root, { cv, N: L, end: true, busy: !still, html: {}, dom: boDom, today: 6, slow: false, live: () => !document.hidden && lb.page === "replay" && !sheet.hidden, gone: () => { if (endT && endT.B === B && lb.page !== "replay") endStop(); else if (document.hidden && endT) endT.wait = true; } }), E = (endT = { B, L, root, fx: null }), low = root.querySelector(".en-low"), left = root.querySelector(".bo-left"), won = root.querySelector(".en-won"), top = root.querySelector(".en-top"), me = L.won.some((p) => p.me);
     B.l = L.l.map((p, i) => ({ kid: p.kid, name: p.name, me: !!p.me, i: i - 1, a: 1, r: 0, b: p.bits, t: 0, T: 7, fin: null, p, won: p.won, lit: 0 })); boTouch(B, cv);
     { const h = won.querySelector("h2"), t = h.firstChild.getBoundingClientRect().width, w = root.clientWidth; if (t > w) h.style.setProperty("--fit", ((w * 0.99) / t).toFixed(3)); } // as large as the screen lets a name be
@@ -9685,6 +9691,7 @@ window.SND = (function () {
     low.style.pointerEvents = "none"; drawDay(0);
   }
   function endStop() { const E = endT; endT = null; if (!E) return; boStop(E.B); if (E.fx) E.fx.stop(); hdrOn(false); document.querySelectorAll(".en-hdr").forEach((e) => e.remove()); }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && endT && endT.wait) { endT.wait = false; boRun(endT.B); } }); // left in the middle: it goes on from there
   // A tap goes to the end of it
   document.addEventListener("click", (ev) => { if (endT && lb.page === "replay" && !sheet.hidden && sheet.contains(ev.target) && endSkip()) { ev.stopPropagation(); ev.preventDefault(); } }, true);
   function endSkip() { const E = endT; if (!E || !E.B.busy) return false; const me = E.L.won.some((p) => p.me); if (E.fx) E.fx.stop(); E.fx = null; boStop(E.B); weekSeen(); replayRun(true); if (me) { feel("slam", { p: 1 }); tone("win"); } else feel("press"); return true; }
@@ -14234,7 +14241,7 @@ window.SND = (function () {
       restKnown = null;
       const sets = liveSets(w), pics = {}; let np0 = 0;
       sets.forEach((x) => { const e = x.ex, b = barOf(e); delete x.ex; if (b == null) return; const k = e.unit + b + "-" + barLoad(x.w, b, e.unit).join("-"); if (pics[k] == null && np0 < 6) { np0++; pics[k] = barShot(e, x.w); } if (pics[k]) x.p = k; });
-      bridge.live(JSON.stringify({ id: w.startedAt || 0, d, y: w.type, name: typeName(w.type) + " day", at: last ? last.x.t * 1000 : 0, need: last && last.x.kind !== "warm" ? restFor(last.e) : 0, till: touched + LIVE_FOR, sets, pics, duo: mateNative() }));
+      bridge.live(JSON.stringify({ id: w.startedAt || 0, d, y: w.type, name: typeName(w.type) + " day", at: last ? last.x.t * 1000 : 0, need: rep && rep.hf && rep.ph === "rest" && last ? Math.max(1, Math.round((rep.hf.to - last.x.t * 1000) / 1000)) : last && last.x.kind !== "warm" ? restFor(last.e) : 0, till: touched + LIVE_FOR, sets, pics, duo: mateNative() }));
     } catch (err) { /* the app itself has everything */ }
   }
   // The sets logged there, into the workout they belong to: each in the row it was shown for, else the next one free, else
@@ -14489,7 +14496,7 @@ window.SND = (function () {
     const e = takeEx(id), hold = !!e && isIso(e.name), kind = e ? kindOf(e) : ""; if (!e || rep || !kind || !canKind(kind)) return;
     const typing = np && np.t === "set" && np.id === id;
     if (!typing) fillPlanned(e);
-    const l = ensureSets(e), k = typing ? curIdx(e) : l.findIndex((x) => !isDone(x));
+    const l = ensureSets(e), k = typing && !(kind === "push" && isDone(l[curIdx(e)])) ? curIdx(e) : l.findIndex((x) => !isDone(x)); // it logs by itself: never over a set that's done
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
     rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
@@ -15089,7 +15096,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // ---- the set is over: the bar ran out ("bar"), a hand ("hand"), or the app was left ("away")
   function hfEnd(how) {
     const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
-    if (x.n === 1 && how === "bar" && (h.from || Math.max(h.was, x.best) > 3)) { hfBackTo(); return; } // one, then nothing for so long, isn't a set
+    if (x.n === 1 && (h.from || (how === "bar" && Math.max(h.was, x.best) > 3))) { hfBackTo(); return; } // one, then nothing for so long, isn't a set; nor is one out of a rest: a hand on its way to the phone, somebody getting up
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
     const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
@@ -15104,8 +15111,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function hfHide() { const x = rep, P = x.ph; if (P === "ready" || (P === "count" && !x.n && !x.hf.from)) repClose(true); else if (P === "count") hfEnd("away"); }
   // Stop, × or Back: everything's in the log already, and the rest goes on there
   function hfStop() {
-    const x = rep, h = x.hf, rest = x.ph === "rest"; if (x.ph === "count" && x.n) { hfEnd("hand"); return; }
-    hfQuit(); repClose(true); if (rest && wRest) { wRest.need = h.len; clearTimeout(restT); restT = setTimeout(restReady, Math.max(0, wRest.at + h.len * 1000 - Date.now())); }
+    const x = rep, h = x.hf; if (x.ph === "count" && x.n === 1 && h.from) hfBackTo(); const rest = x.ph === "rest"; if (x.ph === "count" && x.n) { hfEnd("hand"); return; }
+    hfQuit(); repClose(true); if (rest && wRest) { wRest.need = Math.max(1, Math.round((h.to - wRest.at) / 1000)); clearTimeout(restT); restT = setTimeout(restReady, Math.max(0, h.to - Date.now())); }
     if (!sheet.hidden && !sheetMode) drawWorkout();
   }
   function hfMore() { const h = rep && rep.hf, now = Date.now(); if (!h || h.k < 0) return; const left = Math.max(0, h.to - now); h.to = now + left + 15000; h.len = left ? h.len + 15 : 15; if (rep.ph === "go") { rep.ph = "rest"; hfDraw(); return; } h.act = null; hfLevel(); hfSec(Math.ceil((h.to - now) / 1000)); }
@@ -15151,7 +15158,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   const HF_D = '<svg class="hf-d" viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg>';
   function hfPut(t) { document.querySelectorAll("#rep .hf-d").forEach((s) => (s.innerHTML = hfNum(t))); }
   function hfBlocks(e) { // the sets: done ones with what they came to, the coming ones with last time's
-    const h = rep.hf, l = ensureSets(e); return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 6 ? "<small>last time</small>" : "") + "</i>"; }).join("");
+    const h = rep.hf, l = ensureSets(e); return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : "") + "</i>"; }).join("");
   }
   function hfDraw(how) {
     const o = document.getElementById("rep"), x = rep, h = x.hf, e = findEx(x.id), P = x.ph; if (!o || !e) return; const old = how === "in" && !reduceMotion ? o.querySelector(".rep-room > .rep-st") : null, end = P === "end", L = h.last; h.sec = null; h.act = null; h.an.forEach((a) => a.cancel()); h.an = [];
@@ -15190,7 +15197,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   // The end: every set on top of the one before, and what they come to together
   function hfSum(play) {
-    const o = document.getElementById("rep"), h = rep.hf, e = findEx(rep.id), st = o.querySelector(".hf-sky .rep-st"), l = doneSets(e).map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = ensureSets(e).filter((x) => isDone(x)).map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
+    const o = document.getElementById("rep"), h = rep.hf, e = findEx(rep.id), st = o.querySelector(".hf-sky .rep-st"), w = workSets(e), l = w.map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = w.map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
     st.style.cssText = "--of:" + N + ";--gap:" + (N > 45 ? 1 : 2) + "px"; st.innerHTML = all > 150 ? "<b>" + "<i></i>".repeat(150) + "</b>" : l.map((n) => '<b style="flex:' + n + '">' + "<i></i>".repeat(n) + "</b>").join("");
     o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "New best " + top : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
     if (!play || reduceMotion || !st.animate) return; let sum = 0; hfPut(""); const x = rep, bs = [...st.children];
@@ -15895,12 +15902,20 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   const KEPT_KEY = "hundred-days-hard.repLeft";
   function repAside() {
     if (!rep || rep.party || rep.typed || practice) return;
-    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? {} : { id: rep.id, s: rep.k }))); else repForget();
+    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? {} : { id: rep.id, s: rep.k, w: viewDate }))); else repForget();
   }
   function repForget() { try { localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
+  // Closed in the middle of a set, and it's the next day now: yesterday's workout is finished, but the set belongs to it
+  function repLate(x) {
+    const day = getDay(x.w), w = partsOn(day).find((y) => y.exercises.some((e) => e.id === x.id)), n = Math.round(x.n), auto = x.c === x.n ? { auto: w ? n : true } : {};
+    if (w) { const e = w.exercises.find((y) => y.id === x.id), l = e.setList || (e.setList = []), k = l[x.s] && !isDone(l[x.s]) ? x.s : l.length, o = l[l.length - 1]; const { done, ...was } = l[k] || { w: o ? o.w : 0 }; l[k] = { ...was, r: n, t: Math.floor(x.at / 1000), ...auto }; syncEx(e, bodyFinder()(x.w)); if (w.saved) autoMetricHabits(day, x.w); }
+    else quickAdd(x.w, x.k, { id: uid(), n, at: x.at, ...auto });
+    save(x.w); render(true); toast("Yesterday: " + kindN(x.k, n) + " saved");
+  }
   function repFound() {
     if (rep || pEl()) return; let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); } catch (e) { /* ignore */ } repForget();
     if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(Math.abs(Date.now() - x.at) < 2 * 36e5)) return;
+    if (x.id && /^\d{4}-\d\d-\d\d$/.test(x.w) && x.w < todayISO()) { repLate(x); return; }
     const K = KIND[x.k], n = Math.round(x.n), w = x.id && x.d === todayISO() ? peekDay(x.d).workout : null, ex = w && w.exercises.find((y) => y.id === x.id); if (x.id && !ex) return; // that workout is over
     if (ex) { if (!sheet.hidden) return; view = "today"; viewDate = x.d; render(true); openWorkout(); }
     const l = ex ? ensureSets(ex) : [], k = ex && l[x.s] ? x.s : -1;
