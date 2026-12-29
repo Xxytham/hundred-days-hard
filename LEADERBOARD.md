@@ -85,7 +85,7 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 - **Never explain what the board already shows.** No "Finish today and you're level with Theo", no "5 points behind". Show the scores side by side; people work it out.
 - **No big number with a caption under it** ("3rd / this week", "3 days / until Monday", "31 / days crossed off"). The owner calls it an AI cliche. A number sits in its row; a picture replaces the sentence.
 - **No place number for 1st to 5th**, the order shows it. From 6th on, a small number before the name.
-- **The clock** is the heading: `3d 04h 12m`, then `41:20:36` ticking in the last 48 hours, then `42:10`, larger, in the last hour. No words with it.
+- **The clock:** "3 days left" (v1.23, the same words on Now and here), then `41:20:36` ticking in the last 48 hours, then `42:10`, larger, in the last hour.
 
 ## Screens
 
