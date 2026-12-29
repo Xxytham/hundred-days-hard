@@ -1862,7 +1862,7 @@ html.big .wl-rest span { display: none; }
 .rw-ses { margin: 0; font-size: 15px; color: var(--dim); }
 .rw-ses b { color: var(--ink); }
 .rw-dist { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--hair); padding-bottom: 6px; }
-.rw-dist b { font-family: var(--font-display); font-size: 34px; font-weight: 900; line-height: 1; }
+.rw-dist b { font-family: var(--font-display); font-size: min(34px, 11vw / var(--tz)); font-weight: 900; line-height: 1; }
 .rw-time { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.25fr) auto minmax(0, 1.25fr); align-items: end; gap: 4px; }
 .rw-tb { min-width: 0; padding: 8px 6px 6px; border: 0; background: var(--sq); color: var(--ink); text-align: center; box-shadow: inset 0 -4px 0 transparent; }
 .rw-tb.on { box-shadow: inset 0 -4px 0 var(--blue); }
@@ -2273,7 +2273,7 @@ body.on-today #main { gap: 16px; }
 .hund.small { display: block; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; } .hund > p { margin: 0 0 10px; } .hund.rb-hund > p { margin: 14px 0 0; } .hund.small .cells { display: grid; } .cells i.t.rd { background: var(--red); }
 .hgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--ink); }
 .hg { min-width: 0; min-height: 88px; padding: 12px 12px 12px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; align-items: center; gap: 6px 8px; text-align: left; }
-.hg:nth-child(even) { padding: 12px 0 12px 12px; border-left: 1px solid var(--hair); } .hg > b { font-size: 16px; font-weight: 600; }
+.hg:nth-child(even) { padding: 12px 0 12px 12px; border-left: 1px solid var(--hair); } .hg > b { font-size: min(16px, 5.4vw / var(--tz)); font-weight: 600; }
 .hg-v { grid-column: 1 / -1; font-family: var(--font-display); font-size: min(30px, 9.4vw / var(--tz)); font-weight: 800; line-height: 1; white-space: nowrap; min-height: 1em; } .hg-v small { font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--dim); } .hg-v .sgn { font-family: var(--font-body); font-weight: 600; }
 .hg > b:has(+ .hg-v) { grid-column: 1 / -1; } .hg-v small.none { font-size: min(14px, 4.4vw / var(--tz)); font-weight: 500; } .hg-v small.fit { font-size: min(14px, 4vw / var(--tz)); } .hg .spark { width: 48px; height: 19px; }
 .hp-top { position: sticky; top: var(--st); z-index: 21; display: flex; align-items: center; gap: 4px; min-height: 50px; margin: -8px 0 -10px; background: var(--wall); box-shadow: 0 calc(-1 * var(--st)) 0 var(--wall); }
@@ -5395,6 +5395,11 @@ window.SND = (function () {
     movedAt = performance.now();
     if (!reduceMotion && els[0].animate) els.forEach((e) => { e.gliding = e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: ms || 240, easing: SETTLE }); });
     return d;
+  }
+  // A card on Now put away: it goes, and what was under it closes up. draw() is what takes it off the page
+  function putAway(el, draw) {
+    const card = main.contains(el) && el.closest("#main > *"), n = card ? after(card).length : 0; if (!n || reduceMotion || !card.animate) { draw(); return; }
+    card.inert = true; card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "ease-out", fill: "forwards" }).onfinish = () => { const y0 = topOf(card.nextElementSibling); draw(); const l = [...main.children].slice(-n); if (l.length === n) glide(l, y0); };
   }
   // A tap is for what was under the finger as it came down. If the page moved or was redrawn before the finger was up again
   // (the coach's note landing, a sync, a done row leaving), the click lands on whatever is there now: this finds what was meant.
@@ -15681,7 +15686,7 @@ window.SND = (function () {
         break;
       }
       case "now-lift": { if (el.dataset.at) takePart(viewDate, +el.dataset.at); const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
-      case "moved-ok": movedSeen(); render(true); break;
+      case "moved-ok": movedSeen(); putAway(el, () => render(true)); break;
       case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); feel(d.habits[el.dataset.id] ? "undo" : "mark"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
       case "open-settings": {
         const k = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; setGo(setPageOf(k), k);
@@ -15767,16 +15772,16 @@ window.SND = (function () {
         toast("Added");
         break;
       }
-      case "offer-skip": S().autoOffered = true; save("settings"); render(true); break;
+      case "offer-skip": S().autoOffered = true; save("settings"); putAway(el, () => render(true)); break;
       case "wo-n": woChoice = +el.dataset.v; render(true); break;
       case "wo-on":
         S().workoutOffered = true; setTargets({ workoutsTarget: woChoice || workoutsTarget() }); reTick(); render(true);
         if (bridge && healthMissing().includes("workouts")) bridge.healthConnect(); else healthSync();
         toast("Workouts a day: " + workoutsTarget());
         break;
-      case "wo-skip": S().workoutOffered = true; save("settings"); render(true); break;
+      case "wo-skip": S().workoutOffered = true; save("settings"); putAway(el, () => render(true)); break;
       case "round-view": openRound(el.dataset.n); break;
-      case "finish-dismiss": S().finishDismissed = S().startDate; save("settings"); render(true); break;
+      case "finish-dismiss": S().finishDismissed = S().startDate; save("settings"); putAway(el, () => render(true)); break;
       case "new-round": openNewRound(); break;
       case "cd-mode": S().countdownOff = el.dataset.v === "off" ? true : undefined; if (!S().countdownOff) delete S().countdownOff; save("settings"); toast(countdownOn() ? COUNTDOWN.name + " countdown on" : COUNTDOWN.name + " countdown off"); render(true); break;
       case "su-task": { const id = el.dataset.id; draft.tasks = draft.tasks.includes(id) ? draft.tasks.filter((x) => x !== id) : draft.tasks.concat(id); render(true); break; }
@@ -16131,7 +16136,7 @@ window.SND = (function () {
       case "rep-go": repReady(); break;
       case "test-open": testOpen(el); break;
       case "test-x": testClose(); break;
-      case "test-no": testNo(); render(true); break;
+      case "test-no": testNo(); putAway(el, () => render(true)); break;
       case "test-age": testAgeBy(+el.dataset.d); break;
       case "test-sex": S().sex = el.dataset.v; S().birthYear = new Date().getFullYear() - meAge; save("settings"); test.ph = "start"; testDraw(); break;
       case "test-go": testGo(el); break;
