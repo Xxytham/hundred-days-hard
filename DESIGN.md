@@ -97,7 +97,7 @@ They're objects: no glow, no gradient that isn't light on a material, and small 
 
 On the day's bar, green is food on target, and a thin white plate is food logged (v1.20).
 
-**Training together (v1.20)** is that same bar, thin, over every page while the two of you lift: you on the left, them on the right, a plate for each finished set, a little apart for each lift, gold for a new best. It isn't a scoreboard: it says what each is doing now (a set for a moment, then the rest) and nothing else. It's the one thing that may stay over other pages, so it's quiet: nothing on it loops, only what's new moves, and their new best shines in it instead of filling the screen. Opened, the bar is large with both workouts under it, set by set. The end is one of the big moments: every plate slides on, faster and faster, the number climbs with them, and it all comes down at once.
+**Training together (v1.20)** is that same bar, thin, over every page while the two of you lift: you on the left, them on the right, a plate for each finished set, a little apart for each lift, gold for a new best. It isn't a scoreboard: it says what each is doing now (a set for a moment, then the rest) and nothing else. It's the one thing that may stay over other pages, so it's quiet: nothing on it loops, only what's new moves, and their new best shines in it instead of filling the screen. Opened, the bar is large with both workouts under it, set by set. The end is one of the big moments: every plate slides on, faster and faster, the number climbs with them, and it all comes down at once. **With three of you (v1.22)** everyone has a bar of their own, loaded from the left, side by side in the same strip: the name in grey, what they're doing in ink over it. When there isn't room for both, the word "rest" goes, never the name. The page with everyone is one under the other, not three columns, because a lift's name needs the width.
 
 Numbers are for scores, pictures for everything else. If the bar already says it, don't print it again.
 
@@ -207,7 +207,7 @@ A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000
 
 What someone gets in two seconds: who's ahead (the pads), today's fight (the bar), and where the points come from: one list with the rule in the middle and both of you beside it. All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. Only the belt opens something. Nothing hidden behind a number.
 
-"3 days left"; on Sunday evening it's a clock that grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
+"3 days left"; on Sunday evening it's a clock that grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. Adding a third person (v1.22) is three phones: the ones that are here stand filled, the others are outlines in blue (not there yet) with what's still to be tapped on them; then the number as wide as the screen, and three names that turn from Checking to Same. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
 
 Motion here answers news. On opening, only what's new since you last looked moves: those plates slide on, the bar tips, the pad's page turns. Nothing new, nothing moves.
 
