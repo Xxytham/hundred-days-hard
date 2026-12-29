@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.24 · The Day 100 update: your round gets an ending
+- Cross off your last day and watch the whole round land.
+- Then slide a finger over the squares to see each day.
+- Miss it, or want it again? Your round's breakdown, Play ending. Earlier rounds have one too.
+- Works for any length, not only 100.
+
 ## v1.23 · The Swap update: another exercise in its place
 - Machine taken? Tap ⋯, Swap.
 - Same workout as last time: Start is on the first page.

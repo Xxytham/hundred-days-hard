@@ -18,7 +18,7 @@ The owner (v1.16): "Cut down on the sounds for now, let's focus on haptics. I cu
 
 ## Sounds
 
-Four, and no more without the owner asking: `rest` (you're rested), `day` (the day's crossed off), `best` (a new best: in the log, at the counter's end, a new age in the test), `win` (a party's winner, a week you won on the Leaderboard, and since v1.20 the end of training together). One instrument for all of them: a felt-struck, bronze, slowly fading note in a large quiet room. Nothing scratchy, nothing for a tap.
+Four, and no more without the owner asking: `rest` (you're rested), `day` (the day's crossed off), `best` (a new best: in the log, at the counter's end, a new age in the test), `win` (a party's winner, a week you won on the Leaderboard, since v1.20 the end of training together, since v1.24 the last day of a round landing). One instrument for all of them: a felt-struck, bronze, slowly fading note in a large quiet room. Nothing scratchy, nothing for a tap.
 
 - `window.SND` is a `<script>` of its own between `MOVE` and the app: `play(name, ms)`, `cut(seconds)`, `render(name, seconds)` for the tests. No files; it works offline. It sleeps once the last note has faded.
 - **`SND.warm()` (v1.22):** the room the notes ring in takes a while to work out, and used to stop the marker half way across the day. It's done ahead, 3 ms at a time while nothing else goes on, 3.5 s after opening (`toneWarm()`, only with sounds on), and the sound is put to sleep again.
