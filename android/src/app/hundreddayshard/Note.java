@@ -136,7 +136,8 @@ final class Note {
         p.pic = () -> Paper.cheer(c, who);
         p.open = () -> Paper.cheerBig(c, who);
         Notification.Builder b = new Notification.Builder(c, channel(c, "cheers")).setContentTitle(p.says).setContentText(what).setContentIntent(open(c, 15, where)).setAutoCancel(true);
-        send(c, CHEER, b, p);
+        b.setCustomContentView(view(c, p, false)).setCustomBigContentView(view(c, p, true)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setStyle(new Notification.DecoratedCustomViewStyle());
+        c.getSystemService(NotificationManager.class).notify(who, CHEER, b.build()); // one for each person, so theirs don't push each other out
     }
 
     static void update(Context c, String version, String name, String about) {
@@ -250,7 +251,7 @@ final class Note {
         int now = Left.done(s), fresh = 0;
         for (String g : order) fresh += isTask(s, g) ? 1 : 0;
         int up = race == null ? 0 : Left.points(s, now) - Left.points(s, Math.max(0, now - fresh));
-        p.big += (up > 0 ? ". +" + up + ", you\u00a0" + race[0] + ", " + s.optJSONObject("race").optString("n", "them") + "\u00a0" + race[1] : "");
+        p.big += (up > 0 ? ". +" + up + ", you\u00a0" + race[0] + ", " + s.optJSONObject("race").optString("n", "them") + "\u00a0" + race[1] + (race.length > 2 ? ", " + s.optJSONObject("race").optJSONObject("u").optString("n", "them") + "\u00a0" + race[2] : "") : "");
         p.rows = Left.rows(s);
         return p;
     }
@@ -313,7 +314,7 @@ final class Note {
     /** The four kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
     static final String[] KINDS = {"goals", "evening", "cheers", "updates"};
     private static final String[][] SAYS = {{"Goals and your day", "When you reach a goal, reach your calorie range or finish every task while the app is closed"},
-            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Cheers", "When the one you're head to head with cheers"}, {"Updates", "When there's a new version of the app"}};
+            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Cheers", "When someone you're head to head with cheers"}, {"Updates", "When there's a new version of the app"}};
 
     static void channels(Context c) { for (String id : KINDS) channel(c, id); }
 
