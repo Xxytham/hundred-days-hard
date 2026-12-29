@@ -1,24 +1,25 @@
 #!/usr/bin/env node
 // Three people in one week, from end to end: three phones (three browsers) and the real server code on this computer.
-//   node bench/trio.mjs [join,once,back,evil,old,quiet,live] [--shots=<folder>]
+//   node bench/trio.mjs [join,once,back,evil,old,quiet,live,far] [--shots=<folder>]
 //   join   two who are paired add a third on a Wednesday: the same number, the same three scores, a cheer to one, Monday, one leaves
 //   once   three tap Pair at the same moment: the one left over is told, then it's one more tap for the two
 //   back   leaving and pairing again brings the old weeks back; whoever left can be added again
 //   evil   a server that lies: its own phone in the middle, a key swapped, a stranger as the one you're paired with, a yes nobody gave
 //   old    v1.21 on one of the phones, and what v1.21 left on this one
 //   quiet  no signal, the app closed right after a yes, a cancel at the last moment, a fourth phone
+//   far    a party of the three from three places, each other's goals, what the phone is handed for while the app is closed
 //   live   all three train at once: the bar in three parts, the page with everyone, a cheer to one, the end
 import { chromium, checkout, serve, open, ROOT } from "./lib.mjs";
 import { serve as cloud, db } from "../server/local.mjs";
-const args = process.argv.slice(2), want = (args.find((a) => !a.startsWith("--")) || "join,once,back,evil,old,quiet,live").split(","), shots = (args.find((a) => a.startsWith("--shots=")) || "").slice(8);
+const args = process.argv.slice(2), want = (args.find((a) => !a.startsWith("--")) || "join,once,back,evil,old,quiet,live,far").split(","), shots = (args.find((a) => a.startsWith("--shots=")) || "").slice(8);
 const c = checkout("work"), s = await serve(c.out), browser = await chromium.launch(); let bad = 0, v21 = null;
 const ok = (n, yes, more) => { if (!yes) bad++; console.log((yes ? "ok   " : "BAD  ") + n + (yes || more == null ? "" : ": " + (typeof more === "string" ? more : JSON.stringify(more)).slice(0, 1200))); };
 const REAL = Date.now, WED = Date.parse("2026-12-30T18:00:00-05:00"), MON = Date.parse("2027-01-04T08:00:00-05:00"), WEEK = "2026-12-28", DAYS = { Alex: 40, Dad: 25, Kim: 12 };
 const older = async () => { if (!v21) { const k = checkout("0987149"); v21 = { k, s: await serve(k.out) }; } return v21.s.url; }; // v1.21, as it was released
 // room: phones that share a clock. ip: the network it's on
 const room = (ip, now = WED) => ({ ip, now, skip: 0, t0: REAL() });
-async function phone(R, name, { evil, url = s.url, theme = "onyx", size, big = 1.3, more, scale = shots ? 2 : 1, ip, days } = {}) {
-  const p = await open(browser, url, { days: days || DAYS[name] || 20, frozen: R.now + (REAL() - R.t0) + R.skip, duo: false, runs: true, theme, size, scale, more }); Object.assign(p, { sent: [], name, R, evil, ip: ip || R.ip });
+async function phone(R, name, { evil, edit, url = s.url, theme = "onyx", size, big = 1.3, more, scale = shots ? 2 : 1, ip, days } = {}) {
+  const p = await open(browser, url, { days: days || DAYS[name] || 20, frozen: R.now + (REAL() - R.t0) + R.skip, duo: false, runs: true, theme, size, scale, more, edit }); Object.assign(p, { sent: [], name, R, evil, ip: ip || R.ip });
   await p.ctx.route("https://board.hundred-days-hard.workers.dev/**", async (r) => {
     const q = r.request(), path = new URL(q.url()).pathname, text = q.postData() || ""; if (p.offline) return r.abort(); p.sent.push(path + " " + text);
     const real = async (t = text, ip = p.ip) => { Date.now = () => R.now + (REAL() - R.t0) + R.skip; const a = cloud(q.method(), path, t, ip); Date.now = REAL; const x = await a; return { status: x.status, body: await x.text() }; };
@@ -168,6 +169,17 @@ S.live = async () => {
   await a.page.evaluate(() => document.querySelectorAll('#mate-pg [data-action="mate-cheer"]')[1].click()); ok("a cheer lands with the one it's for", await wait(k, () => !!document.querySelector(".mt-ch"), null, 12000)); await nap(k, 500); await snap(k, "45-cheered"); await nap(b, 4000); ok("and never with the other one", !(await b.page.$(".mt-ch")) && !(await b.page.evaluate(() => /cheered/.test((document.querySelector("#toast") || {}).innerText || "")))); await snap(a, "46-cheer-given"); ok("the other one can still be cheered", (await a.page.$$('#mate-pg [data-action="mate-cheer"]')).length === 1); await press(a, "mate-x");
   await press(b, "w-save"); await press(a, "w-save"); await nap(a, 5000); ok("one still lifts: no end yet", !(await a.page.$("#mate-pg.mt-end:not([hidden])")) && /Dad Done/.test(await text(a, "#mate")), await text(a, "#mate")); await press(k, "w-save"); const fin = await Promise.all(l.map((p) => wait(p, () => !!document.querySelector("#mate-pg.mt-end:not([hidden])"), null, 15000))); ok("the last one done: the end, on all three", fin.every(Boolean), fin); await nap(a, 600); await snap(a, "47-coming"); await nap(a, 3200); await snap(a, "48-end"); await nap(k, 200); await snap(k, "49-end-small"); const sum = await Promise.all(l.map((p) => text(p, "#mate-pg h2"))); ok("the same number on all three", new Set(sum).size === 1 && /\d/.test(sum[0]), sum); ok("everyone's best set", /You .* Dad .* Kim/.test(await text(a, "#mate-pg")), await text(a, "#mate-pg")); ok("nothing past the edge there", !(await over(a, "#mate-pg *")).length && !(await over(k, "#mate-pg *")).length, [await over(a, "#mate-pg *"), await over(k, "#mate-pg *")]);
   await press(a, "mate-x"); await a.page.reload({ waitUntil: "load" }); await nap(a, 5000); ok("the end comes once", !(await text(a, "#mate-pg"))); const all = l.flatMap((p) => p.sent).filter((x) => x.startsWith("/live")).join(); ok("nothing readable in it", all.length > 1000 && !/Bench|pulldown|Kim/.test(all)); await end(...l);
+};
+
+S.far = async () => {
+  const goal = (n, w) => (d) => { d.goals = { updatedAt: 1, list: [{ id: "g" + n, name: n + " bench", focus: "", steps: [], sh: true, aim: { k: "lift", ex: "Bench press", w, r: 1, u: "lb", on: "2026-12-10" } }] }; }, R = room("3.3.3.1"), [a, b, k] = await Promise.all([["Alex", 300], ["Dad", 305], ["Kim", 310]].map(([n, w]) => phone(R, n, { edit: goal(n, w) }))), l = [a, b, k]; await three(a, b, k); await news(...l);
+  await a.page.evaluate(() => document.querySelector('.tab[data-tab="history"]').click()); await nap(a, 300); await a.page.evaluate(() => { const b = document.createElement("button"); b.dataset.action = "hist-go"; b.dataset.k = "goals"; b.dataset.h = "goals"; document.body.appendChild(b); b.click(); b.remove(); }); await nap(a, 400); const tabs = await a.page.evaluate(() => [...document.querySelectorAll(".gl-tabs button")].map((e) => e.innerText)); ok("goals: a name for each", tabs.join() === "You,Dad,Kim", [tabs, (await text(a, "#main")).slice(0, 200)]);
+  if (tabs.length === 3) for (const [i, w] of [[1, 305], [2, 310]]) { await tap(a, ".gl-tabs button:nth-child(" + (i + 1) + ")", 400); const t = await text(a, "#main"); ok("and theirs under it, only to read", t.includes(String(w)) && !/New goal/.test(t), t.slice(0, 300)); await snap(a, "50-goals-" + i); }
+  // What the native side is given as the app is left
+  await a.page.evaluate(() => { window.__b.calls.length = 0; window.dispatchEvent(new Event("pagehide")); }); const nat = await a.page.evaluate(() => JSON.parse(window.__b.calls.filter((x) => x.startsWith("duo ")).pop().slice(4))); ok("the phone gets both, for cheers with the app closed", nat.length === 2 && nat.map((x) => x.name).join() === "Dad,Kim" && nat[0].lock !== nat[1].lock && nat.every((x) => x.id.length === 32 && x.key.length === 64 && x.lock.length === 64), nat.map((x) => Object.keys(x).join()));
+  // A party from three different places. Whoever starts is told about on both of the others' phones, and all three find each other
+  a.ip = "31.0.0.1"; b.ip = "32.0.0.1"; k.ip = "33.0.0.1"; await a.page.evaluate(() => document.querySelector('.tab[data-tab="today"]').click()); await press(k, "party-open", 400); await press(k, "party-own", 100); if (await k.page.$('#party [data-action="party-ok"]')) await press(k, "party-ok"); await press(k, "pn-link", 1500); ok("it says who can come from anywhere", /Alex and Dad can be anywhere|Dad and Alex can be anywhere/.test(await text(k, "#party")), await text(k, "#party")); await snap(k, "51-party");
+  for (const p of [a, b]) { await p.page.evaluate(() => { document.querySelector('.tab[data-tab="today"]').click(); window.__onResume(); }); ok(p.name + " is told", await wait(p, () => /Kim is waiting in Party/.test(document.querySelector("#main").innerText)), (await text(p, "#main")).slice(0, 200)); await press(p, "party-join", 300); } ok("all three find each other", await wait(k, () => document.querySelectorAll("#party .pn-p").length === 3, null, 9000), await text(k, "#party")); await press(k, "pn-lock"); const n = await Promise.all(l.map(async (p) => { await wait(p, () => !!document.querySelector("#party .pn-num"), null, 9000); return (await text(p, "#party .pn-num")).replace(/\s/g, ""); })); ok("with one number, as for any three", new Set(n).size === 1 && /^\d{6}$/.test(n[0]), [n, await text(a, "#party")]); await snap(k, "52-party-three"); await end(...l);
 };
 
 await Promise.all(want.map((w) => S[w]().catch((e) => ok(w + " ran to its end", false, String(e.stack || e).slice(0, 900)))));
