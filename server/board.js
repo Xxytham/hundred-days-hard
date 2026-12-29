@@ -53,7 +53,7 @@ async function pair(req, env, now) {
     const n = await DB.prepare("SELECT COUNT(*) AS n FROM waits WHERE net = ? AND at > ?").bind(net, now - ALIVE).first();
     if (n.n >= 20) return no("busy", 429);
     await DB.prepare("INSERT INTO waits (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now).run();
-    if (b.three) await DB.batch([DB.prepare("DELETE FROM thirds WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO thirds (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)]);
+    if (b.three) await DB.batch([oldThirds(DB, now), DB.prepare("INSERT INTO thirds (id, net, c, at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.c, now)]);
   } else {
     // The network has to stay the same until they've found each other
     if (!me.peer && me.net !== net) await DB.prepare("UPDATE waits SET net = ? WHERE id = ?").bind(net, b.id).run();
@@ -81,6 +81,9 @@ async function pair(req, env, now) {
 // ---------- a third person ----------
 // Someone who can be added: looking for a pair right now, with an app that knows how
 const NEWONE = " WHERE net = ?1 AND at > ?2 AND peer IS NULL AND gone = 0 AND EXISTS (SELECT 1 FROM thirds t WHERE t.id = waits.id AND t.room IS NULL AND t.gone = 0)";
+// Half a day for a room that came to nothing. One with a yes in it stays a month: a phone that was closed right after its yes, and is opened days
+// later, still hears that all three said it, or the others would be a week of three with somebody who doesn't know
+const oldThirds = (DB, now) => DB.prepare("DELETE FROM thirds WHERE at < ?1 AND (ok = 0 OR at < ?2)").bind(now - DAY / 2, now - 30 * DAY);
 // What a phone that has found nobody is told: it's the third of a pair now, or what the others here are doing
 async function around(DB, id, net, now) {
   const t = await DB.prepare("SELECT room FROM thirds WHERE id = ?").bind(id).first(); if (t && t.room) return { three: true };
@@ -100,7 +103,7 @@ async function three(req, env, now) {
     const net = await sha("net|" + netOf(req.headers.get("cf-connecting-ip") || ""));
     if (!me) {
       const n = await DB.prepare("SELECT COUNT(*) AS n FROM thirds WHERE net = ? AND at > ? AND door <> ''").bind(net, now - ALIVE).first(); if (n.n >= 20) return no("busy", 429);
-      await DB.batch([DB.prepare("DELETE FROM thirds WHERE at < ?").bind(now - DAY / 2), DB.prepare("INSERT INTO thirds (id, net, door, c, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.door, b.c, now)]); me = await mine(); if (!me || me.c !== b.c) return no("gone", 409);
+      await DB.batch([oldThirds(DB, now), DB.prepare("INSERT INTO thirds (id, net, door, c, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING").bind(b.id, net, b.door, b.c, now)]); me = await mine(); if (!me || me.c !== b.c) return no("gone", 409);
     } else if (me.door && (me.net !== net || now - me.at > 2500)) await DB.prepare("UPDATE thirds SET at = ?, net = ? WHERE id = ?").bind(now, net, b.id).run();
     const pal = me.door && (await DB.prepare("SELECT id FROM thirds WHERE door = ? AND id <> ? AND net = ? AND room IS NULL AND gone = 0 AND at > ? ORDER BY at DESC LIMIT 1").bind(me.door, b.id, net, now - ALIVE).first());
     const one = await DB.prepare("SELECT id FROM waits" + NEWONE + " ORDER BY at DESC LIMIT 1").bind(net, now - ALIVE).first();

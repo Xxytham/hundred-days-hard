@@ -8407,13 +8407,13 @@ window.SND = (function () {
     const got = l.filter((x) => linksAll().includes(x.D)); if (!got.length) return l[0].r; // left meanwhile
     lb.fail = !got.some((x) => x.r.ok);
     got.filter((x) => x.r.ok && !x.r.gone).forEach((x) => { const { D, r, box, sig } = x;
-      lb.at = Date.now(); lb.skew = Math.abs(r.now - Date.now()) > 20000 ? r.now - Date.now() : 0; lbWk = null; if (lbWeek().week !== m.week) lb.again = true; // the clock here was off: that was the wrong week's box
+      const off = r.now - Date.now(); lb.at = Date.now(); lb.skew = Math.abs(off) > 20000 && Math.abs(off) < 8 * 86400000 ? off : 0; lbWk = null; if (lbWeek().week !== m.week) lb.again = true; // the clock here was off: that was the wrong week's box
       if (box) { D.n++; D.wrote = Date.now(); lbSent.set(D, sig); }
       const T = r.box ? cleanBox(unseal(from64(D.key), r.box)) : null;
       if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { x.news = !D.them || T.n > D.them.n; D.them = T; D.name = T.name; delete D.wait; rulesAgree(D); } // an older box handed over again is ignored
       duoKeep(); mateGot(D, r.live, r.now);
     });
-    got.filter((x) => x.r.gone).forEach((x) => duoOver(x.D, themName(x.D) + (duo2 ? " left" : " left the head to head")));
+    got.filter((x) => x.r.gone).forEach((x) => duoOver(x.D, (x.D.name || "Them") + (duo2 ? " left" : " left the head to head")));
     if (!duo) return { ok: true, gone: true };
     const ok = got.some((x) => x.r.ok);
     drawStrip(); lbDraw(true); if (view === "race") { if (sheet.hidden) render(); } else idle(raceWarm); partyNoted();
@@ -8442,7 +8442,7 @@ window.SND = (function () {
   }
   // Three people count by one Monday, or the scores of one week would mean two things
   function rulesFrom(from) {
-    linksAll().filter((D) => D.from !== from).forEach((D) => { D.from = from; lb.again = true; Object.keys(D.mine.past).filter((k) => k >= from).forEach((k) => { delete D.mine.past[k]; delete D.mine.sc[k]; }); }); // closed here by the old rules before this phone had heard: counted again
+    linksAll().filter((D) => D.from !== from).forEach((D) => { D.from = from; lb.again = true; Object.keys(D.mine.past).filter((k) => k >= from && addDays(k, 6) >= D.since).forEach((k) => { delete D.mine.past[k]; delete D.mine.sc[k]; }); }); // closed here by the old rules before this phone had heard: counted again
   }
   setInterval(() => { if (document.hidden) return; partyNoted(); if (view === "race" || Date.now() - (lb.tried || 0) > 50000) lbSend(); }, 15000); // while you're looking at it; anywhere else once a minute, whether the last one got through or not
   // One of the others is in Party, waiting for you
@@ -8470,8 +8470,8 @@ window.SND = (function () {
   function oldLinks() { try { const l = JSON.parse(localStorage.getItem(PAST_KEY) || "[]"); return Array.isArray(l) ? l.filter((x) => x && x.m && x.sc) : []; } catch (e) { return []; } }
   const oldKeep = (l) => { try { if (l.length) localStorage.setItem(PAST_KEY, JSON.stringify(l)); else localStorage.removeItem(PAST_KEY); } catch (e) { /* ignore */ } };
   function linkPast(D) {
-    if (!D.mine || !Object.keys(D.mine.sc).length) return; const m = to64(backMark(D.key));
-    oldKeep(oldLinks().filter((x) => x.m !== m).concat({ m, name: D.name, me: D.me, since: D.since, till: todayISO(), sc: D.mine.sc, past: D.mine.past, cheers: D.mine.cheers, them: (D.them || {}).sc || {} }).slice(-40));
+    if (!D.mine || !Object.keys(D.mine.sc).length) return; const m = to64(backMark(D.key)), T = D.them || {}, done = T.week && T.week < lbWeek().week ? { [T.week]: lbPoints(byRules(T.week, T.days)) } : {}; // their last week, when their phone never said how it closed
+    oldKeep(oldLinks().filter((x) => x.m !== m).concat({ m, name: D.name, me: D.me, since: D.since, till: todayISO(), sc: D.mine.sc, past: D.mine.past, cheers: D.mine.cheers, them: { ...done, ...T.sc } }).slice(-40));
   }
   // The marks as they cross, inside the yes of a new pairing: worked out anew with its key, so they mean nothing anywhere else
   const backTag = (m, key) => toHex(hashOf(from64(m), key, "again")).slice(0, 24), backMarks = (key) => oldLinks().slice(-6).map((x) => backTag(x.m, key)).concat(Array.from({ length: 6 }, () => toHex(nacl.randomBytes(12)))).slice(0, 6); // always six, so how many there were isn't told
@@ -8601,15 +8601,15 @@ window.SND = (function () {
   // Cancelled after a yes: unless all three had said it, and then it's done
   async function threeStop() {
     const t = tr; if (!t) return; if (!t.yes) { threeEnd(); return; }
-    const r = await boardAsk("/three", "POST", { id: t.id, c: t.c, gone: 1 }); if (tr !== t) return;
+    const r = await boardAsk("/three", "POST", { id: t.id, c: t.c, gone: 1 }); if (tr !== t) return; if (r.error && r.error !== "gone") { t.off = true; lbDraw(true); return; }
     if (r.room && r.done) threeMeet(t, r); else threeEnd("", true);
   }
-  const threeKeep = (t) => { try { if (!t) localStorage.removeItem(THREE_KEY); else localStorage.setItem(THREE_KEY, JSON.stringify({ at: t.at, id: t.id, c: t.c, set: t.set, name: t.name, weight: t.weight, s: t.s, palC: t.palC, pal: t.pal, pk: Object.fromEntries(Object.entries(t.pk).map(([c, k]) => [c, to64(k)])) })); } catch (e) { /* ignore */ } };
+  const threeKeep = (t) => { try { if (!t) localStorage.removeItem(THREE_KEY); else localStorage.setItem(THREE_KEY, JSON.stringify({ at: t.at, id: t.id, c: t.c, box: t.box, set: t.set, name: t.name, weight: t.weight, s: t.s, palC: t.palC, pal: t.pal, pk: Object.fromEntries(Object.entries(t.pk).map(([c, k]) => [c, to64(k)])) })); } catch (e) { /* ignore */ } };
   // Closed between its yes and the others': asked once more, without a page
   function threeBack() {
     let t = null; try { t = JSON.parse(localStorage.getItem(THREE_KEY) || "null"); } catch (e) { /* none */ } if (!t || !t.set || tr || pr) return;
     tr = { ...t, ph: "back", yes: true, shows: {}, bx: {}, pk: Object.fromEntries(Object.entries(t.pk).map(([c, k]) => [c, from64(k)])) };
-    if (Date.now() - t.at > 11 * 3600000 || (t.pal ? !duo || duo.key !== t.pal.key : duo && !linksAll().every((d) => Object.values(t.pk).includes(d.key)))) { threeEnd("", true); return; }
+    if (Date.now() - t.at > 29 * 86400000 || (t.pal ? !duo || duo.key !== t.pal.key : duo && !linksAll().every((d) => Object.values(t.pk).includes(d.key)))) { threeEnd("", true); return; }
     threeAsk();
   }
   // What this phone tells each of the other two, locked with the key only those two have: that it's this phone, among these three;
@@ -8627,14 +8627,14 @@ window.SND = (function () {
     t.off = r.error === "offline"; let next = 1000;
     if (!t.off) { if (r.room) next = threeMeet(t, r); else { t.here = r; if (!t.pal) { threeEnd("", true); return; } } }
     if (tr !== t || !next) return;
-    if (back && Date.now() - t.at > 11 * 3600000) { threeEnd("", true); return; }
+    if (back && Date.now() - t.at > 29 * 86400000) { threeEnd("", true); return; } // the server remembers a yes for a month
     lbDraw(true);
-    if (!back && Date.now() - t.at > (t.set ? 10 : 4) * 60000) { threeEnd("Nobody there yet. Try again."); return; }
+    if (!back && !(t.yes && t.off) && Date.now() - t.at > (t.set ? 10 : 4) * 60000) { threeEnd("Nobody there yet. Try again."); return; }
     clearTimeout(t.timer); t.timer = setTimeout(threeAsk, back ? Math.min(30000, 2000 + (Date.now() - (t.since || (t.since = Date.now()))) / 4) : next);
   }
   // The three are settled. How long until the next question, or 0 when it's over
   function threeMeet(t, r) {
-    const bad = (say) => { threeEnd(say || "That didn’t match. Try again."); return 0; }; if (!Array.isArray(r.seats) || !r.seats.every((x) => x && typeof x.c === "string" && (!x.show || /^[0-9a-f]{128}$/.test(x.show)))) return bad();
+    const bad = (say) => { threeEnd(say || "That didn’t match. Try again."); return 0; }; if (!Array.isArray(r.seats) || !r.seats.every((x) => x && /^[0-9a-f]{64}$/.test(x.c) && (!x.show || /^[0-9a-f]{128}$/.test(x.show)))) return bad();
     const ids = r.seats.map((x) => x.c).concat(t.c).sort();
     if (!t.set) { if (ids.length !== 3 || new Set(ids).size !== 3) return bad(); t.set = ids; t.ph = "meet"; t.metAt = Date.now(); lbDraw(true); return 60; } // from here nobody can come in, so now the keys can be shown
     if (ids.join() !== t.set.join()) return bad();
@@ -8656,7 +8656,7 @@ window.SND = (function () {
     if (!others.every((c) => t.bx[c])) return t.ph === "back" ? 1000 : 250;
     if (t.pal && !t.palC) return bad("That wasn’t " + esc(t.pal.name) + "’s phone. Try again.");
     if (t.ph === "meet") { t.ph = "same"; t.sameAt = Date.now(); feel("level"); }
-    if (t.yes && others.every((c) => t.bx[c].ok)) { threeDone(t); return 0; }
+    if (t.yes && r.done && others.every((c) => t.bx[c].ok)) { threeDone(t); return 0; }
     return 1000;
   }
   const threeName = (o) => String((o && o.n) || "").slice(0, 20) || "Them";

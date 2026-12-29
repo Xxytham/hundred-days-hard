@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Three people in one week, from end to end: three phones (three browsers) and the real server code on this computer.
-//   node bench/trio.mjs [join,once,back,evil,old,quiet,live,far] [--shots=<folder>]
+//   node bench/trio.mjs [join,once,back,evil,old,quiet,late,live,far] [--shots=<folder>]
 //   join   two who are paired add a third on a Wednesday: the same number, the same three scores, a cheer to one, Monday, one leaves
 //   once   three tap Pair at the same moment: the one left over is told, then it's one more tap for the two
 //   back   leaving and pairing again brings the old weeks back; whoever left can be added again
 //   evil   a server that lies: its own phone in the middle, a key swapped, a stranger as the one you're paired with, a yes nobody gave
 //   old    v1.21 on one of the phones, and what v1.21 left on this one
 //   quiet  no signal, the app closed right after a yes, a cancel at the last moment, a fourth phone
+//   late   a yes that never left the phone, a cancel without a signal, a phone that's off for two weeks, a server that lies about the time
 //   far    a party of the three from three places, each other's goals, what the phone is handed for while the app is closed
 //   live   all three train at once: the bar in three parts, the page with everyone, a cheer to one, the end
 import { chromium, checkout, serve, open, ROOT, scores as shown, addsUp, told } from "./lib.mjs";
 import { serve as cloud, db } from "../server/local.mjs";
-const args = process.argv.slice(2), want = (args.find((a) => !a.startsWith("--")) || "join,once,back,evil,old,quiet,live,far").split(","), shots = (args.find((a) => a.startsWith("--shots=")) || "").slice(8);
+const args = process.argv.slice(2), want = (args.find((a) => !a.startsWith("--")) || "join,once,back,evil,old,quiet,late,live,far").split(","), shots = (args.find((a) => a.startsWith("--shots=")) || "").slice(8);
 const c = checkout("work"), s = await serve(c.out), browser = await chromium.launch(); let bad = 0, v21 = null;
 const ok = (n, yes, more) => { if (!yes) bad++; console.log((yes ? "ok   " : "BAD  ") + n + (yes || more == null ? "" : ": " + (typeof more === "string" ? more : JSON.stringify(more)).slice(0, 1200))); };
 const REAL = Date.now, WED = Date.parse("2026-12-30T18:00:00-05:00"), MON = Date.parse("2027-01-04T08:00:00-05:00"), WEEK = "2026-12-28", DAYS = { Alex: 40, Dad: 25, Kim: 12 };
@@ -154,6 +155,27 @@ S.quiet = async () => { await Promise.all([
   })(),
   (async () => { // one phone without a signal while the week goes on
     const R = room("6.6.6.5"), [a, b, k] = await Promise.all(["Alex", "Dad", "Kim"].map((n) => phone(R, n))); await three(a, b, k); const s0 = await scores(a); k.offline = true; await k.page.evaluate(() => window.__onResume()); await nap(k, 1500); ok("no signal for one: the others see what they last heard", (await scores(b)) === s0, [s0, await scores(b)]); ok("and hers are still all there", (await names(k)) === "Alex,Dad"); k.offline = false; await news(k, a); ok("then it's all the same again", (await scores(k)) === (await scores(a))); await end(a, b, k);
+  })(),
+]); };
+
+S.late = async () => { const trio = async (ip) => { const R = room(ip), l = await Promise.all(["Alex", "Dad", "Kim"].map((n) => phone(R, n))); await pair(l[0], l[1]); await add(...l); await nap(l[0], 800); return [R, ...l]; }; await Promise.all([
+  (async () => { // the yes is written down, but the signal went before it was sent
+    const [, a, b, k] = await trio("6.7.7.1"); k.offline = true; await tap(k, '[data-action="tr-yes"]', 300); await k.page.reload({ waitUntil: "load" }); k.offline = false; await tap(a, '[data-action="tr-yes"]'); await tap(b, '[data-action="tr-yes"]'); ok("a yes that never left the phone goes out when it's opened again", (await inside(a, 2)) && (await inside(b)) && (await inside(k)), [await names(a), await names(b), await names(k)]); await end(a, b, k);
+  })(),
+  (async () => { // cancelled after a yes without a signal, while the other two say yes: all or nobody
+    const [, a, b, k] = await trio("6.7.7.2"); await tap(b, '[data-action="tr-yes"]', 1500); b.offline = true; await tap(b, '[data-action="tr-stop"]', 800); await tap(a, '[data-action="tr-yes"]'); await tap(k, '[data-action="tr-yes"]'); await nap(a, 3000); b.offline = false; await b.page.reload({ waitUntil: "load" }); await inside(b); await news(a, b, k); const n = [await names(a), await names(b), await names(k)]; ok("a cancel that never left the phone: all three are in, or nobody", n.join("|") === "Dad,Kim|Alex,Kim|Alex,Dad" || n.join("|") === "Dad|Alex|", n); await end(a, b, k);
+  })(),
+  (async () => { // off right after its yes, and only on again two weeks later
+    const [, a, b, k] = await trio("6.7.7.3"); await tap(a, '[data-action="tr-yes"]', 1500); a.offline = true; await tap(b, '[data-action="tr-yes"]'); await tap(k, '[data-action="tr-yes"]'); await inside(b); await inside(k); await news(b, k); const T = room("6.7.7.3", WED + 14 * 86400000), a2 = await later(a, T); await inside(a2); await end(b, k); ok("two weeks later it still finds out", (await names(a2)) === "Dad,Kim", await names(a2)); await end(a2);
+  })(),
+  (async () => { // the time from the server, a year off either way: every week the two had is still there
+    const old = Object.fromEntries(Array.from({ length: 10 }, (_, i) => [new Date(Date.UTC(2026, 11, 21) - i * 7 * 864e5).toISOString().slice(0, 10), 40 + i])); for (const [what, by] of [["a year ago", -365], ["a year ahead", 365]]) { let lied = 0; const R = room("6.7.7.4"), D = { key: Buffer.alloc(32, by > 0 ? 71 : 72).toString("base64"), s: 0, n: 1, me: "Alex", name: "Dad", weight: true, since: "2026-10-12", from: "2026-10-12", pt: 3, mine: { past: {}, sc: old, cheers: {} }, them: null };
+      const p = await phone(R, "Alex", { more: { "hundred-days-hard.duo": JSON.stringify(D) }, days: 40, evil: async (path, t, real) => { if (path !== "/two" || lied >= 2) return null; lied++; const x = await real(), o = JSON.parse(x.body); o.now += by * 864e5; return { status: x.status, body: JSON.stringify(o) }; } }); await news(p); await nap(p, 1500); await news(p); const now = (await kept(p))[0].mine.sc; ok("the server says it's " + what + ": every score is still there", lied > 0 && Object.entries(old).every(([w, n]) => now[w] === n), [lied, now]); await end(p); }
+  })(),
+  (async () => { // the third says the points began years ago: the weeks the two closed stay as they are
+    const R = room("6.7.7.5"), sc = { "2026-12-07": 71, "2026-12-14": 62, "2026-12-21": 53 }, K = [81, 82].map((i) => new Uint8Array(32).fill(i)), mk = (n, k) => ({ key: Buffer.from(k).toString("base64"), s: 0, n: 1, me: "Alex", name: n, weight: true, since: "2026-12-28", from: "2026-12-14", pt: 3, set: 1, mine: { past: {}, sc, cheers: {} }, them: null }), p = await phone(R, "Alex", { days: 60, more: { "hundred-days-hard.duo": JSON.stringify(mk("Dad", K[0])), "hundred-days-hard.duo2": JSON.stringify(mk("Kim", K[1])) } });
+    for (const [n, k, from] of [["Dad", K[0], "2026-12-14"], ["Kim", K[1], "2020-01-06"]]) { Date.now = () => R.now + (REAL() - R.t0) + R.skip; const q = cloud("POST", "/two", JSON.stringify({ id: hx(H(k, "id")).slice(0, 32), key: hx(H(k, "door")).slice(0, 64), s: 1, box: lock(k, { v: 1, pt: 3, s: 1, n: 5, name: n, from, week: WEEK, days: Array(7).fill([1, 5, 0, 0, 0, 0]), wins: [], past: {}, sc: {}, cheers: {}, goals: null }) }), R.ip); Date.now = REAL; await q; }
+    await news(p); await news(p); const l = await kept(p); ok("a third who says the points began years ago changes no week that's over", l.every((d) => JSON.stringify(d.mine.sc) === JSON.stringify(sc)), l.map((d) => [d.name, d.from, d.mine.sc])); await end(p);
   })(),
 ]); };
 

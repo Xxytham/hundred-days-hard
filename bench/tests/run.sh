@@ -50,6 +50,7 @@ pair ../pair.mjs
 trio1 ../trio.mjs join,once
 trio2 ../trio.mjs evil
 trio3 ../trio.mjs quiet
+trio6 ../trio.mjs late
 trio4 ../trio.mjs back,old
 trio5 ../trio.mjs live,far
 goals1 goals.mjs set,states
