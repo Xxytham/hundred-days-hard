@@ -157,7 +157,7 @@ body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
 .tr-c { position: relative; min-width: 0; height: clamp(84px, 12.4vh, 112px); padding: 0; border: 0; background: #121212; color: #FFFFFF; text-align: left; overflow: hidden; }
 .tr-c.on { background: #C81D28; --pb: #C81D28; } .tr-c.on .rep-pic .sc { fill: #FFFFFF; } .tr-c.on .rep-pic .ph { fill: #7D0F18; } .tr-c.on .rep-pic .fl { stroke: #E8707A; } .tr-c b { position: absolute; left: 9px; bottom: 8px; font-size: min(16px, 3.9vw / var(--tz)); line-height: 1.2; font-weight: 750; white-space: nowrap; } .tr-c em { position: absolute; left: 9px; top: 7px; font-style: normal; font-size: min(23px, 5.6vw / var(--tz)); line-height: 1; font-weight: 900; letter-spacing: -0.03em; }
 .tr-pty { grid-column: span 2; } .tr-pty.one { grid-column: auto; } .pt-b { position: absolute; left: 0; right: 0; top: 0; bottom: 34px; display: grid; gap: 2px; }
-.tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: hidden; }
+.tr-c .rep-pic { position: absolute; left: 8px; top: 10px; width: calc(100% - 16px); height: calc(100% - 42px); max-height: none; overflow: visible; } /* the tile cuts off what's too much, so no head is shaved */ .tr-c .rep-pic[data-k="jump"] .fl { display: none; }
 .tr-c.on .rep-pic { left: auto; right: 6px; width: 64%; } /* room for the number */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .tr-note { margin: 12px 0 10px; font-size: 15px; line-height: 1.4; color: var(--dim); }
@@ -828,8 +828,8 @@ html.sheet-open, html.sheet-open body { overflow: hidden; overscroll-behavior: n
   display: flex; align-items: center; gap: 14px;
 }
 .toast[hidden] { display: none; }
-/* A message never blocks a tap: only its Undo catches one. While the workout sheet or the number pad is up, messages show
-   at the top, clear of the remote and the keys. */
+/* A message never blocks a tap: only its Undo catches one. Over a sheet's buttons or the workout's pad when it has them
+   (toastPlace()), else at the top while a sheet or the number pad is up. */
 .toast { pointer-events: none; }
 .toast button { pointer-events: auto; }
 html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 10px); }
@@ -6029,10 +6029,11 @@ window.SND = (function () {
   let lastTick = "";
   let redJumped = false; // the day just crossed off at the top of the page: the tapped task doesn't pull it down again
   function keepTask(id, fn) {
-    const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null;
+    const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null, was = doneOpen ? rowsWere() : null;
     fn();
     const b = q(), jumped = redJumped; redJumped = false;
     if (y0 == null || !b || jumped) return;
+    if (was && rowsGlide(was)) return; // it's in the other list now: the page stays, the rows make room
     const dy = b.getBoundingClientRect().top - y0;
     if (Math.abs(dy) > 1) window.scrollBy(0, dy);
   }
@@ -7210,7 +7211,7 @@ window.SND = (function () {
     }
     tasks.forEach((h) => rows.push(task(h)));
     // The weigh-in: first until it's done, last on a past day. Just typed, it stays where it is for a moment and says how you did
-    const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight"), fresh = isToday && !!w && !doneOpen && (rowOut.weight || (rowWas[viewDate] || {}).weight === false), good = fresh && d != null && Math.abs(d) >= 0.05 && Math.sign(d) === weightWay();
+    const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight"), fresh = isToday && !!w && (rowOut.weight || (rowWas[viewDate] || {}).weight === false), good = fresh && d != null && Math.abs(d) >= 0.05 && Math.sign(d) === weightWay();
     const row = { id: "weight", done: !!w, seen: true, html: '<button class="nr-w' + (ed ? " editing" : "") + (fresh ? " fresh" : "") + (fresh && weighed ? " in" : "") + '" id="weight-box" data-action="np-food" data-k="weight" aria-label="Body weight' + (w ? ": " + w + " " + u : "") + '"><span class="habit-name">' + (w || !isToday ? "Weight" : "Weigh in") +
       (d != null ? '<small class="habit-under num' + (good ? " good" : "") + '">' + (Math.abs(d) < 0.05 ? "same as " : signed(d, 1, "") + " since ") + dayRef(prev.date) + "</small>" : "") + "</span>" +
       '<span class="habit-sub num' + (w || ed ? "" : " dim") + '" id="weight">' + (ed ? npShow("weight", w ?? (prev ? prev.weight : "")) : w ? w : prev ? (isToday ? "last " : "") + prev.weight : isToday ? "" : "–") + "</span>" + (w || prev || ed ? '<span class="u">' + u + "</span>" : "") + "</button>" };
@@ -7229,13 +7230,24 @@ window.SND = (function () {
     const was = rowWas[viewDate];
     rows.forEach((r) => {
       if (!r.done) delete rowOut[r.id];
-      else if (!rowOut[r.id] && !doneOpen && ((was && was[r.id] === false) || !r.seen)) rowOut[r.id] = true; // done just now, or since you last looked
+      else if (!rowOut[r.id] && ((was && was[r.id] === false) || !r.seen)) rowOut[r.id] = true; // done just now, or since you last looked
     });
     rowWas[viewDate] = Object.fromEntries(rows.map((r) => [r.id, r.done]));
     const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
     return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + left.map(wrap).join("") + "</div>" +
       (done.length || lift ? '<button class="nr-fold" data-action="now-done" aria-expanded="' + doneOpen + '">Done<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (doneOpen ? '<div class="nr-list nr-done">' + done.map(wrap).join("") + "</div>" : "") : "") + links + "</section>" + (doneOpen && lift ? workoutPanel(day) : "");
+  }
+  // With Done open a row goes from one list to the other: the rest glide to their new places and it comes in at its own
+  const nrAll = () => [...main.querySelectorAll(".z-tasks .nr, .z-tasks .nr-fold")], rowsWere = () => new Map(nrAll().map((e) => [e.dataset.r || "fold", { y: topOf(e), done: !!e.closest(".nr-done") }]));
+  function rowsGlide(was) {
+    let moved = false;
+    nrAll().forEach((e) => {
+      const w = was.get(e.dataset.r || "fold"), d = w ? w.y - topOf(e) : 0, over = !w || w.done !== !!e.closest(".nr-done"); if (over) moved = true;
+      if (reduceMotion || !e.animate) return;
+      if (over) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: 80, easing: "ease-out", fill: "backwards" }); else if (Math.abs(d) > 1) e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], { duration: 220, easing: SETTLE });
+    });
+    return moved;
   }
   // Rows done just now leave once you've seen it: they fade, and what's below closes up. Not under a sheet or the pad,
   // nor while the day is being crossed off.
@@ -7252,6 +7264,7 @@ window.SND = (function () {
     const sec = main.querySelector(".z-tasks"), els = ids.map((k) => sec && sec.querySelector('.nr[data-r="' + k + '"]')).filter(Boolean);
     const end = () => { ids.forEach((k) => delete rowOut[k]); if (view === "today") render(); };
     if (reduceMotion || !els.length || !els[0].animate) { end(); return; }
+    if (doneOpen) { els.forEach((e, i) => { const a = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-out", fill: "forwards" }); if (!i) a.onfinish = () => { const was = rowsWere(); end(); rowsGlide(was); }; }); return; }
     const ease = "cubic-bezier(0.2, 0.8, 0.2, 1)", all = [...sec.querySelectorAll(".nr"), ...[...sec.children].filter((e) => !e.classList.contains("nr-list"))];
     let up = 0;
     const go = [];
@@ -16176,7 +16189,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
       if (!wTick) wlTick();
       sheet.scrollTop = closing ? 0 : scroll; // the pad's gone: the exercise from its top, with the group boxes whole
-      barAttach(); if (glide) queueMicrotask(glide);
+      barAttach(); queueMicrotask(toastPlace); if (glide) queueMicrotask(glide);
       if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
         const dir = wSlide, secs = [...sheet.querySelectorAll(".wl5-sec")]; wSlide = 0;
         sheet.scrollTop = 0;
@@ -16431,7 +16444,15 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function toast(msg, undo) {
     toastEl.textContent = msg; toastUndo = undo || null;
     if (undo) { const b = document.createElement("button"); b.dataset.action = "toast-undo"; b.textContent = "Undo"; toastEl.appendChild(b); }
-    toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 4000 : 2200);
+    toastEl.hidden = false; toastPlace(); clearTimeout(toastT); toastT = setTimeout(hideToast, undo ? 4000 : 2200);
+  }
+  // On a sheet with buttons at the bottom: just over them, or over the pad, so the title, the rest clock and ⋯ stay free. When
+  // the set being typed is there, under the header instead
+  function toastPlace() {
+    const foot = !toastEl.hidden && !sheet.hidden && sheet.querySelector(".sheet-foot"); toastEl.style.top = toastEl.style.bottom = "";
+    if (!foot) return;
+    const y = foot.getBoundingClientRect().top - toastEl.offsetHeight - 8, row = sheet.querySelector(".wl5-row.sel"), head = sheet.querySelector(".ws-head");
+    toastEl.style.bottom = "auto"; toastEl.style.top = (row && head && row.getBoundingClientRect().bottom > y ? head.getBoundingClientRect().bottom + 8 : y) + "px";
   }
   function hideToast() { toastEl.hidden = true; toastUndo = null; }
 
