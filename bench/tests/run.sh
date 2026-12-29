@@ -12,6 +12,7 @@
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
+#   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
@@ -51,6 +52,11 @@ goals3 goals.mjs pair,old
 goals4 goals.mjs keep,found
 goals5 goals.mjs fit
 fore fore.mjs
+board1 board.mjs beats
+board2 board.mjs once,wait
+board3 board.mjs hands,calm,pages
+board4 board.mjs fits
+board5 board.mjs end
 mate1 mate.mjs together
 mate2 mate.mjs rules
 mate3 mate.mjs trouble

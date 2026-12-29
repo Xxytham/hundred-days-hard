@@ -58,6 +58,12 @@ function phone({ local, frozen, ai, runs }) {
   };
 }
 
+// The leaderboard as it's shown: { You: 72, Dad: 74 }, what its kinds of points add up to for each, and who's first
+export const scores = (page, root = "#main") => page.evaluate((r) => { const e = document.querySelector(r), l = [...e.querySelectorAll(".bo-sc > *")].sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left).map((x) => [x.querySelector("b").innerText, +x.querySelector("em").innerText]), k = [...e.querySelectorAll(".bo-r[data-k]")].map((x) => [...x.querySelectorAll("em")].map((y) => +y.innerText)); return { v: Object.fromEntries(l), sums: Object.fromEntries(l.map((x, i) => [x[0], k.reduce((a, y) => a + y[i], 0)])), first: (l[0] || [])[0] }; }, root);
+// Once everything that's new has been told
+export const told = (page) => page.waitForFunction(() => { const e = document.querySelector("#main .bo"); return e && !e.dataset.tell; }, null, { timeout: 25000 }).then(() => page.waitForTimeout(150)).then(() => true, () => false);
+export const addsUp = (b) => Object.keys(b.v).length > 1 && Object.keys(b.v).every((k) => b.v[k] === b.sums[k]);
+
 export async function open(browser, url, { days = 100, frozen = 0, ai = false, theme, throttle = 1, health = 0, reduced = false, duo = true, runs = false, fresh = false, edit = null, size = null, web = false, more = null, scale = 1, test = false } = {}) {
   const today = iso(frozen ? new Date(frozen) : new Date()), data = seed({ today, days }), D = other(today);
   if (edit) edit(data, today); // change the made-up data before the app sees it

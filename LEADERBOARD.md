@@ -35,6 +35,8 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 
 **v1.21, the owner's words:** "I think we should be able to see each other's goals, doing a head to head should mean most things like that are shared, for now no need to worry about toggling on and off". So: goals cross by themselves, read only, and a reached one is a win to cheer. A body weight goal shows what's left to go, never a weight, because that's what both were promised. One line more under the scores: "Likely final score", where both are heading.
 
+**v1.22, the owner's words:** for two or three people, "it should look different, not just a squished in third bar", "more points focused instead of a design that limits us", "maybe we make it more dialed?", "make the bar that is me always a different color and a brighter red with hdr based on how much I'm winning", and "make sure those beats actually happen and hit and users see them, maybe show important things that happened, like someone passed you". So: one chart with a line each, red is always you, what's new is told as you open it, and all of it is on the first screen. The pads, the bar with plates, the belt and the slips went. Level scores: both win.
+
 **v1.17, the owner's words:** "This section also makes no sense, and 'A day.' out of nowhere also makes no sense. Make the leaderboard simpler", "No need for loser line". So: the scores, today, Points as one plain list with both of you in it, then the wins. The loser line, the seven small scales and the page about points are gone.
 
 "How the board talks" and "The week" below still hold. The rest is the record of the public board (v1.9-beta.4 and 5).

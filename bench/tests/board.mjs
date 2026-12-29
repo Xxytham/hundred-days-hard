@@ -43,7 +43,7 @@ async function phone(o = {}) {
   p.snap = async (f) => { if (shots) await g.screenshot({ path: shots + "/" + f + ".png" }); }; p.end = async (t) => { ok(t + ": no page errors", !p.errors.length, p.errors); await p.close(); }; return p;
 }
 // How it was when they last looked: everybody's days up to then
-const bits = (d) => { let w = 4, b = 2; return d.map(([x, t, k, y, f, l]) => { const kk = Math.min(k, w), bb = Math.min(y, b); w -= kk; b -= bb; return [t >= 3 ? Math.floor((10 * x) / t) : 0, kk * (3 + l), 5 * bb, f]; }); }, kid = (key) => Buffer.from(nacl.hash(new Uint8Array(Buffer.concat([Buffer.from(key, "base64"), Buffer.from("id")])))).toString("hex").slice(0, 8);
+const bits = (d) => { let w = 4, b = 2; return d.map(([x, t, k, y, f, l]) => { const kk = Math.min(k, w), bb = Math.min(y, b); w -= kk; b -= bb; return [t >= 3 ? Math.floor((10 * x) / t) : 0, kk * (3 + l), 5 * bb, f]; }); }, kid = (key) => Buffer.from(nacl.hash(new Uint8Array(Buffer.concat([Buffer.from(key, "base64"), Buffer.from("id")])))).toString("hex").slice(0, 12);
 const mineDays = (done) => [0, 1, 2, 3, 4, 5, 6].map((i) => (i < done.length ? [done[i], 6, 0, 0, 0, 0] : NO())), looked = (t, me, dad, kim, w = []) => ({ week: WEEK, p: { me: { b: bits(mineDays(me)), t }, ...(dad ? { [kid(DUO_KEY)]: { b: bits(dad), t } } : {}), ...(kim ? { [kid(KIM)]: { b: bits(kim), t } } : {}) }, w: w.concat(WEEK + "|run||3|0"), say: { t: "Before", k: "win" }, was: null }), tag = (w) => WEEK + "|" + w.k + "|" + (w.i || w.n) + "|" + w.v + "|" + (w.r || 0);
 const T = (l) => l.map((x) => [x, 6, 0, 0, 0, 0]).concat([NO(), NO(), NO(), NO(), NO(), NO(), NO()]).slice(0, 7); // a week of tasks only
 
