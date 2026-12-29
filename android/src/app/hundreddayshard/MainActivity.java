@@ -882,7 +882,25 @@ public class MainActivity extends Activity {
         public void hdr(boolean on) {
             if (Build.VERSION.SDK_INT < 26) return;
             runOnUiThread(() -> {
-                try { getWindow().setColorMode(on ? android.content.pm.ActivityInfo.COLOR_MODE_HDR : android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT); } catch (Exception ignored) { }
+                try {
+                    if (Build.VERSION.SDK_INT >= 35) getWindow().setDesiredHdrHeadroom(0f); // as much as the screen has
+                    getWindow().setColorMode(on ? android.content.pm.ActivityInfo.COLOR_MODE_HDR : android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        /**
+         * The same for something that stays: your line on the Leaderboard, for as long as you're ahead and looking at it. With a small
+         * headroom (three times the page's white, from Android 15), so the screen doesn't turn everything else down for it.
+         */
+        @JavascriptInterface
+        public void hdrSoft(boolean on) {
+            if (Build.VERSION.SDK_INT < 34) return; // no pictures brighter than white before Android 14
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 35) getWindow().setDesiredHdrHeadroom(on ? 3f : 0f);
+                    getWindow().setColorMode(on ? android.content.pm.ActivityInfo.COLOR_MODE_HDR : android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT);
+                } catch (Exception ignored) { }
             });
         }
 
