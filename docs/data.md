@@ -33,7 +33,7 @@ days["YYYY-MM-DD"]: {
   rows?: [{ id, m, sec, water?, iv?, src?, c2?, ses? }],   rowing times typed in or imported from a Concept2 logbook (v1.6/1.7); synced rows are sessions with row, sec, m and water
   autoTicks?: { taskId: bool },   tasks the app ticked by itself
   workout: null | { type: "push"|"pull"|"legs"|"core"|"upper"|"lower"|"other", saved, savedAt,
-                    exercises: [{ id, name, unit, group?, setList: [{ w, r, done?, rir? (0–4, 4 = 4+; v1.5), kind? ("warm" | "fail" | "part"; v1.5), auto? (= r when the app counted or timed it; v1.9), t? (when it was ticked, epoch seconds; v1.13) }], last?, bump?, weight, reps, sets }] },   weight/reps/sets = best set and count. Drafts only: last = last time's sets (hints), bump = an accepted 'Try heavier' {w or r, at}, done: false = the placeholder of an exercise not started yet
+                    exercises: [{ id, name, unit, group?, setList: [{ w, r, done?, rir? (0–4, 4 = 4+; v1.5), kind? ("warm" | "fail" | "part"; v1.5), auto? (= r when the app counted or timed it; v1.9), t? (when it was ticked, epoch seconds; v1.13), rest? (seconds rested before it, when the counter timed the rest; v1.22) }], last?, bump?, weight, reps, sets }] },   weight/reps/sets = best set and count. Drafts only: last = last time's sets (hints), bump = an accepted 'Try heavier' {w or r, at}, done: false = the placeholder of an exercise not started yet
   also?: [workout, …],   that day's other workouts, all saved (v1.20). `workout` is the one in hand: the one going, or the one last looked at
   updatedAt
 }

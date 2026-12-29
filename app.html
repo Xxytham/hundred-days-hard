@@ -1678,7 +1678,7 @@ html.big .wl-rest span { display: none; }
 .repx.flip .rep-main > *, .repx.flip .rep-fx { rotate: 180deg; } .rep-k.lg { min-height: 88px; font-size: 24px; }
 /* Push-ups with the phone left on the floor (v1.22). The pause bar: a white bar that sinks, and every push-up knocks it up */
 .hf.ph-count .rep-foot { display: block; min-height: 0; padding: 0; } .hf.ph-count .rep-st { bottom: calc(76px + var(--sab)); } .rep-mark span { font-weight: 600; }
-.hf-p { position: relative; display: block; width: 100%; height: calc(76px + var(--sab)); padding: 0; border: 0; background: #000000; } .hf-p span, .hf-p i { position: absolute; inset: 0; display: block; } .hf-p i { border-top: 12px solid #FFFFFF; background: #2B2B2B; will-change: transform; }
+.hf-p { position: relative; display: block; width: 100%; height: calc(76px + var(--sab)); padding: 0; border: 0; background: rgba(0, 0, 0, 0.99); } .hf-p span, .hf-p i { position: absolute; inset: 0; display: block; } .hf-p i { border-top: 12px solid #FFFFFF; background: rgba(43, 43, 43, 0.99); will-change: transform; } /* not quite solid: under something solid Chromium leaves out the wrong end of the celebrations' canvas, and a strip at the top is empty */
 /* The rest: seen from low down and far off. --ft: what the keys take */
 .repx.hf:not(.ph-count):not(.ph-ready) { background: #000000; } .hf-room { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; background: #000000; }
 .hf-lane { flex: none; position: relative; padding: 0 max(14px, var(--sar)) 0 max(14px, var(--sal)); } .hf-man.rep-pic { width: 100%; max-width: none; height: 88px; max-height: none; margin: 0; overflow: visible; --pb: #000000; } .hf-lane .hf-man { padding: 0; }
@@ -11696,7 +11696,7 @@ window.SND = (function () {
   // (only warm-ups logged: those count, so the exercise isn't empty). A set can carry rir (reps left, 0–4, 4 = 4 or
   // more) and kind ("warm" | "fail" | "part"); sets from before have neither.
   const workSets = (e) => { const d = doneSets(e), w = d.filter((x) => x.kind !== "warm"); return w.length ? w : d; };
-  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; if (x.t > 0) o.t = x.t; return o; }; // copies a set's extra marks
+  const keepSet = (x, o) => { if (x.rir != null) o.rir = x.rir; if (x.kind) o.kind = x.kind; if (x.auto && x.auto === o.r) o.auto = x.auto; if (x.t > 0) o.t = x.t; if (x.rest > 0) o.rest = x.rest; return o; }; // copies a set's extra marks
   // Bodyweight and assisted moves count your body weight that day. An exercise with "assist" anywhere in its name lifts
   // your body weight minus the assist, so the same assist is a different real weight as you get lighter. Push-ups,
   // pull-ups, dips and the like, and anything logged at 0, lift your body weight plus any weight added. (Function
@@ -13364,12 +13364,13 @@ window.SND = (function () {
   // ---------- rest that knows you ----------
   // Every set keeps when it was ticked (t, in seconds, optional), so the time between two sets of a lift, less the set
   // itself, is how long this person rests for it. The head fills over that time and the phone buzzes once when it's full.
-  // Nothing to set, nothing said until there's enough to go by.
+  // Nothing to set, nothing said until there's enough to go by. A set the counter did with the phone on the floor brings its
+  // own (rest, in seconds): what the timer said, if that's about what it was, or a rest that's timed would drift by itself.
   const setSecs = (e, x) => (isIso(e.name) ? +x.r || 0 : Math.min(75, 3 * (+x.r || 0)));
   function restsIn(w) { // [{ k: lift, s: seconds }] in the order they were taken
     const l = []; w.exercises.forEach((e) => doneSets(e).forEach((x) => { if (x.t > 0 && x.kind !== "warm") l.push({ e, x }); }));
     l.sort((a, b) => a.x.t - b.x.t);
-    return l.slice(1).map((b, i) => ({ k: exKey(b.e.name), s: l[i].e === b.e ? b.x.t - l[i].x.t - setSecs(b.e, b.x) : 0 })).filter((r) => r.s >= 20 && r.s <= 420); // shorter is two sets written down at once, longer is a break
+    return l.slice(1).map((b, i) => ({ k: exKey(b.e.name), s: l[i].e === b.e ? (b.x.rest > 0 ? b.x.rest : b.x.t - l[i].x.t - setSecs(b.e, b.x)) : 0 })).filter((r) => r.s >= 20 && r.s <= 420); // shorter is two sets written down at once, longer is a break
   }
   let restKnown = null; // the ones from earlier workouts, newest first, read when the log opens
   const midOf = (l) => { const q = l.slice().sort((a, b) => a - b), n = q.length; return n % 2 ? q[(n - 1) / 2] : (q[n / 2 - 1] + q[n / 2]) / 2; };
@@ -13607,7 +13608,7 @@ window.SND = (function () {
     if (!x || !w) return;
     const typing = np && np.t === "set" && np.id === e.id;
     const was = isDone(x);
-    if (was && !log) { x.done = false; delete x.t; buzz("tick"); }
+    if (was && !log) { x.done = false; delete x.t; delete x.rest; buzz("tick"); }
     else if (!(+x.r > 0)) {
       l.splice(k, 1);
       if (!l.length) l.push({ ...(lastPlan(e)[0] || { w: 0, r: 10 }), done: false });
@@ -13942,7 +13943,7 @@ window.SND = (function () {
     if (document.querySelector("#rep .rep-n")) repNums(); else repDraw();
     const r = fxDo("play", { over, text: repShow(repNow()), color: rep.party ? pRgb(rep.c) : GOLD, calm: !!rep.sense && rep.sense.needsLight(), big: !rep.hold && rep.n % 10 === 0 }); if (!r) return false;
     if (rep.sense) rep.sense.play(Date.now(), r.ms);
-    { const x = rep, n = rep.n; setTimeout(() => { if (rep !== x || x.n !== n || x.ph !== "count") return; if (x.kind !== "jump") fxNext(repShow(x.hold ? n + (by === 1 ? 4 : 5) : n + 1)); if (!x.party) fxNext(repShow(n), true); }, 200); }
+    { const x = rep, n = rep.n; setTimeout(() => { if (rep !== x || x.n !== n || x.ph !== "count") return; if (x.kind !== "jump") fxNext(repShow(x.hold ? n + (by === 1 ? 4 : 5) : n + 1)); if (!x.party) fxNext(repShow(n), !x.hf); }, 200); }
     return fxShow(r);
   }
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
@@ -14007,7 +14008,7 @@ window.SND = (function () {
   // difference seen: a reading is never early, only late. An older app sends no time: then it's the moment it arrives.
   function repFeed(t) {
     if (!rep || !(rep.ph === "count" || (rep.hf && rep.ph !== "ready")) || !rep.sense) return;
-    const n = rep.near || (rep.touch && rep.ph === "count"), left = rep.was && !n; t = t || Date.now(); if (n && !rep.was) rep.nearAt = t; if (left) rep.nearOff = t; rep.was = n; if (t < rep.t0) return; // made before "go"
+    const n = rep.near || (rep.touch && (rep.ph === "count" || rep.hf.touched > 1)), left = rep.was && !n; t = t || Date.now(); if (n && !rep.was) { rep.nearAt = t; rep.byTouch = !rep.near; } if (left) rep.nearOff = t; rep.was = n; if (t < rep.t0) return; // made before "go"
     rep.sense(t, n, rep.lux);
     if (left) setTimeout(() => { if (rep && !rep.near && !rep.touch) repFeed(t + 210); }, 210); // so a rep shows as soon as it has settled, not at the next reading
   }
@@ -14123,7 +14124,7 @@ window.SND = (function () {
       ["pointerup", "pointercancel", "pointerleave"].forEach((x) => o.addEventListener(x, stop));
       o.addEventListener("click", (ev) => { if (held && ev.target.closest('[data-action="rep-step"]')) { ev.stopPropagation(); ev.preventDefault(); } held = false; }, true);
       // A tap while the last celebration runs skips it, and presses nothing
-      o.addEventListener("click", (ev) => { if (rep && rep.ph === "done" && rep.fxEnd) { ev.stopPropagation(); ev.preventDefault(); rep.fxEnd(); } }, true);
+      o.addEventListener("click", (ev) => { if (rep && (rep.ph === "done" || (rep.hf && rep.hf.show)) && rep.fxEnd) { ev.stopPropagation(); ev.preventDefault(); rep.fxEnd(); } }, true);
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && ((rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) || (rep.hf && rep.ph !== "ready" && (rep.near || Date.now() - (rep.nearOff || 0) < 900)))) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
@@ -14239,7 +14240,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const l = at.slice(-7), g = l.slice(1).map((v, i) => v - l[i]).sort((a, b) => a - b), m = g.length > 1 ? g[g.length >> 1] : 2600;
     return Math.max(8000, Math.min(20000, Math.round(3500 + 2.2 * m)));
   }
-  const hfNew = (e, k) => ({ k, last: null, from: "", to: 0, len: 0, bar: 0, W: 0, slow: 1, seen: 0, dn: 0, held: false, gold: {}, nd: [], was: hfWas(e, k), an: [] });
+  const hfNew = (e, k) => ({ k, last: null, from: "", to: 0, len: 0, bar: 0, W: 0, slow: 1, seen: 0, dn: 0, held: false, gold: {}, nd: [], touched: 0, was: hfWas(e, k), an: [] });
   const hfWarm = (x) => !!x && x.kind === "warm";
   // What that set was last time: only if there was one
   function hfWas(e, k) { const l = ensureSets(e), was = lastSetsOf(e).filter((x) => !hfWarm(x)); if (hfWarm(l[k])) return 0; const x = was[l.slice(0, k < 0 ? l.length : k).filter((y) => !hfWarm(y)).length]; return x ? Math.round(+x.r || 0) : 0; }
@@ -14266,7 +14267,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   function hfRep(t) {
     const x = rep, h = x.hf, n = x.n; repHit(t); if (rep !== x || x.n === n) return;
-    h.W = Math.round(hfWait(x.at) * h.slow); const was = n ? Math.max(0, h.bar) : -1; h.bar = h.W; h.seen = t; h.dn = 0; h.hold = false; hfBar(was < 0 ? 0 : was / (h.pw || h.W)); h.pw = h.W;
+    h.W = Math.round(hfWait(x.at) * h.slow); const was = n ? Math.max(0, h.bar) : -1; h.bar = h.W; h.seen = t; h.dn = 0; h.hold = false; h.touched = x.byTouch ? h.touched + 1 : 0; hfBar(was < 0 ? 1 : was / (h.pw || h.W)); h.pw = h.W;
   }
   // One more just after the bar ran out: that was the same set, and they're somebody who stops for longer
   function hfAgain(t) {
@@ -14277,18 +14278,18 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // The next set, begun by its first push-up, on time or early
   function hfSet(at) {
     const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } hfQuit();
-    h.from = x.ph; h.slow = 1; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: bestOf(e), beat: false, up: 0, hint: false, fast: false }); h.was = hfWas(e, h.k); x.last = h.was;
+    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: bestOf(e), beat: false, up: 0, hint: false }); h.was = hfWas(e, h.k); x.last = h.was;
     if (x.sense) x.sense.play(at[0], 900); repDraw(); at.forEach(hfRep); if (x.best) setTimeout(() => { if (rep === x && x.ph === "count") fxNext(repShow(x.best + 1)); }, 300);
   }
   // Something brushed past it: back to the rest as it was, or to "Go" in the first set
-  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; hfDraw(); }
+  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { x.t0 = Date.now(); repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; hfDraw(); }
   // ---- the set is over: the bar ran out ("bar"), a hand ("hand"), or the app was left ("away")
   function hfEnd(how) {
     const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
     if (x.n === 1 && how === "bar" && (h.from || Math.max(h.was, x.best) > 3)) { hfBackTo(); return; } // one, then nothing for so long, isn't a set
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
-    const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
+    const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
     tickSet(e, x.k, true, at); repForget();
     h.last = { k: x.k, n: x.n, at: x.at, best: x.best, was: h.was, from, out: Date.now() }; if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
     h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || HF_REST) / 10)) : restFor(e) || HF_REST; h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
@@ -14335,7 +14336,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (!run || reduceMotion || !b.animate) return;
     const T = { duration: h.W, delay: h.bar - h.W, fill: "both" }; h.an.push(b.animate([{ transform: "translateY(0%)" }, { transform: "translateY(calc(100% - 12px))" }], T)); if (m) h.an.push(m.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0.25 }], T)); // the number goes out with it
     if (h.hold) h.an.forEach((a) => a.pause());
-    if (was != null) { const y = Math.round((1 - was) * (b.offsetHeight - 12)); b.parentNode.animate([{ transform: "translateY(" + y + "px)", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(-38px)", offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.7, 0.6)" }, { transform: "translateY(6px)", offset: 0.62, easing: "ease-out" }, { transform: "none" }], { duration: 420 }); b.animate([{ backgroundColor: "#FFFFFF" }, { backgroundColor: "#2B2B2B" }], { duration: 300, easing: "ease-out" }); }
+    if (was != null) { const y = Math.round((1 - was) * (b.offsetHeight - 12)); b.parentNode.animate([{ transform: "translateY(" + y + "px)", easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }, { transform: "translateY(-38px)", offset: 0.3, easing: "cubic-bezier(0.5, 0, 0.7, 0.6)" }, { transform: "translateY(6px)", offset: 0.62, easing: "ease-out" }, { transform: "none" }], { duration: 420 }); b.animate([{ backgroundColor: "rgba(255, 255, 255, 0.99)" }, { backgroundColor: "rgba(43, 43, 43, 0.99)" }], { duration: 300, easing: "ease-out" }); }
   }
   // ---- the rest, "GO" and the end
   // The numbers fill the screen and are painted long, as on a road, because the phone lies flat and is looked at from low
@@ -15069,7 +15070,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       '<table class="tt-t num"><tr><th></th>' + cols.map((x) => "<th>" + dayRef(x.d, true) + "</th>").join("") + "</tr>" + TT.map((T) => "<tr><td>" + T.name + "</td>" + cols.map((x) => "<td" + (x.r[T.k] && !x.from[T.k] ? ">" + x.r[T.k] : ' class="no">–') + "</td>").join("") + "</tr>").join("") + "</table>" + go + "</div>";
   }
   // A call in the middle: what was counted stands. In the test, half of a timed one says nothing, so that one starts over
-  document.addEventListener("visibilitychange", () => { if (rep && rep.hf) { if (document.hidden) hfHide(); else if (/rest|go|end/.test(rep.ph)) hfDraw(); return; } if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; }
+  document.addEventListener("visibilitychange", () => { if (rep && rep.hf) { if (document.hidden) hfHide(); else { if (rep.mv) { wakeLock = null; repAwake(true); } if (/rest|go|end/.test(rep.ph)) hfDraw(); } return; } if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; }
     if (document.hidden && rep && rep.lim && !rep.out && (rep.ph === "count" || rep.on)) { testTurn(); return; } if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
   // The count is written down as it goes (each rep; a hold every 3 seconds), so a phone that closes the app in the middle, or
   // before Save, loses nothing: opened again within two hours, the finished page is back with the number and Save, once.
