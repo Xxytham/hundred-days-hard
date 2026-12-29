@@ -1952,10 +1952,10 @@ html.big .wl-rest span { display: none; }
 .app:has(> #main:empty), .app:has(> #main:empty) + .nav .tab { visibility: hidden; } /* nothing's been drawn yet: no headings that belong to nothing */
 .pl-tabs button, .wl5-chip { position: relative; } .pl-tabs button::after, .wl5-chip::after, .pl-tg::after { content: ""; position: absolute; inset: -5px -3px; }
 .pl-tabs button { flex: 1 1 auto; min-width: 0; border: 0; background: none; padding: 0 0 4px; display: grid; gap: 7px; text-align: left; font-size: 14px; font-weight: 500; color: var(--dim); white-space: nowrap; }
-.pl-tabs i { height: 4px; background: var(--w3); }
-.pl-tabs button.past i { background: var(--red); }
+.pl-tabs i { height: 4px; background: var(--w3); } .pl-tabs i::before { content: ""; display: block; height: 100%; }
+.pl-tabs button.past i::before { background: var(--red); }
 .pl-tabs button.on { color: var(--ink); font-weight: 700; }
-.pl-tabs button.on i { background: var(--ink); }
+.pl-tabs button.on i::before { background: var(--ink); }
 .pl-top { padding-top: 22px; }
 .plan .pl-list { margin-top: 10px; }
 .pl-more { min-height: 54px; border: 0; border-bottom: 1px solid var(--hair); background: none; padding: 0; text-align: left; font-size: 16px; font-weight: 600; color: var(--ink); }
@@ -5407,6 +5407,18 @@ window.SND = (function () {
     return now === el || Math.abs(topOf(now) - p.y) > 6 ? now : el;
   }
 
+  // From one part of a page to the one beside it (the words in a row on a rule, q): the red bar goes from the old word to the
+  // new, and what's under the words comes in from the side it's on. draw() puts the new part there
+  function beside(root, q, draw) {
+    const nav = () => { const n = root.querySelector(q), l = n ? [...n.querySelectorAll("button")] : [], i = l.findIndex((b) => b.getAttribute("aria-pressed") === "true"); return i < 0 ? null : { n, b: l[i], i }; };
+    const a = nav(), r = a && a.b.getBoundingClientRect(), t = a && a.n.getBoundingClientRect().top; draw();
+    const b = nav(); if (!a || !b || a.i === b.i || reduceMotion || !b.b.animate) return;
+    const e = b.b.getBoundingClientRect(), dir = b.i > a.i ? 1 : -1, dy = r.top - t - (e.top - b.n.getBoundingClientRect().top);
+    try { b.b.animate([{ transformOrigin: "0 50%", transform: "translate(" + (r.left - e.left) + "px," + dy + "px) scaleX(" + r.width / e.width + ")" }, { transformOrigin: "0 50%", transform: "none" }], { pseudoElement: "::after", duration: 220, easing: SETTLE }); } catch (x) { /* an older phone: it's there at once */ }
+    partIn(after(b.n).filter((e) => !e.matches(".sheet-foot")), dir);
+  }
+  const partIn = (els, dir) => { if (!reduceMotion) els.forEach((e) => { if (e.animate) e.animate([{ opacity: 0.35, transform: "translateX(" + dir * 14 + "px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: SETTLE }); }); };
+
   // ---------- coach: Gemini Nano on the phone (installed app, where available) ----------
   // The app works out every number; the model only turns them into a few plain sentences.
   const COACH_KEY = "hundred-days-hard.coach";
@@ -7837,7 +7849,7 @@ window.SND = (function () {
   function goalBack() { const y = goalY; if (gd) { const id = gd.id; gd = null; confirmDelete = null; if (id && goalOn) { render(true); window.scrollTo(0, 0); return; } } goalOn = ""; render(true); window.scrollTo(0, y); }
   function goalAct(a, el) {
     const top = () => { render(true); window.scrollTo(0, 0); }, g = el.dataset.g;
-    if (a === "gl-who") { goalWho = el.dataset.v; goalOn = ""; top(); if (goalWho === "them") lbSend(false, true); }
+    if (a === "gl-who") { beside(main, ".gl-tabs", () => { goalWho = el.dataset.v; goalOn = ""; top(); }); if (goalWho === "them") lbSend(false, true); }
     else if (a === "gl-open") { goalY = window.scrollY; goalOn = g; top(); slideIn(1); }
     else if (a === "gl-back") { goalBack(); slideIn(-1); }
     else if (a === "gl-new") { if (!goalOn) goalY = window.scrollY; gdNew(el.dataset.k ? { k: el.dataset.k, ex: el.dataset.ex } : {}); confirmDelete = null; top(); slideIn(1); }
@@ -12978,6 +12990,12 @@ window.SND = (function () {
     sheet.scrollTop = 0;
     if (all.some((x) => isBarbell(x.name))) setTimeout(barWarm, 350);
   }
+  // From one group to another: the piece that's done turns red from the left, and the group's page comes in from its side
+  function planTurn(to) {
+    const from = planD.gi, gi = Math.max(0, Math.min(planD.groups.length - 1, to)), dir = gi > from ? 1 : -1; planD.gi = gi; planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; if (gi === from || reduceMotion || !sheet.animate) return;
+    partIn([...sheet.querySelectorAll(".pl-top, .pl-list, .pl-add")], dir);
+    [...sheet.querySelectorAll(".pl-tabs i")].forEach((e, i) => { if (i === gi || (i >= from && i < gi)) try { e.animate([{ transformOrigin: dir > 0 ? "0 50%" : "100% 50%", transform: "scaleX(0)" }, { transformOrigin: dir > 0 ? "0 50%" : "100% 50%", transform: "none" }], { pseudoElement: "::before", duration: 200, easing: SETTLE }); } catch (x) { /* an older phone */ } });
+  }
   function planPicked() {
     return planD.groups.flatMap((g) => planCands(planD.type, g).filter((x) => planD.picks[exKey(x.name)]).map((x) => ({ ...x, group: g === OTHER ? x.group : g })));
   }
@@ -15549,7 +15567,7 @@ window.SND = (function () {
         main.querySelectorAll(".why").forEach((w) => { const b = w.querySelector(".why-k"), on = !!b && b.dataset.k === whyOpen; w.classList.toggle("open", on); if (b) b.setAttribute("aria-expanded", String(on)); });
         break;
       }
-      case "hist-part": whyOpen = ""; histPart = el.dataset.p; strSel = null; tntPlay = true; render(true); window.scrollTo(0, 0); break;
+      case "hist-part": whyOpen = ""; beside(main, ".parts", () => { histPart = el.dataset.p; strSel = null; tntPlay = true; render(true); window.scrollTo(0, 0); }); break;
       case "hist-go": histFrom = 1 + window.scrollY; histGo(el.dataset.k, el.dataset.sel); slideIn(1); break; // from a number on Now: Back returns there
       case "hist-all": histAll = !histAll; render(true); break;
       case "stat-more": statMore = true; render(true); break;
@@ -15662,10 +15680,10 @@ window.SND = (function () {
       case "plan-pick": { if (!planD) break; planD.touched = true; const k = el.dataset.k; if (planD.picks[k]) delete planD.picks[k]; else planD.picks[k] = true; if (planD.tgOpen === k) planD.tgOpen = null; buzz("tick"); drawPlan(); break; }
       case "plan-tg": if (planD) { planD.tgOpen = planD.tgOpen === el.dataset.k ? null : el.dataset.k; drawPlan(); } break;
       case "plan-tg-v": if (planD) { planD.targets[el.dataset.k] = el.dataset.v; planD.tgOpen = null; drawPlan(); } break;
-      case "plan-go": if (planD) { planD.gi = Math.max(0, Math.min(planD.groups.length - 1, +el.dataset.i)); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
+      case "plan-go": if (planD) planTurn(+el.dataset.i); break;
       case "plan-more": if (planD) { planD.more[planD.groups[planD.gi]] = true; drawPlan(); } break;
-      case "plan-next": if (planD) { planTyped(); planD.gi = Math.min(planD.groups.length - 1, planD.gi + 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
-      case "plan-back": if (planD) { planD.gi = Math.max(0, planD.gi - 1); planD.tgOpen = null; drawPlan(); sheet.scrollTop = 0; } break;
+      case "plan-next": if (planD) { planTyped(); planTurn(planD.gi + 1); } break;
+      case "plan-back": if (planD) planTurn(planD.gi - 1); break;
       case "plan-start": if (planD) { planTyped(); planStart(); } break;
       case "focus-ex": {
         const w = day().workout; if (!w) break;
@@ -15927,7 +15945,7 @@ window.SND = (function () {
         else { closeSheet(); render(true); toast(typeName(r.type) + " day updated"); }
         break;
       }
-      case "open-breakdown": if (el.dataset.at) takePart(viewDate, +el.dataset.at); showBreakdown(viewDate); break;
+      case "open-breakdown": if (el.dataset.at) takePart(viewDate, +el.dataset.at); beside(sheet, ".bd-sw", () => showBreakdown(viewDate)); break;
       case "str-sel": strSel = strSel === el.dataset.k ? null : el.dataset.k; render(true); break;
       case "close-sheet": closeSheet(); break;
       case "unit": setUnit(el.dataset.unit); save("settings"); render(true); break;
@@ -16072,7 +16090,7 @@ window.SND = (function () {
         break;
       }
       case "row-open": trayGo(false); rowOpen(); break;
-      case "row-view": rowView = el.dataset.k; render(true); break;
+      case "row-view": beside(main, ".row-dists", () => { rowView = el.dataset.k; render(true); }); break;
       case "row-all": rowAll = !rowAll; render(true); break;
       case "rw-key": rwKey(el.dataset.k); break;
       case "rw-field": if (rw) { rw.f = el.dataset.f; if (rw.f !== "m") rw[rw.f] = ""; if (rw.f === "mm") rw.ss = rw.hh = ""; if (rw.f === "ss") rw.hh = ""; drawRow(); } break;
