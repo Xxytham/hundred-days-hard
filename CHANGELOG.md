@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.22 · New Leaderboard: see who passed you
+- Open it and watch what happened since last time: who passed you, new bests, goals, cheers.
+- One chart for the week. You're the red line, brighter the further you're ahead.
+- Tap a day, a kind of points or a person. Slide along the chart to go back.
+- Add person: three in one week. Start any day, points since Monday count. Everyone needs this version.
+- Monday: the whole week again, and who won.
+- Push-ups in a workout: phone stays on the floor. Stop, and the set is logged. Rest shows in numbers you can read from far.
+- Train together, goals and the widget work with three.
+- Weigh-ins, sets and pages move smoothly now. Nothing jumps.
+- New exercise? It asks your weight before it logs 0.
+
 ## v1.21 · The Forecast update: the day you'll reach each goal
 - A goal is a number and a day now. What you log says when you'll get there.
 - Open one for your line, your pace, the pace you need and the steps on the way.

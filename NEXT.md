@@ -1,6 +1,6 @@
 # The next update
 
-v1.22 (code 137), The New Leaderboard, is out. The next one is v1.23, code 138.
+v1.22 (code 137), New Leaderboard, is out. The next one is v1.23, code 138.
 
 ## Waiting
 

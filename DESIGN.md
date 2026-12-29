@@ -80,7 +80,7 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 - **Rows on a rule.** Content sits on the wall in rows separated by `--hair` rules, the name on the left and what's left or how much on the right.
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink.
+- The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink; with two, the time the week still has is between them.
 - The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, Leaderboard, History. The one you're in is heavier with a short red bar on the rule above it. No icons.
 - **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. No button along the bottom: tapping Now again brings up what you can train, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
 - Switchers between parts of a page are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
