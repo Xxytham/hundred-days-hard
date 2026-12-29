@@ -24,7 +24,7 @@ There are only three kinds of surface:
 | Surface | Token | What it is | Used for |
 |---|---|---|---|
 | **Wall** | `--wall` | The room the calendar hangs in | The page background. Most content sits straight on it, grouped by rules and the label column, never in cards. |
-| **Sheet** | `--sheet` + `--grain` | A sheet of calendar paper, with a faint grain | The day sheet, sheets that rise over the page, slips and pads on the Leaderboard: things that are paper. Never a box round a section. |
+| **Sheet** | `--sheet` + `--grain` | A sheet of calendar paper, with a faint grain | The day sheet, sheets that rise over the page: things that are paper. Never a box round a section. |
 | **Square** | `--sq` | One square of the hundred | Empty squares in the hundred and the heatmaps, task boxes, number-pad keys, unfilled bar tracks. |
 
 The day sheet sits on the **block**: a stack of hairline page edges whose height stands for the days left (about 13 px at day 34 of 100, down to a single edge on the last day).
@@ -47,7 +47,7 @@ Bumper-plate colours keep their meanings, red now means "done", and the neutrals
 | `--hair` | `#DEDDD9` | `#2A2B2F` | Hairline rules between rows |
 | `--sq` | `#EAE9E5` | `#22242A` | An empty square |
 | `--bind` | `#1A1A1A` | `#050505` | The binding strip |
-| `--red` | `#D4202C` | `#FF4B4B` | **Done.** A day crossed off (the cross on the day number, its square, the streak), a ticked task, the Done and Finish buttons, the active tab and section marker. Never for errors, warnings or "over". |
+| `--red` | `#D4202C` | `#FF4B4B` | **Done** (and your own line on the Leaderboard, nowhere else a person). A day crossed off (the cross on the day number, its square, the streak), a ticked task, the Done and Finish buttons, the active tab and section marker. Never for errors, warnings or "over". |
 | `--blue` | `#1D4FD8` | `#6E95FF` | **Not there yet / the thing you're editing.** Calories under the range, a night under the sleep goal, the selected number in the remote, the pad's Next key |
 | `--green` | `#12804A` | `#3CC783` | **Goal met.** Calories in range, protein reached, sleep goal met, a lift that went up (▲) |
 | `--yellow` | `#F5C518` | `#FFD23F` | **A new best.** Drawn as a highlighter stroke under the words (`linear-gradient` from 55% down), never as a fill or a badge |
@@ -80,26 +80,22 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 - **Rows on a rule.** Content sits on the wall in rows separated by `--hair` rules, the name on the left and what's left or how much on the right.
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
-- The score of the head to head is printed on the day sheet's binding, and scrolls with it: you left, them right, the leader's side in ink. Fixed sides, so it reads without names.
+- The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink.
 - The bottom bar has three places, as plain words on a 1 px `--ink` rule: Now, Leaderboard, History. The one you're in is heavier with a short red bar on the rule above it. No icons.
 - **Now holds only what today still needs**, each thing said once with how much of it is left; done things leave the list. Everything that's been lives in History, a first page that fits the screen and a page of its own per subject, in parts when it's long. No page scrolls without end. No button along the bottom: tapping Now again brings up what you can train, by the thumb. (v1.9-beta.10; the owner: "does more with less, but still makes the user feel sophisticated".)
 - Switchers between parts of a page are words in a row on a rule, the active one heavier with a red bar under it. Not pills, not tiles.
 
-## The leaderboard's objects
+## The leaderboard
 
-Everything on the Leaderboard is a thing you could pick up, drawn with one light from above and in front:
-- **Two pads of paper** on a wire binding, a week's score each. You are always on the left, they are always on the right. Whoever's behind is printed in grey.
-- **One real bar.** The day on show, loaded: your plates on the left, theirs on the right, each as wide as its points, and it tips to whoever is ahead. Rubber plates turned round (their edges curve, their inner face shows a little, the hub is steel), a knurled grip, a bolt it turns on. Red = a task done, black = a workout, yellow = a new best. The black and yellow plates have their name moulded into them, so nothing has to explain them; the red ones are counted underneath.
-- **The belt**: saddle leather with cream stitching and a brushed steel plate. The holder's pad wears it. Its tally marks are the weeks they've had it. Close up it hangs down the page with a steel plate riveted on for every week, the best one in brass. Brown means the belt and nothing else.
+Since v1.22 it's an instrument, not a scoreboard: moderate type, exact numbers, hairlines, almost no colour (the owner, to the first drawings: "very christmassy so far, and basic with big bold text, maybe we make it more dialed?").
+- **One chart, a line each**, straight from one day to the next, going on in dots to what's likely. Nothing else is drawn as a picture there.
+- **Red is you.** The one place red means a person: on everybody's own phone their own line, dull when behind, the app's red around level, and with a clear lead a hot wire that gives off light, its middle white. Everybody else is a grey. Never green beside it, never the points in colours.
+- **Ink is ahead**: the highest score, the highest number in a row. Today, or the day looked at, is a short ink bar on the floor; a day looked at is a faint column with a sharp edge that slides from day to day and stops at each.
+- Scores stand side by side, the leader first, and trade places when that changes.
 - **The stamp**: a cheer. A name in a double frame and the date, in red ink that didn't take everywhere. It comes down as a heavy steel block, the page jolts, the block lifts, and the print stays for good.
-- **Slips of paper** for what someone did, with room for the stamp.
-They're objects: no glow, no gradient that isn't light on a material, and small radii only where the real thing has them.
+- **The end of a week** is one of the big moments: the chart over the whole screen, black in every theme, and if you won, your line on fire: a white front racing along it, flames, embers, sparks, the light of it on everything, and it settles into the page.
 
-On the day's bar, green is food on target, and a thin white plate is food logged (v1.20).
-
-**Training together (v1.20)** is that same bar, thin, over every page while the two of you lift: you on the left, them on the right, a plate for each finished set, a little apart for each lift, gold for a new best. It isn't a scoreboard: it says what each is doing now (a set for a moment, then the rest) and nothing else. It's the one thing that may stay over other pages, so it's quiet: nothing on it loops, only what's new moves, and their new best shines in it instead of filling the screen. Opened, the bar is large with both workouts under it, set by set. The end is one of the big moments: every plate slides on, faster and faster, the number climbs with them, and it all comes down at once. **With three of you (v1.22)** everyone has a bar of their own, loaded from the left, side by side in the same strip: the name in grey, what they're doing in ink over it. When there isn't room for both, the word "rest" goes, never the name. The page with everyone is one under the other, not three columns, because a lift's name needs the width.
-
-Numbers are for scores, pictures for everything else. If the bar already says it, don't print it again.
+**Training together (v1.20)** is one real bar, thin, over every page while the two of you lift: rubber plates and steel under one light, you on the left, them on the right, a plate for each finished set, a little apart for each lift, gold for a new best. It isn't a scoreboard: it says what each is doing now (a set for a moment, then the rest) and nothing else. It's the one thing that may stay over other pages, so it's quiet: nothing on it loops, only what's new moves, and their new best shines in it instead of filling the screen. Opened, the bar is large with both workouts under it, set by set. The end is one of the big moments: every plate slides on, faster and faster, the number climbs with them, and it all comes down at once. **With three of you (v1.22)** everyone has a bar of their own, loaded from the left, side by side in the same strip: the name in grey, what they're doing in ink over it. When there isn't room for both, the word "rest" goes, never the name. The page with everyone is one under the other, not three columns, because a lift's name needs the width.
 
 The counter (push-ups and holds) is the same idea in its own black room: a stack of lit red bands that fills the screen up to your best, and gold past it. Its small mark, four red bands with a gold one on top, is on every button that opens it.
 
@@ -209,11 +205,11 @@ A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000
 
 ## The head to head
 
-What someone gets in two seconds: who's ahead (the pads), today's fight (the bar), and where the points come from: one list with the rule in the middle and both of you beside it. All of it fits the first screen at large text. Slower: the week's contest and what each of you did, to cheer. Only the belt opens something. Nothing hidden behind a number.
+What someone gets in two seconds: what's happened since they last looked, who's ahead and by how much, and where it's heading. All of it is on the first screen at large text: the scores, a line that says what's new, the chart, and the start of where the points come from. Slower, with a finger: any day, any kind of points, any person. Below, for whoever wants more: the week's contest, weeks won, what everybody did, to cheer.
 
-"3 days left"; on Sunday evening it's a clock that grows to the width of the screen. Pairing shows one thing at a time, and the number fills the screen. Adding a third person (v1.22) is three phones: the ones that are here stand filled, the others are outlines in blue (not there yet) with what's still to be tapped on them; then the number as wide as the screen, and three names that turn from Checking to Same. The winner's screen is the one place the whole ground is red: the belt comes across from their side to yours (or is pulled at and kept), and the week is cut into its plate.
+"3 days left"; on Sunday evening it's a clock. Pairing shows one thing at a time, and the number fills the screen. Adding a third person (v1.22) is three phones: the ones that are here stand filled, the others are outlines in blue (not there yet) with what's still to be tapped on them; then the number as wide as the screen, and three names that turn from Checking to Same.
 
-Motion here answers news. On opening, only what's new since you last looked moves: those plates slide on, the bar tips, the pad's page turns. Nothing new, nothing moves.
+Motion here answers news. On opening, the page goes back to how you left it and plays forward, one thing at a time: the lines run on, numbers count, places change, the phone thuds, and one line says it ("Dad passed you"). About a second each, never over six, once. Nothing new, nothing moves.
 
 ## Fewer boxes (v1.10, Titanium)
 
@@ -223,7 +219,7 @@ Choosing among a few things (what to train, which page of Settings) is a short l
 
 The training sheet rises from behind the bottom bar, by the thumb, and the mark over Now is a small arrow that says so: up when there's something to open, down when it's open. Nothing else hints at it, apart from one line until it's been used once.
 
-One picture means one thing on a screen: the score for the week is on the binding, and only there. Bars and plates, whose length reads as points, live on the Leaderboard (v1.10.1). The coach's note is short enough to show whole; it never folds.
+One picture means one thing on a screen: the score for the week is on the binding, and only there. The coach's note is short enough to show whole; it never folds.
 
 ## Outside the app (v1.10)
 

@@ -13,14 +13,14 @@ await Promise.all(Object.keys(J).map(async (k) => {
   const sel = (q) => p.evaluate((v) => !!document.querySelector(v), q);
   try {
     await p.goto(s.url); await p.waitForTimeout(2600);
-    let yn = await to(140); await tab("race"); const yr = await to(200);
-    await p.evaluate(() => { const e = document.querySelector('[data-action="rc-more"]'); if (e) e.click(); }); await p.waitForTimeout(250); const day = await p.evaluate(() => document.querySelectorAll("#main .slip").length);
+    let yn = await to(140); await tab("race"); await L.told(p); await p.waitForTimeout(600); const yr = await to(200); // what's new has been told
+    await p.evaluate(() => { const e = document.querySelector('[data-action="rc-more"]'); if (e) e.click(); }); await p.waitForTimeout(250); const day = await p.evaluate(() => document.querySelectorAll("#main .bo-win").length);
     const yr2 = await p.evaluate(() => scrollY);
     await tab("history"); await p.click('.hg[data-k="strength"]'); await p.waitForTimeout(400); const part = await p.$$('[data-action="hist-part"]'); if (part[1]) { await part[1].click(); await p.waitForTimeout(300); }
     const yh = await to(300), title = await p.evaluate(() => document.querySelector("#main").innerText.slice(0, 80));
     let r = await tab("today"); ok(k + " Now where it was", Math.abs(r.y0 - yn) < 2 && Math.abs(r.y - yn) < 2, [yn, r.y0, r.y]); ok(k + " Now plays nothing", !r.an.length, r.an);
     r = await tab("race"); ok(k + " Leaderboard where it was", Math.abs(r.y0 - yr2) < 2, [yr2, r.y0]); ok(k + " Leaderboard plays nothing", !r.an.length, r.an);
-    ok(k + " still opened up", (await p.evaluate(() => document.querySelectorAll("#main .slip").length)) === day && day > 0, day);
+    ok(k + " still opened up", (await p.evaluate(() => document.querySelectorAll("#main .bo-win").length)) === day && day > 0, day);
     r = await tab("history"); ok(k + " History where it was", Math.abs(r.y0 - yh) < 2, [yh, r.y0]); ok(k + " the same page", (await p.evaluate(() => document.querySelector("#main").innerText.slice(0, 80))) === title, title); ok(k + " History plays nothing", !r.an.length, r.an);
     await tab("history"); ok(k + " again: its first page", await sel('.hg[data-k="strength"]')); r = await tab("history"); ok(k + " once more: still, nothing plays", !r.an.length, r.an);
     // A number on Now opens its history: a look aside
