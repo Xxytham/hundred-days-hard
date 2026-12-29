@@ -534,14 +534,14 @@ button.tot-box { width: 100%; border: 0; padding: 0; text-align: left; color: va
 .switch.flip-off i { animation: sw-off var(--t) var(--ease) both; }
 @keyframes sw-on { from { transform: none; } to { transform: translateX(22px); } }
 @keyframes sw-off { from { transform: translateX(22px); } to { transform: none; } }
-.st-body { padding: 0 18px 18px; display: grid; gap: 12px; animation: coach-in var(--t) var(--ease) both; }
+.st-body { padding: 0 18px 18px; display: grid; gap: 12px; }
 .st-body > .seg { justify-self: start; }
 .st-desc { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
 .st-desc b { color: var(--ink); }
 .st-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .st-field .field { max-width: 220px; color: var(--ink); } .st-field .field.num { max-width: 150px; font-family: var(--font-display); font-size: 30px; font-weight: 800; }
 .st-body .list .row:first-child { border-top: 0; }
-@media (prefers-reduced-motion: reduce) { .switch, .switch i, .st-chev { transition: none; } .switch.flip-on i, .switch.flip-off i, .st-body { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .switch, .switch i, .st-chev { transition: none; } .switch.flip-on i, .switch.flip-off i { animation: none; } }
 /* Stats */
 .big-stat { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .big-stat b { font-family: var(--font-display); font-size: 40px; font-weight: 800; line-height: 0.9; }
@@ -909,6 +909,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 .cells { display: grid; grid-template-columns: repeat(var(--cols, 20), minmax(0, 1fr)); gap: 3px; }
 .cells i { aspect-ratio: 1; background: var(--sq); }
 .cells i.rd { background: var(--red); }
+.cells i u { display: block; width: 100%; height: 100%; background: var(--red); } .hund p b { display: inline-block; }
 .cells i.p { background: color-mix(in srgb, var(--red) 28%, var(--sq)); }
 .cells i.t { background: transparent; box-shadow: inset 0 0 0 2px var(--ink); }
 .hund p { margin: 10px 0 0; font-size: 14px; font-weight: 500; color: var(--dim); }
@@ -2269,7 +2270,7 @@ body.on-today #main { gap: 16px; }
 .hg { min-width: 0; min-height: 88px; padding: 12px 12px 12px 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: space-between; align-items: center; gap: 6px 8px; text-align: left; }
 .hg:nth-child(even) { padding: 12px 0 12px 12px; border-left: 1px solid var(--hair); } .hg > b { font-size: 16px; font-weight: 600; }
 .hg-v { grid-column: 1 / -1; font-family: var(--font-display); font-size: min(30px, 9.4vw / var(--tz)); font-weight: 800; line-height: 1; white-space: nowrap; min-height: 1em; } .hg-v small { font-family: var(--font-body); font-size: 14px; font-weight: 600; color: var(--dim); } .hg-v .sgn { font-family: var(--font-body); font-weight: 600; }
-.hg .spark { width: 48px; height: 19px; }
+.hg-v small.fit { font-size: min(14px, 4vw / var(--tz)); } .hg .spark { width: 48px; height: 19px; }
 .hp-top { position: sticky; top: var(--st); z-index: 21; display: flex; align-items: center; gap: 4px; min-height: 50px; margin: -8px 0 -10px; background: var(--wall); box-shadow: 0 calc(-1 * var(--st)) 0 var(--wall); }
 
 .hp-top h1 { font-size: min(32px, 12vw / var(--tz)); line-height: 1.05; }
@@ -5354,7 +5355,7 @@ window.SND = (function () {
     document.getElementById("hdr-title").textContent = title;
     document.getElementById("hdr-date").textContent = view === "today" ? fmtDate(viewDate, { weekday: "long", month: "short", day: "numeric" }) : "100 Days Hard";
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
-    if (view === "history") stampsDraw(main);
+    if (view === "history") { stampsDraw(main); drawNew(); }
     drawStrip(); edges();
     if (view === "race") { raceDraw(); lbTick(); scoreSoon(); }
     if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); }
@@ -8186,7 +8187,7 @@ window.SND = (function () {
     { const next = goalSort(aimGoals().map(goalView)).find((o) => o.st === "ok"), steps = handGoals().flatMap((g) => g.steps), n = aimGoals().length; out.push(["goals", "Goals", next ? goalDate(next.d) + "<small> next</small>" : n ? n + "<small> set</small>" : steps.length ? num(steps.filter((x) => x.done).length + " of " + steps.length) : "", ""]); }
     if (rowOn()) {
       const l = rowEfforts(), days = [...new Set(l.map((e) => e.d))].slice(-8), p = rowPredict(l, todayISO());
-      out.push(["rowing", "Rowing", p ? esc(fmtRow(p.sec)) + "<small>&nbsp;2,000 m</small>" : "", spark(days.map((d) => { const q = rowPredict(l, d); return q ? -q.sec : null; }).filter((v) => v != null), "")]);
+      out.push(["rowing", "Rowing", p ? esc(fmtRow(p.sec, false)) + '<small class="fit">&nbsp;2,000 m</small>' : "", spark(days.map((d) => { const q = rowPredict(l, d); return q ? -q.sec : null; }).filter((v) => v != null), "")]);
     }
     const rs = pastRounds();
     if (rs.length) out.push(["rounds", "Rounds", String(rs.length), ""]);
@@ -9540,7 +9541,7 @@ window.SND = (function () {
     const under = o.base != null && o.base - lo > (hi - lo) * 0.12; // went below where it began
     const X = (n) => (n - n0 + 0.5) / cols, Y = (v) => (hi - v) / (hi - lo), P = (p) => r1(X(p.n) * 1000) + " " + r1(Y(p.v) * 1000);
     const top = pts.reduce((a, p) => (p.v > a.v ? p : a)), low = pts.reduce((a, p) => (p.v < a.v ? p : a)), note = (p, u) => (p === last || top.v === low.v ? "" : chNote(X(p.n), Y(p.v), o.lab(p), u));
-    return chartHTML(k, { line: true, h: o.h || 150, n0, cols, now: end - n0, label: o.label, say: o.say, tone: o.tone, marks: o.marks, nowT: o.nowT,
+    return chartHTML(k, { id: o.id || k, line: true, h: o.h || 150, n0, cols, now: end - n0, label: o.label, say: o.say, tone: o.tone, marks: o.marks, nowT: o.nowT,
       svg: (under ? '<path class="z" d="M0 ' + r1(Y(o.base) * 1000) + 'H1000"/>' : "") + (calm ? '<path class="r" d="' + pts.map((p) => "M" + P(p) + "h.1").join("") + '"/>' : "") +
         '<path class="l ' + o.tone + '" d="M' + tr.map(P).join("L") + '"/><path class="e ' + (calm ? "calm" : o.tone) + '" d="M' + P(last) + 'h.1"/>',
       over: note(top) + (o.base == null || under ? note(low, true) : ""), at: pts.map((p) => ({ i: p.n - n0, y: Y(p.v), v: p.v, d: p.d, n: p.t, tone: o.tone, p })) });
@@ -9576,6 +9577,46 @@ window.SND = (function () {
       : m.goal ? (!same ? (m.limit ? "Under the limit" : "Goal met") : m.limit ? "Under " + aim : aim + " or more") + of : m.show(Math.round(past.reduce((a, [, v]) => a + v, 0) / past.length)) + " a day since day 1";
     return chartHTML(m.k || "bars", { h: H, n0: dayNum(dates[0]), cols, now: vals.length - 1, label: m.name + ", every day since day " + dayNum(dates[0]) + (say ? ". " + say : ""), at, say: (p) => (p.v == null ? "–" : m.show(p.v)),
       svg: '<path class="f" d="M0 1000H1000"/>' + (cut ? '<path class="s" d="' + body + '" style="fill:url(#chf)"/>' : '<path class="s" d="' + body + '"/>') + (band ? '<path class="g" d="' + band + '"/>' : "") + (rule ? '<path class="u' + (m.signed ? " z" : "") + '" d="' + rule + '"/>' : "") + Object.keys(caps).map((c) => '<path class="c ' + c + '" d="' + caps[c] + '"/>').join("") }) + chFoot(m.k || "bars", esc(say), m.foot ? m.foot() : "");
+  }
+  // ---- only what's new draws itself ----
+  // DRAWN_KEY keeps the last day you've seen on each line and the number over it then, and the days you've seen crossed off in
+  // the hundred ({ r: the round's first day, h: their numbers, [a chart's id]: [day, number] }). Something newer: the line runs on
+  // from there and the number with it, the squares turn red. Nothing newer: nothing moves. The first time it only remembers.
+  const DRAWN_KEY = "hundred-days-hard.drawn";
+  const drawnRead = () => { let s = null; try { s = JSON.parse(localGet(DRAWN_KEY)); } catch (e) { /* not kept */ } return s && typeof s === "object" && s.r === S().startDate ? s : { r: S().startDate }; };
+  const drawnKeep = (k, v) => { const s = drawnRead(); if (JSON.stringify(s[k]) === JSON.stringify(v)) return; s[k] = v; localSet(DRAWN_KEY, JSON.stringify(s)); };
+  // The first number in it: its text and value, so it can be counted without touching what's round it
+  function numIn(el) {
+    const w = el && document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let t; while (w && (t = w.nextNode())) { const m = t.nodeValue.match(/\d[\d,]*(\.\d+)?/); if (m) { const dec = (m[1] || ".").length - 1, neg = /[−-]/.test(el.textContent.slice(0, 2)) ? -1 : 1, all = t.nodeValue; return { v: neg * parseFloat(m[0].replace(/,/g, "")), set: (v) => { t.nodeValue = v == null ? all : all.replace(m[0], m[0].includes(",") ? fmt(Math.abs(v)) : Math.abs(v).toFixed(dec)); } }; } }
+    return null;
+  }
+  function drawNew() {
+    const s = drawnRead(), sm = main.querySelector(".hund.small"), wait = 150;
+    if (sm) {
+      const [a] = hundredSpan(), red = [...sm.querySelectorAll(".cells i")].map((e, i) => [e, a + i]).filter(([e]) => e.classList.contains("rd")), all = red.map((x) => x[1]), had = s.h && s.h.split(",").map(Number), fresh = had ? red.filter(([, n]) => !had.includes(n)) : [];
+      const keep = () => drawnKeep("h", all.join(",")), b = sm.querySelector("p b"), N = b ? +b.textContent : 0;
+      if (reduceMotion || !fresh.length || fresh.length > 10 || !sm.animate || document.hidden) keep();
+      else {
+        fresh.forEach(([e]) => e.classList.replace("rd", "p")); if (b && N > fresh.length) b.textContent = N - fresh.length;
+        fresh.forEach(([e], i) => setTimeout(() => {
+          const here = e.isConnected; if (!i && here) keep(); if (!here) return; const u = document.createElement("u"), last = i === fresh.length - 1; e.appendChild(u); feel("mark");
+          u.animate([{ transform: "scale(0.4)", opacity: 0.6 }, { transform: "none", opacity: 1 }], { duration: 240, easing: SETTLE }).onfinish = () => { e.classList.replace("p", "rd"); u.remove(); };
+          if (last && b) b.animate([{ transform: "none", opacity: 1 }, { transform: "translateY(-9px)", opacity: 0 }], { duration: 90, easing: "ease-in" }).onfinish = () => { b.textContent = N; b.animate([{ transform: "translateY(9px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 180, easing: SETTLE }); };
+        }, wait + 80 * i));
+      }
+    }
+    main.querySelectorAll(".ch.line").forEach((el) => {
+      const o = charts[el.dataset.ch]; if (!o || !o.id || !o.at.length) return;
+      const pts = o.at, last = pts[pts.length - 1], hero = (el.closest(".tick-focus") || main).querySelector(".s-hero b") || main.querySelector(".s-hero b"), num = numIn(hero), seen = s[o.id], from = seen && last.d > seen[0] ? pts.filter((p) => p.d <= seen[0]).pop() : null, keep = () => drawnKeep(o.id, [last.d, num ? num.v : null]);
+      const line = el.querySelector("path.l"), dots = el.querySelector("path.r"), end = el.querySelector("path.e"), svg = el.querySelector("svg"); if (!from || reduceMotion || document.hidden || !line || !end) { keep(); return; }
+      const X = (p) => ((p.i + 0.5) / o.cols) * 1000, x0 = X(from), x1 = X(last), n0 = num && seen[1] != null && seen[1] * num.v >= 0 ? seen[1] : null, id = "chn-" + el.dataset.ch, clip = document.createElementNS("http://www.w3.org/2000/svg", "clipPath");
+      clip.id = id; clip.innerHTML = '<rect x="-60" y="-600" width="' + (68 + x0) + '" height="2200"/>'; svg.appendChild(clip); const cut = clip.firstChild; [line, dots].forEach((e) => e && e.setAttribute("clip-path", "url(#" + id + ")")); end.style.opacity = 0; if (n0 != null) num.set(n0);
+      const t0 = performance.now() + wait, land = () => { [line, dots].forEach((e) => e && e.removeAttribute("clip-path")); clip.remove(); end.style.opacity = ""; if (num) num.set(null); }, go = (now) => {
+        if (!el.isConnected) return; const k = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - Math.max(0, k), 3); if (touchCh) { keep(); land(); return; }
+        if (k > 0) keep(); if (k < 1) { if (k > 0) { cut.setAttribute("width", 68 + x0 + (x1 - x0) * e); if (n0 != null) num.set(n0 + (num.v - n0) * e); } requestAnimationFrame(go); return; }
+        land(); feel("tick"); const w = parseFloat(getComputedStyle(end).strokeWidth); end.animate([{ strokeWidth: w * 0.4 + "px" }, { strokeWidth: w * 1.5 + "px", offset: 0.45 }, { strokeWidth: w + "px" }], { duration: 220, easing: "ease-out" });
+      }; requestAnimationFrame(go);
+    });
   }
   const cap1 = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   // What a watch keeps to itself, said where someone might look for it
@@ -9977,7 +10018,7 @@ window.SND = (function () {
       const say = isHr ? "average in each session" : (Math.abs(ch) < 0.05 ? "Level with " : (Math.abs(ch) >= 60 ? fmtRow(Math.abs(ch)) : Math.abs(ch).toFixed(1) + " s") + (ch > 0 ? " faster than " : " slower than ")) + (pts.length ? dayRef(pts[0].d) : "");
       out += '<section class="row-chart" aria-label="Chart"><nav class="secs types row-dists" aria-label="What to chart">' + views.map(([k, n]) =>
         '<button data-action="row-view" data-k="' + k + '" aria-pressed="' + (rowView === k) + '">' + n + "</button>").join("") + "</nav>" +
-        (pts.length > 1 ? "<div>" + lineChart("row", pts, { label: cap, tone: up ? "up" : "", minSpan: isHr ? 10 : 4, calm: isHr, lab: (x) => (isHr ? String(Math.round(x.v)) : fmtRow(-x.v)), say: (x) => num(x.v) }) + chFoot("row", esc(cap1(say)), rowView === "pred" ? cap + " " + how : isHr ? "" : cap) + "</div>"
+        (pts.length > 1 ? "<div>" + lineChart("row", pts, { id: "row:" + rowView, label: cap, tone: up ? "up" : "", minSpan: isHr ? 10 : 4, calm: isHr, lab: (x) => (isHr ? String(Math.round(x.v)) : fmtRow(-x.v)), say: (x) => num(x.v) }) + chFoot("row", esc(cap1(say)), rowView === "pred" ? cap + " " + how : isHr ? "" : cap) + "</div>"
           : chFoot("row", "One more " + (rowView === "pred" ? "time" : rowView === "water" ? "row on the water" : isHr ? "session" : fmtM(+rowView)) + " and this becomes a line.", rowView === "pred" ? how : "")) + "</section>";
     }
     return !histPart ? out + rowSourcesHTML(all) : histPart === "rows" ? rowListHTML(all) : rowCompare(p) || '<p class="empty">Log time and see how you compare.</p>';
@@ -11397,7 +11438,7 @@ window.SND = (function () {
   function strengthChart(m) {
     const unit = S().unit, viaBody = m.pts.some((p) => p.kind !== "weight" || p.iso), base = m.pts[0].score || 1, n = m.pts.length, last = m.pts[n - 1];
     const val = (p) => (viaBody ? (p.score / base - 1) * 100 : p.score), day = (p) => (p.n >= 1 ? p.n : dayRef(p.date)), tone = val(last) >= val(m.pts[0]) * 0.9995 ? "up" : "";
-    const chart = n < 2 ? "" : lineChart("lift", m.pts.map((p, i) => ({ n: i, v: val(p), d: p.date, t: day(p), p })), { each: true, label: m.name + ", " + n + " sessions", minSpan: viaBody ? 4 : Math.max(2, last.score * 0.08), tone, h: 140, base: val(m.pts[0]),
+    const chart = n < 2 ? "" : lineChart("lift", m.pts.map((p, i) => ({ n: i, v: val(p), d: p.date, t: day(p), p })), { id: "lift:" + m.k, each: true, label: m.name + ", " + n + " sessions", minSpan: viaBody ? 4 : Math.max(2, last.score * 0.08), tone, h: 140, base: val(m.pts[0]),
       marks: m.pts.map((p, i) => [i, day(p)]).filter((x, i) => i % Math.ceil(n / 6) === 0), nowT: day(last), lab: (x) => esc(setShort(x.p)), say: (x) => ptText(x.p, unit) });
     const rows = m.pts.slice(-6).map((p, i, arr) => {
       const was = m.pts[n - arr.length + i - 1], c = was && was.score > 0 ? ((p.score - was.score) / was.score) * 100 : null;
@@ -11498,6 +11539,19 @@ window.SND = (function () {
       (body ? '<button class="st-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' + main + "</button>" : '<div class="st-main">' + main + "</div>") +
       swHTML + (opt.ctl || "") + "</div>" +
       (open ? '<div class="st-body">' + body + "</div>" : "") + "</div>";
+  }
+  // A row opening or shutting: what's in it comes out from under it, or goes back there, and the rows below make way with it
+  function stTurn(draw) {
+    const rows = () => [...main.querySelectorAll(".st-item, .st-tasks .list > .row, .st-tasks #habit-form, .st-foot, .st-label")].filter((e) => !e.parentElement.closest(".st-body")), body = () => [...main.querySelectorAll(".st-body")].find((e) => !e.parentElement.closest(".st-body"));
+    const a = rows(), y0 = a.map(topOf), was = body(), h0 = was ? was.offsetHeight : 0, at = was ? a.indexOf(was.parentElement) : -1; draw();
+    const b = rows(), now = body(), how = { duration: 200, easing: SETTLE }; if (reduceMotion || a.length !== b.length || !main.animate) return;
+    b.forEach((e, i) => { const d = y0[i] - topOf(e); if (Math.abs(d) > 1) e.animate([{ transform: "translateY(" + d + "px)" }, { transform: "none" }], how); });
+    const shut = (h) => "inset(0 0 " + h + "px 0)", i = now ? b.indexOf(now.parentElement) : -1; movedAt = performance.now();
+    if (now && i !== at) now.animate([{ clipPath: shut(now.offsetHeight), opacity: 0.3 }, { clipPath: shut(0), opacity: 1 }], how);
+    if (was && i !== at && b[at]) {
+      was.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); was.setAttribute("aria-hidden", "true"); was.inert = true; was.style.cssText = "position:absolute;left:0;right:0;top:" + b[at].offsetHeight + "px;pointer-events:none"; b[at].style.position = "relative"; b[at].appendChild(was);
+      was.animate([{ clipPath: shut(0), opacity: 1 }, { clipPath: shut(h0), opacity: 0.3 }], { ...how, fill: "forwards" }).onfinish = () => was.remove();
+    }
   }
   const stGroup = (label, rows, foot) => { const r = rows.filter(Boolean); return r.length ? '<h2 class="st-label">' + label + '</h2><div class="st-group">' + r.join("") + "</div>" + (foot ? '<p class="st-foot">' + foot + "</p>" : "") : ""; };
   const stDesc = (t) => '<p class="st-desc">' + t + "</p>";
@@ -15572,7 +15626,13 @@ window.SND = (function () {
       case "hist-all": histAll = !histAll; render(true); break;
       case "stat-more": statMore = true; render(true); break;
       case "food-type": view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); npOpen({ t: "kcal" }); break;
-      case "now-done": { const y0 = el.getBoundingClientRect().top; doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"); if (e) window.scrollBy(0, e.getBoundingClientRect().top - y0); break; }
+      case "now-done": {
+        const y0 = topOf(el), below = () => { const f = main.querySelector(".nr-fold"), d = main.querySelector(".nr-done"); return after(d || f).concat(after(main.querySelector(".z-tasks"))); }, n0 = topOf(below()[0]);
+        doneOpen = !doneOpen; Object.keys(rowOut).forEach((k) => delete rowOut[k]); render(true); const e = main.querySelector(".nr-fold"), d = main.querySelector(".nr-done"); if (e) window.scrollBy(0, topOf(e) - y0);
+        glide(below(), n0, 200); if (d && !reduceMotion && d.animate) d.animate([{ clipPath: "inset(0 0 100% 0)", opacity: 0.3 }, { clipPath: "inset(0 0 0 0)", opacity: 1 }], { duration: 200, easing: SETTLE });
+        const v = e && !reduceMotion && e.querySelector(".chev"); if (v && v.animate) v.animate([{ transform: "rotate(" + (doneOpen ? 0 : 180) + "deg)" }, { transform: "rotate(" + (doneOpen ? 180 : 0) + "deg)" }], { duration: 200, easing: SETTLE });
+        break;
+      }
       case "now-lift": { if (el.dataset.at) takePart(viewDate, +el.dataset.at); const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
       case "moved-ok": movedSeen(); render(true); break;
       case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); feel(d.habits[el.dataset.id] ? "undo" : "mark"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
@@ -15591,9 +15651,9 @@ window.SND = (function () {
       case "news": newsOpen(); break;
       case "auto-update": if (el.dataset.v === "off") S().autoUpdate = false; else delete S().autoUpdate; save("settings"); updAuto(); render(true); break;
       case "st-open": {
-        setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
+        stTurn(() => { setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
         const row = document.getElementById("st-" + el.dataset.k);
-        if (setOpen && row) { const r = row.getBoundingClientRect(); if (r.bottom > innerHeight - 90) window.scrollBy({ top: Math.min(r.top - 80, r.bottom - innerHeight + 110), behavior: reduceMotion ? "auto" : "smooth" }); }
+        if (setOpen && row) { const r = row.getBoundingClientRect(); if (r.bottom > innerHeight - 90) window.scrollBy({ top: Math.min(r.top - 80, r.bottom - innerHeight + 110), behavior: reduceMotion ? "auto" : "smooth" }); } });
         break;
       }
       case "share-app": if (bridge && bridge.shareText) bridge.shareText("I'm tracking my 100-day gym challenge with this app. Get it here: " + SHARE_URL); break;
@@ -16365,7 +16425,7 @@ window.SND = (function () {
       if (setupStep > 0) { setupStep--; render(true); return true; }
       return false;
     }
-    if (view === "settings" && setOpen && !SET_ALONE.includes(setPage)) { setOpen = null; render(true); return true; }
+    if (view === "settings" && setOpen && !SET_ALONE.includes(setPage)) { stTurn(() => { setOpen = null; render(true); }); return true; }
     if (view === "settings" && setPage) { setGo(null); slideIn(-1); return true; }
     if (view === "history" && histOpen === "goals" && (gd || goalOn)) { if (gd && gd.pick) { gd.pick = false; render(true); } else { goalBack(); slideIn(-1); } return true; }
     if (view === "history" && (editingGoal || openGoal || strSel)) { editingGoal = confirmDelete = openGoal = strSel = null; render(true); return true; }

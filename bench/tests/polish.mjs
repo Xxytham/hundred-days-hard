@@ -66,6 +66,34 @@ const J = [
   // The room the sounds ring in is worked out ahead, so the marker never waits for it
   () => run("sounds", { settle: 100, init: () => { const A = window.AudioContext; window.__ac = []; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac.push(performance.now()); } }; } }, async (q) => { await q.w(5200); ok("made while nothing goes on", (await q.ev(() => window.__ac.length)) === 1); const t = await q.ev(() => { const t0 = performance.now(); window.SND.play("day"); return performance.now() - t0; }); ok("nothing left to work out", t < 25, t); ok("one is enough", (await q.ev(() => window.__ac.length)) === 1); }),
   () => run("sounds off", { settle: 5200, edit: (d) => { d.settings.sounds = false; }, init: () => { const A = window.AudioContext; window.__ac = 0; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac++; } }; } }, async (q) => { ok("off: not even made", (await q.ev(() => window.__ac)) === 0); }),
+  // A set logged: the frame goes on to the next weight and is gone; a key cuts it short, and what's typed counts
+  () => run("logged", {}, async (q) => {
+    await q.log(); await q.click('.wl5-row:not(.done) [data-action="wl-cell"][data-f="r"]', 350);
+    const l = await q.frames(() => { const f = document.querySelector(".wl5-frame"); return f ? f.getBoundingClientRect().left : 0; }, () => q.click(".wl5-key.log", 0), 500), seen = l.filter((x) => x[1]);
+    ok("the frame travels", seen.length > 3 && Math.abs(seen[0][1] - seen[seen.length - 1][1]) > 30, seen.length); ok("and is over in a moment", seen[seen.length - 1][0] - seen[0][0] < 320 && !l[l.length - 1][1]); ok("next one's weight", (await q.has('.wl5-row[data-k="1"] .wl5-c.on[data-f="w"]')) && !(await q.has(".coming")));
+    await q.click(".wl5-key.log", 30); await q.click('[data-action="np-key"][data-k="9"]', 20); ok("a key cuts it short", !(await q.has(".wl5-frame")) && (await q.txt(".wl5-c.on")) === "9", await q.txt(".wl5-c.on"));
+  }),
+  // Pages side by side: the bar goes along, what's under it comes in from its side, and it's all at rest soon after
+  () => run("parts", {}, async (q) => {
+    await q.click('.tab[data-tab="history"]', 400); await q.click('.hg[data-k="strength"]', 500); const x = () => { const e = document.querySelector("#main .s-hero"); return e ? e.getBoundingClientRect().left : null; };
+    let l = await q.frames(x, () => q.click('[data-p="legs"]', 0), 500), end = l[l.length - 1][1]; ok("on: from the right", Math.max(...l.slice(2).map((v) => v[1])) - end > 5, l.slice(0, 5)); ok("at rest", l.filter((v) => Math.abs(v[1] - end) > 0.5).every((v) => v[0] < 420)); l = await q.frames(x, () => q.click('.parts [data-p=""]', 0), 500); end = l[l.length - 1][1]; ok("back: from the left", end - Math.min(...l.slice(2).map((v) => v[1])) > 5, l.slice(0, 5));
+  }),
+  // What's new draws itself, once; what isn't stays still
+  () => run("drawn", { edit: LAST }, async (q) => {
+    const n = () => { const b = document.querySelector(".hund.small p b"); return b ? b.textContent : ""; }, go = () => q.click('.tab[data-tab="history"]', 0), kinds = (l) => [...new Set(l.map((x) => x[1]).filter(Boolean))].join();
+    ok("the first time it only remembers", kinds(await q.frames(n, go, 900)) === "29"); await q.click('.tab[data-tab="today"]', 300); await q.click('.nr [data-id="water"]', 4200);
+    ok("the square, and 29 becomes 30", kinds(await q.frames(n, go, 900)) === "29,30"); ok("all red again", (await q.ev(() => document.querySelectorAll(".hund .cells .rd").length)) === 30 && !(await q.has(".cells u"))); await q.click('.tab[data-tab="today"]', 300); ok("once", kinds(await q.frames(n, go, 700)) === "30");
+    const b = () => { const e = document.querySelector("#main .s-hero b"); return e ? e.firstChild.nodeValue : ""; }; await q.click('.hg[data-k="body"]', 700); await q.back(); await q.click('.tab[data-tab="today"]', 300); await q.click(".nr-fold", 200); await q.click("#weight-box", 300); await q.pad(["2", "0", "8", ".", "4"]); await q.ev(() => document.querySelector('#numpad [data-k="next"]').click()); await q.w(400); await go(); await q.w(300);
+    const l = (await q.frames(b, () => q.click('.hg[data-k="body"]', 0), 1100)).map((x) => x[1]).filter(Boolean); ok("the number runs from the old one to the new", new Set(l).size > 4 && l[l.length - 1] === "208.4" && parseFloat(l[0]) > 210, [l[0], l[l.length - 1], new Set(l).size]); ok("nothing left over", !(await q.has(".ch clipPath"))); await q.back(); ok("once", new Set((await q.frames(b, () => q.click('.hg[data-k="body"]', 0), 700)).map((x) => x[1]).filter(Boolean)).size === 1);
+  }),
+  // A row in Settings makes room as it opens, and nothing blinks when something in it changes
+  () => run("settings", {}, async (q) => {
+    await q.click(".gear", 300); await q.click('[data-action="set-page"][data-p="targets"]', 350); const y = () => { const e = document.getElementById("st-protein"); return e ? e.getBoundingClientRect().top : null; };
+    let l = await q.frames(y, () => q.click('#main [data-k="cal"]', 0), 400); ok("the next row glides down", jumps(l) < 75 && l[l.length - 1][1] - l[0][1] > 90, [jumps(l), l[l.length - 1][1] - l[0][1]]); const o = await q.frames(() => { const e = document.querySelector(".st-body"); return e ? +getComputedStyle(e).opacity : 1; }, () => q.click('[data-action="cal-aim"]:last-child', 0), 300); ok("no blinking", Math.min(...o.map((x) => x[1])) === 1);
+    l = await q.frames(y, () => q.click('#main [data-k="steps"]', 0), 400); ok("and back up", jumps(l) < 75, jumps(l)); ok("one is open", (await q.ev(() => document.querySelectorAll(".st-body").length)) === 1);
+  }),
+  // Reduced motion: none of it moves, all of it is there
+  () => run("still", { reduced: true, edit: LAST }, async (q) => { const run = () => q.ev(() => document.getAnimations().filter((a) => a.playState === "running").length); await q.click('.tab[data-tab="history"]', 60); await q.click('.hg[data-k="strength"]', 30); await q.click('[data-p="legs"]', 20); ok("parts", (await run()) === 0); await q.click('.tab[data-tab="today"]', 60); await q.click('.nr [data-id="water"]', 900); await q.click('.tab[data-tab="history"]', 60); await q.back(60); ok("the square is red at once", (await q.txt(".hund.small p b")) === "30" && (await run()) === 0, await q.txt(".hund.small p b")); await q.click(".plate", 100); await q.click('[data-action="set-page"][data-p="targets"]', 100); await q.click('#main [data-k="cal"]', 20); ok("Settings", (await run()) === 0 && (await q.has(".st-body"))); }),
 ];
 for (let i = 0; i < J.length; i += 2) await Promise.all(J.slice(i, i + 2).map((f) => f()));
 console.log(n - bad + " of " + n + " fine"); await b.close(); s.close(); c.drop(); process.exit(bad ? 1 : 0);
