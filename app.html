@@ -14444,7 +14444,7 @@ window.SND = (function () {
   // time (150, 160, 170 stays a ladder) and nobody has typed or stepped theirs. Reps stay last time's
   const ownW = new WeakSet(), carriedW = new WeakSet();
   function carryWeight(e, l, x) {
-    const work = l.filter((y) => y.kind !== "warm"), lw = lastSetsOf(e).filter((y) => y.kind !== "warm"), a = work.indexOf(x), was = (i) => (lw[i] || lw[lw.length - 1]).w; if (a < 0 || !lw.length) return;
+    const work = l.filter((y) => y.kind !== "warm"), lw = lastSetsOf(e).filter((y) => y.kind !== "warm"), a = work.indexOf(x), was = (i) => (lw[i] || lw[lw.length - 1]).w; if (a < 0 || !lw.length || work.slice(a + 1).some(isDone)) return; // the last one ticked says
     work.forEach((y, i) => { if (i > a && !isDone(y) && y.w !== x.w && !ownW.has(y) && was(i) === was(a) && (y.w === was(i) || carriedW.has(y))) { y.w = x.w; carriedW.add(y); } });
   }
   const zeroAsked = new Set(); // the lifts it has asked the weight of, until the log closes
@@ -14473,7 +14473,7 @@ window.SND = (function () {
       }
     }
     if (isDone(x) && !was) for (let i = l.indexOf(x) + 1; i < l.length; i++) if (l[i].fill && !isDone(l[i])) { l[i].w = x.w; l[i].r = x.r; } // a new exercise: the next sets take this one's numbers
-    if (isDone(x) && !was) carryWeight(e, l, x);
+    if (isDone(x)) carryWeight(e, l, x); // also once a slip in it is put right
     const win = isDone(x) && !was && !w.saved && !(rep && rep.hf) && winNow(e, l.indexOf(x)); // the counter is over the log: it had its gold there
     if (win && rack && !reduceMotion) rack.stay = performance.now() + 1240; // the plates for the next set wait until it's had its moment
     const logs = isDone(x) && !was && !win && !reduceMotion, from = logs && frameAt(), rested = !!sheet.querySelector("#wl-rest");

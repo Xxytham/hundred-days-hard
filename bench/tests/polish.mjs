@@ -138,6 +138,7 @@ const J = [
   // Heavier than last time: the sets still to do go along, a ladder stays one, and what's been typed stays
   ...[["same", [150, 150, 150], "160,160,160"], ["ladder", [150, 160, 170], "165,160,170"], ["typed", [150, 150, 150], "160,140,160"]].map(([k, last, want]) => () => run("carry " + k, { edit: (d) => { Object.values(d.days).forEach((x) => x.workout && x.workout.exercises.forEach((e) => { if (e.name === "Bench press") e.setList.forEach((y, i) => { y.w = last[i]; delete y.kind; }); })); } }, async (q) => {
     await q.log(); const type = async (i, n) => { await q.click('.wl5-row[data-k="' + i + '"] [data-f="w"]', 250); for (const c of String(n)) await q.click('#sheet [data-action="np-key"][data-k="' + c + '"]', 40); }, all = () => q.ev(() => [...document.querySelectorAll('.wl5-row [data-f="w"]')].map((e) => e.innerText.trim()).join()); if (k === "typed") await type(1, 140); await type(0, want.split(",")[0]); await q.click('[data-action="wl-log"]', 1500); ok("the next sets", (await all()) === want, await all());
+    if (k === "same") { await type(0, 155); await q.click('[data-action="wl-log"]', 400); ok("a slip put right: they follow", (await all()) === "155,155,155", await all()); }
     ok("the reps stay last time's", await q.ev(() => [...document.querySelectorAll(".wl5-row")].slice(1).every((e) => e.querySelector('[data-f="r"]').innerText.trim() === e.querySelector(".wl5-p").innerText.split("\u00d7")[1])));
   })),
   // The plan starts from any group once something's picked, and with nothing picked it doesn't
