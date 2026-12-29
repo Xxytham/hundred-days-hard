@@ -11,6 +11,7 @@
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
+#   polish  what was put right in v1.22, frame by frame: nothing jumps, blinks or gives a moment away; a tap hits what was pressed
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, party, saved (in bench/)   two phones and the server, whole parties, and trying to lose data
@@ -66,6 +67,7 @@ party4 ../party.mjs far
 party5 ../party.mjs calls
 saved ../saved.mjs
 words words.mjs
+polish polish.mjs
 ways moves/ways.mjs
 d10 moves/d10.mjs
 stall moves/stall.mjs
