@@ -436,16 +436,18 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* First-time setup */
 body.setup .nav, body.setup .top { display: none; }
-.setup-wrap { display: grid; gap: 18px; padding-top: 8px; }
-.setup-wrap > .seg { justify-self: start; }
+body.setup { padding-bottom: calc(var(--sab) + 16px); }
+.setup-wrap { display: flex; flex-direction: column; gap: 18px; min-height: calc(100vh - var(--st) - var(--sab) - 28px); }
+.setup-top { display: flex; align-items: center; margin: -6px 0 -8px; } .setup-top .setup-progress { flex: 1; }
+.setup-wrap > .seg { align-self: flex-start; }
 .setup-progress { display: flex; gap: 6px; }
-.setup-progress i { flex: 1; height: 4px; border-radius: 2px; background: var(--sunk); }
-.setup-progress i.on { background: var(--red); }
+.setup-progress i { flex: 1; height: 4px; background: var(--sq); } .setup-progress i::before { content: ""; display: block; height: 100%; }
+.setup-progress i.on::before { background: var(--red); }
 .setup-hero { display: grid; gap: 14px; justify-items: start; padding-top: 24px; }
 .setup-hero .plate { pointer-events: none; }
 .setup-title { font-family: var(--font-display); font-weight: 800; font-size: 44px; line-height: 1.1; margin: 0; text-wrap: balance; }
 .setup-lead { font-size: 16px; color: var(--muted); margin: 0; max-width: 34ch; }
-.setup-actions { display: grid; gap: 8px; }
+.setup-actions { position: sticky; z-index: 5; bottom: 0; margin-top: auto; margin-bottom: calc(-1 * (var(--sab) + 16px)); padding: 12px 0 calc(var(--sab) + 16px); background: var(--wall); display: grid; gap: 8px; }
 .pick { display: flex; flex-wrap: wrap; gap: 8px; }
 .pick button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
 .pick button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
@@ -5162,7 +5164,7 @@ window.SND = (function () {
       if (changed) { autoProteinHabit(next, d); state.days[d] = next; save(d); any = true; }
     });
     if (any || healthRest !== "now") render(); // older days that turn out the same change nothing on screen
-    if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t && sheet.hidden && !np && !rep && !pEl()) toast(t); } // not over a workout, the pad or a set being counted
+    if (cheerFood) { const t = foodCheer(cheerFood); cheerFood = ""; if (t && S().setupDone && sheet.hidden && !np && !rep && !pEl()) toast(t); } // not over a workout, the pad or a set being counted
   };
   let cheerFood = "";
   window.__healthPermission = function (status) {
@@ -6855,8 +6857,9 @@ window.SND = (function () {
   const inlineNum = (id, val, max, label) => '<input class="inline-num num" style="width:' + numWide(val) + '" id="' + id + '" type="number" inputmode="numeric" min="1" max="' + max + '" value="' + val + '" aria-label="' + label + '">';
   function renderSetup() {
     const steps = setupSteps(), key = steps[Math.min(setupStep, steps.length - 1)];
-    const bar = '<div class="setup-progress">' + steps.slice(1).map((_, i) => '<i class="' + (i < setupStep ? "on" : "") + '"></i>').join("") + "</div>";
-    const nav = (next, back) => '<div class="setup-actions"><button class="btn wide" data-action="setup-next">' + (next || "Next") + "</button>" + (back === false ? "" : '<button class="btn secondary wide" data-action="setup-back">' + (typeof back === "string" ? back : "Back") + "</button>") + "</div>";
+    // Back is the arrow, beside how far you are; the one key is by the thumb
+    const bar = '<div class="setup-top"><button class="hp-back" data-action="setup-back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="setup-progress">' + steps.slice(1).map((_, i) => '<i class="' + (i < setupStep ? "on" : "") + '"></i>').join("") + "</div></div>";
+    const nav = (next, back) => '<div class="setup-actions"><button class="btn wide' + (next === "Skip" ? " secondary" : "") + '" data-action="setup-next">' + (next || "Next") + "</button>" + (back ? '<button class="btn secondary wide" data-action="setup-back">' + back + "</button>" : "") + "</div>";
     const pick = (action, opts, cur) => '<div class="pick">' + Object.keys(opts).map((k) => '<button data-action="' + action + '" data-v="' + k + '" aria-pressed="' + (cur === k) + '">' + opts[k][0] + "</button>").join("") + "</div>";
     let body;
     const nextR = roundNo() + 1;
@@ -6888,7 +6891,7 @@ window.SND = (function () {
         roundIdeas(list.filter(kept)).map((x) => '<button data-action="su-tpl" data-name="' + esc(x.name) + '" aria-pressed="' + draft.adds.includes(x.name) + '">' + esc(x.t) + "</button>").join("") + "</div>" + nav();
     } else if (key === "ready") {
       const nl = (draft.fresh ? 0 : state.goals.list.filter((g) => draft.keep.includes(g.id)).length) + draft.adds.length;
-      body = '<div class="setup-hero">' + miniSheet(1, draft.len) + '<h1 class="setup-title">Ready for round ' + nextR + "</h1>" +
+      body = bar + '<div class="setup-hero">' + miniSheet(1, draft.len) + '<h1 class="setup-title">Ready for round ' + nextR + "</h1>" +
         '<p class="setup-lead"><b>' + draft.len + " days</b> from today." + (foodOn() ? " <b>" + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day." : "") +
         " " + draft.tasks.length + (draft.tasks.length === 1 ? " daily task" : " daily tasks") + " and " + nl + (nl === 1 ? " goal." : " goals.") + "</p></div>" + nav("Start round " + nextR);
     } else if (key === "welcome") {
@@ -6946,10 +6949,29 @@ window.SND = (function () {
         srcPick() + (on ? '<p class="sync"><b>Connected.</b></p>' : '<ol class="steps"><li>' + srcHowTo() + '</li><li>Tap <b>Connect</b> and allow all.</li></ol><button class="btn wide" data-action="health-connect">Connect ' + SRC() + '</button>') +
         nav(on ? "Next" : "Skip");
     } else {
-      body = '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
+      body = bar + '<div class="setup-hero">' + miniSheet(draft.day, draft.len) +
         '<h1 class="setup-title">Ready for day ' + draft.day + '</h1><p class="setup-lead"><b>' + calText(draft.aim, draft.kcal) + "</b> and <b>" + draft.protein + " g protein</b> a day. " + draft.tasks.length + (draft.tasks.length === 1 ? " daily task." : " daily tasks.") + "</p></div>" + nav("Start day " + draft.day);
     }
     return '<div class="setup-wrap">' + body + "</div>";
+  }
+  // From one step to the next: it comes in from its side, and the line on top fills
+  function setupTurn(dir) {
+    const from = setupStep; setupStep = Math.max(0, setupStep + dir); render(true); window.scrollTo(0, 0); if (setupStep === from || reduceMotion || !main.animate) return;
+    partIn([...main.querySelectorAll(".setup-wrap > :not(.setup-top, .setup-actions)")], dir);
+    const e = dir > 0 && main.querySelectorAll(".setup-progress i")[setupStep - 1]; if (e) try { e.animate([{ transformOrigin: "0 50%", transform: "scaleX(0)" }, { transformOrigin: "0 50%", transform: "none" }], { pseudoElement: "::before", duration: 260, easing: SETTLE }); } catch (x) { /* an older phone */ }
+  }
+  // Day 1: the small sheet that was there all along is the day's own. It grows into its place, the days to come slide in under
+  // it, and the page comes up below
+  function dayOne(start) {
+    const small = main.querySelector(".setup-hero .su-sheet"), r = small && small.getBoundingClientRect(), ghost = small && small.cloneNode(true); start();
+    const big = main.querySelector("#day-sheet .dsheet"), blk = big && big.parentElement; if (!r || !blk || reduceMotion || !blk.animate) return;
+    const b = big.getBoundingClientRect(), k = r.width / b.width, how = { duration: 520, easing: "cubic-bezier(0.4, 0.05, 0.15, 1)" };
+    const parts = [...blk.children].filter((e) => !e.matches(".stack, .stack-shadow")); parts.forEach((e) => { const o = e.getBoundingClientRect(); e.animate([{ transformOrigin: "0 0", transform: "translate(" + (r.left - o.left) + "px," + (r.top + (o.top - b.top) * k - o.top) + "px) scale(" + k + ")", opacity: 0 }, { opacity: 1, offset: 0.3 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], how); });
+    ghost.style.cssText = "position:fixed;z-index:20;margin:0;left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;border-radius:0;transform-origin:0 0;pointer-events:none"; ghost.setAttribute("aria-hidden", "true"); document.body.appendChild(ghost);
+    ghost.animate([{ transform: "none", opacity: 1 }, { opacity: 0, offset: 0.4 }, { transform: "translate(" + (b.left - r.left) + "px," + (b.top - r.top) + "px) scale(" + 1 / k + ")", opacity: 0 }], how).onfinish = () => ghost.remove();
+    setTimeout(() => feel("slab", { p: 0.6 }), 400);
+    blk.querySelectorAll(".stack, .stack-shadow").forEach((e) => e.animate([{ transform: "translateY(-14px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 240, delay: 360, easing: SETTLE, fill: "backwards" }));
+    [main.querySelector("#day-sheet .wk7"), ...after(document.getElementById("day-sheet"))].forEach((e, i) => e && e.animate([{ transform: "translateY(12px)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, delay: 440 + Math.min(i, 5) * 60, easing: SETTLE, fill: "backwards" }));
   }
   function finishSetup() {
     const s = S();
@@ -15711,13 +15733,13 @@ window.SND = (function () {
             draft.kcal = kc; draft.protein = pn;
           }
         }
-        if (key === "done") { finishSetup(); break; }
-        hideToast(); setupStep++; render(true); window.scrollTo(0, 0);
+        if (key === "done") { dayOne(finishSetup); break; }
+        hideToast(); setupTurn(1);
         break;
       }
-      case "setup-back": if (roundSetup && setupStep === 0) { exitRoundSetup(); break; } setupStep = Math.max(0, setupStep - 1); render(true); break;
+      case "setup-back": if (roundSetup && setupStep === 0) { exitRoundSetup(); break; } setupTurn(-1); break;
       case "round-setup": startRoundSetup(); break;
-      case "round-go": finishRound(); break;
+      case "round-go": dayOne(finishRound); break;
       case "su-goal": { const id = el.dataset.id; draft.keep = draft.keep.includes(id) ? draft.keep.filter((x) => x !== id) : draft.keep.concat(id); render(true); break; }
       case "su-fresh": draft.fresh = !draft.fresh; if (!draft.fresh && !draft.keep.length) draft.keep = state.goals.list.map((g) => g.id); render(true); break;
       case "su-tpl": { const nm = el.dataset.name; draft.adds = draft.adds.includes(nm) ? draft.adds.filter((x) => x !== nm) : draft.adds.concat(nm); render(true); break; }
