@@ -6591,8 +6591,9 @@ window.SND = (function () {
     (o.x ? '<button class="nt-x" data-action="note-x" aria-label="Put away"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>' : "") + "</div>";
   function updateNote() {
     const long = updateName.includes(" "), what = updateName ? relName(updateName) : "Version " + esc(update), st = upd.state, o = { k: "update " + update }; // several words take the whole width, with the button under them
-    if (st === "starting" || st === "downloading") return { ...o, t: "Getting " + what, bar: Math.max(0, upd.pct || 0) };
+    if (st === "starting" || st === "downloading") return { ...o, t: stopN ? "Trying again" : "Getting " + what, bar: Math.max(0, upd.pct || 0) };
     const w = st === "stopped" ? upd.says : st === "idle" ? updInfo.stop : null;
+    if (w && updWeb(w)) return { ...o, k: o.k + " stop", t: esc(w.t), s: "Download it in your browser, then open it there", low: true, b: [["update-web", "Open browser"], ["get-update", "Try again", 1]] };
     if (w) return { ...o, k: o.k + " stop", t: esc(w.t), s: esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s || ""), low: true, b: (w.b && w.who !== "cancelled" ? [["open-stop", esc(w.b)], w.also ? ["open-blocker", "Auto Blocker", 1] : ["get-update", "Try again", 1]] : [["get-update", "Try again"]].concat(w.b ? [["open-stop", "Auto Blocker", 1]] : [])) };
     if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" || upd.back ? "Installing " + what : "Tap Update on Android's prompt", s: st === "installing" || upd.back ? "The app closes. Open it again" : "" };
     if (st === "failed") return { ...o, t: "Couldn't download it just now", b: [["get-update", "Try again"]] };
@@ -6678,7 +6679,8 @@ window.SND = (function () {
     const g = going(); if (g && GOING[g[0]]) { toast(GOING[g[0]]); return; }
     if (np) npCommit(); if (changed.size) foldIn();
     const data = hasAnyData(); if (data) backupNow();
-    clearTimeout(stopT); upd = { state: "starting", pct: 0 };
+    if (upd.state === "idle" && updInfo.stop && !stopN) { stopWas = update + updInfo.stop.who; stopN = 1; } // it was stopped with the app closed
+    clearTimeout(stopT); tryAt = Date.now(); upd = { state: "starting", pct: 0 };
     paintUpdate();
     bridge.updateNow(JSON.stringify(updateRel), data ? exportData() : "");
   }
@@ -6693,12 +6695,18 @@ window.SND = (function () {
   // refused without anyone saying no (v1.12.1: it was blamed while off).
   const BLOCK_KEY = "hundred-days-hard.blockerOff";
   let stopT = 0, sent = false;
+  // The same thing stopped it again (stopN times for stopWas): trying once more won't help, and what's to blame may be a wrong guess, so
+  // the other way in is offered, the browser. It says no by itself if it's really not allowed, in Android's own words.
+  let stopWas = "", stopN = 0, tryAt = 0;
+  const updWeb = (w) => stopN > 1 && stopWas === update + w.who && w.who !== "room" && !!(updateRel && updateRel.url && bridge.openUrl);
   function updAuto() { if (bridge && bridge.updateAuto) bridge.updateAuto(S().autoUpdate !== false); updRead(); }
   const blocker = () => { try { return (bridge && bridge.autoBlocker && JSON.parse(bridge.autoBlocker())) || {}; } catch (e) { return {}; } };
   function stoppedBy(w) {
-    clearInterval(watchT); clearTimeout(stopT); updRead();
-    upd = { state: "stopped", says: w || {} }; buzz("reject"); paintUpdate();
-    if (!sent && w && w.b && w.who !== "cancelled") { sent = true; stopT = setTimeout(goStop, 1500); } // long enough to read what it was
+    clearInterval(watchT); clearTimeout(stopT); updRead(); w = w || {};
+    const soon = stopN && updBusy() ? tryAt + 1000 - Date.now() : 0; if (soon > 0) { stopT = setTimeout(() => stoppedBy(w), soon); return; } // the same answer comes in no time, and it looked as if the tap did nothing
+    if (stopWas === update + w.who) stopN++; else { stopWas = update + w.who; stopN = 1; }
+    upd = { state: "stopped", says: w }; buzz("reject"); paintUpdate();
+    if (!sent && w.b && w.who !== "cancelled") { sent = true; stopT = setTimeout(goStop, 1500); } // long enough to read what it was
   }
   function goStop() {
     clearTimeout(stopT);
@@ -12570,7 +12578,7 @@ window.SND = (function () {
     const ver = bridge.appVersion(), up = !!update, w = up && (upd.state === "stopped" ? upd.says : upd.state === "idle" ? updInfo.stop : null), can = !bridge.canInstallUpdates || bridge.canInstallUpdates(), auto = updInfo.auto !== false;
     const key = (a, t, two) => '<button class="btn wide' + (two ? " secondary" : "") + '" data-action="' + a + '">' + t + "</button>";
     return setHero("updates", up ? updateName || update : ver, up ? "is ready" : (mineName ? mineName + ", " : "") + (updateFailed ? "couldn't check" : "up to date")) + (up && updateAbout ? stDesc(esc(updateAbout)) : "") +
-      (w ? stDesc(esc(w.t) + (w.s || upd.stuck ? ". " + esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s) : "") + ".") + (w.b ? key("open-stop", esc(w.b)) : "") + key("get-update", "Try again", !!w.b)
+      (w ? stDesc(esc(w.t) + (w.s || upd.stuck ? ". " + esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s) : "") + ".") + (updWeb(w) ? key("update-web", "Open browser") : "") + (w.b ? key("open-stop", esc(w.b), updWeb(w)) : "") + key("get-update", "Try again", !!w.b || updWeb(w)) + (w.code ? stDesc("Code " + esc(w.code)) : "")
         : updBusy() ? stDesc(upd.state === "downloading" || upd.state === "starting" ? "Downloading " + Math.max(0, upd.pct || 0) + "%…" : upd.state === "confirm" && !upd.back ? "Tap Update on Android's prompt" : "Installing…")
         : up ? key("get-update", updAlone() ? "Update now" : "Update") : key("check-update", "Check now", true)) +
       (NEWS && NEWS.list.length ? key("news", "What's new in " + esc(NEWS.v), true) : "") +
@@ -16806,6 +16814,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "get-update": startUpdate(); break;
       case "open-blocker": openBlocker(); break;
       case "open-stop": goStop(); break;
+      case "update-web": if (updateRel) { if (hasAnyData()) backupNow(); upd.went = false; bridge.openUrl(updateRel.url); } break; // the version's own file: it goes in over this one
       case "allow-updates": if (bridge.openStop) bridge.openStop("allow", false); break;
       case "check-update": lastUpdateCheck = 0; checkForUpdate().then(() => { if (!update) toast(updateFailed ? "Couldn't check. Try again" : "Up to date"); }); break;
       case "news": newsOpen(); break;

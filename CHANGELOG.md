@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.25 · The Unstuck update: a way in when your phone blocks one
+- Update blocked twice? Get it in your browser with one tap.
+- Auto Blocker isn't blamed any more when it's off.
+- Try again shows that it's trying.
+
 ## v1.24 · The Day 100 update: your round gets an ending
 - Cross off your last day and watch the whole round land.
 - Then slide a finger over the squares to see each day.
