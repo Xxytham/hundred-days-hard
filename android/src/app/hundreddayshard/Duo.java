@@ -17,16 +17,19 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.SecureRandom;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Iterator;
+import java.util.List;
 
 /**
  * The head to head while the app is closed (v1.20): a cheer from the other one becomes a notification, looked for about once an
  * hour (SyncJob), and with a workout on the lock screen (Live) every set logged there goes across at once, as if the app were
  * open, and brings back how far they are.
  *
- * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share. It's kept where
+ * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share; two of them when
+ * there are three people (v1.22), each asked and answered on its own. It's kept where
  * Android's own backups don't look, never leaves the phone, and it's gone once the two part. The lock is the page's own (TweetNaCl's secretbox: XSalsa20 and
  * Poly1305), so either side opens what the other has locked. Everything from "the lock" down is plain Java and runs on a
  * computer too: bench/tests/lock.mjs checks it against the page's.
@@ -40,11 +43,13 @@ final class Duo {
 
     private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "duo.json"); }
 
-    /** From the page: {url, id, key, s, lock, name, seen: the last cheer it has shown}, or "" when there's nobody (any more). */
+    /** From the page: [{url, id, key, s, lock, name, seen: the last cheer it has shown}, ...], or "" when there's nobody (any more). */
     static synchronized void from(Context c, String json) {
         if (json == null || json.isEmpty()) {
             file(c).delete();
-            prefs(c).edit().remove(TOLD).remove(TOLD_LIVE).apply();
+            SharedPreferences.Editor e = prefs(c).edit();
+            for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD)) e.remove(k); // TOLD_LIVE begins the same
+            e.apply();
         } else {
             File t = new File(c.getNoBackupFilesDir(), "duo.json.new");
             try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return; }
@@ -55,7 +60,18 @@ final class Duo {
 
     static boolean on(Context c) { return file(c).exists(); }
 
-    private static synchronized JSONObject kept(Context c) throws Exception { return new JSONObject(new String(Files.readAllBytes(file(c).toPath()), StandardCharsets.UTF_8)); }
+    /** Everyone it's with, in the page's order. What v1.21 left is one on its own. */
+    private static synchronized List<JSONObject> kept(Context c) throws Exception { return each(new String(Files.readAllBytes(file(c).toPath()), StandardCharsets.UTF_8)); }
+
+    static List<JSONObject> each(String json) throws Exception {
+        List<JSONObject> l = new ArrayList<>();
+        if (!json.trim().startsWith("[")) l.add(new JSONObject(json));
+        else { JSONArray a = new JSONArray(json); for (int i = 0; i < a.length(); i++) l.add(a.getJSONObject(i)); }
+        return l;
+    }
+
+    /** What this phone last said about that one's cheers. Before v1.22 there was one number for the one other person. */
+    private static long told(Context c, String key, JSONObject d) { return prefs(c).getLong(key + ":" + d.optString("id"), prefs(c).getLong(key, 0)); }
 
     // ---------- about once an hour: did they cheer? ----------
 
@@ -64,11 +80,17 @@ final class Duo {
             if (MainActivity.visible || !on(c) || !Note.may(c)) return;
             java.time.LocalTime t = java.time.LocalTime.now();
             if (t.getHour() >= 22 || Today.quiet(Today.read(c))) return; // nothing at night: the next one in the morning says it
-            JSONObject d = kept(c), r = ask(d, "/two", null);
+            for (JSONObject d : kept(c)) check(c, d);
+        } catch (Exception ignored) { }
+    }
+
+    private static void check(Context c, JSONObject d) {
+        try {
+            JSONObject r = ask(d, "/two", null);
             JSONObject box = r == null ? null : open(d.optString("lock"), r.optString("box"));
             JSONObject l = box == null || box.optInt("s") == d.optInt("s") ? null : box.optJSONObject("cheers");
             if (l == null) return;
-            long told = Math.max(Math.max(prefs(c).getLong(TOLD, 0), d.optLong("seen")), System.currentTimeMillis() - 3 * 86400000L), last = told; // from last week isn't news
+            long told = Math.max(Math.max(told(c, TOLD, d), d.optLong("seen")), System.currentTimeMillis() - 3 * 86400000L), last = told; // from last week isn't news
             String what = "";
             int n = 0;
             for (Iterator<String> i = l.keys(); i.hasNext(); ) {
@@ -79,7 +101,7 @@ final class Duo {
                 if (at > last) { last = at; what = what(k); }
             }
             if (n == 0) return;
-            prefs(c).edit().putLong(TOLD, last).apply();
+            prefs(c).edit().putLong(TOLD + ":" + d.optString("id"), last).apply();
             Note.cheer(c, d.optString("name", "They"), n == 1 ? what : n + " times", "race");
         } catch (Exception ignored) { } // no connection: the next hour
     }
@@ -93,7 +115,7 @@ final class Duo {
 
     // ---------- a workout on the lock screen ----------
 
-    /** A set was logged there: into what the other phone gets. s = Live's own state; its "duo" is {seen, mine} from the page. */
+    /** A set was logged there: into what the others get. s = Live's own state; its "duo" is {mine, to: {id: {s, seen, ch}}} from the page. */
     static void set(JSONObject s, JSONObject x, long now) {
         try {
             JSONObject d = s.optJSONObject("duo"), m = d == null ? null : d.optJSONObject("mine");
@@ -112,27 +134,62 @@ final class Duo {
         } catch (Exception ignored) { }
     }
 
-    /** Sends it, and says what came back: "Dad, 7 sets" for beside the workout, or null. A cheer in it is a notification of its own. */
+    /** Sends it to each of the others, all at once because there are only seconds, and says what came back: "Dad, 7 sets" for beside
+     *  the workout, "Dad 7 sets, Kim done" with two of them, or null. A cheer in it is a notification of its own. */
     static String live(Context c, JSONObject s, boolean send) {
         try {
             JSONObject mate = s.optJSONObject("duo"), m = mate == null ? null : mate.optJSONObject("mine");
             if (m == null || !on(c)) return null;
-            JSONObject d = kept(c), r = ask(d, "/live", send ? seal(d.optString("lock"), new JSONObject(m.toString()).put("c", System.currentTimeMillis()), 1024) : null), l = r == null ? null : r.optJSONObject("live");
+            List<JSONObject> l = kept(c);
+            String[] said = new String[l.size()];
+            List<Thread> t = new ArrayList<>();
+            for (int i = 0; i < l.size(); i++) {
+                JSONObject d = l.get(i), o = mine(mate, d.optString("id"));
+                int at = i;
+                if (o == null) continue; // this one has no part in it: an older app
+                Thread x = new Thread(() -> said[at] = live(c, d, o, mate, send, l.size() > 1));
+                x.start(); t.add(x);
+            }
+            long till = System.currentTimeMillis() + 9000;
+            for (Thread x : t) x.join(Math.max(1, till - System.currentTimeMillis()));
+            StringBuilder b = new StringBuilder();
+            for (String x : said) if (x != null) b.append(b.length() > 0 ? ", " : "").append(x);
+            return b.length() == 0 ? null : b.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** What one of them gets: the workout, with this phone's side in that pair and the cheers for that one. From a page before v1.22 it's all in one. */
+    static JSONObject mine(JSONObject mate, String id) throws Exception {
+        JSONObject o = new JSONObject(mate.getJSONObject("mine").toString()), all = mate.optJSONObject("to"), x = all == null ? null : all.optJSONObject(id);
+        if (all == null) return o;
+        if (x == null) return null;
+        o.put("s", x.optInt("s"));
+        if (x.has("ch")) o.put("ch", x.get("ch"));
+        return o;
+    }
+
+    private static String live(Context c, JSONObject d, JSONObject m, JSONObject mate, boolean send, boolean many) {
+        try {
+            JSONObject r = ask(d, "/live", send ? seal(d.optString("lock"), new JSONObject(m.toString()).put("c", System.currentTimeMillis()), 1024) : null), l = r == null ? null : r.optJSONObject("live");
             JSONObject t = l == null ? null : open(d.optString("lock"), l.optString("box"));
             if (t == null || t.optInt("s") == d.optInt("s")) return null;
             JSONObject ch = t.optJSONObject("ch");
             JSONArray at = ch != null && ch.optLong("to") == m.optLong("id") ? ch.optJSONArray("at") : null;
-            long last = 0, told = Math.max(prefs(c).getLong(TOLD_LIVE, 0), mate.optLong("seen"));
+            JSONObject to = mate.optJSONObject("to") == null ? mate : mate.optJSONObject("to").optJSONObject(d.optString("id"));
+            long last = 0, told = Math.max(told(c, TOLD_LIVE, d), to == null ? 0 : to.optLong("seen"));
             for (int i = 0; at != null && i < at.length(); i++) last = Math.max(last, at.optLong(i));
             if (last > told) {
-                prefs(c).edit().putLong(TOLD_LIVE, last).apply();
+                prefs(c).edit().putLong(TOLD_LIVE + ":" + d.optString("id"), last).apply();
                 if (!MainActivity.visible) Note.cheer(c, d.optString("name", "They"), "Your workout", "workout");
             }
             JSONArray x = t.optJSONArray("x");
             int n = 0;
             for (int i = 0; x != null && i < x.length(); i++) n += x.optJSONArray(i) == null || x.optJSONArray(i).optJSONArray(2) == null ? 0 : x.optJSONArray(i).optJSONArray(2).length();
             boolean now = t.optLong("id") > 0 && l.optLong("at") > r.optLong("now") - 20 * 60000L;
-            return !now || n == 0 ? null : d.optString("name", "They") + (t.optLong("end") > 0 ? " is done, " : ", ") + n + (n == 1 ? " set" : " sets");
+            String who = d.optString("name", "They"), sets = n + (n == 1 ? " set" : " sets");
+            return !now || n == 0 ? null : many ? who + " " + (t.optLong("end") > 0 ? "done" : sets) : who + (t.optLong("end") > 0 ? " is done, " : ", ") + sets;
         } catch (Exception e) {
             return null;
         }

@@ -112,13 +112,14 @@ final class Left {
         return n > 0 && done(s) >= n && s.optInt("tasksDone", 0) < n;
     }
 
-    /** The race against the other person, if it's still this week's: {you, them}, with today's points counted up to now. */
+    /** The race, if it's still this week's: {you, them}, or {you, them, the third one}, with today's points counted up to now. */
     static int[] race(JSONObject s) {
         JSONObject r = s.optJSONObject("race");
         if (r == null) return null;
         String monday = java.time.LocalDate.now(java.time.ZoneId.of("America/New_York")).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY)).toString();
         if (!monday.equals(r.optString("w"))) return null;
-        return new int[] {r.optInt("m") + points(s, done(s)) - points(s, Today.today().equals(s.optString("date")) ? s.optInt("tasksDone", 0) : 0), r.optInt("t")};
+        int me = r.optInt("m") + points(s, done(s)) - points(s, Today.today().equals(s.optString("date")) ? s.optInt("tasksDone", 0) : 0);
+        return r.optJSONObject("u") == null ? new int[] {me, r.optInt("t")} : new int[] {me, r.optInt("t"), r.optJSONObject("u").optInt("t")};
     }
 
     /** What the day's tasks are worth on the leaderboard with this many done: 10 for all of them. */
