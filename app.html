@@ -2137,8 +2137,8 @@ body.no-top .top { display: none; }
 /* What's new, over the chart: a line that stays, and a tap tells it again */
 .bo-say { display: flex; align-items: center; width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; overflow: hidden; } .bo-say.none { height: 14px; }
 .bo-say span { display: block; font-size: min(17px, 5vw / var(--tz)); line-height: 1.2; font-weight: 650; white-space: nowrap; } .bo-say span.l { font-size: min(14px, 3.8vw / var(--tz)); line-height: 1.18; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bo-ch { position: relative; } .bo-cv, .bo-in-cv { display: block; width: 100%; touch-action: pan-y; } 
-.bo-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .bo-days > * { min-width: 0; height: 36px; padding: 0 0 6px; border: 0; background: none; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); text-align: center; display: grid; place-items: center; } .bo-days > .on { color: var(--ink); font-weight: 750; } .bo-days > :disabled { opacity: 0.55; }
+.bo-ch { position: relative; } .bo-cv, .bo-in-cv { display: block; width: calc(100% + 16px); margin: 0 0 -14px -16px; touch-action: pan-y; } 
+.bo-days { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .bo-days > * { min-width: 0; height: 36px; padding: 0 0 6px; border: 0; background: none; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); text-align: center; display: grid; place-items: center; } .bo-days > .on { color: var(--ink); font-weight: 750; } .bo-days > :disabled { opacity: 0.55; }
 .bo-hdr { position: absolute; inset: 0 0 auto 0; pointer-events: none; } .bo-hdr img { position: absolute; left: 0; top: 0; width: 8px; height: 22px; transform-origin: 0 50%; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: transform; }
 .bo-stamp { position: absolute; left: 0; right: 0; top: 34px; height: 150px; pointer-events: none; } .bo-stamp .stamp { position: absolute; left: calc(50% + var(--i, 0) * 34px - 26px); top: calc(var(--i, 0) * 34px); margin: 0 0 0 -118px; width: 236px; height: 125px; rotate: calc(-7deg + var(--i, 0) * 9deg); }
 /* Where the points come from. A row of points is pressed to see only those */
@@ -8848,10 +8848,11 @@ window.SND = (function () {
   const boSpark = (B, x, y, n, c) => { if (reduceMotion) return; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 4.6, v = 60 + Math.random() * Math.random() * 420; B.sp.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, l: 0.25 + Math.random() * 0.55, w: 0.7 + Math.random() * 1.3, c }); } boRun(B); };
 
   // ---------- drawing it ----------
+  const BO_X = 16, BO_Y = 14; // the canvas goes a little past the chart, to the edge of the screen and under the days, so the light of a line isn't cut off
   function boFit(B, H) { // the canvas, as wide as the page and as sharp as the screen. Canvas text doesn't follow the phone's text size, so it's scaled here
-    const px = Math.min(3, window.devicePixelRatio || 1), W = B.cv.clientWidth || raceW(), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tz")) || 1; if (H) B.H = B.CH = H;
-    B.W = W; B.z = Math.min(1.32, z); B.cv.style.height = B.CH + "px"; const w = Math.round(W * px), h = Math.round(B.CH * px); if (B.cv.width !== w || B.cv.height !== h) { B.cv.width = w; B.cv.height = h; }
-    const g = (B.g = B.cv.getContext("2d")); g.setTransform(px, 0, 0, px, 0, 0); boFont(B, 14, 600);
+    const px = Math.min(3, window.devicePixelRatio || 1), W = (B.cv.clientWidth || raceW() + BO_X) - BO_X, z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tz")) || 1; if (H) B.H = B.CH = H;
+    B.W = W; B.z = Math.min(1.32, z); B.cv.style.height = B.CH + BO_Y + "px"; const w = Math.round((W + BO_X) * px), h = Math.round((B.CH + BO_Y) * px); if (B.cv.width !== w || B.cv.height !== h) { B.cv.width = w; B.cv.height = h; }
+    const g = (B.g = B.cv.getContext("2d")); g.setTransform(px, 0, 0, px, BO_X * px, 0); boFont(B, 14, 600);
     const num = g.measureText("000").width, most = Math.min(W * 0.3, 112); B.l.forEach((p) => { let n = p.name; if (g.measureText(n + " ").width + num > most) { while (n.length > 1 && g.measureText(n + "\u2026 ").width + num > most) n = n.slice(0, -1); n = n.trim() + "\u2026"; } p.short = n; });
     B.PW = Math.floor(W - 13 - Math.max(...B.l.map((p) => g.measureText(p.short + " ").width)) - num); const days = B.cv.nextElementSibling; if (days) days.style.width = B.PW + "px";
   }
@@ -8859,7 +8860,7 @@ window.SND = (function () {
   function boPlaces(B) { const top = 20 * B.z + 10, floor = B.H - 9; return { X: (d) => ((B.short && d > 6 ? 6 + (d - 6) * 0.55 : d) / 7) * B.PW, Y: (v) => floor - (v / B.mx) * (floor - top), top, floor }; }
   function boPaint(B) {
     if (!B.g) return; boBlack = !!B.end; if (!B.mx) boScale(B, 0); const g = B.g, K = boKit(), { X, Y, top, floor } = boPlaces(B), PW = B.PW, big = 800;
-    g.clearRect(0, 0, B.W, B.CH); g.textBaseline = "alphabetic"; g.lineJoin = g.lineCap = "round";
+    g.clearRect(-BO_X, 0, B.W + BO_X, B.CH + BO_Y); g.textBaseline = "alphabetic"; g.lineJoin = g.lineCap = "round";
     const txt = (s, x, y, z, c, al, w) => { boFont(B, z, w || 500); g.fillStyle = c; g.textAlign = al || "left"; g.fillText(s, x, y); };
     [[B.stepWas, 1 - B.stepA], [B.step, B.stepA]].forEach(([s, a]) => { if (!s || a <= 0) return; g.globalAlpha = a; for (let v = s; v < B.mx * 0.97; v += s) { const y = Math.round(Y(v)); g.fillStyle = K.hair; g.fillRect(0, y, PW, 1); if (y - 5 > top - 4 && !B.plain) txt(v, 0, y - 5, 13, K.dim); } }); g.globalAlpha = 1;
     if (B.finA > 0.01) { g.globalAlpha = B.finA; txt("Likely final score", B.W, 14 * B.z, 14, K.dim, "right"); g.globalAlpha = 1; }
@@ -8903,8 +8904,8 @@ window.SND = (function () {
   function boGlow(B, p, H, path, a, K) {
     const g = B.g, heat = Math.max(0, (H.k - 0.5) / 0.5), fl = B.flare + 0.8 * (B.glow || 0), gl = Math.min(1.9, heat + fl), c = H.c.join();
     if (gl > 0.02) { const n = 16, R = 12 + 13 * gl; if (K.dark) g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const q = 1 - i / n; g.lineWidth = 3 + R * 2 * Math.pow(q, 1.5); g.globalAlpha = a; g.strokeStyle = "rgba(" + c + "," + ((K.dark ? 0.03 : 0.026) * Math.min(1.5, gl) * (0.4 + 1.9 * (1 - q) * (1 - q))).toFixed(4) + ")"; path(p, 0, p.t); g.stroke(); } g.globalCompositeOperation = "source-over"; }
-    g.globalAlpha = a; g.lineWidth = 3; g.strokeStyle = "rgb(" + c + ")"; path(p, 0, p.t); g.stroke();
-    const hot = Math.min(1, Math.max(0, (H.k - 0.7) / 0.3) * 0.92 + fl); if (hot > 0.02) { g.lineWidth = 0.9 + 0.7 * hot; g.strokeStyle = "rgba(" + K.core + "," + hot.toFixed(3) + ")"; path(p, 0, p.t); g.stroke(); }
+    g.globalAlpha = a; g.lineWidth = K.dark ? 3 : 3 + 0.5 * heat; g.strokeStyle = "rgb(" + c + ")"; path(p, 0, p.t); g.stroke();
+    const hot = Math.min(1, Math.max(0, (H.k - 0.7) / 0.3) * 0.92 + fl); if (hot > 0.02) { g.lineWidth = K.dark ? 0.9 + 0.7 * hot : 0.9; g.strokeStyle = "rgba(" + K.core + "," + (hot * (K.dark ? 1 : 0.7)).toFixed(3) + ")"; path(p, 0, p.t); g.stroke(); }
     if (B.sk > 0 && B.sk < 1) { // a light runs along it
       const w = 0.9, end = p.t, h = B.sk * (end + w), a0 = Math.max(0, h - w), a1 = Math.min(end, h); if (a1 > a0 + 0.002) { if (K.dark) g.globalCompositeOperation = "lighter"; for (let i = 0; i < 8; i++) { const q = i / 8, s = a0 + (a1 - a0) * q; g.globalAlpha = a * (0.16 + 0.6 * q * q); (K.dark ? [[15, "rgba(" + c + ",0.12)"], [8, "rgba(" + c + ",0.3)"], [3.2, "rgba(" + K.core + ",0.75)"]] : [[18, "rgba(255,60,50,0.07)"], [9, "rgba(255,60,50,0.16)"], [4.2, "rgba(255,72,60,0.8)"]]).forEach(([lw, st]) => { g.lineWidth = lw; g.strokeStyle = st; path(p, s, a1); g.stroke(); }); } g.globalCompositeOperation = "source-over"; }
     }
@@ -9099,7 +9100,7 @@ window.SND = (function () {
   // Along the chart: how the week stood after each day, a tick in the hand for every day it passes. A tap on a day: only what
   // that day brought, and what each of you did on it, until you tap it again. A tap on a kind of points: only those.
   function boTouch(B, cv) {
-    let from = null, held = false; const day = (x) => Math.max(0, Math.min(6, Math.floor(((x - cv.getBoundingClientRect().left) / B.PW) * 7)));
+    let from = null, held = false; const day = (x) => Math.max(0, Math.min(6, Math.floor(((x - cv.getBoundingClientRect().left - BO_X) / B.PW) * 7)));
     const says = (d) => { const e = !B.end && B.root.querySelector(".bo-left:not(.lb-clk)"); if (!e) return; if (e._was == null) e._was = e.textContent; e.textContent = d == null || d === B.today ? e._was : (d > B.today ? "Likely by " : "By ") + parseISO(addDays(B.N.W.week, d)).toLocaleDateString(undefined, { weekday: "long" }); }; // the scores are how it stood, or will
     const to = (d, first) => { if (B.scrub === d) return; says(d); B.scrub = d; if (B.scrubbed) B.scrubbed(d); feel("tick"); if (first && B.at == null) B.at = d + 1; boTween(B, B, "at", d + 1, 110); if (first) { boTween(B, B, "bandA", 1, 120); if (B.dayA) boTween(B, B, "dayA", 0, 120); } };
     const start = (x) => { if (held || !from) return; held = true; if (B.held) B.held(true); if (B.day >= 0) { B.back = B.day; B.day = -1; boDid(B); } B.scrub = null; to(day(x), true); };
@@ -9339,7 +9340,7 @@ window.SND = (function () {
       const U = {}; ["R", "P", "T", "F", "H", "B", "A", "Q"].forEach((n) => (U[n] = gl.getUniformLocation(pr, n))); const pts = new Float32Array(16), me = B.l.find((p) => p.me); E.root.appendChild(cv);
       const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(raf); cv.remove(); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); };
       const draw = (now) => {
-        if (dead) return; if (!B.cv.isConnected || endT !== E) { stop(); return; } const r = B.cv.getBoundingClientRect(), { X, Y } = boPlaces(B); for (let i = 0; i < 8; i++) { pts[i * 2] = r.left + X(i); pts[i * 2 + 1] = r.top + Y(boVal(B, me, i)); }
+        if (dead) return; if (!B.cv.isConnected || endT !== E) { stop(); return; } const r = B.cv.getBoundingClientRect(), { X, Y } = boPlaces(B); for (let i = 0; i < 8; i++) { pts[i * 2] = r.left + BO_X + X(i); pts[i * 2 + 1] = r.top + Y(boVal(B, me, i)); }
         const T = (now - t0) / 1000; gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U.R, cv.width, cv.height); gl.uniform2fv(U.P, pts); gl.uniform1f(U.T, T + 5); gl.uniform1f(U.F, S.F); gl.uniform1f(U.H, S.H); gl.uniform1f(U.B, S.B); gl.uniform1f(U.A, at ? (now - at) / 1000 : 0); gl.uniform1f(U.Q, q); gl.drawArrays(gl.TRIANGLES, 0, 3); raf = requestAnimationFrame(draw);
       };
       boTween(B, S, "F", 1, 640, 0, null, (x) => Math.pow(x, 2.3)); boTween(B, S, "H", 0.5, 640, 0, null, linE); raf = requestAnimationFrame(draw);
@@ -9348,7 +9349,7 @@ window.SND = (function () {
   }
   // The front reaches Sunday: it goes off. On a screen that can, for a moment brighter than white
   function endBlast(B) {
-    const E = endT, { X, Y } = boPlaces(B), r = B.cv.getBoundingClientRect(), me = B.l.find((p) => p.me), at = (i) => ({ x: r.left + X(i), y: r.top + Y(boVal(B, me, i)) }), end = at(7); if (E.fx) E.fx.blast();
+    const E = endT, { X, Y } = boPlaces(B), r = B.cv.getBoundingClientRect(), me = B.l.find((p) => p.me), at = (i) => ({ x: r.left + BO_X + X(i), y: r.top + Y(boVal(B, me, i)) }), end = at(7); if (E.fx) E.fx.blast();
     winSparks([{ ...end, w: 6, n: 110, up: 1.3 }].concat(Array.from({ length: 42 }, (_, i) => ({ ...at((i + Math.random()) / 6), w: 3, n: 4, up: 0.9 }))), 1, true);
     if (window.matchMedia && matchMedia("(dynamic-range: high)").matches) { hdrOn(true); const g = document.createElement("img"); g.className = "en-hdr"; g.alt = ""; g.src = HDR_BLAST; g.style.left = end.x + "px"; g.style.top = end.y + "px"; E.root.appendChild(g); g.animate([{ opacity: 0, transform: "translate(-50%,-50%) scale(0.4)" }, { opacity: 1, transform: "translate(-50%,-50%) scale(1)", offset: 0.08 }, { opacity: 0.6, offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.25)" }], { duration: 1100, easing: "cubic-bezier(0.2, 0.6, 0.4, 1)", fill: "forwards" }).onfinish = () => g.remove(); }
   }
