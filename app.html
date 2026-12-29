@@ -8691,8 +8691,13 @@ window.SND = (function () {
   // How the week stands now, with what the page draws of it
   // The four kinds in the order they're listed: name, its place in a day of weekBits(), what the points are called
   const BO_KINDS = [["Daily tasks", 0, "task points"], ["Food", 3, "food points"], ["Workouts", 1, "workout points"], ["New bests", 2, "new best points"]];
-  function boardNow() {
-    const W = lbWeek(), l = people(), night = lbLeft() < 6 * 3600000, before = (p) => Object.keys(p.past).filter((k) => k < W.week).sort().slice(-3).map((k) => p.past[k].d);
+  let boardWas = null;
+  function boardNow() { // worked out once for the same days, boxes and minute
+    const W = lbWeek(), my = myWeek(), was = boardWas, at = Math.floor(lbNow() / 60000), T = links().map((L) => L.them); if (was && was.W === W && was.my === my && was.v === duoV && was.at === at && was.duo === duo && was.T.length === T.length && was.T.every((x, i) => x === T[i])) return was.o;
+    const o = boardWork(W); boardWas = { W, my, v: duoV, at, duo, T, o }; return o;
+  }
+  function boardWork(W) {
+    const l = people(), night = lbLeft() < 6 * 3600000, before = (p) => Object.keys(p.past).filter((k) => k < W.week).sort().slice(-3).map((k) => p.past[k].d);
     l.forEach((p) => { const w = p.week(W.week); p.d = w ? w.d : NO_WEEK(); p.bits = weekBits(p.d); p.wins = w ? w.w : []; p.c = w ? w.c : null; p.T = p.known + 1; p.fin = night || l.length < 2 ? null : scoreLikely(p.d, before(p), Math.max(0, p.known)); });
     if (l.some((p) => p.fin == null)) l.forEach((p) => (p.fin = null)); // everybody's or nobody's, so every phone shows the same
     return { W, l, night, short: W.today === 6 && l[0].fin != null }; // short: on Sunday the day ends early on the chart, so there's room left for what's likely
@@ -8830,7 +8835,7 @@ window.SND = (function () {
     if (B.each) B.each(); if (B.run && B.plan) boStand(B, B.plan, B.plan.s);
     if (B.sp.length) B.sp = B.sp.filter((s) => { s.t += dt / 1000; s.vy += 520 * (dt / 1000); s.vx *= 1 - 2.2 * (dt / 1000); s.x += s.vx * (dt / 1000); s.y += s.vy * (dt / 1000); return s.t < s.l; });
     const scale = boScale(B, dt); boPaint(B);
-    if (B.tw.length || B.sp.length || scale) boRun(B); else if (B.rest) B.rest();
+    if (B.tw.length || B.sp.length || scale) boRun(B);
   }
   // How high the chart goes: the highest thing on it, with room above; and lines at round numbers across it
   function boScale(B, dt) {
@@ -8979,8 +8984,9 @@ window.SND = (function () {
     if (B.run && !B.run.again && B.l.length === Object.keys(B.plan.b).length && B.l.every((p) => B.plan.b[p.kid])) { boPaint(B); return; } // it carries on, and looks again when it's over
     if (B.run) { if (B.run.stamp) B.run.stamp.remove(); boStop(B); B.run = null; } // somebody's first numbers have come: again from what's been told, with them
     const seen = (B.seen = boardSeen(N)), P = (B.plan = boardPlan(N, seen, cheerBeats()));
-    B.finA = N.l[0].fin == null || B.kind >= 0 ? 0 : 1; boSay(B, seen.say ? seen.say.t : "", !seen.was);
-    boTelling(P.beats.length ? "wait" : ""); if (!P.beats.length) { boSettle(B, N); boSeenAll(B, N, seen); boPaint(B); return; }
+    if (!fresh && B.rest === N && B.restKey === raceKept.key && !P.beats.length && !B.raf) { hdrSee(); return; } // as it was left
+    B.rest = null; B.finA = N.l[0].fin == null || B.kind >= 0 ? 0 : 1; boSay(B, seen.say ? seen.say.t : "", !seen.was);
+    boTelling(P.beats.length ? "wait" : ""); if (!P.beats.length) { boSettle(B, N); boSeenAll(B, N, seen); boPaint(B); B.rest = N; B.restKey = raceKept.key; return; }
     if (reduceMotion) { boTelling(""); boSettle(B, N); boTold(B, P.beats[P.beats.length - 1]); if (P.beats.some((e) => e.ch)) cheersTold(P.beats.map((e) => e.ch).filter(Boolean)); boSeenAll(B, N, B.seen); boPaint(B); return; }
     boStand(B, P, 0); boPaint(B); boSoon();
   }
@@ -9159,7 +9165,7 @@ window.SND = (function () {
   const newCheers = () => Math.min(5, cheerList().length);
   // As one beat each: "Dad cheered your squat", or "Dad cheered 3 times"
   function cheerBeats() {
-    const l = cheerList(); if (!l.length) return []; const my = boN ? boN.l[0].wins : [], last = addDays(lbWeek().week, -7), old = (people()[0].past[last] || {}).w || [], find = (id) => my.find((w) => winId(lbWeek().week, w) === id) || old.find((w) => winId(last, w) === id) || goalWon(id);
+    const l = cheerList(); if (!l.length) return []; const my = boN ? boN.l[0].wins : [], last = addDays(lbWeek().week, -7), old = ((boN ? boN.l : people())[0].past[last] || {}).w || [], find = (id) => my.find((w) => winId(lbWeek().week, w) === id) || old.find((w) => winId(last, w) === id) || goalWon(id);
     const what = (id) => { const w = find(id), n = w && lowLift(String(w.n)); return !w ? (/\|week$/.test(id) ? "your week" : "") : w.k === "goal" ? (w.b ? "your weight goal" : "your " + n + " goal") : w.k === "best" ? "your " + n : w.k === "row" ? "your " + fmt(+w.n) + " m row" : w.k === "run" ? "your " + w.v + " days in a row" : "your weight"; };
     return links().map((L) => { const c = l.filter((x) => x.L === L).map((x) => ({ ...x, t: what(x.id) })).filter((x) => x.t); if (!c.length) return null; const x = c[c.length - 1]; return { kid: linkId(L), by: L.name || "Them", id: x.id, at: x.at, n: Math.min(3, c.length), say: (L.name || "They") + " cheered " + (c.length > 1 ? c.length + " times" : x.t) }; }).filter(Boolean);
   }
@@ -9280,7 +9286,7 @@ window.SND = (function () {
     // As large as the screen lets it be while it's drawn, then up to its place
     const large = Math.max(small, Math.round(room - root.querySelector(".bo-days").offsetHeight - 14)); boFit(B, large); B.l.forEach((p) => (p.t = 0.0001)); boScale(B, 0); boPaint(B);
     const tt = { v: 0 }, days = [0, 1, 2, 3, 4, 5, 6], close = Math.abs(L.top - Math.max(0, ...L.l.filter((p) => !p.won).map((p) => p.s))) <= 12; let lead = "";
-    B.rest = null; const each = () => { B.l.forEach((p) => (p.t = Math.max(0.0001, tt.v))); const s = B.l.map((p) => [p.kid, boVal(B, p, p.t)]).sort((a, b) => b[1] - a[1]), now = s[0][1] > s[1][1] + 0.4 ? s[0][0] : ""; if (now && now !== lead) { const was = lead; lead = now; if (was) { const p = B.l.find((x) => x.kid === now), { X, Y } = boPlaces(B); feel("slam", { p: 0.45 }); boRing(B, p); boSpark(B, X(p.t), Y(boVal(B, p, p.t)), 22, p.me ? "" : "#ECEAE5"); jolt(top, 5); } } };
+    const each = () => { B.l.forEach((p) => (p.t = Math.max(0.0001, tt.v))); const s = B.l.map((p) => [p.kid, boVal(B, p, p.t)]).sort((a, b) => b[1] - a[1]), now = s[0][1] > s[1][1] + 0.4 ? s[0][0] : ""; if (now && now !== lead) { const was = lead; lead = now; if (was) { const p = B.l.find((x) => x.kid === now), { X, Y } = boPlaces(B); feel("slam", { p: 0.45 }); boRing(B, p); boSpark(B, X(p.t), Y(boVal(B, p, p.t)), 22, p.me ? "" : "#ECEAE5"); jolt(top, 5); } } };
     B.each = each;
     const drawDay = (d) => {
       if (endT !== E) return; if (d > 6) { over(); return; }
