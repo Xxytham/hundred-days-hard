@@ -2119,7 +2119,7 @@ html.big .wl-rest span { display: none; }
 .wn .btn { justify-self: stretch; margin-top: 8px; }
 /* What's new after an update */
 .nw { display: grid; gap: 14px; padding-top: 4px; } .nw h2 { font-size: min(40px, 11vw / var(--tz)); line-height: 1.02; }
-.nw ul { list-style: none; margin: 0; padding: 0; } .nw li { padding: 12px 0; border-top: 1px solid var(--hair); font-size: 16px; line-height: 1.4; } .nw li b { display: block; font-size: 17px; } .nw .btn { margin-top: 2px; }
+.nw h3 { margin-top: 18px; font: 800 min(26px, 7.4vw / var(--tz))/1.1 var(--font-display); } .nw ul { list-style: none; margin: 0; padding: 0; } .nw li { padding: 12px 0; border-top: 1px solid var(--hair); font-size: 16px; line-height: 1.4; } .nw li b { display: block; font-size: 17px; } .nw .btn { margin-top: 2px; }
 .su-sheet b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
@@ -2403,7 +2403,7 @@ body.on-today #main { gap: 16px; }
 .pr-num { font-size: calc(min(96px, 23vw) / var(--tz)); }
 .pr-mid { grid-template-columns: minmax(0, 1fr); width: 100%; }
 .pr-steps { padding-left: calc(1.4em * var(--tz)); }
-.daybig { font-size: min(148px, (70vw - 100px) / var(--tz)); } .daybig.w3 { font-size: min(112px, (52vw - 72px) / var(--tz)); }
+.daybig { font-size: min(148px, (70vw - 100px) / var(--tz), (62vw - 73px) / var(--tz)); } .daybig.w3 { font-size: min(112px, (52vw - 72px) / var(--tz), (27vw + 17px) / var(--tz)); } /* the widest numbers (40, 44, 60, 100) beside "of 100" */
 .s-hero b { font-size: min(76px, 24vw / var(--tz)); }
 .setup-title { font-size: min(44px, 20vw / var(--tz)); } .setup-wrap .form .field.num { font-family: var(--font-display); font-size: calc(min(34px, 9vw) / var(--tz) * 1.1); font-weight: 800; }
 .top .plate b { font-size: min(28px, 35px / var(--tz)); } .top .plate b.w3 { font-size: min(24px, 25px / var(--tz)); line-height: 1.2; } .top .plate small { font-size: min(11px, 15px / var(--tz)); }
@@ -6559,11 +6559,18 @@ window.SND = (function () {
     });
   }
   // What's new, after an update: from its notification, the note on Now, or Settings
+  // With it, whatever came since the news this phone last showed: updates go in by themselves, sometimes two in a night
+  const NEWS_KEY = "hundred-days-hard.newsSeen";
+  function newsSince() { // { v: this version, from: the last one before it whose news were seen }
+    let s = null; try { s = JSON.parse(localGet(NEWS_KEY)); } catch (e) { /* none yet */ } if (!s || s.v !== NEWS.v) s = { v: NEWS.v, from: (s && s.v) || "1.21" }; // 1.21: the last one that didn't write it down
+    return { s, old: (NEWS.old || []).filter((o) => o.list.length && newer(o.v, s.from)) };
+  }
   function newsOpen() {
     if (!NEWS || !sheet.hidden) return;
+    const { s, old } = newsSince(), list = (l) => "<ul>" + l.map((t) => { const m = t.match(/^([^:.!?]{2,30}): (.+)$/); return "<li>" + (m ? "<b>" + esc(m[1]) + "</b>" + esc(cap1(m[2])) : esc(t)) + "</li>"; }).join("") + "</ul>"; localSet(NEWS_KEY, JSON.stringify(s));
     newsSeen();
-    openSheet('<div class="nw"><h2>' + esc(NEWS.name || "Version " + NEWS.v) + '</h2><ul>' + NEWS.list.map((t) => { const m = t.match(/^([^:.!?]{2,30}): (.+)$/); return "<li>" + (m ? "<b>" + esc(m[1]) + "</b>" + esc(cap1(m[2])) : esc(t)) + "</li>"; }).join("") +
-      '</ul><button class="btn wide" data-action="close-sheet">Done</button></div>', null);
+    openSheet('<div class="nw"><h2>' + esc(NEWS.name || "Version " + NEWS.v) + '</h2>' + list(NEWS.list) + old.map((o) => "<h3>" + esc(o.name || "Version " + o.v) + "</h3>" + list(o.list)).join("") +
+      '<button class="btn wide" data-action="close-sheet">Done</button></div>', null);
   }
   function newsSeen() { if (!updInfo.fresh) return; updInfo.fresh = ""; if (bridge.updateNewsSeen) bridge.updateNewsSeen(); setTimeout(() => render(), 0); }
   // One note at a time, at the top of Now, drawn as a notification: an update (or that it's in), else Auto Blocker to turn back on, else
@@ -6588,7 +6595,7 @@ window.SND = (function () {
     let o = null; const why = alertsWant() && alertsWhy();
     if (partyCall()) o = { k: "party", t: listOf(partyWaits().map(themName)) + (partyWaits().length > 1 ? " are" : " is") + " waiting in Party", b: [["party-join", "Join"]] };
     else if (update && bridge) o = updateNote();
-    else if (updInfo.fresh && !updInfo.told && NEWS) o = { k: "news", t: (NEWS.name ? relName(NEWS.name) : "Version " + esc(NEWS.v)) + " <span>is in</span>", b: [["news", "What's new"]], x: true, low: (NEWS.name || "").includes(" ") };
+    else if (updInfo.fresh && !updInfo.told && NEWS) o = { k: "news", t: (NEWS.name ? relName(NEWS.name) : "Version " + esc(NEWS.v)) + " <span>is in</span>", s: esc(newsSince().old.length ? andJoin(newsSince().old.map((o) => o.name || "Version " + o.v)) + " too" : ""), b: [["news", "What's new"]], x: true, low: (NEWS.name || "").includes(" ") };
     else if (blockerBack) o = { k: "blocker", t: "Turn Auto Blocker back on", b: [["open-blocker", "Open"]], x: true };
     else if (why && !(localGet(QUIET_KEY) || "").split(",").includes(why)) o = { k: "alerts " + why, t: ALERTS[why][0], b: [["alerts-fix", ALERTS[why][1]]], x: true, low: why !== "off" };
     return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);

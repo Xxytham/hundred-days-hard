@@ -5,6 +5,7 @@
 #   t2    logging, planning, goals, settings, one thing after another
 #   k     every screen in many situations: does everything fit, is anything past the edge or too small to tap
 #   quick, hold, tick, fin   push-ups on the fly, a hold in the log, the widget's ticks, finishing a workout
+#   days  every number the day sheet can show fits
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
 #   find  finding an exercise with the keyboard up, automatic tasks put back, what counts as not shared
 #   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
@@ -43,6 +44,7 @@ data data.mjs
 note note.mjs
 blocker blocker.mjs
 tabs tabs.mjs
+days days.mjs
 find find.mjs
 feel1 feel.mjs tones,browse,log
 feel2 feel.mjs push,held

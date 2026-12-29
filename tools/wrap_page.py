@@ -49,8 +49,15 @@ def slim_glsl(t):
 
 def news(root):
     """This version's section of CHANGELOG.md: {v, name, about, list}. The heading is "## v1.13 · The Party update: pass the
-    phone around", the same words GitHub's release gets."""
+    phone around", the same words GitHub's release gets. old = the three before it, for a phone that skipped them."""
     v = re.search(r"^name=(.+)$", open(root + "/android/VERSION").read(), re.M)[1].strip()
+    all_ = re.findall(r"^## v(\S+)", open(root + "/CHANGELOG.md").read(), re.M)
+    at = all_.index(v) if v in all_ else len(all_)
+    old = [{k: o[k] for k in ("v", "name", "list")} for o in (section(root, x) for x in all_[at + 1:at + 4])]
+    return {**section(root, v), "old": old}
+
+
+def section(root, v):
     m = re.search(r"^## v" + re.escape(v) + r"(?: · ([^\n]*))?\n(.*?)(?=^## |\Z)", open(root + "/CHANGELOG.md").read(), re.S | re.M)
     if not m:
         return {"v": v, "name": "", "about": "", "list": []}
@@ -65,6 +72,7 @@ build = sys.argv[sys.argv.index("--pwa") + 1] if pwa else ""
 root = __file__.rsplit("/tools/", 1)[0]
 src = open(root + "/app.html").read()
 new = news(root)
+app_news = {k: x for k, x in new.items() if k != "old"}  # its notification only needs this version's
 src, n = re.subn(r"const NEWS = null;", lambda m: "const NEWS = " + json.dumps(new, ensure_ascii=False).replace("</", "<\\/").replace("`", "'") + ";", src)
 assert n == 1, "const NEWS = null; is gone from app.html"
 src = re.sub(r'<link rel="preconnect"[^>]*>\n', "", src)
@@ -78,7 +86,7 @@ body = re.sub(r'(<script type="x-shader/x-fragment" id="fx-glsl">\n)(.*?)(</scri
               lambda m: m[1] + slim_glsl(m[2]) + m[3] + slim_js(m[4]) + m[5], body, flags=re.S)
 if not pwa:
     open(os.path.join(os.path.dirname(out), "app.js"), "w").write(js)
-    json.dump(new, open(os.path.join(os.path.dirname(out), "news.json"), "w"), ensure_ascii=False)
+    json.dump(app_news, open(os.path.join(os.path.dirname(out), "news.json"), "w"), ensure_ascii=False)
     body, js = body[:-len("<script>\n")] + '<script src="app.js">', ""
 src = start + css + body + js + rest
 head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
