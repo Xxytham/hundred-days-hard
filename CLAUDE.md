@@ -21,6 +21,7 @@ The owner is not a programmer and reads on a phone.
 - **One update, not a pile of small ones.** Few things finished beat many half done. Something obvious you notice on the way goes in. A matter of taste goes in the plan; after the go you decide, and say what you chose.
 - **Challenge a plan you'd do better**, briefly, and say what you'd do.
 - **Risky, or can't be undone: leave it for them.** Deleting data, keys, the server, making something public that wasn't. Releasing what they said go to isn't one of these.
+- **They like to watch it being made** (v1.21: "anything I can see while you do this… I like the orange segment bar"). That bar is the task list: make it many small steps with plain names and keep it true, and send a picture or a clip when there's something new to see.
 - **When they're asleep or away, never ask.** Ask before they go, carry on after a usage reset by yourself (`send_later`), push unfinished work to the branch `backup/night`, release what they said go to and nothing else, and settle matters of taste yourself. They wake up to one short message.
 - **When something's out, say what's new**, and only if there is any: what's worth trying, what you couldn't test on a real phone, what they have to decide.
 - **Never blame or claim what you can't prove.** Auto Blocker was once blamed while it was off. When something has to be done outside the app, the app says exactly where, and opens it.
