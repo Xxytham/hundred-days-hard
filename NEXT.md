@@ -1,6 +1,6 @@
 # The next update
 
-v1.24 (code 139), The Day 100 update, is out. The next one is v1.25, code 140.
+v1.25 (code 140), The Unstuck update, is out; v1.24, The Day 100 update, earlier the same day. The next one is v1.26, code 141.
 
 ## Waiting
 
@@ -12,6 +12,7 @@ v1.24 (code 139), The Day 100 update, is out. The next one is v1.25, code 140.
 - **Decided for them in v1.22, theirs to change.** Level scores: both won. Leaving only takes out the one who leaves, and past weeks stay. The heavy pads, the big bar and the belt are gone. Swiping along the chart goes back in the week. A push-up within 8 seconds after a set ended still counts for that set. A new lift asks its weight before it's logged at 0. The Leaderboard tells each thing once; the line above the chart tells it again.
 - **Decided for them in v1.23, theirs to change.** A swap is for today only; next time's picks are what was really done. A heavier (or lighter) set carries on only to sets that were at the same weight last time, so 150, 160, 170 stays a ladder. The plan has no Back any more: the groups on top and the phone's own Back do it. Logging food says nothing extra; the bar and the number do.
 - **The fitness test's red and green slabs:** somebody seeing the app fresh found them out of place next to the new Leaderboard (they had called red with green "christmassy" there). Left as it is; ask.
+- **A friend's phone that wouldn't take v1.24** (2026-12-29): Auto Blocker named while off, Try again seemed to do nothing. The app's part is put right in v1.25, but what really blocks that phone isn't known. Ask what its "Install unknown apps" switch says, whether the download in the browser went in, and, once it's on v1.25 and stuck again, the code in Settings, Updates (`docs/updates.md`).
 - **Day 100 (v1.24), decided for them, theirs to change.** The day under a finger is read at the top, not under the squares as drawn, since the hand covers the bottom. On the last day itself the key is Done; round 2 starts the day after. A last day still open the day after waits one day, so it can still be crossed off. It plays once by itself, then from the breakdown. How it feels in the hand and how smooth it is, only a real phone shows; anybody with a round that's over can play it.
   - Not asked for, only an idea: a picture of the finished hundred to send.
 - **The leaderboard's look, second round:** the owner said "after a bit we'll improve the design, make it look nice for the moment."
@@ -22,18 +23,18 @@ v1.24 (code 139), The Day 100 update, is out. The next one is v1.25, code 140.
 - **The new points start by themselves on the Monday after both phones have v1.20.** Until then the Leaderboard says "Food counts from Monday", or "Food counts once … updates".
 - **Decided for them, theirs to change.** v1.20: past the calorie range later in the day, food's 5 points are 2 again; two workouts in a day count as one for the points, the better one; cardio alone is 3; Train together is on for both until switched off. v1.21: a body weight goal shows the other one only what's left to go; goals from before v1.21 stay private until they're changed; "days sooner" only when a date is the earliest it has ever been.
 - **The owner decides:** registering with Google before 2027, or Android will refuse updates from outside the stores. Free for up to 50 phones (`docs/updates.md`).
-- **Words the test still lets through** (`bench/tests/words.json`), to shorten with the next change to those screens, then `UPDATE=1 node bench/tests/words.mjs`: "Open the switch" (what stops an update), "Lay the phone down", "Where does the phone go?", "Shows the time", "Scan to get the app", "Finish every task to cross a day off", and three long explanations behind a ?.
+- **Words the test still lets through** (`bench/tests/words.json`), to shorten with the next change to those screens, then `UPDATE=1 node bench/tests/words.mjs`: "Lay the phone down", "Where does the phone go?", "Shows the time", "Scan to get the app", "Finish every task to cross a day off", and three long explanations behind a ?.
 
 ## Starting the chat for the next one
 
 Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.25 ` and what it's about in one to three words ("v1.25 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.26 ` and what it's about in one to three words ("v1.26 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
-You're making the next update of 100 Days Hard, v1.25.
+You're making the next update of 100 Days Hard, v1.26.
 
 WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>
