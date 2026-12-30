@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.28 · Best to Beat: type your own in the push-up counter
+- Push-up counter: hold your yellow best and type another one.
+- Only the counter goes by it. Your real best stays the same everywhere else.
+- Beat it, and it goes up with you.
+
 ## v1.27 · Rolling Spotlight: it follows you from day to day
 - Leaderboard: once the spotlight's on, it rolls to the day you tap, names and all.
 - Under your finger it rolls along.

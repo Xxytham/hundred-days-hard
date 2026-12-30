@@ -72,6 +72,7 @@ board5 board.mjs end
 board6 board.mjs left
 board7 board.mjs light
 board8 board.mjs tasks
+best best.mjs
 mate1 mate.mjs together
 mate2 mate.mjs rules
 mate3 mate.mjs trouble

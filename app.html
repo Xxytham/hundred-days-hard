@@ -1679,6 +1679,11 @@ html.big .wl-rest span { display: none; }
 .rep-how { padding: 0 max(16px, var(--sar)) 0 max(16px, var(--sal)); }
 .rep-how h2 { margin-top: 30px; font-family: var(--font-body); font-size: min(38px, 9.6vw); line-height: 1.02; font-weight: 900; letter-spacing: -0.035em; }
 .rep-how p { margin: 12px 0 0; font-size: 21px; line-height: 1.35; font-weight: 600; color: #D9D7D2; } .rep-how p b { color: #F5C518; font-weight: 900; } .rep-how h2 + p { margin-top: 16px; }
+/* Your best, on that page: held, it lifts, and another can be typed */
+.rep-bst { width: fit-content; margin: 6px -14px -6px !important; padding: 8px 14px; touch-action: none; } .rep-bst b { display: inline-block; transform-origin: 0 70%; transition: transform 160ms ease; } .rep-bst.hold b { transform: scale(1.45); transition: transform 420ms cubic-bezier(0.3, 0, 0.3, 1); }
+.rep-bst small { margin-left: 14px; font-size: 16px; font-weight: 600; color: var(--dim); }
+.ed .rep-n { flex: 1 1 auto; display: grid; place-content: center; color: #F5C518; font-size: calc(min(58vw, 27vh) / var(--tz)); } .ed .rep-n.w1 { font-size: calc(min(64vw, 29vh) / var(--tz)); } .ed .rep-n.w3 { font-size: calc(min(46vw, 25vh) / var(--tz)); } .rep-n.dim { opacity: 0.32; }
+.rep-pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .rep-pad .rep-k { min-height: min(62px, 8.6vh); } .rep-pad .rep-k.dk { font-size: 26px; background: #1E1E1E; }
 .rep-pic { display: block; width: 100%; max-width: 440px; max-height: 32vh; margin: 0 auto; fill: none; stroke: #FFFFFF; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .rep-pic .fl { stroke: #4A4A4A; stroke-width: 2; stroke-linecap: butt; } .rep-pic .lg { stroke-width: 13; } .rep-pic .ft { stroke-width: 8; } .rep-pic .bd { stroke-width: 23; } .rep-pic .am { stroke-width: 9; } .rep-pic .am.o { stroke: var(--pb, #121212); stroke-width: 15; } .rep-pic circle { fill: #FFFFFF; stroke: none; }
 .rep-pic .ph { fill: #5A5D62; stroke: none; } .rep-pic .sc { fill: #FF3B47; stroke: none; transform-box: fill-box; transform-origin: 50% 100%; }
@@ -14951,6 +14956,14 @@ window.SND = (function () {
     return best;
   }
   const toBeat = (e) => { const b = bestOf(e); return b ? '<em class="num">Best ' + (isIso(e.name) ? fmtSec(b) : b) + "</em>" : ""; };
+  // The best the push-up counter goes by, when it isn't your real one: hold the yellow number and type another (the owner, v1.28: "alters
+  // it for the pushups tracker only, so it stays everywhere else", "have it go back up and stay updated once I set a new pb"). Only the
+  // counter sees it, on this phone. A set past it moves it up, and once that's your real best again there's nothing left to keep.
+  const TRACK_KEY = "hundred-days-hard.trackBest", trackKey = (x) => (x.kind !== "push" || x.party ? "" : x.quick || KIND.push.plain(x.name) ? "push" : exKey(x.name));
+  function trackAll() { try { const o = JSON.parse(localStorage.getItem(TRACK_KEY)); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } }
+  function trackBest(x, real) { x.real = real; const v = trackKey(x) ? Math.round(+trackAll()[trackKey(x)]) : 0; return real > 0 && v > 0 && v < 1000 ? v : real; }
+  function trackSet(x, n) { const k = trackKey(x), o = trackAll(); if (!k) return; if (n > 0 && n !== x.real) o[k] = n; else delete o[k]; try { if (Object.keys(o).length) localStorage.setItem(TRACK_KEY, JSON.stringify(o)); else localStorage.removeItem(TRACK_KEY); } catch (e) { /* private mode: it holds till the counter closes */ } }
+  const trackUp = (x, best, real, n) => { if (best === real) return; x.real = real; trackSet(x, n > best ? (n >= real ? 0 : n) : best); }; // a set of n is in (0: taken out again); best and real as they were before it
   let rep = null; // { id, k (the set, -1 = a new one), hold (seconds, not reps), name, last, best, n, ph: "ready"|"count"|"done", at: [times of reps], … }. quick = push-ups on the fly, typed = the number is put in by hand, sh = the number on the screen while it counts up
   const unitWas = new WeakMap(); // a set's weight before its lb/kg was switched
   function repOpen(id, btn) {
@@ -14961,7 +14974,7 @@ window.SND = (function () {
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
     rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    if (kind === "push") rep.hf = hfNew(e, k); // the phone stays on the floor for all of them
+    rep.best = trackBest(rep, best); if (kind === "push") rep.hf = hfNew(e, k); // the phone stays on the floor for all of them
     repReady(); repGrow(btn, true);
   }
   // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
@@ -14970,7 +14983,7 @@ window.SND = (function () {
     const K = KIND[kind = kind || "push"]; if (rep || !S().setupDone || !K) return;
     const l = kindDays(kind).flatMap((x) => x.quick), best = kindBest(kind);
     rep = { quick: true, id: "", k: -1, hold: !!K.hold, kind, mv: kind === "push" ? !canCount : !K.hold, name: K.name, set: 0, last: l.length ? l[l.length - 1].n : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    if (canKind(kind)) repReady(); else repType();
+    rep.best = trackBest(rep, best); if (canKind(kind)) repReady(); else repType();
     repGrow(btn, true);
   }
   function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
@@ -14994,7 +15007,7 @@ window.SND = (function () {
   // Once the phone lies flat it counts down from 5, then counts reps. Picking it up ends the set.
   function repTick() {
     if (!rep) return;
-    const now = Date.now();
+    const now = Date.now(); if (rep.ed != null) { rep.t0 = now; return; } // typing: it waits, wherever the phone lies
     if (rep.ph === "ready") {
       if (rep.flat === 0 || now - rep.t0 < rep.min || (rep.flat < 0 && now - rep.t0 < 700)) { if (rep.from) { rep.from = 0; repDraw(); } if (rep.net) pnUnset(); return; } // no accelerometer: just start
       if (rep.net && !pnSet()) return; // laid down: the count-in starts on every phone at once
@@ -15374,6 +15387,21 @@ window.SND = (function () {
     };
     requestAnimationFrame(step);
   }
+  const bestHTML = () => (!rep.best ? "" : trackKey(rep) ? '<p class="rep-bst" data-best>Best <b>' + rep.best + "</b>" + (rep.best === rep.real ? "" : " <small>Real best " + rep.real + "</small>") + "</p>" : "<p>Best <b>" + repShow(rep.best) + "</b></p>");
+  // Held: it lifts off the page, and you type. rep.ed = what's typed so far; the count-in waits
+  function bestFly(from, to) { // from where the number was to where it is now
+    const a = from && document.querySelector(to); if (!a || reduceMotion || !a.animate) return; const r = a.getBoundingClientRect(), k = from.height / r.height;
+    a.animate([{ transformOrigin: "0 0", transform: "translate(" + (from.left - r.left) + "px," + (from.top - r.top) + "px) scale(" + k + ")" }, { transformOrigin: "0 0", transform: "none" }], { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
+  function bestOpen() {
+    const b = document.querySelector("#rep .rep-bst b"); if (!b || rep.ph !== "ready" || rep.from) return; const at = b.getBoundingClientRect(); feel("grab"); rep.ed = ""; repDraw(); bestFly(at, "#rep .rep-n");
+    const pad = document.querySelector("#rep .rep-pad"); if (pad && pad.animate && !reduceMotion) pad.animate([{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
+  function bestKey(k) { if (!rep || rep.ed == null) return; rep.ed = k === "del" ? rep.ed.slice(0, -1) : (rep.ed + k).replace(/^0+/, "").slice(0, 3); const n = document.querySelector("#rep .rep-n"), v = rep.ed || String(rep.best), set = document.querySelector('#rep [data-action="rep-best"][data-v="set"]'); n.textContent = v; n.className = "rep-n num w" + v.length + (rep.ed ? "" : " dim"); set.disabled = !rep.ed; }
+  function bestEnd(how) { // "set" what's typed, "real" your own again, or as it was
+    if (!rep || rep.ed == null || (how === "set" && !rep.ed)) return; const x = rep, n = how === "set" ? +x.ed : how === "real" ? x.real : 0, at = document.querySelector("#rep .rep-n").getBoundingClientRect(); x.ed = null; x.t0 = Date.now();
+    if (n) { x.best = n; trackSet(x, n); x.beat = isBest(); fxNext(String(n + 1)); feel("drop"); } repDraw(); bestFly(at, "#rep .rep-bst b");
+  }
   function repDraw() {
     if (!rep) return; if (rep.hf && /rest|go|end/.test(rep.ph)) { hfDraw(); return; }
     let o = document.getElementById("rep");
@@ -15387,9 +15415,10 @@ window.SND = (function () {
       ["touchstart", "touchend", "touchcancel"].forEach((x) => o.addEventListener(x, t, { passive: true }));
       o.addEventListener("touchmove", (ev) => { if (rep) ev.preventDefault(); }, { passive: false });
       // Holding − or + repeats, getting quicker
-      let hs = 0, held = false; const stop = () => clearTimeout(hs);
+      let hs = 0, held = false; const stop = () => { clearTimeout(hs); const b = o.querySelector(".rep-bst.hold"); if (b) b.classList.remove("hold"); };
+      o.addEventListener("pointerdown", (ev) => { const b = ev.target.closest("[data-best]"), x = rep; if (!b) return; b.classList.add("hold"); hs = setTimeout(() => { if (rep === x && b.isConnected) bestOpen(); }, 420); }); // the yellow best: held, another can be typed
       o.addEventListener("pointerdown", (ev) => {
-        const b = ev.target.closest('[data-action="rep-step"]'); held = false; stop(); if (!b) return;
+        const b = ev.target.closest('[data-action="rep-step"]'); held = false; if (!b) return; stop();
         let k = 0; const go = () => { if (!rep) return; held = true; k++; repStep(+b.dataset.d); buzz("tick"); hs = setTimeout(go, Math.max(45, 140 - k * 8)); }; hs = setTimeout(go, 380);
       });
       ["pointerup", "pointercancel", "pointerleave"].forEach((x) => o.addEventListener(x, stop));
@@ -15399,12 +15428,16 @@ window.SND = (function () {
       // A chest that brushes the screen mustn't press a button
       o.addEventListener("click", (ev) => { if (rep && ((rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) || (rep.hf && rep.ph !== "ready" && (rep.near || Date.now() - (rep.nearOff || 0) < 900)))) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
-    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() && !rep.party ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "") + (rep.party ? " pty" + (rep.ph === "ready" && !rep.from ? " pass" : "") : "") + (o.classList.contains("flip") && rep.n ? " flip" : "") + (rep.hf ? " hf" : "");
+    o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() && !rep.party ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "") + (rep.party ? " pty" + (rep.ph === "ready" && !rep.from ? " pass" : "") : "") + (o.classList.contains("flip") && rep.n ? " flip" : "") + (rep.hf ? " hf" : "") + (rep.ed != null ? " ed" : "");
     o.style.cssText = rep.party ? pVars(rep.c) : "";
     const P = rep.ph, H = rep.hold, big = (v) => '<div class="rep-n num w' + repShow(v).length + '"' + (H ? "" : ' aria-live="polite"') + ">" + repShow(v) + "</div>";
     let main, foot = "", stack = "", mark = "";
     if (P === "ready" && !rep.from && rep.party) {
       main = rep.test ? testPassHTML() : pPassHTML(); foot = rep.net && pnReady() ? pnWaitHTML() : rep.on ? "" : (rep.test === "push" ? testKnee() : "") + (rep.mv || H ? '<button class="rep-k lg" data-action="rep-start">Start</button>' : "") + '<button class="rep-no" data-action="' + (rep.test ? "test-skip" : "party-skip") + '">Skip</button>';
+    } else if (P === "ready" && rep.ed != null) {
+      const v = rep.ed || String(rep.best), key = (k, t, l) => '<button class="rep-k dk" data-action="rep-key" data-k="' + k + '"' + (l ? ' aria-label="' + l + '"' : "") + ">" + (t || k) + "</button>";
+      main = '<div class="rep-how"><h2>Best to beat</h2></div><div class="rep-n num w' + v.length + (rep.ed ? "" : " dim") + '" aria-live="polite">' + v + "</div>" + (rep.best === rep.real ? "" : '<button class="rep-no" data-action="rep-best" data-v="real">Real best ' + rep.real + "</button>");
+      foot = '<div class="rep-pad" role="group" aria-label="Number pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => key(k)).join("") + key("del", NP_DEL, "Delete") + key(0) + '<button class="rep-k" data-action="rep-best" data-v="set"' + (rep.ed ? "" : " disabled") + ">Set</button></div>";
     } else if (P === "ready" && rep.hips) {
       main = '<div class="rep-how">' + repPic("hips") + "<h2>Lay it on your lower back</h2><p>Starts when you hold still.</p></div>";
     } else if (P === "ready" && !rep.from && H && rep.quick && canHips()) {
@@ -15412,10 +15445,10 @@ window.SND = (function () {
       foot = '<div class="rep-pick">' + [["back", "hips", "On your back", "Feels your hips drop"], ["", "plank", "In front of you", "Shows the time"]].map(([w, p, n, t]) => '<button data-action="rep-start" data-w="' + w + '">' + repPic(p, true) + "<b>" + n + "</b><span>" + t + "</span></button>").join("") + '</div><button class="rep-no" data-action="rep-type">Type it in</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
       const T = { push: ["Lay it under your nose", "Touch the screen each rep." + (rep.hf ? " " + hfHow() : "")], squat: ["Hold it to your chest", "Stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "Stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "3 jumps, highest counts."] }[rep.kind];
-      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : rep.unfelt ? "<p>" + NO_FEEL + "</p>" : (rep.best ? "<p>Best <b>" + repShow(rep.best) + "</b></p>" : "") + "<p>" + T[1] + "</p>") + "</div>";
+      main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : rep.unfelt ? "<p>" + NO_FEEL + "</p>" : bestHTML() + "<p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n && rep.kind !== "jump" ? '<button class="rep-no" data-action="rep-type">Type it in</button>' : "");
     } else if (P === "ready" && !rep.from) {
-      main = '<div class="rep-how">' + repPic("push") + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2>" + (rep.best ? "<p>Best <b>" + rep.best + "</b></p>" : "") + "<p>" + (rep.hf ? hfHow() : "Pick it up when you're done.") + "</p></div>";
+      main = '<div class="rep-how">' + repPic("push") + "<h2>" + (rep.n ? "Lay it back down" : "Lay the phone down") + "</h2>" + bestHTML() + "<p>" + (rep.hf ? hfHow() : "Pick it up when you're done.") + "</p></div>";
       if (rep.quick && !rep.n) foot = '<button class="rep-no" data-action="rep-type">Type it in</button>';
     } else if (P === "ready") {
       stack = repStack(); main = big(rep.left) + '<p class="rep-say">Get into position</p>';
@@ -15479,14 +15512,15 @@ window.SND = (function () {
       const d = x.d || todayISO(), id = uid(); if (!(x.n > 0)) return;
       quickAdd(d, x.kind, Object.assign({ id, n: x.n, at: Date.now() }, !x.typed && !x.tap && x.n === x.count ? { auto: true } : {})); // auto = counted by the phone, not by taps
       save(d); render(true); buzz("confirm"); goalSet(KIND[x.kind].name, d + "|" + x.kind, 900);
-      toast((x.best > 0 && shownN(x.kind, x.n) > shownN(x.kind, x.best) ? "New best: " : "") + kindN(x.kind, x.n), () => quickDel(d, id));
+      trackUp(x, x.best, x.real, x.n); const real = x.real || 0; // outside the counter it's your real best that counts
+      toast((real > 0 && shownN(x.kind, x.n) > shownN(x.kind, real) ? "New best: " : "") + kindN(x.kind, x.n), () => { quickDel(d, id); trackUp(x, x.best, real, 0); });
       return;
     }
     const e = findEx(x.id); let k = x.k; if (!e) return;
     const l = ensureSets(e);
     if (k < 0 || !l[k]) { l.push({ ...nextSet(e), done: false }); k = l.length - 1; }
     l[k].r = x.n; if (x.n > 0 && x.n === x.count && !x.tap) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
-    zeroAsked.add(e.id); tickSet(e, k, true); // counted: it's done, whatever it weighed
+    trackUp(x, x.best, x.real, x.n); zeroAsked.add(e.id); tickSet(e, k, true); // counted: it's done, whatever it weighed
   }
   function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); }
   function quickDel(d, id) {
@@ -15543,13 +15577,13 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // One more just after the bar ran out: that was the same set, and they're somebody who stops for longer
   function hfAgain(t) {
     const x = rep, h = x.hf, L = h.last; hfQuit(); h.slow = Math.min(2, h.slow * Math.max(1.25, (t - L.at[L.at.length - 1]) / (h.W || 8000)));
-    Object.assign(x, { ph: "count", k: L.k, n: L.n, at: L.at.slice(), best: L.best, beat: L.n > L.best && L.best > 0, up: 0, hint: false }); h.from = L.from; h.was = L.was; delete h.gold[L.k];
+    Object.assign(x, { ph: "count", k: L.k, n: L.n, at: L.at.slice(), best: L.best, beat: L.n > L.best && L.best > 0, up: 0, hint: false }); trackUp(x, L.best, L.real, 0); h.from = L.from; h.was = L.was; delete h.gold[L.k];
     if (x.sense) x.sense.play(t, 600); repDraw(); hfRep(t);
   }
   // The next set, begun by its first push-up, on time or early
   function hfSet(at) {
     const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } hfQuit();
-    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: bestOf(e), beat: false, up: 0, hint: false }); h.was = hfWas(e, h.k); x.last = h.was;
+    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: trackBest(x, bestOf(e)), beat: false, up: 0, hint: false }); h.was = hfWas(e, h.k); x.last = h.was;
     if (x.sense) x.sense.play(at[0], 900); repDraw(); at.forEach(hfRep); if (x.best) setTimeout(() => { if (rep === x && x.ph === "count") fxNext(repShow(x.best + 1)); }, 300);
   }
   // Something brushed past it: back to the rest as it was, or to "Go" in the first set
@@ -15562,7 +15596,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
     const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
     zeroAsked.add(e.id); tickSet(e, x.k, true, at); repForget();
-    h.last = { k: x.k, n: x.n, at: x.at, best: x.best, was: h.was, from, out: Date.now() }; if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
+    h.last = { k: x.k, n: x.n, at: x.at, best: x.best, real: x.real, was: h.was, from, out: Date.now() }; trackUp(x, x.best, x.real, x.n); if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
     h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || HF_REST) / 10)) : restFor(e) || HF_REST; h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
     x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (how === "hand") feel("done"); if (document.hidden) return;
     // A new best gets its celebration there and then, over the first seconds of the rest
@@ -15579,7 +15613,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function hfMore() { const h = rep && rep.hf, now = Date.now(); if (!h || h.k < 0) return; const left = Math.max(0, h.to - now); h.to = now + left + 15000; h.len = left ? h.len + 15 : 15; if (rep.ph === "go") { rep.ph = "rest"; hfDraw(); return; } h.act = null; hfLevel(); hfSec(Math.ceil((h.to - now) / 1000)); }
   // It miscounted: − and + on the set just logged, there while the phone's in your hand
   function hfFix(d) {
-    const x = rep, h = x.hf, L = h.last, e = findEx(x.id), s = e && L && ensureSets(e)[L.k]; if (!s) return; L.n = Math.max(1, Math.min(999, L.n + d)); while (L.at.length > L.n) L.at.pop(); s.r = L.n; delete s.auto; if (L.n > L.best && L.best > 0) h.gold[L.k] = 1; else delete h.gold[L.k];
+    const x = rep, h = x.hf, L = h.last, e = findEx(x.id), s = e && L && ensureSets(e)[L.k]; if (!s) return; L.n = Math.max(1, Math.min(999, L.n + d)); while (L.at.length > L.n) L.at.pop(); s.r = L.n; delete s.auto; trackUp(x, L.best, L.real, L.n); if (L.n > L.best && L.best > 0) h.gold[L.k] = 1; else delete h.gold[L.k];
     syncEx(e); save(viewDate); document.querySelectorAll("#rep .hf-n").forEach((b) => (b.textContent = repTxt({ n: L.n }))); const o = document.getElementById("rep"); if (o) o.querySelector(".hf-bs").innerHTML = hfBlocks(e); if (x.ph === "end") hfSum(false);
   }
   const hfQuit = () => { const x = rep, h = x.hf; h.show = false; if (x.fx) fxEnd(); cancelAnimationFrame(h.raf); h.raf = 0; h.an.forEach((a) => a.cancel()); h.an = []; };
@@ -16380,7 +16414,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const K = KIND[x.k], n = Math.round(x.n), w = x.id && x.d === todayISO() ? peekDay(x.d).workout : null, ex = w && w.exercises.find((y) => y.id === x.id); if (x.id && !ex) return; // that workout is over
     if (ex) { if (!sheet.hidden) return; view = "today"; viewDate = x.d; render(true); openWorkout(); }
     const l = ex ? ensureSets(ex) : [], k = ex && l[x.s] ? x.s : -1;
-    rep = { quick: !ex, id: ex ? ex.id : "", k, hold: ex ? isIso(ex.name) : !!K.hold, kind: x.k, mv: x.k === "push" ? !canCount : !K.hold, name: ex ? ex.name : K.name, set: ex ? (k < 0 ? l.length : k) + 1 : 0, last: 0, best: ex ? bestOf(ex) : kindBest(x.k), n, count: +x.c || 0, d: x.d, at: [], ph: "done", lux: -1, flat: -1 };
+    rep = { quick: !ex, id: ex ? ex.id : "", k, hold: ex ? isIso(ex.name) : !!K.hold, kind: x.k, mv: x.k === "push" ? !canCount : !K.hold, name: ex ? ex.name : K.name, set: ex ? (k < 0 ? l.length : k) + 1 : 0, last: 0, best: 0, n, count: +x.c || 0, d: x.d, at: [], ph: "done", lux: -1, flat: -1 }; rep.best = trackBest(rep, ex ? bestOf(ex) : kindBest(x.k));
     repDraw(); repGrow(null, true);
   }
   // Hold a set (550 ms) to remove it: it shrinks and fades with a red line filling under it, the phone buzzes, and it
@@ -16908,7 +16942,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // Light ticks on taps that change what you see or log a workout; ticks and saves get their own "confirm" buzz.
   // What a tap feels like, before whatever it does adds its own (feel() keeps the heaviest). Keys are felt as the finger goes
   // down, the way a real one is; everything else once it's a tap and not the start of a scroll.
-  const FELT_DOWN = new Set(["np-key", "rep-step", "party-fix", "test-fix", "test-age", "su-step", "rw-key", "ex-step", "me-age"]), FELT_OWN = new Set(["gd-day", "toggle-habit", "toggle-step", "tab", "close-sheet", "tray-close", "party-x", "rep-close", "test-x", "tnt-boom"]);
+  const FELT_DOWN = new Set(["np-key", "rep-key", "rep-step", "party-fix", "test-fix", "test-age", "su-step", "rw-key", "ex-step", "me-age"]), FELT_OWN = new Set(["gd-day", "toggle-habit", "toggle-step", "tab", "close-sheet", "tray-close", "party-x", "rep-close", "test-x", "tnt-boom"]);
   const FELT_INTO = new Set(["mate-page", "mate-me", "hist", "hist-go", "hist-all", "stat-more", "rc-more", "now-done", "now-lift", "open-day", "open-goal", "edit-goal", "gl-open", "gl-new", "gl-change", "gd-pick", "row-open", "row-all", "set-page", "st-open", "open-settings", "why", "round-view", "np-set", "np-food", "ex-open", "focus-ex", "wl-group", "wl-add-open", "wl-swap", "set-more", "set-go", "plan-next", "plan-more", "setup-next", "party-add", "str-sel", "stat-sel", "lb-open", "lb-pair", "lb-add", "lb-who", "lb-how", "lb-weeks", "lb-week"]);
   const FELT_BACK = new Set(["gl-back", "gm-x", "lb-back", "mate-x", "setup-back", "set-more-back", "set-back", "rename-cancel", "find-x", "wl-finish-no", "pn-stop", "pr-stop", "pr-no", "tr-stop", "tr-no", "note-x", "test-no", "goal-untick"]);
   document.addEventListener("pointerdown", (ev) => { const b = ev.target.closest && ev.target.closest("button[data-action]"); if (b && !b.disabled && FELT_DOWN.has(b.dataset.action)) feel("key"); }, { capture: true, passive: true });
@@ -17433,6 +17467,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "push-open": repQuick(el, el.dataset.k); trayGo(false); break; // it grows out of the button
       case "push-del": { const d = el.dataset.d, k = el.dataset.k || "push", x = quickDel(d, el.dataset.id); if (x) toast(kindN(k, x.n) + " removed", () => { quickAdd(d, k, x); save(d); render(true); }); break; }
       case "rep-type": repType(); break;
+      case "rep-key": bestKey(el.dataset.k); break;
+      case "rep-best": bestEnd(el.dataset.v); break;
       case "hf-end": if (rep && rep.hf && rep.ph === "count") hfEnd("hand"); break;
       case "hf-more": hfMore(); break;
       case "hf-stop": hfStop(); break;
@@ -17475,7 +17511,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "party-else": if (party.net) { party.ph = "who"; partyDraw(); break; } party.turns = []; delete party.seen; party.ph = "who"; partyDraw(); break; // the same people, something else to do
       case "rep-start": repStart(el.dataset.w === "back"); break;
       case "rep-done": if (rep && rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 150 && !(Date.now() - rep.brush < 3000)) { rep.brush = Date.now(); break; } repDone(); break; // held to the chest, a thumb can land on it mid-rep; a second tap means it
-      case "rep-close": if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
+      case "rep-close": if (rep && rep.ed != null) bestEnd(); else if (rep && rep.ph === "count" && rep.n) repDone(); else repClose(); break;
       case "rep-step": repStep(+el.dataset.d); break;
       case "rep-save": repSave(); break;
       case "lb-open": lbOpen(); break;
@@ -17773,7 +17809,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (snk) { snakeEnd(); return true; } // the hundred goes back to sleep
     if (tear) { tearEnd(); return true; } // the day sheet in your hand: back on the wall
     if (mate.page) { mateClose(); return true; } // both workouts, or the end: over everything
-    if (rep) { if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
+    if (rep) { if (rep.ed != null) bestEnd(); else if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
     if (pEl()) { if (pAdd != null) pTake(pName()); else partyClose(); return true; }
     if (testEl()) { testClose(); return true; }
     if (np && np.t !== "set") { npClose(); return true; } // Back puts Today's number pad away first (keeping what you typed)
