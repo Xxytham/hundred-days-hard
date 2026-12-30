@@ -60,7 +60,7 @@ public class SyncJob extends JobService {
             Widget.refresh(this);
             Note.eveningAgain(this, false);
             Today.evening(this);
-            Duo.check(this); // last: it asks the server, and that can take a while
+            Duo.check(this); // last: it goes to the server, and that can take a while
         } catch (Throwable ignored) {
         } finally {
             jobFinished(params, false);

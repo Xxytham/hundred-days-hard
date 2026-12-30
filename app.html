@@ -1,6 +1,9 @@
 <title>100 Days Hard</title>
-<script>/* The theme picked in Settings, before anything is drawn (applyTheme() keeps it) */
-(function (r) { window.__hostTheme = r.getAttribute("data-theme"); try { var t = localStorage.getItem("hundred-days-hard.theme"); if (t) { r.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (t === "onyx") r.setAttribute("data-onyx", ""); } } catch (e) { /* follows the phone */ } try { history.scrollRestoration = "manual"; } catch (e) { /* no history */ } })(document.documentElement);</script>
+<script>/* Nothing in the storage, and the phone knows there was: it hasn't come up (seen in Chromium on a computer, 1 start in 4 from a file).
+   Nothing runs then, so nothing is written over what's there, and the phone opens the page again (MainActivity.empty()).
+   Then the theme picked in Settings, before anything is drawn (applyTheme() keeps it) */
+(function (r) { try { var B = window.AndroidBridge; if (B && B.dataKnown && !localStorage.length && B.dataKnown()) { window.__empty = true; B.storageEmpty(); return; } } catch (e) { /* no storage at all: as before */ }
+  window.__hostTheme = r.getAttribute("data-theme"); try { var t = localStorage.getItem("hundred-days-hard.theme"); if (t) { r.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (t === "onyx") r.setAttribute("data-onyx", ""); } } catch (e) { /* follows the phone */ } try { var u = JSON.parse(localStorage.getItem("hundred-days-hard.turn") || "0"); if (u && Date.now() - u.at < 20000) { r.classList.add("turning"); r.setAttribute("data-turn", u.v); r.style.setProperty("--sat", u.sat); } } catch (e) { /* nothing going */ } try { history.scrollRestoration = "manual"; } catch (e) { /* no history */ } })(document.documentElement);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F4F4F2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -428,6 +431,23 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .nt-x { position: absolute; top: calc(50% - 23px); right: 0; width: 46px; height: 46px; border: 0; background: none; color: var(--dim); display: grid; place-items: center; } .nt.low .nt-x { top: 0; } .nt-x svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
 .nt .update-bar { flex: 1 0 100%; height: 4px; }
 .nt-why { display: grid; gap: 12px; justify-items: start; margin-bottom: 18px; padding: 16px; background: var(--note); font-size: 17px; font-weight: 650; line-height: 1.35; } .nt-why .btn { min-height: 48px; padding: 0 20px; font-size: 16px; }
+/* The page of an update (v1.30): the app's icon, the version, how far it is, and what's new. The same page before, during and after; the
+   new version draws it again where the old one left it (.turning, until its own is there) */
+.uv { position: fixed; inset: 0; z-index: 56; overflow-y: auto; overscroll-behavior: contain; background: var(--wall); color: var(--ink); --side: max(16px, 50vw - 260px); padding: calc(var(--sat) + 26px) var(--side) calc(var(--sab) + 16px); display: flex; flex-direction: column; } .uv[hidden] { display: none; }
+.uv-hd { display: flex; align-items: center; gap: 16px; } .uv-i { flex: none; width: 64px; height: 64px; box-shadow: 0 0 0 1px var(--hair), 0 6px 18px rgba(0, 0, 0, 0.16); } .uv-i svg { display: block; width: 100%; height: 100%; }
+.uv-hd > div { flex: 1; min-width: 0; } .uv-v { font: 900 min(42px, 46px / var(--tz))/1 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: lining-nums; } .uv-hd p { margin: 5px 0 0; font-size: 16px; font-weight: 500; line-height: 1.25; color: var(--dim); }
+.uv-x { flex: none; align-self: flex-start; width: 48px; height: 48px; margin: -9px -14px 0 0; border: 0; background: none; color: var(--dim); display: grid; place-items: center; } .uv-x svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 2; fill: none; }
+.uv-go { margin-top: 22px; } .uv-bar { display: block; height: 4px; background: var(--sq); overflow: hidden; } .uv-bar i { display: block; height: 100%; background: var(--blue); transform: scaleX(0); transform-origin: 0 50%; transition: transform 260ms linear; }
+.uv-go p { display: flex; justify-content: space-between; gap: 12px; margin: 9px 0 0; min-height: 1.3em; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--dim); } .uv-go b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.uv-l { margin-top: 20px; } .uv-l h2 { margin: 4px 0 12px; font-size: min(30px, 8.4vw / var(--tz)); line-height: 1.05; } .uv-l h3 { margin: 26px 0 10px; font: 800 min(22px, 26px / var(--tz))/1.1 var(--font-display); }
+.uv-r { position: relative; display: block; width: 100%; padding: 13px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: inherit; font: inherit; text-align: left; font-size: 17px; font-weight: 500; line-height: 1.36; } .uv-r:last-child { border-bottom: 1px solid var(--hair); } .uv-r b { font-weight: 800; } .uv-r small { display: block; margin-top: 3px; font-size: 15px; font-weight: 500; line-height: 1.38; color: var(--dim); }
+button.uv-r { padding-right: 30px; } button.uv-r svg { position: absolute; right: 3px; top: 50%; width: 9px; height: 16px; margin-top: -8px; fill: none; stroke: var(--dim); stroke-width: 2; }
+.uv-foot { margin-top: auto; padding-top: 22px; display: grid; gap: 10px; } .uv-foot:empty { display: none; } .uv-foot p { margin: 0 0 4px; font-size: 16px; font-weight: 600; line-height: 1.38; } .uv-foot p small { display: block; margin-top: 2px; font-size: 15px; font-weight: 500; color: var(--dim); } .uv-foot .btn { min-height: 54px; font-size: 17px; }
+.uv > .uv-foot { position: sticky; bottom: calc(-1 * var(--sab) - 16px); margin-bottom: calc(-1 * var(--sab) - 16px); padding: 18px 0 calc(var(--sab) + 16px); background: linear-gradient(to top, var(--wall) 82%, transparent); } .uv > .uv-l { padding-bottom: 6px; }
+.set-one .uv-l { margin-top: 4px; } .set-one .uv-hd { margin-bottom: 4px; }
+html.turning body > :not(.uv) { visibility: hidden; } html.turning { background: var(--wall); } html.turning::before { content: attr(data-turn); position: fixed; left: calc(max(16px, 50vw - 260px) + 80px); top: calc(var(--sat) + 26px + 32px); transform: translateY(-50%); font: 900 42px/1 var(--font-display); letter-spacing: -0.015em; color: var(--ink); }
+/* Where something new is: it lights up for a moment */
+.here { position: fixed; z-index: 40; pointer-events: none; background: var(--ink); opacity: 0; }
 .update-bar { display: block; height: 3px; background: var(--sq); overflow: hidden; width: 100%; } .update-bar i { display: block; height: 100%; transform-origin: left center; transition: transform 200ms linear; }
 
 /* Share */
@@ -2117,8 +2137,6 @@ html.big .wl-rest span { display: none; }
 .wn p { margin: 0; font-size: 17px; line-height: 1.5; }
 .wn .btn { justify-self: stretch; margin-top: 8px; }
 /* What's new after an update */
-.nw { display: grid; gap: 14px; padding-top: 4px; } .nw h2 { font-size: min(40px, 11vw / var(--tz)); line-height: 1.02; }
-.nw h3 { margin-top: 18px; font: 800 min(26px, 7.4vw / var(--tz))/1.1 var(--font-display); } .nw ul { list-style: none; margin: 0; padding: 0; } .nw li { padding: 12px 0; border-top: 1px solid var(--hair); font-size: 16px; line-height: 1.4; } .nw li b { display: block; font-size: 17px; } .nw .btn { margin-top: 2px; }
 .su-sheet b { font-family: var(--font-display); font-size: 30px; font-weight: 900; line-height: 1; }
 .su-sheet small { font-size: 12px; font-weight: 600; color: var(--sheet-dim); }
 .setup-hero .su-sheet { width: 72px; height: auto; border-radius: 0; }
@@ -4448,6 +4466,7 @@ window.SND = (function () {
 <script>
 (function () {
   "use strict";
+  if (window.__empty) return; // what's logged hasn't come up: the phone opens the page again (see the first script)
 
   // ---------- dates ----------
   const pad = (n) => String(n).padStart(2, "0");
@@ -6506,7 +6525,7 @@ window.SND = (function () {
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
   // What's new in the version you're on: {v, name, about, list}, put in by tools/wrap_page.py from CHANGELOG.md
   const NEWS = null;
-  let update = null, updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateRel = null, updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
+  let update = null, updateNotes = [], updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateRel = null, updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
   // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
     const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
@@ -6517,6 +6536,8 @@ window.SND = (function () {
   const relAbout = (rel) => String(rel.name || "").replace(/^100 Days Hard\s*/i, "").replace(/^v?\d+(\.\d+)*\s*/, "").replace(/^(·|—|–|:|-)\s*/, "").trim();
   // Every update has a name since v1.9.1, a metal until v1.12.1, a few words of its own since: "v1.13 · The Party update: pass the phone around"
   const relParts = (rel) => { const t = relAbout(rel), m = t.match(/^([A-Z0-9][^:\s]*(?: [^:\s]+){0,4}): (.+)$/), a = m ? m[2] : t; return { name: m ? m[1] : "", about: a.charAt(0).toUpperCase() + a.slice(1) }; };
+  // Its notes, from the release's own text: the lines of its list, up to how it's installed
+  const relNotes = (rel) => String(rel.body || "").split(/\r?\n/).reduce((l, x) => (l.end || /^\*\*Install/.test(x) ? ((l.end = true), l) : /^- /.test(x) ? (l.push(x.slice(2).replace(/<!--.*?-->/g, "").replace(/\*\*|[\x60]/g, "").trim()), l) : l), []);
   const relName = (n) => "<em>" + esc(n).replace(/\S+-\S+/g, "<span>$&</span>") + "</em>"; // printed large, and never broken at a hyphen
   const relApk = (rel) => {
     const v = String(rel.tag_name || "").replace(/^v/, ""), assets = rel.assets || [];
@@ -6536,7 +6557,7 @@ window.SND = (function () {
       // the one before (two releases minutes apart once took three taps). No file attached yet = no banner yet.
       const pick = apk && newer(rel.tag_name, bridge.appVersion());
       update = pick ? String(rel.tag_name).replace(/^v/, "") : null;
-      const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : "";
+      const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : ""; updateNotes = pick ? relNotes(rel) : [];
       updateRel = pick ? { v: update, name: updateName, about: updateAbout, url: apk.browser_download_url, size: apk.size || 0, sha: String(apk.digest || "").replace(/^sha256:/, "") } : null;
       if (pick && bridge.updateFound) bridge.updateFound(JSON.stringify(updateRel)); // the phone gets it when that costs the least
       updRead();
@@ -6548,11 +6569,12 @@ window.SND = (function () {
   }
 
   // Updating (Update.java). By itself: downloaded over Wi-Fi, and in once the phone has been put down. By a tap: at once, with
-  // Android's "Update this app?" where Android still wants one. updInfo = what the phone knows: {auto, quiet, ready, stop, fresh, told}.
+  // Android's "Update this app?" where Android still wants one. updInfo = what the phone knows: {auto, quiet,
+  // ready, page: it goes in without an install (Page.java), bad: its page didn't start here, so only an install is left, stop, fresh, told}.
   let upd = { state: "idle", pct: 0 }, updInfo = {};
-  const updBusy = () => ["starting", "downloading", "installing", "confirm"].includes(upd.state);
+  const updBusy = () => ["starting", "downloading", "installing", "confirm", "page", "turn"].includes(upd.state);
   function updRead() { try { updInfo = bridge && bridge.updateInfo ? JSON.parse(bridge.updateInfo()) || {} : {}; } catch (e) { updInfo = {}; } }
-  const updAlone = () => !!updInfo.auto && !!updInfo.quiet && !updInfo.stop; // it goes in without anyone doing anything
+  const updAlone = () => !!updInfo.auto && !!(updInfo.quiet || updInfo.page) && !updInfo.stop && !updInfo.bad; // it goes in without anyone doing anything
   // What an update would cut short, and until when it counts as going with the app left: the phone waits for it, and a tap says so
   const GOING = { workout: "Finish your workout first", count: "Finish your set first", party: "Finish the party first", test: "Finish the test first" };
   function going() {
@@ -6578,13 +6600,68 @@ window.SND = (function () {
     let s = null; try { s = JSON.parse(localGet(NEWS_KEY)); } catch (e) { /* none yet */ } if (!s || s.v !== NEWS.v) s = { v: NEWS.v, from: (s && s.v) || "1.21" }; // 1.21: the last one that didn't write it down
     return { s, old: (NEWS.old || []).filter((o) => o.list.length && newer(o.v, s.from)) };
   }
-  function newsOpen() {
-    if (!NEWS || !sheet.hidden) return;
-    const { s, old } = newsSince(), list = (l) => "<ul>" + l.map((t) => { const m = t.match(/^([^:.!?]{2,30}): (.+)$/); return "<li>" + (m ? "<b>" + esc(m[1]) + "</b>" + esc(cap1(m[2])) : esc(t)) + "</li>"; }).join("") + "</ul>"; localSet(NEWS_KEY, JSON.stringify(s));
-    newsSeen();
-    openSheet('<div class="nw"><h2>' + esc(NEWS.name || "Version " + NEWS.v) + '</h2>' + list(NEWS.list) + old.map((o) => "<h3>" + esc(o.name || "Version " + o.v) + "</h3>" + list(o.list)).join("") +
-      '<button class="btn wide" data-action="close-sheet">Done</button></div>', null);
+  // A note: [what changed, what that means, where it is] (tools/wrap_page.py), or only the first, as before v1.30 ("Leaderboard: it rolls")
+  const PLACES = { // where a note leads, and what lights up there
+    updates: { go: () => setGo("updates"), el: "#st-updates .st-group" },
+    scores: { go: () => { if (lbOn()) lbOpen(); }, el: "#main .bo-sc" },
+    chart: { go: () => { if (lbOn()) lbOpen(); }, el: "#main .bo-cv" },
+    now: { go: () => { view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); }, el: "#day-sheet" },
+  };
+  const uvNote = (n, why) => {
+    const l = Array.isArray(n) ? n : [n], t = String(l[0]), m = t.match(/^(Added|Replaced|Moved|Removed|Renamed|Fixed) (.+)$/), old = !m && t.match(/^([^:.!?]{2,30}): (.+)$/), at = why && l[2] && PLACES[l[2]] && (!/^(scores|chart)$/.test(l[2]) || lbOn()) ? l[2] : "";
+    const body = "<span>" + (m ? "<b>" + m[1] + "</b> " + esc(m[2]) : old ? "<b>" + esc(old[1]) + "</b>. " + esc(cap1(old[2])) : esc(t)) + "</span>" + (why && l[1] ? "<small>" + esc(l[1]) + "</small>" : "");
+    return at ? '<button class="uv-r" data-action="uv-at" data-at="' + at + '">' + body + '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M1 1l7 7-7 7"/></svg></button>' : '<div class="uv-r">' + body + "</div>";
+  };
+  const uvNotes = (l, why) => l.map((n) => uvNote(n, why)).join("");
+  const uvHead = (v, under, x) => '<div class="uv-hd"><span class="uv-i" aria-hidden="true">' + APP_ICON + '</span><div><h1 class="uv-v">' + esc(v) + "</h1><p>" + esc(under) + "</p></div>" + (x ? '<button class="uv-x" data-action="uv-x" aria-label="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>' : "") + "</div>";
+  const updSize = () => (updateRel && updateRel.size ? (updateRel.size / 1048576).toFixed(1) + " MB" : "");
+  // Updating (the owner: "something a user barely interacts with"). One page, opened by the one tap that starts it: it fills its bar, the new
+  // version takes over on the same page, and says what's new, with a line on whatever was added or has moved. uv = { done: it's in }
+  const uvEl = document.createElement("div"); uvEl.id = "uv"; uvEl.className = "uv"; uvEl.hidden = true; uvEl.setAttribute("role", "dialog"); uvEl.setAttribute("aria-modal", "true"); document.body.appendChild(uvEl);
+  const TURN_KEY = "hundred-days-hard.turn"; let uv = null;
+  function uvOpen(done, still) {
+    if (done ? !NEWS : !update) return; const had = done ? newsSince() : null; if (done) { localSet(NEWS_KEY, JSON.stringify(had.s)); newsSeen(); }
+    uv = { done: !!done, v: done ? NEWS.v : update }; uvEl.setAttribute("aria-label", "Update " + uv.v);
+    uvEl.innerHTML = uvHead(uv.v, done ? "Updated" : updSize(), true) + (done ? "" : '<div class="uv-go"><span class="uv-bar" role="progressbar" aria-label="Update" aria-valuemin="0" aria-valuemax="100"><i></i></span><p><span role="status"></span><b></b></p></div>') +
+      '<div class="uv-l">' + (done ? (NEWS.name ? "<h2>" + esc(NEWS.name) + "</h2>" : "") + uvNotes(NEWS.list, true) + had.old.map((o) => "<h3>" + esc(o.name || o.v) + "</h3>" + uvNotes(o.list, true)).join("") : (updateName ? "<h2>" + esc(updateName) + "</h2>" : "") + uvNotes(updateNotes, false)) + '</div><div class="uv-foot">' + (done ? '<button class="btn" data-action="uv-x">Done</button>' : "") + "</div>";
+    uvEl.hidden = false; uvEl.scrollTop = 0; document.documentElement.classList.add("mate-open"); if (!done) uvPaint();
+    if (reduceMotion || !uvEl.animate) return;
+    if (!still) { uvEl.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); return; }
+    // The new version, on the page the old one was on: the bar has gone, the notes move up into its place and say more
+    [uvEl.querySelector(".uv-l"), uvEl.querySelector(".uv-hd p")].forEach((e, i) => e.animate([{ opacity: i ? 0 : 0.4, transform: i ? "none" : "translateY(34px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }));
+    [...uvEl.querySelectorAll(".uv-r small, .uv-r svg, .uv-foot")].forEach((e, i) => e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160 + i * 30, fill: "backwards" })); feel("land");
   }
+  function uvPaint() {
+    if (!uv || uv.done) return; const st = upd.state, q = (x) => uvEl.querySelector(x), w = st === "stopped" ? upd.says : null, going = updBusy() || st === "page" || st === "turn", pct = st === "starting" ? 0 : st === "downloading" ? Math.max(0, upd.pct || 0) : 100;
+    q(".uv-go").style.visibility = going ? "" : "hidden"; q(".uv-bar i").style.transform = "scaleX(" + pct / 100 + ")"; q(".uv-bar").setAttribute("aria-valuenow", pct);
+    const say = st === "starting" || st === "downloading" ? (stopN ? "Trying again" : "Downloading") : st === "confirm" && !upd.back ? "Tap Update on Android's prompt" : "Installing"; if (q(".uv-go p span").textContent !== say) q(".uv-go p span").textContent = say; q(".uv-go b").textContent = st === "downloading" ? pct + "%" : "";
+    const foot = going ? (st === "installing" || st === "confirm" ? "<p><small>The app closes. Open it again</small></p>" : "") : w ? uvStop(w) : st === "failed" ? "<p>Couldn't download it</p>" + uvKey("get-update", "Try again") : uvKey("get-update", "Update"); if (uv.foot !== foot) { uv.foot = foot; q(".uv-foot").innerHTML = foot; }
+  }
+  const uvKey = (a, t, two) => '<button class="btn wide' + (two ? " secondary" : "") + '" data-action="' + a + '">' + t + "</button>";
+  // What stopped it, and every way on from there
+  const uvStop = (w, set) => "<p>" + esc(w.t) + (w.s || upd.stuck || updWeb(w) ? "<small>" + esc(updWeb(w) ? "Download it in your browser, then open it there" : upd.stuck ? "Didn't open? Go to " + w.way : w.s) + "</small>" : "") + "</p>" + (updWeb(w) ? uvKey("update-web", "Open browser") + (set && w.b ? uvKey("open-stop", esc(w.b), true) : "") + uvKey("get-update", "Try again", true) : w.b && w.who !== "cancelled" ? uvKey("open-stop", esc(w.b)) + (w.also ? uvKey("open-blocker", "Auto Blocker", true) : uvKey("get-update", "Try again", true)) : uvKey("get-update", "Try again") + (w.b ? uvKey("open-stop", "Auto Blocker", true) : "")) + (set && w.code ? "<p><small>Code " + esc(w.code) + "</small></p>" : ""); // what there was to go by, only in Settings
+  function uvClose(then) {
+    if (!uv) return; const e = uvEl; uv = null; document.documentElement.classList.toggle("mate-open", !!mate.page); render(true); if (then) then();
+    const end = () => { if (!uv) { e.hidden = true; e.innerHTML = ""; } }; if (reduceMotion || !e.animate) { end(); return; } e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: "ease-in", fill: "forwards" }).onfinish = (a) => { end(); a.target.cancel(); };
+  }
+  // The new page is on the phone: it takes this one's place, which it only does with this page up. Else it's there the next time
+  function uvTurn() {
+    if (!uv || document.hidden || !bridge.updateGo) return; uvPaint(); localSet(TURN_KEY, JSON.stringify({ v: update, at: Date.now() + 500, sat: getComputedStyle(document.documentElement).getPropertyValue("--sat").trim() || "0px" }));
+    setTimeout(() => { if (uv && !document.hidden) bridge.updateGo(); else try { localStorage.removeItem(TURN_KEY); } catch (e) { /* ignore */ } }, 480);
+  }
+  function uvTurned() { // the first thing the new version does
+    let t = null; try { t = JSON.parse(localGet(TURN_KEY) || "null"); localStorage.removeItem(TURN_KEY); } catch (e) { /* ignore */ }
+    if (t && NEWS && t.v === NEWS.v && Date.now() - t.at < 20000) uvOpen(true, true); document.documentElement.classList.remove("turning");
+  }
+  // On to the thing itself, which lights up for a moment
+  function uvAt(k) {
+    const P = PLACES[k]; if (!P) return; uvClose(() => { P.go(); setTimeout(() => {
+      const el = [...document.querySelectorAll(P.el)].find((x) => x.getClientRects().length); if (!el) return; let b = el.getBoundingClientRect(); if (b.bottom > innerHeight - 90 || b.top < 60) { window.scrollBy(0, b.top + b.height / 2 - innerHeight / 2); b = el.getBoundingClientRect(); }
+      const h = document.createElement("div"); h.className = "here"; h.style.cssText = "left:" + (b.left - 8) + "px;top:" + (b.top - 6) + "px;width:" + (b.width + 16) + "px;height:" + (b.height + 12) + "px"; document.body.appendChild(h); const off = () => h.remove(); window.addEventListener("scroll", off, { once: true }); if (!h.animate) { off(); return; }
+      h.animate([{ opacity: 0 }, { opacity: 0.16, offset: 0.14 }, { opacity: 0.16, offset: 0.55 }, { opacity: 0 }], { duration: 1500, easing: "ease-in-out" }).onfinish = off;
+    }, 260); });
+  }
+  const newsOpen = () => { if (sheet.hidden && !uv) uvOpen(true); };
   function newsSeen() { if (!updInfo.fresh) return; updInfo.fresh = ""; if (bridge.updateNewsSeen) bridge.updateNewsSeen(); setTimeout(() => render(), 0); }
   // One note at a time, at the top of Now, drawn as a notification: an update (or that it's in), else Auto Blocker to turn back on, else
   // whatever keeps the real notifications from coming. o = { k: which one, t: title, s: small line, b: [[action, label, second?]], bar, x: it can be put away for good }
@@ -6594,14 +6671,16 @@ window.SND = (function () {
     (o.bar != null ? '<span class="update-bar" role="progressbar" aria-valuenow="' + o.bar + '"><i style="transform:scaleX(' + (o.bar / 100).toFixed(2) + ')"></i></span>' : "") +
     (o.x ? '<button class="nt-x" data-action="note-x" aria-label="Put away"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>' : "") + "</div>";
   function updateNote() {
-    const long = updateName.includes(" "), what = updateName ? relName(updateName) : "Version " + esc(update), st = upd.state, o = { k: "update " + update }; // several words take the whole width, with the button under them
+    const long = updateName.includes(" "), what = relName(updateName || update), st = upd.state, o = { k: "update " + update }; // several words take the whole width, with the button under them
     if (st === "starting" || st === "downloading") return { ...o, t: stopN ? "Trying again" : "Getting " + what, bar: Math.max(0, upd.pct || 0) };
+    if (st === "page") return { ...o, t: "Getting " + what, bar: 100 };
+    if (st === "turn") return { ...o, t: what + " <span>is here</span>", b: [["update-go", "Open"]], low: long }; // its page was closed on the way
     const w = st === "stopped" ? upd.says : st === "idle" ? updInfo.stop : null;
     if (w && updWeb(w)) return { ...o, k: o.k + " stop", t: esc(w.t), s: "Download it in your browser, then open it there", low: true, b: [["update-web", "Open browser"], ["get-update", "Try again", 1]] };
     if (w) return { ...o, k: o.k + " stop", t: esc(w.t), s: esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s || ""), low: true, b: (w.b && w.who !== "cancelled" ? [["open-stop", esc(w.b)], w.also ? ["open-blocker", "Auto Blocker", 1] : ["get-update", "Try again", 1]] : [["get-update", "Try again"]].concat(w.b ? [["open-stop", "Auto Blocker", 1]] : [])) };
     if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" || upd.back ? "Installing " + what : "Tap Update on Android's prompt", s: st === "installing" || upd.back ? "The app closes. Open it again" : "" };
     if (st === "failed") return { ...o, t: "Couldn't download it just now", b: [["get-update", "Try again"]] };
-    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: "Installs once you lock your phone", b: [["get-update", "Update now"]], low: long, x: true };
+    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: updInfo.page ? "Goes in when you leave the app" : updInfo.ready ? "Installs once you lock your phone" : "Updates by itself", b: [["get-update", "Update now"]], low: long, x: true };
     return { ...o, t: what + " <span>is ready</span>", s: esc(updateAbout), b: [["get-update", "Update"]], low: long };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
@@ -6609,7 +6688,7 @@ window.SND = (function () {
     let o = null; const why = alertsWant() && alertsWhy();
     if (partyCall()) o = { k: "party", t: listOf(partyWaits().map(themName)) + (partyWaits().length > 1 ? " are" : " is") + " waiting in Party", b: [["party-join", "Join"]] };
     else if (update && bridge) o = updateNote();
-    else if (updInfo.fresh && !updInfo.told && NEWS) o = { k: "news", t: (NEWS.name ? relName(NEWS.name) : "Version " + esc(NEWS.v)) + " <span>is in</span>", s: esc(newsSince().old.length ? andJoin(newsSince().old.map((o) => o.name || "Version " + o.v)) + " too" : ""), b: [["news", "What's new"]], x: true, low: (NEWS.name || "").includes(" ") };
+    else if (updInfo.fresh && !updInfo.told && NEWS) o = { k: "news", t: relName(NEWS.name || NEWS.v) + " <span>is in</span>", s: esc(newsSince().old.length ? andJoin(newsSince().old.map((o) => o.name || o.v)) + " too" : ""), b: [["news", "What's new"]], x: true, low: (NEWS.name || "").includes(" ") };
     else if (blockerBack) o = { k: "blocker", t: "Turn Auto Blocker back on", b: [["open-blocker", "Open"]], x: true };
     else if (why && !(localGet(QUIET_KEY) || "").split(",").includes(why)) o = { k: "alerts " + why, t: ALERTS[why][0], b: [["alerts-fix", ALERTS[why][1]]], x: true, low: why !== "off" };
     return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);
@@ -6684,10 +6763,11 @@ window.SND = (function () {
     const data = hasAnyData(); if (data) backupNow();
     if (upd.state === "idle" && updInfo.stop && !stopN) { stopWas = update + updInfo.stop.who; stopN = 1; } // it was stopped with the app closed
     clearTimeout(stopT); tryAt = Date.now(); upd = { state: "starting", pct: 0 };
-    paintUpdate();
+    if (!uv && sheet.hidden) uvOpen(); paintUpdate();
     bridge.updateNow(JSON.stringify(updateRel), data ? exportData() : "");
   }
   function paintUpdate() {
+    if (uv) { uvPaint(); return; }
     const el = document.getElementById("update-banner"), i = el && el.querySelector(".update-bar i");
     if (i && upd.state === "downloading") { i.style.transform = "scaleX(" + (Math.max(0, upd.pct || 0) / 100).toFixed(2) + ")"; i.parentNode.setAttribute("aria-valuenow", Math.max(0, upd.pct || 0)); } // the same bar, so it glides
     else if (el) el.outerHTML = topNote(); else if (view === "settings") render(); else if (view === "today" && update) render(true);
@@ -6766,6 +6846,7 @@ window.SND = (function () {
     if (o && o.state === "stopped") { stoppedBy(o.says); return; }
     upd = o || { state: "idle" };
     if (upd.state === "current") { upd = { state: "idle" }; update = updateRel = null; toast("Already up to date"); render(); return; }
+    if (upd.state === "turn") { uvTurn(); if (uv) return; }
     if (upd.state === "done") toast("Updated");
     if (upd.state === "confirm") buzz("tick");
     paintUpdate();
@@ -7457,7 +7538,7 @@ window.SND = (function () {
     }), 240);
   }
   // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
-  const under = () => !!(rep || pEl() || testEl() || gm || ld); // the counter, a party, the test, a goal's moment or the end of a round covers the page
+  const under = () => !!(rep || pEl() || testEl() || gm || ld || uv); // the counter, a party, the test, a goal's moment or the end of a round covers the page
   function afterSheet() {
     if (under()) return;
     if (redLater) { const d = redLater; redLater = redHold = ""; sheetRed[d] = false; if (view === "today" && viewDate === d) setTimeout(() => render(), 40); else render(); }
@@ -10115,7 +10196,7 @@ window.SND = (function () {
   }
   const weekSeen = () => { try { localStorage.setItem("hundred-days-hard.weekSeen", addDays(lbWeek().week, -7)); } catch (e) { /* ignore */ } drawStrip(); };
   // Only with nothing else going on. If something is, the strip says the week is over until it's been seen.
-  const elsewhere = () => !!(gm || ld || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
+  const elsewhere = () => !!(gm || ld || uv || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
   function lbMaybe() { if (weekNews() && sheet.hidden && !elsewhere() && (view === "today" || view === "race") && !np && !document.hidden && !redHold && !lastDay) lbGo("replay"); }
   const andNames = (l) => andJoin(l.map((p) => (p.me ? "You" : p.name)));
   function endSays(L) { // [big, small]
@@ -10530,8 +10611,8 @@ window.SND = (function () {
   // For the phone while the app is away (Live.java): sets logged on the lock screen go across from there, and cheers come in
   // A list, one for each of the others
   function duoNative() {
-    if (!bridge || !bridge.duo) return; const l = lbOn() ? links() : [];
-    try { bridge.duo(l.length ? JSON.stringify(l.map((L) => ({ url: BOARD_URL, ...duoDoor(L), s: L.s, lock: toHex(lockKey(from64(L.key))), name: String(L.name || "Them").slice(0, 20), seen: cheerSaw(L) }))) : ""); } catch (e) { /* an older app */ }
+    if (!bridge || !bridge.duo) return; const l = lbOn() ? links() : [], W = l.length ? myWeek() : null; // the box goes on with the app closed, today's part kept up to date (Duo.news())
+    try { bridge.duo(l.length ? JSON.stringify(l.map((L) => ({ url: BOARD_URL, ...duoDoor(L), s: L.s, lock: toHex(lockKey(from64(L.key))), name: String(L.name || "Them").slice(0, 20), seen: cheerSaw(L), ...(L.them && !practice ? { box: { ...duoBox(L, W), n: L.n || 0 }, skew: lb.skew || 0 } : {}) }))) : ""); } catch (e) { /* an older app */ }
   }
   // Your workout once, and for each of the others what's theirs alone: which side you are, and the cheers
   const mateNative = () => { const l = mateAll(); return l.length ? { mine: mate.me ? { v: 1, ...mate.me } : null, to: Object.fromEntries(l.map((M) => [duoDoor(M.L).id, { s: M.L.s, seen: M.seen, ...(M.ch ? { ch: M.ch } : {}) }])) } : null; };
@@ -12791,15 +12872,11 @@ window.SND = (function () {
   function updateRow() {
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
-    const ver = bridge.appVersion(), up = !!update, w = up && (upd.state === "stopped" ? upd.says : upd.state === "idle" ? updInfo.stop : null), can = !bridge.canInstallUpdates || bridge.canInstallUpdates(), auto = updInfo.auto !== false;
-    const key = (a, t, two) => '<button class="btn wide' + (two ? " secondary" : "") + '" data-action="' + a + '">' + t + "</button>";
-    return setHero("updates", up ? updateName || update : ver, up ? "is ready" : (mineName ? mineName + ", " : "") + (updateFailed ? "couldn't check" : "up to date")) + (up && updateAbout ? stDesc(esc(updateAbout)) : "") +
-      (w ? stDesc(esc(w.t) + (w.s || upd.stuck ? ". " + esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s) : "") + ".") + (updWeb(w) ? key("update-web", "Open browser") : "") + (w.b ? key("open-stop", esc(w.b), updWeb(w)) : "") + key("get-update", "Try again", !!w.b || updWeb(w)) + (w.code ? stDesc("Code " + esc(w.code)) : "")
-        : updBusy() ? stDesc(upd.state === "downloading" || upd.state === "starting" ? "Downloading " + Math.max(0, upd.pct || 0) + "%…" : upd.state === "confirm" && !upd.back ? "Tap Update on Android's prompt" : "Installing…")
-        : up ? key("get-update", updAlone() ? "Update now" : "Update") : key("check-update", "Check now", true)) +
-      (NEWS && NEWS.list.length ? key("news", "What's new in " + esc(NEWS.v), true) : "") +
+    const ver = bridge.appVersion(), up = !!update, w = up && (upd.state === "stopped" ? upd.says : upd.state === "idle" ? updInfo.stop : null), can = !bridge.canInstallUpdates || bridge.canInstallUpdates(), auto = updInfo.auto !== false, l = up ? updateNotes : NEWS && NEWS.v === ver ? NEWS.list : [], name = up ? updateName : (NEWS && NEWS.v === ver && NEWS.name) || mineName;
+    return '<div class="set-one" id="st-updates">' + uvHead(up ? update : ver, up ? "Ready" + (updSize() ? ", " + updSize() : "") : updateFailed ? "Couldn't check for updates" : "Up to date") +
+      '<div class="uv-foot">' + (up ? (w ? uvStop(w, true) : updBusy() ? uvKey("update-see", "See update") : uvKey("get-update", "Update")) : updateFailed ? uvKey("check-update", "Try again", true) : "") + "</div>" +
       '<div class="st-group">' + stRow("autoup", "Update automatically", "", "", { sw: { action: "auto-update", v: auto ? "off" : "on", on: auto } }) + "</div>" +
-      (auto && !can ? key("allow-updates", "Allow installs", true) : "") + "</div>";
+      (auto && !can ? uvKey("allow-updates", "Allow installs", true) : "") + (l.length ? '<div class="uv-l">' + (name ? "<h2>" + esc(name) + "</h2>" : "") + uvNotes(l, !up) + "</div>" : "") + "</div>";
   }
   // A page of Settings with one thing to say: the answer big, what it's the answer to under it, then what to press
   const setHero = (k, big, under) => '<div class="set-one" id="st-' + k + '"><div class="s-hero lvl"><b>' + esc(cap1(big)) + "</b><span>" + esc(under) + "</span></div>";
@@ -17055,6 +17132,10 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "allow-updates": if (bridge.openStop) bridge.openStop("allow", false); break;
       case "check-update": lastUpdateCheck = 0; checkForUpdate().then(() => { if (!update) toast(updateFailed ? "Couldn't check. Try again" : "Up to date"); }); break;
       case "news": newsOpen(); break;
+      case "uv-x": uvClose(); break;
+      case "update-see": uvOpen(); break;
+      case "uv-at": uvAt(el.dataset.at); break;
+      case "update-go": uvOpen(); uvTurn(); break;
       case "auto-update": if (el.dataset.v === "off") S().autoUpdate = false; else delete S().autoUpdate; save("settings"); updAuto(); render(true); break;
       case "st-open": {
         stTurn(() => { setOpen = setOpen === el.dataset.k ? null : el.dataset.k; render(true);
@@ -17828,6 +17909,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
     if (ld) { if (ld.end || ld.quick) ldClose(); else ldSkip(); return true; } // the end of a round: first to its end, then away
+    if (uv) { uvClose(); return true; } // an update: it goes on by itself
     if (gm) { gmClose(); return true; } // a goal's moment: over everything
     if (snk) { snakeEnd(); return true; } // the hundred goes back to sleep
     if (tear) { tearEnd(); return true; } // the day sheet in your hand: back on the wall
@@ -18303,7 +18385,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // app is still opening: what's stored is complete as it is.
   if (changed.size || (!rev && Object.values(state.days).length)) setTimeout(() => foldIn(), 3000);
   updAuto(); fromBefore(); if (updInfo.fresh) setTimeout(() => { updRead(); render(); }, 2500); // its notification may be on its way
-  blockerReminder();
+  blockerReminder(); uvTurned();
   render(true);
   healthSync();
   scheduleFileBackup();
@@ -18329,5 +18411,6 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   if (localGet(KEPT_KEY)) setTimeout(repFound, 600);
   testLoad(); // one that was left hours ago: its sets are kept
   { const p = partyLoad(); if (p && p.ph === "stand" && (p.net || p.turns.length) && Date.now() - p.at < 15 * 60000) setTimeout(() => { if (!rep && !pEl() && sheet.hidden) partyOpen(null); }, 400); } // a party the phone cut short is back at once
+  if (bridge && bridge.pageUp && main.children.length) bridge.pageUp(); // everything above has run: this version works here (Page.java)
 })();
 </script>

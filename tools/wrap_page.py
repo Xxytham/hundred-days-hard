@@ -58,12 +58,21 @@ def news(root):
     return {**section(root, v), "old": old}
 
 
+def note(l):
+    """A line of the list: "Moved Weigh in above food <!-- It was under your tasks | now -->". Between the marks, for the page after an
+    update and nowhere else: what that means, and where in the app it is (PLACES in app.html). Without them only the text."""
+    m = re.fullmatch(r"(.*?)\s*(?:<!--\s*(.*?)\s*(?:\|\s*(\w+)\s*)?-->)?\s*", re.sub(r"\*\*|`", "", l))
+    if m[3]:
+        assert re.search(r"\n    " + m[3] + r": \{ go:", open(__file__.rsplit("/tools/", 1)[0] + "/app.html").read()), "no such place in the app: " + m[3]
+    return [m[1], m[2] or "", m[3] or ""] if m[2] else m[1]
+
+
 def section(root, v):
     m = re.search(r"^## v" + re.escape(v) + r"(?: · ([^\n]*))?\n(.*?)(?=^## |\Z)", open(root + "/CHANGELOG.md").read(), re.S | re.M)
     if not m:
         return {"v": v, "name": "", "about": "", "list": []}
     t = re.fullmatch(r"([A-Z0-9][^:\s]*(?: [^:\s]+){0,4}): (.+)", m[1] or "")
-    lines = [re.sub(r"\*\*|`", "", l[2:]).strip() for l in m[2].split("\n") if l.startswith("- ")]
+    lines = [note(l[2:]) for l in m[2].split("\n") if l.startswith("- ")]
     return {"v": v, "name": t[1] if t else "", "about": (t[2] if t else m[1] or ""), "list": lines}
 
 

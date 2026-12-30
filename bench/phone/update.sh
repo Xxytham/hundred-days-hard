@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # The app updating itself, on the simulator (phone.sh setup, start and apps first). Run it after any change to Update.java,
 # UpdateJob.java, UpdateReceiver.java or Stop.java: a version that can't update itself leaves everyone behind.
-#   update.sh build   two test versions signed alike: this one, and a pretend 99.0 from the same code (about 2 minutes, wants the SDK)
+#   update.sh build   test versions signed alike: this one, a pretend 99.0 that's installed, and a 98.0 that only changes the page (about 4 minutes, wants the SDK)
+#   update.sh page    a new version without an install (Page.java), and points sent with the app closed (about 4 minutes)
 #   update.sh run     a normal update, one cut off halfway, one that comes mid-workout, a tapped one, what can stop it, the screens
 #                     that put it right, and those that won't open (about 6 minutes). Every line says ok or BAD.
 set -uo pipefail
 cd "$(dirname "$0")"; R=$(cd ../.. && pwd); P=${PHONE:-$HOME/android-phone}; A=$P/sdk/platform-tools/adb; W=$P/update; APP=app.hundreddayshard; bad=0
 if [ "${1:-}" = build ]; then
   set -e; rm -rf $W; mkdir -p $W/b; (cd $R && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v$(sed -n 's/^name=//p' android/VERSION)-TEST.apk $W/a.apk)
-  cp -r $R/android $R/tools $R/app.html $R/CHANGELOG.md $W/b/; rm -f $W/b/android/*.apk; printf 'code=9900\nname=99.0\n' > $W/b/android/VERSION
-  sed -i '0,/^# Changelog$/s//# Changelog\n\n## v99.0 · The Pretend update: only for testing\n- One: the first thing.\n/' $W/b/CHANGELOG.md; (cd $W/b && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v99.0-TEST.apk $W/b.apk); sed -n 's/^name=//p' $R/android/VERSION > $W/v; exit
+  # b = 99.0, whose Android side is newer, so it's installed; p = 98.0, only the page (v1.30); q = p, signed with somebody else's key
+  cp -r $R/android $R/tools $R/app.html $R/CHANGELOG.md $W/b/; rm -f $W/b/android/*.apk; N=$(sed -n 's/^native=//p' $R/android/VERSION); S=$(sed -n 's/^sum=//p' $R/android/VERSION)
+  sed -i '0,/^# Changelog$/s//# Changelog\n\n## v99.0 · The Pretend update: only for testing\n- One: the first thing.\n\n## v98.0\n- Moved one thing.\n/' $W/b/CHANGELOG.md
+  printf "code=9900\nname=99.0\nnative=9900\nsum=$S\n" > $W/b/android/VERSION; (cd $W/b && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v99.0-TEST.apk $W/b.apk)
+  printf "code=9800\nname=98.0\nnative=$N\nsum=$S\n" > $W/b/android/VERSION; (cd $W/b && TEST=1 android/build.sh | tail -1 && cp android/100-days-hard-v98.0-TEST.apk $W/p.apk); BT=${ANDROID_SDK:-$HOME/android-sdk}/build-tools/35.0.0
+  [ -f $W/other.jks ] || keytool -genkeypair -keystore $W/other.jks -storepass android -keypass android -alias o -keyalg RSA -validity 999 -dname CN=other 2>/dev/null; cp $W/p.apk $W/q.apk; $BT/apksigner sign --ks $W/other.jks --ks-pass pass:android $W/q.apk; sed -n 's/^name=//p' $R/android/VERSION > $W/v; exit
 fi
 a() { timeout 90 $A "$@"; }; ins() { a shell "am instrument -w $* tt.t/tt.T" 2>&1 | sed 's/INSTRUMENTATION_RESULT: //' | grep -av "^INSTR"; }
 ver() { a shell "dumpsys package $APP" 2>/dev/null | grep -am1 versionName | sed 's/.*=//' | tr -d ' \r'; }; note() { a shell 'dumpsys notification --noredact' 2>/dev/null | grep -a -A45 "pkg=$APP" | grep -a "android.title=" | head -1 | sed 's/.*String (\(.*\))/\1/' | tr -d '\r'; }
@@ -21,7 +26,18 @@ may() { local n=0; for i in $(seq 1 30); do case "$(a shell "appops get $APP REQ
 fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; may ${1:-allow}; a shell "input keyevent KEYCODE_SLEEP"; }
 [ -f $W/b.apk ] || { echo "update.sh build first"; exit 1; }
 ./phone.sh awake || exit 1; sys() { a shell pidof system_server | tr -d '\r'; }; was=$(sys); a shell pm list packages 2>/dev/null | grep -q "tt.t" || { echo "phone.sh apps first"; exit 1; }
-a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(cat $W/v 2>/dev/null || sed -n 's/^name=//p' $R/android/VERSION); fresh
+a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(cat $W/v 2>/dev/null || sed -n 's/^name=//p' $R/android/VERSION); for f in p q; do a push $W/$f.apk /data/local/tmp/$f.apk >/dev/null; a shell chmod 644 /data/local/tmp/$f.apk; done; P98="-e v 98.0 -e apk /data/local/tmp/p.apk"
+if [ "${1:-}" = page ]; then
+B='{"app":"100-days-hard","days":{"2026-12-28":{"kcal":2000}}}'; pjob() { a shell "am start -n $APP/.PrivacyActivity >/dev/null; sleep 2; input keyevent KEYCODE_HOME; sleep 1; cmd jobscheduler run -f $APP 103" > $W/job.txt 2>&1; }; on() { ins -e do page | grep -a "^on=" | cut -d= -f2 | tr -d ' \r'; }
+x=$(ins -e do points -e kv "'steps=12000;steps=12000;kcal=2450;protein=190,sleepMin=500'"); has "steps reached with the app closed: the task counts" "$x" "after steps=12000=[2,5,0,0,2,0] n>5:true"; has "in the range: food's 5" "$x" "after kcal=2450=[2,5,0,0,5,0]"; has "protein and sleep too" "$x" "[4,5,0,0,5,0]"; has "a day the app wasn't opened on" "$(ins -e do points -e old 1 -e kv steps=12000)" "[1,5,0,0,0,0]"; has "a new week is the page's" "$(ins -e do points -e gone 1 -e kv steps=12000)" "after steps=12000=nothing"
+fresh deny; ins -e do bridge2 -e backup "'$B'" -e wait 1500 >/dev/null; ins -e do gets -e how whole $P98 >/dev/null; has "it can go in as a page alone, even where installs aren't allowed" "$(ins -e do page)" "fits=true"; ins -e do live -e till 90 >/dev/null; pjob; sleep 5; ok "mid-workout it waits" "$(on)" 0; ins -e do live -e till -1 >/dev/null
+a shell "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard" >/dev/null; pjob; ok "app left, screen on: in without a tap" "$(till on 9800)" 9800; ok "nothing was installed" "$(ver)" "$V"; ok "and it says so" "$(till note '98.0 is in')" "98.0 is in"; x=$(ins -e do page); has "that's its version now" "$x" "version=98.0"; has "it opens its own files" "$x" '"code": 9800'
+x=$(ins -e do page -e go open,open,open); has "a page that never says it's up is opened twice" "$x" "went open=file:///android_asset/index.html"; has "then the one before is back" "$x" "on=0"; has "and it's known about again, for a tap" "$x" '"v":"98.0"'; has "not as a page" "$x" "fits=false"; has "nothing's left of it" "$x" "kept="
+fresh; x=$(ins -e do turn $P98 -e up 1 -e wait 14000); has "by a tap: ready before it takes over" "$x" "before=0 $V on 9800"; has "then the new page opens, in place" "$x" "after=9800 98.0 said 98.0"; has "from its own folder" "$x" "no_backup/page/9800/index.html"; has "and stays, once it has said it's up" "$x" "later=9800 98.0"; ins -e do gets -e how whole >/dev/null; job; ok "a version that needs an install takes its place" "$(till ver 99.0)" 99.0; x=$(ins -e do page -e go open); has "and its own page is the one that opens" "$x" "went open=file:///android_asset/index.html"; has "the other is gone" "$x" "kept="
+fresh; x=$(ins -e do turn $P98 -e wait 26000); has "by a tap, and it never says it's up: the one before is back by itself" "$x" "later=0 $V"
+fresh; x=$(ins -e do turn -e v 98.0 -e apk /data/local/tmp/q.apk -e wait 1000); has "signed by somebody else: never" "$x" "on=0"; a shell su 0 "sh -c 'echo x > /data/data/$APP/no_backup/page 2>/dev/null; rm -f /data/data/$APP/no_backup/page'" >/dev/null 2>&1
+[ "$(sys)" = "$was" ] || { echo "The phone fell over and started again on the way, so none of this counts: run it again with nothing else going"; exit 2; }; [ $bad = 0 ] && echo "All good" || echo "something's BAD"; exit $bad; fi
+fresh
 B='{"app":"100-days-hard","days":{"2026-12-28":{"kcal":2000}}}' # whole and readable, or the app rightly won't update: no copy of everything, no update
 x=$(ins -e do gets -e how bad,500,half,noparts); has "a damaged download is thrown away" "$x" "1 bad=Stopped file"; has "GitHub down" "$x" "HTTP 500"; has "cut off halfway: kept" "$x" ".apk.part"; has "and carried on" "$x" "4 noparts=got 99.0.apk"
 ins -e do bridge2 -e backup "'$B'" -e wait 1500 >/dev/null; has "a workout going" "$(ins -e do live -e till 90)" "free=false"; job; has "the install is lined up" "$(cat $W/job.txt)" "Running job"; sleep 6; ok "mid-workout it waits" "$(ver)" "$V"

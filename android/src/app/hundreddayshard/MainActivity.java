@@ -213,6 +213,16 @@ public class MainActivity extends Activity {
         root.postDelayed(waiting, PAGE_WAIT);
     }
 
+    private volatile int empties = 0;
+
+    /** What's logged didn't come up with the page, which did nothing then. It opens again, a little later each time; a page taken in
+     *  without an install makes way for the one before it on the way. After the fifth time it's really gone, and the page starts afresh. */
+    private void empty() {
+        int n = ++empties;
+        if (n == 3 && page != 0) Page.back(this);
+        root.postDelayed(() -> { if (!isDestroyed()) turn(); }, 60L * n * n);
+    }
+
     /** It hasn't said it's up. While the app is on the screen that's its last chance: the one before it opens again. */
     private final Runnable waiting = new Runnable() {
         @Override
@@ -261,6 +271,7 @@ public class MainActivity extends Activity {
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
         if (!loaded && !Page.isUp(this)) Page.early(this);
+        io.execute(() -> { if (Page.on(this) != page && Update.still(this)) turned(); }); // taken in already, and its page was closed before it could take over
         io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
     }
 
@@ -275,7 +286,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
-        if (Page.on(this) != page) turn(); // it changed while the app was away
         io.execute(() -> { if (visible) Live.away(this); }); // the workout's own screen has it now, unless it's been left again by the time this runs
         if (loaded) js("window.__onResume && window.__onResume()");
     }
@@ -478,7 +488,7 @@ public class MainActivity extends Activity {
                 java.io.File apk = Update.sound(this);
                 if (apk == null) throw new Update.Stopped("file");
                 got = true;
-                if (Page.fits(this, apk)) { // no install: the new page takes this one's place as soon as it says so (updateGo())
+                if (Page.fits(this, apk)) { // no install: the new page takes this one's place as soon as it says so (updateGo()), or once the app is left
                     updateState("page", 100, null);
                     if (!before.isEmpty()) Update.keep(this, before);
                     String was = Update.installed(this);
@@ -487,7 +497,6 @@ public class MainActivity extends Activity {
                     Update.replaced(this);
                     updating = false;
                     updateState("turn", 100, null);
-                    runOnUiThread(() -> root.postDelayed(() -> { if (Page.on(this) != page) turn(); }, 4000)); // in case it doesn't
                     return;
                 }
                 if (!getPackageManager().canRequestPackageInstalls()) throw new Update.Stopped(Stop.who(this, PackageInstaller.STATUS_FAILURE, "", "", false)); // the switch, or what keeps it off
@@ -695,9 +704,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void updateGo() { runOnUiThread(() -> { if (Page.on(MainActivity.this) != page) turn(); }); }
 
+        /** Something was logged on this phone, as far as the page last said. */
+        @JavascriptInterface
+        public boolean dataKnown() { return empties < 5 && Update.prefs(MainActivity.this).getBoolean("data", false); }
+
+        /** The page finds nothing at all where everything is kept, and stops there. */
+        @JavascriptInterface
+        public void storageEmpty() { runOnUiThread(MainActivity.this::empty); }
+
         /** The page is up: everything in it has run, and there's something on the screen. */
         @JavascriptInterface
-        public void pageUp() { Page.up(MainActivity.this, page); }
+        public void pageUp() { empties = 0; Page.up(MainActivity.this, page); }
 
         /** What the version before this one had a moment before it was replaced, once. */
         @JavascriptInterface

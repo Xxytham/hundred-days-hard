@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.30 · Quick Updates: in without an install
+- Replaced installs with quick updates <!-- They go in when you leave the app, or with one tap | updates -->
+- Added what's new while it updates
+- Added points with the app closed <!-- Steps, sleep and food count about once an hour | scores -->
+- Fixed names on the Leaderboard's chart <!-- Each lies along its own line | chart -->
+
 ## v1.29 · Red Edge: your day fills up
 - The pages under your day number fill with red, a part for each task.
 - Finish the last one: it runs full, and the day gets crossed off.

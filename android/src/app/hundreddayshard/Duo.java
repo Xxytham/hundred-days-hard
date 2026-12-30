@@ -26,7 +26,9 @@ import java.util.List;
 /**
  * The head to head while the app is closed (v1.20): a cheer from the other one becomes a notification, looked for about once an
  * hour (SyncJob), and with a workout on the lock screen (Live) every set logged there goes across at once, as if the app were
- * open, and brings back how far they are.
+ * open, and brings back how far they are. The same hour takes this phone's own points across (v1.30, news()): the page leaves the box
+ * it last sent, and today's part of it is brought up to date with what Samsung Health says since. Without it a line on the
+ * Leaderboard ended on the day someone last opened the app.
  *
  * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share; two of them when
  * there are three people (v1.22), each asked and answered on its own. It's kept where
@@ -37,23 +39,29 @@ import java.util.List;
 final class Duo {
     private Duo() { }
 
-    private static final String TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive";
+    private static final String TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive", SENT = "boxSent", SENT_AT = "boxSentAt";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
 
     private static File file(Context c) { return new File(c.getNoBackupFilesDir(), "duo.json"); }
 
-    /** From the page: [{url, id, key, s, lock, name, seen: the last cheer it has shown}, ...], or "" when there's nobody (any more). */
+    /** From the page: [{url, id, key, s, lock, name, seen: the last cheer it has shown, box: what it last sent, skew: how far off this
+     *  phone's clock is}, ...], or "" when there's nobody (any more). */
     static synchronized void from(Context c, String json) {
         if (json == null || json.isEmpty()) {
             file(c).delete();
             SharedPreferences.Editor e = prefs(c).edit();
-            for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD)) e.remove(k); // TOLD_LIVE begins the same
+            for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD) || k.startsWith(SENT)) e.remove(k); // TOLD_LIVE and SENT_AT begin the same
             e.apply();
         } else {
             File t = new File(c.getNoBackupFilesDir(), "duo.json.new");
             try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return; }
             t.renameTo(file(c)); // whole or not at all
+            try { // the page has just sent these itself
+                SharedPreferences.Editor e = prefs(c).edit();
+                for (JSONObject d : each(json)) if (d.optJSONObject("box") != null) e.putString(SENT + ":" + d.optString("id"), Today.today() + d.getJSONObject("box").optJSONArray("days")).putLong(SENT_AT + ":" + d.optString("id"), System.currentTimeMillis());
+                e.apply();
+            } catch (Exception ignored) { }
         }
         SyncJob.schedule(c);
     }
@@ -73,20 +81,53 @@ final class Duo {
     /** What this phone last said about that one's cheers. Before v1.22 there was one number for the one other person. */
     private static long told(Context c, String key, JSONObject d) { return prefs(c).getLong(key + ":" + d.optString("id"), prefs(c).getLong(key, 0)); }
 
-    // ---------- about once an hour: did they cheer? ----------
+    // ---------- about once an hour: this phone's points go across, and did they cheer? ----------
 
     static void check(Context c) {
         try {
-            if (MainActivity.visible || !on(c) || !Note.may(c)) return;
-            java.time.LocalTime t = java.time.LocalTime.now();
-            if (t.getHour() >= 22 || Today.quiet(Today.read(c))) return; // nothing at night: the next one in the morning says it
-            for (JSONObject d : kept(c)) check(c, d);
+            if (MainActivity.visible || !on(c)) return;
+            boolean say = Note.may(c) && java.time.LocalTime.now().getHour() < 22 && !Today.quiet(Today.read(c)); // no cheer at night: the next one in the morning says it
+            for (JSONObject d : kept(c)) check(c, d, say);
         } catch (Exception ignored) { }
     }
 
-    private static void check(Context c, JSONObject d) {
+    private static final long AGAIN = 3 * 3600000L; // with nothing new it's sent this often, so the others see it's up to date
+
+    /** What to send one of them now: the box the page left, with today as it is by now. null when that's what they have, or when a
+     *  new week has begun since: closing a week is the page's. */
+    static JSONObject news(Context c, JSONObject d, long now) {
         try {
-            JSONObject r = ask(d, "/two", null);
+            JSONObject o = d.optJSONObject("box");
+            if (o == null) return null; // from a page before v1.30
+            o = new JSONObject(o.toString());
+            long at = now + d.optLong("skew");
+            java.time.ZonedDateTime ny = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.of("America/New_York"));
+            java.time.LocalDate week = java.time.LocalDate.parse(o.getString("week"));
+            long i = java.time.temporal.ChronoUnit.DAYS.between(week, java.time.LocalDate.parse(Today.today())), nyDay = java.time.temporal.ChronoUnit.DAYS.between(week, ny.toLocalDate());
+            if (i < 0 || i > 6 || nyDay > 6) return null;
+            JSONArray days = o.getJSONArray("days"), e = days.getJSONArray((int) i);
+            JSONObject s = Today.read(c);
+            Today.roll(s);
+            JSONArray tasks = s.optJSONArray("tasks");
+            int all = tasks == null ? 0 : tasks.length(), done = Left.done(s), of = e.optInt(1) > 0 ? e.optInt(1) : all >= 3 ? all : 0;
+            if (of > 0) e.put(0, Math.max(e.optInt(0), Math.min(of, done))).put(1, of);
+            if (s.optBoolean("food", true) && Today.num(s, "kcal") > 0) e.put(4, Today.met(s).contains("calories") ? 5 : 2);
+            String sig = Today.today() + days, id = d.optString("id");
+            if (sig.equals(prefs(c).getString(SENT + ":" + id, "")) && now - prefs(c).getLong(SENT_AT + ":" + id, 0) < AGAIN) return null;
+            return o.put("n", Math.max(o.optLong("n") + 1, at / 1000)).put("at", at);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void check(Context c, JSONObject d, boolean say) {
+        try {
+            long now = System.currentTimeMillis();
+            JSONObject o = news(c, d, now);
+            if (o == null && !say) return;
+            JSONObject r = ask(d, "/two", o == null ? null : seal(d.optString("lock"), o, 2048));
+            if (o != null && r != null && r.optBoolean("ok")) prefs(c).edit().putString(SENT + ":" + d.optString("id"), Today.today() + o.getJSONArray("days")).putLong(SENT_AT + ":" + d.optString("id"), now).apply();
+            if (!say) return;
             JSONObject box = r == null ? null : open(d.optString("lock"), r.optString("box"));
             JSONObject l = box == null || box.optInt("s") == d.optInt("s") ? null : box.optJSONObject("cheers");
             if (l == null) return;
