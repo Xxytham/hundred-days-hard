@@ -10,7 +10,7 @@
 #   find  finding an exercise with the keyboard up, automatic tasks put back, what counts as not shared
 #   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
-#   note, blocker, upd   the note on Now, notifications' settings, updates and Auto Blocker
+#   note, blocker, upd, turn   the note on Now, notifications' settings, updates and Auto Blocker, a new version without an install
 #   hands, pause   push-ups with the phone left on the floor: sets, rests, what goes wrong; and made-up people doing them, for the timing
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   end   the end of a round: every length, left halfway, skipped, Back, once only and again
@@ -44,6 +44,7 @@ upd upd.mjs
 data data.mjs
 note note.mjs
 blocker blocker.mjs
+turn turn.mjs
 tabs tabs.mjs
 days days.mjs
 find find.mjs

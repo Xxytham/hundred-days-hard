@@ -153,7 +153,6 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
-                view.clearHistory(); // Back never leads to the page of the version before
                 pushInsets();
                 io.execute(() -> { Note.channels(MainActivity.this); Live.channel(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
             }
@@ -168,6 +167,7 @@ public class MainActivity extends Activity {
                 goneAt = now;
                 boolean seen = visible;
                 loaded = false;
+                died = true;
                 if (reps != null) reps.stop();
                 if (moves != null) moves.stop();
                 root.removeView(web);
@@ -184,8 +184,9 @@ public class MainActivity extends Activity {
         page = Page.on(this);
         version = Page.version(this);
         here = this;
-        if (state != null && state.getLong("page", -1) == page) web.restoreState(state);
+        if (state != null && !afresh && state.getLong("page", -1) == page) web.restoreState(state);
         else web.loadUrl(url);
+        afresh = false;
         root.postDelayed(waiting, PAGE_WAIT);
     }
 
@@ -201,19 +202,21 @@ public class MainActivity extends Activity {
         if (a != null) a.runOnUiThread(() -> { if (!visible && !a.isDestroyed()) a.turn(); });
     }
 
+    /** The screen starts over with the page that's the one to open now, exactly as when the app is opened: a browser part of its own, never
+     *  one page after another in the same. Android keeps what's on the screen until the new one is drawn. */
     private void turn() {
+        if (isFinishing() || isDestroyed() || afresh) return;
         root.removeCallbacks(waiting);
-        String url = Page.open(this);
-        page = Page.on(this);
-        version = Page.version(this);
-        loaded = false;
-        if (reps != null) reps.stop();
-        if (moves != null) moves.stop();
-        web.loadUrl(url);
-        root.postDelayed(waiting, PAGE_WAIT);
+        afresh = true;
+        setIntent(new Intent(Intent.ACTION_MAIN).setClass(this, MainActivity.class)); // what it was opened for has been done
+        recreate();
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> afresh = false, 5000); // should Android not have done it: the next time isn't held up
     }
 
-    private volatile int empties = 0;
+    private static boolean afresh = false; // it's starting over
+
+    private static volatile int empties = 0;
+    private boolean died = false; // the page's process went: that counts against a page that hasn't said it's up
 
     /** What's logged didn't come up with the page, which did nothing then. It opens again, a little later each time; a page taken in
      *  without an install makes way for the one before it on the way. After the fifth time it's really gone, and the page starts afresh. */
@@ -270,7 +273,7 @@ public class MainActivity extends Activity {
         super.onStop();
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
-        if (!loaded && !Page.isUp(this)) Page.early(this);
+        if (!loaded && !died && !Page.isUp(this)) Page.early(this);
         io.execute(() -> { if (Page.on(this) != page && Update.still(this)) turned(); }); // taken in already, and its page was closed before it could take over
         io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
     }
@@ -279,6 +282,10 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         root.removeCallbacks(waiting);
         if (here == this) here = null;
+        if (isChangingConfigurations()) { // another one of these is taking over: this page mustn't go on, or two would write to one storage
+            root.removeView(web);
+            web.destroy();
+        }
         super.onDestroy();
     }
 
@@ -286,6 +293,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
+        if (!Page.isUp(this)) { root.removeCallbacks(waiting); root.postDelayed(waiting, PAGE_WAIT); }
         io.execute(() -> { if (visible) Live.away(this); }); // the workout's own screen has it now, unless it's been left again by the time this runs
         if (loaded) js("window.__onResume && window.__onResume()");
     }

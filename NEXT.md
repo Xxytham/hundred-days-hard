@@ -4,6 +4,7 @@ v1.29 (code 144), Red Edge, is out; v1.28, Best to Beat, the same day. The next 
 
 ## Waiting
 
+- **Points for workouts by effort and growth, up to 300 a week** (2026-12-30, the owner, with v1.30's go: "make it so each workout gives the user points, maybe depending on how long, how high hr, or something that measures effort and growth especially. I also think the points should max out at whatever bowling maxes at. Lets plan this first, and organize so we get all these ideas into the app."). A perfect game of bowling is 300; a week can reach 135 now (tasks 70, workouts 20, new bests 10, food 35). Planned next, drawn, then the go. The phone already reads the heart rate of every workout since v1.30 (`docs/health.md`), so this can go in without an install.
 - **v1.22 on real phones** (only they can show it, so ask when they've used it):
   - **Your line, brighter than white.** Ahead on the Leaderboard, does the red line glow brighter than anything else on the screen? It's the same trick that was seen working on the owner's phone in v1.0.3 (an HDR picture, and the window's HDR colours), but never tried for a line. Without it there's the glow everybody gets.
   - **Push-ups with the phone on the floor, in a workout:** does a set end when it should, and never too soon? 8 seconds without a push-up for most, 3.5 plus 2.2 times their own rhythm, up to 20. Can they read the rest from where they stand? Timed on made-up people only.

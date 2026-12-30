@@ -100,7 +100,7 @@ final class Page {
         if (code != 0 && code == on(c) && (!p.getBoolean("up", false) || p.getInt("tries", 0) > 0)) p.edit().putBoolean("up", true).putInt("tries", 0).commit();
     }
 
-    static boolean isUp(Context c) { return on(c) == 0 || prefs(c).getInt("tries", 0) == 0; }
+    static boolean isUp(Context c) { return on(c) == 0 || prefs(c).getBoolean("up", false) && prefs(c).getInt("tries", 0) == 0; }
 
     /** Left before it could say anything: that isn't its fault. */
     static synchronized void early(Context c) {

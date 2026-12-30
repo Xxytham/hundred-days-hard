@@ -348,16 +348,23 @@ final class HealthReader {
             done.accept(out);
         }
 
-        /** Heart rate during each rowing session, the newest 80 at most. The Stats read already has every reading; otherwise
+        /** Heart rate during each rowing session, the newest 80 at most, and during the newest 24 of the others from the last three weeks
+         *  (v1.30: how hard a workout was; nothing shows it yet). Not for the widget. The Stats read already has every reading; otherwise
          *  it's asked for one session at a time, so a whole season of heart-rate samples is never read at once. */
         private void wantRowHearts() {
             if (!has(c, HEART_RATE)) return;
             List<ExerciseSessionRecord> rows = new ArrayList<>();
-            for (ExerciseSessionRecord w : sessions) if (isRow(w)) rows.add(w);
-            if (rows.isEmpty()) return;
-            rows.sort((x, y) -> y.getStartTime().compareTo(x.getStartTime()));
+            List<ExerciseSessionRecord> others = new ArrayList<>();
+            Instant lately = Instant.now().minusSeconds(21 * 86400L);
+            for (ExerciseSessionRecord w : sessions) if (isRow(w)) rows.add(w); else if (scope >= TODAY && w.getStartTime().isAfter(lately)) others.add(w);
+            if (rows.isEmpty() && others.isEmpty()) return;
+            java.util.Comparator<ExerciseSessionRecord> newest = (x, y) -> y.getStartTime().compareTo(x.getStartTime());
+            rows.sort(newest);
+            others.sort(newest);
+            rows = new ArrayList<>(rows.subList(0, Math.min(80, rows.size())));
+            rows.addAll(others.subList(0, Math.min(24, others.size())));
             Timeline<HeartRateRecord> line = scope >= STATS && allHearts ? new Timeline<>(hearts) : null;
-            for (ExerciseSessionRecord w : rows.subList(0, Math.min(80, rows.size()))) {
+            for (ExerciseSessionRecord w : rows) {
                 List<HeartRateRecord> got = new ArrayList<>();
                 rowHearts.put(w, got);
                 // Health Connect gives the records that start during the session (and, by version, on its last moment or not)
@@ -521,8 +528,8 @@ final class HealthReader {
                         if (m > 0) o.put("m", Math.round(m));
                         // A row on the water: "Rowing" (not the machine) with a GPS track, or one the app called outdoor
                         if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING && (track || w.hasRoute())) o.put("water", true);
-                        rowHeart(w, o);
                     }
+                    rowHeart(w, o);
                     if (type == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING) {
                         // Walks only count as cardio from a mile up, so send their distance (steps are the
                         // fallback when no distance was recorded).
@@ -536,19 +543,32 @@ final class HealthReader {
             }
         }
 
-        // Average and highest heart rate during a rowing session.
+        // Average and highest heart rate during a session, and how many minutes were spent in each ten beats ("bpm": {"120": 9, "130": 14}).
+        // A reading counts until the next one, for two minutes at most: a watch that lost touch hasn't measured the rest.
         private void rowHeart(ExerciseSessionRecord w, JSONObject o) throws Exception {
             List<HeartRateRecord> list = rowHearts.get(w);
             if (list == null) return;
             Instant s = w.getStartTime(), e = w.getEndTime();
             long sum = 0, max = 0;
             int n = 0;
+            TreeMap<Long, Long> at = new TreeMap<>();
             for (HeartRateRecord h : list) for (HeartRateRecord.HeartRateSample hs : h.getSamples()) {
                 if (hs.getTime().isBefore(s) || hs.getTime().isAfter(e)) continue;
                 long b = hs.getBeatsPerMinute();
                 sum += b; n++; if (b > max) max = b;
+                at.put(hs.getTime().toEpochMilli(), b);
             }
-            if (n > 0) { o.put("hr", Math.round((double) sum / n)); o.put("hrMax", max); }
+            if (n == 0) return;
+            o.put("hr", Math.round((double) sum / n));
+            o.put("hrMax", max);
+            TreeMap<Long, Double> in = new TreeMap<>();
+            for (Map.Entry<Long, Long> x : at.entrySet()) {
+                Long next = at.higherKey(x.getKey());
+                in.merge(x.getValue() / 10 * 10, Math.min(120000L, (next == null ? e.toEpochMilli() : next) - x.getKey()) / 60000.0, Double::sum);
+            }
+            JSONObject bpm = new JSONObject();
+            for (Map.Entry<Long, Double> x : in.entrySet()) if (x.getValue() >= 0.5) bpm.put(String.valueOf(x.getKey()), Math.round(x.getValue()));
+            if (bpm.length() > 0) o.put("bpm", bpm);
         }
 
         // Resting heart rate the way watches measure it: the average while asleep, counted on the morning the night ends.

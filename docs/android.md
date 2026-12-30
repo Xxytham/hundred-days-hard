@@ -31,6 +31,10 @@ Proximity, light and accelerometer readings for the push-up counter (see Push-up
 
 Whether Samsung's Auto Blocker is on, and opening its own screen.
 
+## `android/src/.../Page.java`
+
+A new version without an install (v1.30): which page opens, taking a new one out of a downloaded APK, and going back when it doesn't start. All in `docs/updates.md`.
+
 ## `android/src/.../Update.java`, `UpdateJob.java`, `UpdateReceiver.java`, `Stop.java`
 
 The app updating itself, and what can stop it: `docs/updates.md`. Preferences of their own (`update`), files in `noBackupFilesDir/update/`.
