@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.29 · Red Edge: your day fills up
+- The pages under your day number fill with red, a part for each task.
+- Finish the last one: it runs full, and the day gets crossed off.
+- Tap another day and see how far you got.
+- Both rows of red boxes are gone.
+
 ## v1.28 · Best to Beat: type your own in the push-up counter
 - Push-up counter: hold your yellow best and type another one.
 - Only the counter goes by it. Your real best stays the same everywhere else.

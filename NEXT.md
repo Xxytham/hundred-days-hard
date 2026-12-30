@@ -1,6 +1,6 @@
 # The next update
 
-v1.28 (code 143), Best to Beat, is out; v1.27, Rolling Spotlight, the same day. The next one is v1.29, code 144.
+v1.29 (code 144), Red Edge, is out; v1.28, Best to Beat, the same day. The next one is v1.30, code 145.
 
 ## Waiting
 
@@ -12,7 +12,7 @@ v1.28 (code 143), Best to Beat, is out; v1.27, Rolling Spotlight, the same day. 
 - **Decided for them in v1.22, theirs to change.** Level scores: both won. Leaving only takes out the one who leaves, and past weeks stay. The heavy pads, the big bar and the belt are gone. Swiping along the chart goes back in the week. A push-up within 8 seconds after a set ended still counts for that set. A new lift asks its weight before it's logged at 0. The Leaderboard tells each thing once; the line above the chart tells it again.
 - **Decided for them in v1.23, theirs to change.** A swap is for today only; next time's picks are what was really done. A heavier (or lighter) set carries on only to sets that were at the same weight last time, so 150, 160, 170 stays a ladder. The plan has no Back any more: the groups on top and the phone's own Back do it. Logging food says nothing extra; the bar and the number do.
 - **The fitness test's red and green slabs:** somebody seeing the app fresh found them out of place next to the new Leaderboard (they had called red with green "christmassy" there). Left as it is; ask.
-- **The red boxes on Now** (the owner, 2026-12-30: "Lets streamline the red boxes. Any ideas?", then "I think a is good, progress bar for the day, but let's concept a few variants, one with the number, one filling something else in, etc"). Two rows look the same and mean different things: today's tasks beside the number, and the last 7 days food was logged under the week. Both go. What fills with red through the day, a part for each task, is drawn six ways to tap through, `design/mockups/now/fill.html` (https://claude.ai/artifact/2DA66p99H8QwS1Td9EJiNM, slug `09cbaa1f-3752-4a8f-9f77-c50ce6f16f12`; fonts go in at `/*FONTS*/`): the number, a hollow number, the whole sheet, the marker's line, the pages' edge, or the number and each day in the week. With the last task the red runs into the line that crosses the day off. Week was recommended. Waits for their pick.
+- **The red edge (v1.29), "for now".** The owner picked Edge out of six (`design/mockups/now/fill.html`, https://claude.ai/artifact/2DA66p99H8QwS1Td9EJiNM): the number, a hollow number, the whole sheet, the marker's line, the pages' edge, the number and the week. So ask after a while whether it stays. Decided for them: a past day shows how far it got, the pages never get thinner than 10 px, the row for logged food is gone, the widget keeps its squares.
 - **The spotlight on the Leaderboard (v1.26, v1.27), decided for them, theirs to change.** It slams on once, then rolls; the numbers turn over as the light crosses from one day to the next. Likely final scores aren't on the chart on Sunday. Monday's page of who won stays as it was, narrower. The owner, on their phone: "Yep, it looks and feels good."
 - **Another best to beat (v1.28), decided for them.** Push-ups only, not squats or sit-ups. It stays until it's beaten back up to the real one, or set back.
 - **New tasks count from their day (v1.27), decided for them.** Adding one makes that day out of one more, so it's worth less until it's done. Dropping one without another in its place still changes the points only from Monday. Days from before the update keep their points.
@@ -36,12 +36,12 @@ v1.28 (code 143), Best to Beat, is out; v1.27, Rolling Spotlight, the same day. 
 
 Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.29 ` and what it's about in one to three words ("v1.29 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.30 ` and what it's about in one to three words ("v1.30 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
-You're making the next update of 100 Days Hard, v1.29.
+You're making the next update of 100 Days Hard, v1.30.
 
 WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>

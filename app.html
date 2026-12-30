@@ -906,6 +906,9 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 .day.done .sh-foot .rl { opacity: 1; }
 .day.x-draw .sh-foot .rl { transition: opacity 300ms ease 600ms; }
 .stack { height: var(--h); margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
+/* The pages' edge fills with red from the left, a part for each of the day's tasks (v1.29). u: its front, brighter, and it flares as it moves */
+.stack { position: relative; } .eg { position: absolute; inset: 0; overflow: hidden; --red: #D4202C; --eg-u: #98101B; } :root[data-onyx] .eg { --red: #E8323F; --eg-u: #FF9A8E; } .eg b { position: absolute; inset: 0; transform: translateX(calc((var(--p) - 1) * 100%)); background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--red) 68%, var(--sheet)) 0 1px, var(--red) 1px 2px); }
+.eg u { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; transform-origin: 100% 50%; background: linear-gradient(to right, transparent, var(--eg-u)); opacity: 0.8; } .eg.full u { opacity: 0; }
 .stack-shadow { height: 8px; background: linear-gradient(var(--press), transparent); }
 /* The hundred: one square per day */
 .hund { padding: 6px 0 0; }
@@ -1218,10 +1221,6 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 .sh-date b { font-weight: 800; color: var(--ink); }
 .bk-due { margin-left: auto; margin-right: 12px; flex: none; white-space: nowrap; border: 1px solid var(--ink); background: none; padding: 5px 9px; font-size: 14px; font-weight: 700; color: var(--ink); }
 .bk-due.bad { background: var(--ink); color: var(--sheet); }
-.tk { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 10px; max-width: 120px; }
-.tk i { width: 12px; height: 12px; background: var(--sq); }
-.tk.one { flex-wrap: nowrap; align-items: flex-start; } .tk.one i { flex: 0 1 12px; min-width: 0; height: auto; aspect-ratio: 1; } /* up to 7 stay in one row beside a wide number like 80 */
-.tk i.on { background: var(--red); }
 .dsheet { padding-bottom: 18px; }
 .xmark path { stroke-width: 12; }
 .xmark .xh { stroke-width: 1.2; } .xmark .xs { stroke-width: 1.6; }
@@ -1530,11 +1529,6 @@ html.big .wl-rest span { display: none; }
 .wl-tools .try { margin: 0; }
 /* Round 5 (v1.5-beta.4): by muscle group, logged like MacroFactor. Sections with room between them instead of a stack
    of look-alike bars: the group boxes, the exercise and its sets (no lines, just space), then the rest of the group. */
-.logwk { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; font-size: 14px; color: var(--dim); }
-.logwk-sq { display: flex; gap: 3px; }
-.logwk-sq i { width: 14px; height: 14px; background: color-mix(in srgb, var(--ink) 10%, var(--sq)); }
-.logwk-sq i.on { background: var(--red); }
-.logwk-sq i.now:not(.on) { box-shadow: inset 0 0 0 1.5px var(--ink); background: none; }
 .bd-cheer { margin: 8px 0 0; font-size: 15px; color: var(--dim); }
 .bd-cheer:empty { display: none; }
 .src-pick { margin: 10px 0 2px; display: grid; grid-template-columns: 1fr 1fr; }
@@ -5411,7 +5405,7 @@ window.SND = (function () {
     document.getElementById("hdr-title").textContent = title;
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
     if (view === "history") { stampsDraw(main); drawNew(); }
-    drawStrip(); edges();
+    drawStrip(); edges(); runEdge();
     if (view === "race") { if (duo) raceDraw(); else introDraw(); lbTick(); } else if (hdrIs) hdrSee();
     if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); ldSoon(); }
     tickPop = "";
@@ -7347,7 +7341,6 @@ window.SND = (function () {
       (isToday ? finishHTML() : "") +
       (isToday ? testCard(true) || movedHTML() || offerHTML() || workoutOfferHTML() || rowOfferHTML() || testCard() : "") +
       (isToday ? coachHTML() : "") + restoreCard +
-      (isToday && foodOn() && noCoach() ? logWeekHTML(viewDate) : "") +
       nowList(day, tasks, isToday)
     );
   }
@@ -7386,22 +7379,22 @@ window.SND = (function () {
     const rd = n < 1 ? roundDay(viewDate) : null; // a day of an earlier round: its own number, "Day / of round 1"
     const big = inRange ? String(n) : rd ? String(rd.n) : String(parseISO(viewDate).getDate());
     const of = inRange ? "<b>Day</b>of " + N : rd ? "<b>Day</b>of round " + rd.r : "<b>" + (n < 1 ? "Before" : "After") + "</b>the challenge";
-    // One square per task beside the number, filling red as they're done (the line through the number says the rest). Only
-    // your own: the score is on the binding, and what the points are made of is on the Leaderboard (v1.10.1).
-    const marks = tasks.length ? '<span class="tk' + (tasks.length < 8 ? " one" : "") + '" role="img" aria-label="' + done + " of " + tasks.length + ' tasks done">' + tasks.map((h, i) => "<i" + (i < done ? ' class="on"' : "") + "></i>").join("") + "</span>" : "";
+    // How much of the day's done: the edge of the pages under the sheet, red from the left, a part for each task (runEdge(); the
+    // line through the number says the rest). Only your own: the score is on the binding.
+    const share = tasks.length ? done / tasks.length : 0, shown = edgeSeen[viewDate] == null ? share : edgeSeen[viewDate];
     // Backup: nothing while it's fine; a word to tap once a copy is due
     const bkDue = bk && bk.level !== "ok" ? '<button class="bk-due ' + bk.level + '" data-action="open-settings" data-to="st-backup" title="' + esc(bk.text) + '">' + "Back up" + "</button>" : "";
-    const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = Math.max(1, Math.round((daysLeft / (rd ? rd.N : N)) * 20)); // the block: about 20 px at the start, one page edge at the end
+    const daysLeft = inRange ? N - n : rd ? rd.N - rd.n : n < 1 ? N : 0, edge = 5 + Math.round((daysLeft / (rd ? rd.N : N)) * 15); // the block: 40 px at the start, and never so thin that the red on it can't be seen
     return '<div class="day' + (red && !redRun && redHold !== viewDate ? " done" : "") + '" id="day-sheet">' +
       '<div class="block"><div class="bind"></div><div class="dsheet paper">' +
         '<div class="sh-top"><span class="sh-date"><b>' + parseISO(viewDate).toLocaleDateString(undefined, { weekday: "long" }) + "</b>" + parseISO(viewDate).toLocaleDateString(undefined, { month: bkDue ? "short" : "long", day: "numeric" }) + "</span>" + bkDue +
           '<button class="gear" data-action="open-settings" aria-label="Settings">' + GEAR_SVG + "</button></div>" +
         '<div class="daynum"><button data-action="open-settings" aria-label="' + (inRange ? "Day " + n + " of " + N : rd ? "Day " + rd.n + " of round " + rd.r : n < 1 ? "Before the challenge" : "After the challenge") + '. Open settings.">' +
           '<span class="daybig num' + (big.length > 3 ? " w3 w4" : big.length > 2 ? " w3" : "") + '" aria-hidden="true">' + big + xglass(big) + XMARK + "</span></button>" +
-          '<div class="of' + (inRange || rd ? "" : " far") + '">' + of + marks + "</div></div>" +
+          '<div class="of' + (inRange || rd ? "" : " far") + '">' + of + "</div></div>" +
         (isToday ? countdownHTML() : "") +
       "</div>" +
-      '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + ' left"></div><div class="stack-shadow"></div></div>' +
+      '<div class="stack" style="--h:' + edge * 2 + 'px" role="img" aria-label="' + daysLeft + (daysLeft === 1 ? " day" : " days") + " left" + (tasks.length ? ", " + done + " of " + tasks.length + " tasks done" : "") + '"><i class="eg' + (shown >= 1 ? " full" : "") + '" data-p="' + share + '" style="--p:' + shown + '"><b><u></u></b></i></div><div class="stack-shadow"></div></div>' +
       weekHTML() + "</div>";
   }
   const MINIX = () => '<svg class="mini-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="' + XPATH + '"/><path class="xh" d="M2 56 Q46 48 98 37"/></svg>';
@@ -7456,11 +7449,11 @@ window.SND = (function () {
     redHold = date; toneWarm();
     const blk = el.querySelector(".block"); if (blk) blk.style.willChange = "transform";
     setTimeout(() => cameraTo(document.getElementById("day-sheet"), () => {
-      redHold = ""; if (dayNum(date) === TOTAL()) { lastDay = date; setTimeout(finishIn, 150 + 320 + 600); }
-      const d = document.getElementById("day-sheet");
-      if (!d || viewDate !== date || view !== "today") { render(); return; }
-      crossNow(d);
-      if (date === todayISO()) { if (lastDay && !ldSeen()) coachAfter = "crossed"; else setTimeout(() => coachMoment("crossed"), 1100); } // a beat after the stroke, as the scraps fall; on the last day, once its end has been seen
+      if (dayNum(date) === TOTAL()) { lastDay = date; setTimeout(finishIn, EDGE_LEAD + 150 + 320 + 600); }
+      const sheetNow = () => (view === "today" && viewDate === date ? document.getElementById("day-sheet") : null), d = sheetNow(); if (!d) { redHold = ""; render(); return; }
+      const e = d.querySelector(".eg"); outHold = Date.now() + 2300; if (e && edgeSeen[date] !== 1) edgeGo(e, date, 1, EDGE_LEAD + 60);
+      setTimeout(() => { redHold = ""; const d = sheetNow(); if (d) crossNow(d); else render(); }, EDGE_LEAD); // full first, then crossed off
+      if (date === todayISO()) { if (lastDay && !ldSeen()) coachAfter = "crossed"; else setTimeout(() => coachMoment("crossed"), EDGE_LEAD + 1100); } // a beat after the stroke, as the scraps fall; on the last day, once its end has been seen
     }), 240);
   }
   // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
@@ -7486,6 +7479,22 @@ window.SND = (function () {
     const skip = () => a.finish();
     window.addEventListener("touchstart", skip, { passive: true, once: true });
     a.onfinish = () => { window.removeEventListener("touchstart", skip); m.style.willChange = ""; setTimeout(done, 90); };
+  }
+  // The edge runs on to where the day is, once you can see it: ticked further down, it waits until you're back up there. It
+  // starts just after the tick, so one thing follows from the other. Drawn again on the way, it goes on from where it was.
+  const edgeSeen = {}, EDGE = 560, EDGE_LEAD = 280; let edgeEye = null, edgeOn = null; // edgeSeen: how far it has been shown to go, by day; edgeOn: { d, from, to, t0, ms }
+  function edgePlay(el, o, at) {
+    const b = el.querySelector("b"), u = el.querySelector("u"), x = (p) => "translateX(" + (p - 1) * 100 + "%)"; el.style.setProperty("--p", o.to); el.classList.toggle("full", o.to >= 1);
+    b.animate([{ transform: x(o.from) }, { transform: x(o.to) }], { duration: o.ms, easing: o.ms < EDGE ? "cubic-bezier(0.5, 0, 0.7, 0.6)" : "cubic-bezier(0.2, 0.85, 0.2, 1)" }).currentTime = at;
+    u.animate([{ opacity: 0.8, transform: "none" }, { opacity: 1, transform: "scaleX(3.4)", offset: 0.22 }, { opacity: o.to >= 1 ? 0 : 0.8, transform: "none" }], { duration: 1000, easing: "ease-out" }).currentTime = at;
+  }
+  function edgeGo(el, d, to, ms) { const from = edgeSeen[d]; edgeSeen[d] = to; if (reduceMotion || !el.animate) { el.style.setProperty("--p", to); el.classList.toggle("full", to >= 1); return; } edgePlay(el, edgeOn = { d, from, to, t0: performance.now(), ms: ms || EDGE }, 0); }
+  function runEdge() { // after Now is drawn
+    if (edgeEye) { edgeEye.disconnect(); edgeEye = null; } const el = view === "today" && main.querySelector("#day-sheet .eg"); if (!el) return;
+    const d = viewDate, to = +el.dataset.p, go = () => { if (el.isConnected && redHold !== d && edgeSeen[d] !== to) edgeGo(el, d, to); }; if (edgeSeen[d] == null) edgeSeen[d] = to;
+    if (edgeSeen[d] === to) { const at = edgeOn ? performance.now() - edgeOn.t0 : 1e9; if (edgeOn && edgeOn.d === d && edgeOn.to === to && at < edgeOn.ms && !reduceMotion && el.animate) edgePlay(el, edgeOn, at); return; }
+    if (redHold === d) return; // the last one: runRed() runs it full
+    if (!window.IntersectionObserver) { go(); return; } edgeEye = new IntersectionObserver((l) => { if (!l.some((e) => e.isIntersecting)) return; edgeEye.disconnect(); setTimeout(go, reduceMotion ? 0 : 130); }, { threshold: 0.9 }); edgeEye.observe(el);
   }
   // The marker landing: a small press, the stroke, a spring back, then the burst.
   function crossNow(d) {
@@ -14342,8 +14351,8 @@ window.SND = (function () {
   };
   // ---------- cheering on the logging (v1.5) ----------
   // Ryan's phone can't run the coach (no Gemini Nano), and logging food and workouts is the habit that needs help. So the
-  // app says a word itself when calories are logged (typed, or arriving from a food app), shows the days logged this week
-  // in the Food zone, and says where a workout sits in the round. Plain and warm, never an exclamation mark.
+  // app says a word itself when calories are logged (typed, or arriving from a food app), and says where a workout sits in
+  // the round. Plain and warm, never an exclamation mark.
   const noCoach = () => (aiState !== "available" && !aiSoon()) || coachMode() === "off";
   function logStreak(date) { let n = 0, d = date; while (n < 400 && peekDay(d).kcal > 0) { n++; d = addDays(d, -1); } return n; }
   const ordn = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
@@ -14352,14 +14361,6 @@ window.SND = (function () {
     if (!(k > 0)) return "";
     const st = calStatus(k, date), n = logStreak(date);
     return (st.state === "met" ? (calAim(date) === "build" ? "Goal reached" : "In your range") : st.state === "over" ? "Logged, over your range" : fmt(st.left) + " kcal to go") + (n >= 2 ? ". Logged " + n + " days in a row" : "");
-  }
-  // The Food zone's week (no coach): the last 7 days as squares, red where food was logged
-  function logWeekHTML(date) {
-    const days = [...Array(7)].map((_, i) => addDays(date, i - 6)), on = days.filter((x) => peekDay(x).kcal > 0).length, n = logStreak(date) || logStreak(addDays(date, -1));
-    const m = (S().rounds || []).length ? 7 : Math.min(7, dayNum(date)); // the first week isn't measured against days before day 1
-    if (!on || m < 2) return ""; // nothing yet: nothing to count
-    const text = n >= 2 ? "Logged " + n + " days in a row" : on + " of " + (m < 7 ? m : "the last 7") + " days logged";
-    return '<div class="logwk" role="img" aria-label="' + text + '"><span class="logwk-sq">' + days.map((x) => '<i class="' + (peekDay(x).kcal > 0 ? "on" : "") + (x === date ? " now" : "") + '"></i>').join("") + "</span><span>" + text + "</span></div>";
   }
   // Where a workout sits: "Your 9th workout this round, and the 3rd this week."
   function workoutCheer(date) {

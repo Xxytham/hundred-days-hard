@@ -108,7 +108,7 @@ The bar in the workout log is the same idea in the round: steel and rubber under
 
 ## Corners and edges
 
-Square. Paper and printed squares have no radius. The only round things are the ones that are round in life. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
+Square. Paper and printed squares have no radius. The only round things are the ones that are round in life. Edges come from the calendar: a **binding strip** on the day sheet, a **perforated edge** (a row of small half-circles, `radial-gradient`) where a sheet was torn, and the **block** of page edges, which is also how much of the day is done. Borders are 1 px rules; buttons that aren't squares (− / + steppers) have a 1 px `--ink` outline.
 
 ## Marks
 
@@ -190,7 +190,7 @@ A goal is a day on the calendar that hasn't come yet, so it's drawn with the cal
 
 ## The day sheet's top
 
-The weekday in bold, then the date; beside the number, one small square per task that fills red as it's done. No status dots (the owner called the green one an AI cliché): nothing shows while backups are fine, and a small "Back up" key appears by the date when one is due.
+The weekday in bold, then the date; under the sheet, the edge of the pages fills with red from the left, a part for each task (v1.29; two rows of red squares meant two different things). No status dots (the owner called the green one an AI cliché): nothing shows while backups are fine, and a small "Back up" key appears by the date when one is due.
 
 ## The counter
 Whatever the phone counts or times live happens in a room of its own, and deliberately isn't a calendar page: black in both themes, no paper, no Bodoni, one white number in Schibsted Grotesk at its heaviest, as big as the width allows, because it's read from a push-up. Every rep lays a band across the full width from the floor; the top is your best. Red is done, gold is past your best. A line of words sits on a black band of its own, clear of the seams. A finished set always fills the screen: nobody reads how far they fell short. Past the best, every rep gets a celebration, each different; the light in them is part of the design (a dark top edge, and calm versions for phones that count by light).
