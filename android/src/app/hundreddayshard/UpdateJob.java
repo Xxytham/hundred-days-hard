@@ -24,7 +24,8 @@ import java.util.concurrent.Executors;
 /**
  * Updates while the app is closed (Update has the steps). Three jobs: every six hours or so, with a connection, it asks GitHub
  * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and it goes in
- * about a minute after the phone is locked, or once it has been put down (v1.21). Android runs all three when it's up anyway, and none on a low battery.
+ * about a minute after the phone is locked, or once it has been put down (v1.21); one that only changes the page, a minute after the app
+ * is left (v1.30). Android runs all three when it's up anyway, and none on a low battery.
  *
  * Switched off, or where Android wants a tap, it says so instead: one notification per version, in the daytime only. Tapping
  * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()).
@@ -109,6 +110,7 @@ public class UpdateJob extends JobService {
             Thread.interrupted();
         }
         if (MainActivity.visible) Update.next(c); else Update.left(c);
+        announce(c);
         return true;
     }
 
@@ -119,8 +121,14 @@ public class UpdateJob extends JobService {
             Update.prefs(c).edit().putString("etag", said[1]).apply(); // only once it's written down
         }
         Update.next(c);
+        announce(c);
+    }
+
+    /** Says there's one, when it won't go in by itself. That's only sure once it's here. */
+    private static void announce(Context c) {
         JSONObject r = Update.known(c), stop = Update.stopped(c);
-        if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Update.auto(c) && Update.quiet(c) && stop == null) return; // on its way by itself, or said already
+        if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Page.bad(c, r.optString("v"))) return; // said already, or not worth saying
+        if (stop == null && Update.auto(c) && (Update.quiet(c) || Update.ready(c) == null && Update.prefs(c).getInt("gets", 0) < Update.GETS || Update.page(c))) return; // on its way by itself
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (MainActivity.visible || !Note.may(c) || hour < 9 || hour >= 21 || r.optString("v").equals(prefs(c).getString(TOLD, ""))) return;
         Note.update(c, r.optString("v"), r.optString("name"), r.optString("about"));

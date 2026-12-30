@@ -26,6 +26,9 @@ elif [ ! -f "$KS" ]; then
   exit 1
 fi
 
+# A changed Android side has to say so, or phones would take in a page theirs can't run
+python3 ../tools/native.py
+
 # Page: wrap the artifact HTML in a document and swap Google Fonts for the bundled copies.
 python3 ../tools/wrap_page.py assets/index.html
 

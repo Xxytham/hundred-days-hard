@@ -35,7 +35,8 @@ import java.security.MessageDigest;
 import java.util.Arrays;
 
 /**
- * Updates (v1.19). A new version is found (by the page, or by UpdateJob while the app is closed), downloaded over Wi-Fi, and
+ * Updates (v1.19). A new version is found (by the page, or by UpdateJob while the app is closed) and downloaded over Wi-Fi. One that
+ * only changes the page is taken in without an install, a minute after the app is left (v1.30, Page). Any other is
  * installed once the phone has been put down, never while something is going (free()). Android 12 and up lets an app update
  * itself without asking; where it still wants a tap, the note on Now and the notification ask for it.
  *
@@ -65,13 +66,11 @@ final class Update {
     /** Can it go in without Android asking? */
     static boolean quiet(Context c) { return Build.VERSION.SDK_INT >= 31 && c.getPackageManager().canRequestPackageInstalls(); }
 
-    static String installed(Context c) {
-        try {
-            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName;
-        } catch (Exception e) {
-            return "";
-        }
-    }
+    /** The version in use: the page's own, when that's newer than the install. */
+    static String installed(Context c) { return Page.version(c); }
+
+    /** It's here, and it goes in without an install. */
+    static boolean page(Context c) { return Page.fits(c, ready(c)); }
 
     // ---------- what there is ----------
 
@@ -125,7 +124,7 @@ final class Update {
             if (js == null) return;
             JSONObject r = known(c);
             SharedPreferences p = prefs(c);
-            if (r == null || !auto(c) || !quiet(c) || stopped(c) != null) { js.cancel(GET); js.cancel(PUT); return; }
+            if (r == null || !auto(c) || stopped(c) != null || Page.bad(c, r.optString("v"))) { js.cancel(GET); js.cancel(PUT); return; }
             long age = System.currentTimeMillis() - p.getLong("at", 0);
             ComponentName job = new ComponentName(c, UpdateJob.class);
             if (ready(c) == null) {
@@ -140,6 +139,15 @@ final class Update {
             } else {
                 js.cancel(GET);
                 JobInfo was = js.getPendingJob(PUT);
+                if (page(c)) { // nothing closes and nobody is asked: a minute after the app is left, whatever the phone is doing
+                    if (MainActivity.visible) { js.cancel(PUT); return; } // on the screen it's a tap, or the next time it's left
+                    if (was != null && was.getExtras().getInt("page") == 1) return;
+                    PersistableBundle alone = new PersistableBundle();
+                    alone.putInt("page", 1);
+                    js.schedule(new JobInfo.Builder(PUT, job).setPersisted(true).setExtras(alone).setMinimumLatency(MINUTE).setBackoffCriteria(5 * MINUTE, JobInfo.BACKOFF_POLICY_LINEAR).build());
+                    return;
+                }
+                if (!quiet(c)) { js.cancel(PUT); return; }
                 if (soon(c)) { // the app has just been left: a minute from now, then again and again until the screen is off
                     if (was != null && was.getMinLatencyMillis() > 0) return;
                     PersistableBundle just = new PersistableBundle();
@@ -181,6 +189,9 @@ final class Update {
         long now = System.currentTimeMillis();
         return !MainActivity.visible && !c.getSystemService(PowerManager.class).isInteractive() && now > prefs(c).getLong("hold", 0) && !Live.going(c);
     }
+
+    /** The same for a page alone: nothing closes, so the screen may be on. */
+    static boolean still(Context c) { return !MainActivity.visible && System.currentTimeMillis() > prefs(c).getLong("hold", 0) && !Live.going(c); }
 
     // ---------- downloading ----------
 
@@ -267,7 +278,7 @@ final class Update {
         PackageManager pm = c.getPackageManager();
         PackageInfo next = pm.getPackageArchiveInfo(f.getPath(), PackageManager.GET_SIGNING_CERTIFICATES), now = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
         if (next == null || !c.getPackageName().equals(next.packageName)) throw new Stopped("file");
-        if (next.getLongVersionCode() <= now.getLongVersionCode()) throw new Stopped("current");
+        if (next.getLongVersionCode() <= Page.code(c)) throw new Stopped("current");
         if (next.signingInfo != null && now.signingInfo != null) {
             Signature[] a = next.signingInfo.getApkContentsSigners(), b = now.signingInfo.getApkContentsSigners();
             if (a != null && a.length > 0 && !Arrays.equals(a, b)) throw new Stopped("file");
@@ -312,9 +323,33 @@ final class Update {
         return id;
     }
 
+    /** The page alone, with the app closed or behind something else. True once it's the one that opens. */
+    private static boolean turn(Context c) {
+        if (!still(c)) return false;
+        File apk = sound(c);
+        if (apk == null) { next(c); return false; }
+        if (!keep(c) || !still(c)) return false;
+        String was = installed(c);
+        try {
+            Page.take(c, apk, String.valueOf(known(c)));
+        } catch (Exception e) {
+            int n = prefs(c).getInt("puts", 0) + 1;
+            prefs(c).edit().putInt("puts", n).commit();
+            if (String.valueOf(e.getMessage()).contains("ENOSPC")) stop(c, "room", true);
+            else if (e instanceof Stopped || n > PUTS) stop(c, "file", false);
+            return false;
+        }
+        prefs(c).edit().putString("from", was).putString("by", "self").commit();
+        replaced(c);
+        MainActivity.turned();
+        return true;
+    }
+
     /** The install, with the app closed. True if it's with Android now. */
     static boolean away(Context c) {
-        if (ready(c) == null || !auto(c) || !quiet(c) || stopped(c) != null || !free(c)) return false;
+        if (ready(c) == null || !auto(c) || stopped(c) != null || Page.bad(c, known(c).optString("v"))) return false; // one whose page didn't start only goes in by a tap
+        if (page(c)) return turn(c);
+        if (!quiet(c) || !free(c)) return false;
         File apk = sound(c);
         if (apk == null) { next(c); return false; } // another download, when there's Wi-Fi
         SharedPreferences p = prefs(c);
@@ -359,6 +394,13 @@ final class Update {
     }
 
     static void again(Context c) { prefs(c).edit().remove("stop").putInt("gets", 0).putInt("puts", 0).commit(); }
+
+    /** A page that didn't start has made way for the one before, version v: nothing is new after all, and rel is still to come. */
+    static void again(Context c, String v, String rel) {
+        prefs(c).edit().putString("on", v).putString("fresh", "").remove("from").putString("rel", rel.isEmpty() ? "{}" : rel).putInt("gets", 0).putInt("puts", 0).remove("stop").commit();
+        android.app.NotificationManager nm = c.getSystemService(android.app.NotificationManager.class);
+        if (nm != null) nm.cancel(Note.UPDATE);
+    }
 
     // ---------- a copy of everything, first ----------
 
@@ -460,7 +502,7 @@ final class Update {
 
     /** What's new in this version, from CHANGELOG.md (tools/wrap_page.py): {v, name, about, list}. */
     static JSONObject news(Context c) {
-        try (InputStream in = c.getAssets().open("news.json")) {
+        try (InputStream in = Page.file(c, "news.json")) {
             ByteArrayOutputStream all = new ByteArrayOutputStream();
             byte[] b = new byte[8192];
             for (int n; (n = in.read(b)) > 0; ) all.write(b, 0, n);

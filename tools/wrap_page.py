@@ -8,7 +8,8 @@ Without --pwa (the Android app) the script goes into its own file, app.js next t
 compiled on another thread while the page is still being laid out, which opens the app about a fifth sooner.
 With --pwa it stays in the page, so an update is always one whole file, and it gets the home-screen app tags, the
 build number (seconds since 1970, how sw.js tells a newer page from an older one) and the offline service worker.
-What's new in this version goes in too, from CHANGELOG.md; the Android app also gets it as news.json, for its notification.
+What's new in this version goes in too, from CHANGELOG.md; the Android app also gets it as news.json, for its notification, and
+page.json: which version this page is, and the Android side it needs.
 """
 import json
 import os
@@ -87,6 +88,9 @@ body = re.sub(r'(<script type="x-shader/x-fragment" id="fx-glsl">\n)(.*?)(</scri
 if not pwa:
     open(os.path.join(os.path.dirname(out), "app.js"), "w").write(js)
     json.dump(app_news, open(os.path.join(os.path.dirname(out), "news.json"), "w"), ensure_ascii=False)
+    ver = dict(re.findall(r"^(\w+)=(.+)$", open(root + "/android/VERSION").read(), re.M))
+    # What a phone goes by to take this page in without an install (Page.java): it needs at least the Android side of "native"
+    json.dump({"v": ver["name"].strip(), "code": int(ver["code"]), "native": int(ver.get("native", ver["code"]))}, open(os.path.join(os.path.dirname(out), "page.json"), "w"))
     body, js = body[:-len("<script>\n")] + '<script src="app.js">', ""
 src = start + css + body + js + rest
 head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'

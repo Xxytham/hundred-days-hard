@@ -153,6 +153,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 loaded = true;
+                view.clearHistory(); // Back never leads to the page of the version before
                 pushInsets();
                 io.execute(() -> { Note.channels(MainActivity.this); Live.channel(MainActivity.this); SyncJob.schedule(MainActivity.this); UpdateJob.schedule(MainActivity.this); });
             }
@@ -179,9 +180,49 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         readShortcut(getIntent());
-        if (state != null) web.restoreState(state);
-        else web.loadUrl("file:///android_asset/index.html");
+        String url = Page.open(this);
+        page = Page.on(this);
+        version = Page.version(this);
+        here = this;
+        if (state != null && state.getLong("page", -1) == page) web.restoreState(state);
+        else web.loadUrl(url);
+        root.postDelayed(waiting, PAGE_WAIT);
     }
+
+    // ---------- the page, when it isn't the one that was installed (Page) ----------
+    private static final long PAGE_WAIT = 12000; // the first start of a page takes a second or two; the slowest phone, a few
+    private static volatile MainActivity here = null;
+    private volatile long page = 0; // the one that's open, by its code
+    private volatile String version = "";
+
+    /** Another page is the one to open since a moment ago. Behind something else it opens at once, so it's there when the app comes back. */
+    static void turned() {
+        MainActivity a = here;
+        if (a != null) a.runOnUiThread(() -> { if (!visible && !a.isDestroyed()) a.turn(); });
+    }
+
+    private void turn() {
+        root.removeCallbacks(waiting);
+        String url = Page.open(this);
+        page = Page.on(this);
+        version = Page.version(this);
+        loaded = false;
+        if (reps != null) reps.stop();
+        if (moves != null) moves.stop();
+        web.loadUrl(url);
+        root.postDelayed(waiting, PAGE_WAIT);
+    }
+
+    /** It hasn't said it's up. While the app is on the screen that's its last chance: the one before it opens again. */
+    private final Runnable waiting = new Runnable() {
+        @Override
+        public void run() {
+            if (isDestroyed() || Page.isUp(MainActivity.this)) return;
+            if (!visible) { root.postDelayed(this, PAGE_WAIT); return; }
+            Page.back(MainActivity.this);
+            turn();
+        }
+    };
 
     // Long-pressing the app icon offers "Log Push day" and so on (dynamic shortcuts the page sends, setShortcuts());
     // a notification opens Today.
@@ -219,13 +260,22 @@ public class MainActivity extends Activity {
         super.onStop();
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
+        if (!loaded && !Page.isUp(this)) Page.early(this);
         io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
+    }
+
+    @Override
+    protected void onDestroy() {
+        root.removeCallbacks(waiting);
+        if (here == this) here = null;
+        super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         visible = true;
+        if (Page.on(this) != page) turn(); // it changed while the app was away
         io.execute(() -> { if (visible) Live.away(this); }); // the workout's own screen has it now, unless it's been left again by the time this runs
         if (loaded) js("window.__onResume && window.__onResume()");
     }
@@ -424,11 +474,23 @@ public class MainActivity extends Activity {
             try {
                 Update.again(this); // a tap starts afresh, whatever stopped it before
                 Update.found(this, new JSONObject(rel));
-                if (!getPackageManager().canRequestPackageInstalls()) throw new Update.Stopped(Stop.who(this, PackageInstaller.STATUS_FAILURE, "", "", false)); // the switch, or what keeps it off
                 Update.get(this, pct -> updateState("downloading", pct, null));
                 java.io.File apk = Update.sound(this);
                 if (apk == null) throw new Update.Stopped("file");
                 got = true;
+                if (Page.fits(this, apk)) { // no install: the new page takes this one's place as soon as it says so (updateGo())
+                    updateState("page", 100, null);
+                    if (!before.isEmpty()) Update.keep(this, before);
+                    String was = Update.installed(this);
+                    Page.take(this, apk, rel);
+                    Update.prefs(this).edit().putString("from", was).putString("by", "tap").commit();
+                    Update.replaced(this);
+                    updating = false;
+                    updateState("turn", 100, null);
+                    runOnUiThread(() -> root.postDelayed(() -> { if (Page.on(this) != page) turn(); }, 4000)); // in case it doesn't
+                    return;
+                }
+                if (!getPackageManager().canRequestPackageInstalls()) throw new Update.Stopped(Stop.who(this, PackageInstaller.STATUS_FAILURE, "", "", false)); // the switch, or what keeps it off
                 updateState("installing", 100, null);
                 if (!before.isEmpty()) {
                     Update.hand(this, before);
@@ -598,6 +660,7 @@ public class MainActivity extends Activity {
                 Update.replaced(MainActivity.this);
                 JSONObject stop = Update.stopped(MainActivity.this);
                 o.put("auto", Update.auto(MainActivity.this)).put("quiet", Update.quiet(MainActivity.this)).put("ready", Update.ready(MainActivity.this) != null)
+                        .put("page", Update.page(MainActivity.this)).put("bad", Page.bad(MainActivity.this, String.valueOf(Update.known(MainActivity.this) == null ? "" : Update.known(MainActivity.this).optString("v"))))
                         .put("fresh", Update.prefs(MainActivity.this).getString("fresh", "")).put("told", Note.updateUp(MainActivity.this));
                 if (stop != null && !stop.optString("who").equals("ask")) o.put("stop", Stop.says(MainActivity.this, stop.optString("who")));
             } catch (Exception ignored) { }
@@ -627,6 +690,14 @@ public class MainActivity extends Activity {
         /** Gets this version and installs it now. Answers through window.__updateState. */
         @JavascriptInterface
         public void updateNow(String rel, String before) { startUpdate(rel, before == null ? "" : before); }
+
+        /** The new page may take this one's place now. */
+        @JavascriptInterface
+        public void updateGo() { runOnUiThread(() -> { if (Page.on(MainActivity.this) != page) turn(); }); }
+
+        /** The page is up: everything in it has run, and there's something on the screen. */
+        @JavascriptInterface
+        public void pageUp() { Page.up(MainActivity.this, page); }
 
         /** What the version before this one had a moment before it was replaced, once. */
         @JavascriptInterface
@@ -959,11 +1030,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String appVersion() {
-            try {
-                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            } catch (Exception e) {
-                return "";
-            }
+            return version; // the page's own: it can be newer than what was installed
         }
 
         @JavascriptInterface
@@ -1049,6 +1116,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
+        out.putLong("page", page);
     }
 
     @Override
