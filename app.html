@@ -9577,9 +9577,9 @@ window.SND = (function () {
   //   B.lm = { on: the day it's over or on its way to (-1: off), x, v: where it stands (0 Monday) and how fast it goes, w: how hard it's
   //   pushed, lean, leanV: how far it nods, roll: it's on its way, follow: the page goes by where it is, a: how bright, env: what the
   //   brightness is doing, ev: what's still to come, em: what's cooling, du: dust in the whole room, dark: 0 to 1, fl: the flash,
-  //   wait: the day the page still says until it's dark, nm: a name's still on its way to where it stands, no: the order the names are in, sw: the ones changing places }. All by the chart's clock, B.T
+  //   wait: the day the page still says until it's dark, nm: a name's still on its way to where it stands, no: the order the names are in, sw: the ones changing places, arr: when it got there }. All by the chart's clock, B.T
   let LAMP = null; const lampTmp = document.createElement("canvas"), lampMsk = document.createElement("canvas");
-  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, nm: false, no: null, sw: {}, fl: null, wait: null, cv: null, live: 0 });
+  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, nm: false, no: null, sw: {}, arr: null, fl: null, wait: null, cv: null, live: 0 });
   const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.roll || B.lm.env || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
   // The light over one day, worked out once for this size of chart. air: what the beam itself shows; hit: what a line in it catches, a lot more
   function lampMake(w, high) {
@@ -9615,19 +9615,19 @@ window.SND = (function () {
     feelWas.end = 0; // the last one is still ringing: this tap is answered all the same
     if (d < 0) { const a = M.a; lampOn(B, d); M.ev = []; M.wait = null; M.roll = false; M.v = M.leanV = 0; M.du = []; lampBlack(B, false); if (a > 0.004) M.env = { t: B.T, f: (t) => a * Math.exp(-t / 16), end: 110, off: true }; if (a > 0.1) M.em.push({ x: M.x, t: B.T }); feel("dark"); boRun(B); return; }
     lampOn(B, d);
-    if (was >= 0 && !M.blk) { M.roll = true; M.w = quick ? 20 : 9.5 / (1 + 0.1 * Math.max(0, Math.abs(d - M.x) - 1)); lampStir(B); feel(quick ? "tick" : "slot"); boRun(B); return; } // it's on: wheeled over
+    if (was >= 0 && !M.blk) { M.roll = true; M.arr = null; M.w = quick ? 20 : 10.5 / (1 + 0.06 * Math.max(0, Math.abs(d - M.x) - 1)); lampStir(B); feel(quick ? "tick" : "slot"); boRun(B); return; } // it's on: wheeled over
     M.x = d; M.v = M.lean = M.leanV = 0; M.roll = false; if (M.blk && !quick) { feel("slot"); return; } // still dark: it comes on over this one instead
     M.a = 0; M.env = null; M.ev = []; M.wait = null; const on = (k, up) => { lampBlack(B, false); M.env = { t: B.T, f: lampBang(k), end: 900 }; lampHit(B, M.on, k > 1 ? 1 : 0.35); lampDust(B, up); };
     if (quick || B.end) { on(0.9, 0.4); feel("flick"); } else { lampBlack(B, true); feel("throw"); M.ev.push({ t: B.T + 150, f: () => { on(2.1, 1); feel("chunk"); } }); } boRun(B);
   }
   // As it stands, at once: on the way in or out of the page, or in the middle of something else
-  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.nm = false; M.no = null; M.sw = {}; B.l.forEach((p) => (p.nl = null)); }
+  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.nm = false; M.no = null; M.arr = null; M.sw = {}; B.l.forEach((p) => (p.nl = null)); }
   // What's going on now: 0 nothing, 1 only dust, 2 the light too
   function lampTick(B, dt) {
     const M = B.lm; if (!M) return 0; const due = M.ev.filter((e) => e.t <= B.T); M.ev = M.ev.filter((e) => e.t > B.T); due.forEach((e) => e.f()); let live = M.ev.length ? 2 : 0;
     if (M.env) { const e = M.env, t = B.T - e.t; live = 2; if (t >= e.end) { M.a = e.off ? 0 : 1; M.env = null; } else M.a = Math.max(0, e.f(Math.max(0, t))); }
-    if (M.roll) { // a shove, then it runs out over the day: never past it. As it's braked its head goes on a little, and comes back
-      live = 2; const h = dt / 1000, w = M.w, d = M.on, e = Math.exp(-w * h), off = M.x - d, b = M.v + w * off, v = (b - w * (off + b * h)) * e, br = h && Math.abs(v) < Math.abs(M.v) ? (M.v - v) / h : 0; M.x = d + (off + b * h) * e; M.v = v;
+    if (M.roll) { // a shove, then it runs out over the day, and the brake takes it for the last bit: never past it. As it's braked its head goes on a little, and comes back
+      live = 2; const h = dt / 1000, d = M.on, off = M.x - d, w = M.w * (1 + 1.6 * Math.max(0, 1 - Math.abs(off) / 0.25)), e = Math.exp(-w * h), b = M.v + w * off, v = (b - w * (off + b * h)) * e, br = h && Math.abs(v) < Math.abs(M.v) ? (M.v - v) / h : 0; M.x = d + (off + b * h) * e; M.v = v;
       const to = Math.max(-0.02, Math.min(0.02, br * 0.0011)); for (let i = 0; i < 4; i++) { M.leanV += ((to - M.lean) * 190 - M.leanV * 13) * (h / 4); M.lean += M.leanV * (h / 4); }
       if (Math.abs(M.x - d) < 0.003 && Math.abs(v) < 0.03 && Math.abs(M.lean) < 0.0005 && Math.abs(M.leanV) < 0.006) { M.x = d; M.v = M.lean = M.leanV = 0; M.roll = false; } if (M.follow) { const f = Math.floor(M.x); B.at = f + 1 + ioE(Math.max(0, Math.min(1, (M.x - f - 0.25) * 2))); if (!M.roll) M.follow = false; } // the scores turn over as it crosses from one day to the next, and are true ones while it's on a day
     }
@@ -9678,18 +9678,27 @@ window.SND = (function () {
     const swaps = (a, b) => M.sw[a.p.kid + "|" + b.p.kid] || M.sw[b.p.kid + "|" + a.p.kid];
     const n = l.length, clear = (e, y, q, over) => e.S.every((x) => { const t = y + e.k * (x - e.x), v = ly(q.p, x); return over ? v < t - e.half * 0.55 : v > t + e.half * 0.55; }), low = (e, y) => e.S.every((x) => y + e.k * (x - e.x) + e.half < floor - 1), pile = [l[0]];
     l.slice(1).forEach((e, j) => { const i = j + 1, last = i === n - 1, dn = low(e, e.dn) && (last || (clear(e, e.dn, l[i + 1]) && l[i + 1].y == null)), up = clear(e, e.up, l[i - 1], true) && !(l[i - 1].y > l[i - 1].m); if (last ? dn : up) e.y = last ? e.dn : e.up; else if (last ? up : dn) e.y = last ? e.up : e.dn; else pile.push(e); });
-    const f = l[0], step = (h * 1.13) / f.cos; pile.reverse().forEach((e, i) => { e.y = f.up - i * step + f.k * (e.x - f.x); e.k = f.k; }); const over = top - 6 - (pile[pile.length - 1].y - f.half); if (over > 0) pile.forEach((e) => (e.y += over));
-    // And where they are: a soft pull, no start and no stop to be seen
+    const f = l[0], step = (h * 1.13) / f.cos; pile.reverse().forEach((e, i) => { e.y = f.up - i * step + f.k * (e.x - f.x); e.k = f.k; }); const over = top - 6 - (pile[pile.length - 1].y - f.half); if (over > 0) pile.forEach((e) => (e.y += over)); pile.forEach((e, i) => (e.up1 = i)); // how many are under it
+    l.forEach((e) => (e.hv = e.y + (e.up1 == null && e.y > e.m ? 6 : -6 - 4 * (e.up1 || 0)) * z)); l.slice().sort((a, b) => (a.up1 || 0) - (b.up1 || 0) || a.y - b.y).forEach((e, i) => (e.no = i)); if (M.arr == null && (!M.roll || Math.abs(M.x - M.on) < 0.03)) M.arr = B.T;
+    // And where they are. They drift to a spot just off their place, and hover there till the light has stopped; then each is drawn in,
+    // faster and faster, and stops dead, one after the other, and a stack closes up (the owner: "sort of snap into their final places so it feels more solid")
     const going = M.nm; M.nm = false; l.forEach((e, i) => {
       const p = e.p; if (p.nk !== "lamp") { p.nk = "lamp"; p.nl = null; p.na = reduceMotion || (M.a > 0.9 && !M.roll) ? 1 : 0; if (!p.na) boTween(B, p, "na", 1, 160, 0, null, linE); }
-      if (!p.nl || reduceMotion) p.nl = { y: e.y, v: 0, k: e.k, kv: 0, y0: e.y, d: 0, bx: 0, t: B.T }; else { const N = p.nl, dt = going ? Math.max(0, B.T - N.t) / 1000 : 0, w = (6.4 - 0.7 * (e.y < N.y ? i : n - 1 - i)) * (M.w === 20 ? 1.4 : 1) * (N.d ? 0.85 : 1), q = Math.exp(-w * dt), go = (x, v, to) => { const a = x - to, b = v + w * a; return [to + (a + b * dt) * q, (b - w * (a + b * dt)) * q]; }; [N.y, N.v] = go(N.y, N.v, e.y); [N.k, N.kv] = go(N.k, N.kv, e.k); N.t = B.T;
-        const near = l.filter((x) => x !== e && x.p.nl && swaps(e, x)), wide = Math.max(0, ...near.map((x) => ((e.w + x.w) / 2 + 6) * (x.p.nl.d ? 0.5 : 1))), far = e.y - N.y0, arc = N.d && wide && Math.abs(far) > 4 ? N.d * wide * Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, (N.y - N.y0) / far))), 0.45) : 0; N.bx += (arc - N.bx) * (1 - Math.exp(-dt / 0.05)); if (Math.abs(N.bx) < 0.2 && !arc) N.bx = 0; // the one going up keeps to the left, the one going down to the right
-        if (!N.bx && Math.abs(N.y - e.y) < 0.15 && Math.abs(N.v) < 2 && Math.abs(N.k - e.k) < 0.003) { N.y = e.y; N.k = e.k; N.v = N.kv = 0; } else M.nm = true; } // going up the highest leads, going down the lowest. From rest it starts now, not when it was last drawn
+      if (!p.nl || reduceMotion) p.nl = { y: e.y, v: 0, k: e.k, y0: e.y, d: 0, bx: 0, t: B.T, to: e.y, st: 0, s: 1 };
+      const N = p.nl, dt = going ? Math.max(0, B.T - N.t) / 1000 : 0; N.t = B.T; if (Math.abs(N.to - e.y) > 0.3) Object.assign(N, { to: e.y, st: 1, s: 1, fy: N.y, fv: N.v, fk: N.k, t1: B.T, T: (400 + 2.4 * Math.abs(e.hv - N.y)) * (M.w === 20 ? 0.75 : 1) + 35 * (e.y < N.y ? i : n - 1 - i) }); // going up the highest leads, going down the lowest. Never hurried: 4 px a frame at most
+      if (N.st === 1) {
+        const T = N.T, u = Math.min(1, (B.T - N.t1) / T), U = u * u, W = U * u, a = 2 * W - 3 * U + 1; N.y = N.fy * a + N.fv * T * (W - 2 * U + u) + e.hv * (1 - a); N.v = u >= 1 ? 0 : (N.fy - e.hv) * ((6 * U - 6 * u) / T) + N.fv * (3 * U - 4 * u + 1); N.k = N.fk * a + e.k * (1 - a);
+        const near = l.filter((x) => x !== e && x.p.nl && swaps(e, x)), wide = Math.max(0, ...near.map((x) => ((e.w + x.w) / 2 + 6) * (x.p.nl.d ? 0.5 : 1))), far = e.hv - N.y0, arc = N.d && wide && Math.abs(far) > 4 ? N.d * wide * Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, (N.y - N.y0) / far))), 0.45) : 0; N.bx += (arc - N.bx) * (1 - Math.exp(-dt / 0.04)); // the one going up keeps to the left, the one going down to the right
+        if (M.arr != null && !near.length && u >= 1 && !l.some((x) => x.no < e.no && x.p.nl && (x.p.nl.st === 1 || B.T - (x.p.nl.sn || -1e9) < 50))) Object.assign(N, { st: 2, sn: B.T, t0: B.T, a: N.y, ka: N.k, ba: N.bx, ms: Math.max(66, 7 * Math.abs(e.y - N.y)) });
+      }
+      if (N.st === 2) { const u = Math.min(1, (B.T - N.t0) / N.ms), f = Math.pow(u, 2.2); N.y = N.a + (e.y - N.a) * f; N.k = N.ka + (e.k - N.ka) * f; N.bx = N.ba * (1 - f); if (u >= 1) Object.assign(N, { st: 3, t0: B.T, y: e.y, k: e.k, bx: 0, v: 0 }); }
+      if (N.st === 3) { const u = B.T - N.t0; N.s = 1 + 0.07 * Math.exp(-u / 45); if (u > 220) { N.st = 0; N.s = 1; } } // it's felt that it stops
+      if (N.st) M.nm = true;
       e.at = p.nl.y; e.cx = stand(e, M.x); });
     for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = l[i], b = l[j], d = b.at - a.at; if (M.sw[a.p.kid + "|" + b.p.kid]) { if (d >= least) delete M.sw[a.p.kid + "|" + b.p.kid]; } else if (j === i + 1 && d < least) { a.at -= (least - d) / 2; b.at += (least - d) / 2; } }
     const lo = Math.max(0, ...l.map((e) => e.w / 2 + 2 - e.cx - e.p.nl.bx)), hi = Math.max(0, ...l.map((e) => e.cx + e.p.nl.bx + e.w / 2 - right)); l.forEach((e) => { e.on = e.cx; e.cx += e.p.nl.bx + lo - hi; }); // all of them a little to the side where one would leave the chart
     l.forEach((e) => {
-      const p = e.p, lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (1 - Math.abs((e.on / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.cx, e.at); g.rotate(Math.atan(p.nl.k)); g.textAlign = "center"; g.lineJoin = "round";
+      const p = e.p, lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (1 - Math.abs((e.on / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.cx, e.at); g.rotate(Math.atan(p.nl.k)); if (p.nl.s !== 1) g.scale(p.nl.s, p.nl.s); g.textAlign = "center"; g.lineJoin = "round";
       g.globalCompositeOperation = "destination-out"; g.globalAlpha = a; g.lineWidth = 5; g.strokeText(p.short, 0, 0); g.globalCompositeOperation = "source-over"; // a line that crosses it stops short of the letters
       if (K.dark && lit) { g.shadowColor = "rgba(0,0,0," + (0.75 * lit).toFixed(2) + ")"; g.shadowBlur = 5 * Math.min(3, window.devicePixelRatio || 1); } g.globalAlpha = a; g.fillStyle = lit > 0.5 ? (p.me ? (K.dark ? "#FFB4AA" : col(p)) : K.ink) : col(p); g.fillText(p.short, 0, 0); g.restore();
     });
