@@ -17,7 +17,7 @@ export async function app(e, x = {}) {
   await p.goto(e.s.url); await p.waitForTimeout(x.wait || 1800);
   const near = async (gap = 390, down = 120) => { await p.evaluate(() => { __s.near = 1; __rep(1, 40, 1); }); await p.waitForTimeout(down); await p.evaluate(() => { __s.near = 0; __rep(0, 300, 1); }); await p.waitForTimeout(gap); };
   const flat = (v) => p.evaluate((v) => { __s.flat = v; }, v);
-  const wide = () => p.evaluate(() => [...document.querySelectorAll("#tray *, #rep *, #main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest("svg, .xglass, .gstrip, .rep-old, .rep-st, [data-off]") && !e.matches(".rep-glint"); }).map((e) => e.className || e.tagName).slice(0, 6));
+  const wide = () => p.evaluate(() => [...document.querySelectorAll("#tray *, #rep *, #main *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !e.closest("svg, .eg, .xglass, .gstrip, .rep-old, .rep-st, [data-off]") && !e.matches(".rep-glint"); }).map((e) => e.className || e.tagName).slice(0, 6));
   const txt = (s = "#rep") => p.evaluate((s) => (document.querySelector(s) || {}).innerText || "", s);
   const day = (d = "2026-12-24") => p.evaluate((d) => { const a = JSON.parse(localStorage["hundred-days-hard.v1"]), w = JSON.parse(localStorage["hundred-days-hard.v1.new"] || "{}"); return (w.days && w.days[d]) || a.days[d] || {}; }, d);
   return { ...o, p, near, flat, wide, txt, day, shot: (n) => p.screenshot({ path: O + n + ".png" }) };
