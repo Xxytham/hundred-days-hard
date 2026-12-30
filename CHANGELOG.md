@@ -1,7 +1,7 @@
 # Changelog
 
 ## v1.27 · Rolling Spotlight: it follows you from day to day
-- Leaderboard: once the spotlight's on, it rolls to the day you tap.
+- Leaderboard: once the spotlight's on, it rolls to the day you tap, names and all.
 - Under your finger it rolls along.
 - New daily task? It counts for points the day you add it, not from Monday.
 

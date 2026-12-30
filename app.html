@@ -9549,11 +9549,12 @@ window.SND = (function () {
   }
   // Whose line it is. Beside its end while the week is young; once there's no room, or the dots go on from there, along the line
   // itself: over the highest, under the lowest, and where the one between has room. A name that finds no place isn't
-  // written: it's over the chart, with its score
+  // written: it's over the chart, with its score. With the light on, they ride along in it (lampNames())
   function boNames(B, l, X, Y, floor, top, col, dots) {
     const g = B.g, z = B.z, h = 14.5 * z, M = B.lm, al = (1 - (boKit().dark ? 0.35 : 0.1) * B.bandA) * (M ? 1 - 0.85 * M.dark : 1), o = l.filter((p) => p.a > 0.02 && p.t > 0.02).map((p) => ({ p, y: Y(boVal(B, p, p.t)) })).sort((a, b) => a.y - b.y || !!b.p.me - !!a.p.me); if (!o.length) return; boFont(B, 15, 650); o.forEach((e) => (e.w = g.measureText(e.p.short).width)); g.textBaseline = "middle";
-    const put = (e, key, x, y, an, side) => { const p = e.p, lit = M ? Math.min(1, M.a) * Math.max(0, Math.min(1, (0.68 - Math.abs((x / B.PW) * 7 - M.x - 0.5)) / 0.3)) : 0; if (p.nk !== key) { const first = p.nk == null || reduceMotion; p.nk = key; p.na = first ? 1 : 0; if (!first) boTween(B, p, "na", 1, 180, 0, null, linE); } boFont(B, 15, 650); g.globalAlpha = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.fillStyle = lit > 0.5 ? (p.me ? (boKit().dark ? "#FFB4AA" : col(p)) : boKit().ink) : col(p); g.textAlign = side; if (!an) { g.fillText(p.short, x, y); return; } g.save(); g.translate(x, y); g.rotate(an); g.fillText(p.short, 0, 0); g.restore(); }; // in the light, a name is lit as well
-    if (!dots && o.every((e) => X(e.p.t) + 12 + e.w <= B.W)) { const gap = 19 * z; o.forEach((e, i) => (e.l = i ? Math.max(e.y, o[i - 1].l + gap) : e.y)); for (let i = o.length - 1; i >= 0; i--) o[i].l = Math.min(o[i].l, floor - 10 * z - (o.length - 1 - i) * gap); o.forEach((e) => put(e, "side", X(e.p.t) + 12, e.l + 0.5, 0, "left")); }
+    const put = (e, key, x, y, an, side) => { const p = e.p; if (p.nk !== key) { const first = p.nk == null || reduceMotion; p.nk = key; p.na = first ? 1 : 0; if (!first) boTween(B, p, "na", 1, 180, 0, null, linE); } boFont(B, 15, 650); g.globalAlpha = p.a * al * (p.na == null ? 1 : p.na); g.fillStyle = col(p); g.textAlign = side; if (!an) { g.fillText(p.short, x, y); return; } g.save(); g.translate(x, y); g.rotate(an); g.fillText(p.short, 0, 0); g.restore(); };
+    if (M && M.on >= 0) lampNames(B, o, X, Y, floor, top, col, dots, al);
+    else if (!dots && o.every((e) => X(e.p.t) + 12 + e.w <= B.W)) { const gap = 19 * z; o.forEach((e, i) => (e.l = i ? Math.max(e.y, o[i - 1].l + gap) : e.y)); for (let i = o.length - 1; i >= 0; i--) o[i].l = Math.min(o[i].l, floor - 10 * z - (o.length - 1 - i) * gap); o.forEach((e) => put(e, "side", X(e.p.t) + 12, e.l + 0.5, 0, "left")); }
     else {
       const ly = (p, x) => { return Y(boVal(B, p, Math.max(0, Math.min(p.t, (x / B.PW) * 7)))); }, had = [];
       const find = (e, side, end) => { // along the line up to the end: straight through what's under the name, as far off it as it needs to be
@@ -9576,9 +9577,9 @@ window.SND = (function () {
   //   B.lm = { on: the day it's over or on its way to (-1: off), x, v: where it stands (0 Monday) and how fast it goes, w: how hard it's
   //   pushed, lean, leanV: how far it nods, roll: it's on its way, follow: the page goes by where it is, a: how bright, env: what the
   //   brightness is doing, ev: what's still to come, em: what's cooling, du: dust in the whole room, dark: 0 to 1, fl: the flash,
-  //   wait: the day the page still says until it's dark }. All by the chart's clock, B.T
+  //   wait: the day the page still says until it's dark, nm: a name's still on its way to where it stands, no: the order the names are in }. All by the chart's clock, B.T
   let LAMP = null; const lampTmp = document.createElement("canvas"), lampMsk = document.createElement("canvas");
-  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, fl: null, wait: null, cv: null, live: 0 });
+  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, nm: false, no: null, fl: null, wait: null, cv: null, live: 0 });
   const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.roll || B.lm.env || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
   // The light over one day, worked out once for this size of chart. air: what the beam itself shows; hit: what a line in it catches, a lot more
   function lampMake(w, high) {
@@ -9620,7 +9621,7 @@ window.SND = (function () {
     if (quick || B.end) { on(0.9, 0.4); feel("flick"); } else { lampBlack(B, true); feel("throw"); M.ev.push({ t: B.T + 150, f: () => { on(2.1, 1); feel("chunk"); } }); } boRun(B);
   }
   // As it stands, at once: on the way in or out of the page, or in the middle of something else
-  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; }
+  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.nm = false; M.no = null; B.l.forEach((p) => (p.nl = null)); }
   // What's going on now: 0 nothing, 1 only dust, 2 the light too
   function lampTick(B, dt) {
     const M = B.lm; if (!M) return 0; const due = M.ev.filter((e) => e.t <= B.T); M.ev = M.ev.filter((e) => e.t > B.T); due.forEach((e) => e.f()); let live = M.ev.length ? 2 : 0;
@@ -9631,7 +9632,7 @@ window.SND = (function () {
       if (Math.abs(M.x - d) < 0.003 && Math.abs(v) < 0.03 && Math.abs(M.lean) < 0.0005 && Math.abs(M.leanV) < 0.006) { M.x = d; M.v = M.lean = M.leanV = 0; M.roll = false; } if (M.follow) { const f = Math.floor(M.x); B.at = f + 1 + ioE(Math.max(0, Math.min(1, (M.x - f - 0.25) * 2))); if (!M.roll) M.follow = false; } // the scores turn over as it crosses from one day to the next, and are true ones while it's on a day
     }
     const to = M.blk ? 1 : 0; M.dark += (to - M.dark) * Math.min(1, dt / (to ? 22 : 45)); if (!to && M.dark < 0.004) M.dark = 0; M.em = M.em.filter((e) => B.T - e.t < 900); if (M.fl && B.T - M.fl.t > 560) M.fl = null;
-    if (M.dark || M.fl || M.em.length) live = 2; if (!live && M.du.length && M.on >= 0 && B.T - M.dT < 5200) live = 1; return (M.live = live);
+    if (M.dark || M.fl || M.em.length || M.nm) live = 2; if (!live && M.du.length && M.on >= 0 && B.T - M.dT < 5200) live = 1; return (M.live = live);
   }
   function lampPaint(B, X, floor) {
     const M = B.lm; if (!M || (!M.cv && M.on < 0)) return; if (!lampFit(B)) return; const g = M.cv.getContext("2d"), K = boKit(), lt = !K.dark, F = M.top + floor, dw = B.PW / 7, a = M.a, lit = a > 0.004, mid = (d) => M.left + X(d + 0.5), cx = mid(M.x); g.setTransform(M.px, 0, 0, M.px, 0, 0); g.clearRect(0, 0, M.W, M.H); if (!lit && !M.em.length && !M.fl && !M.dark && B.bandA < 0.01) return;
@@ -9659,6 +9660,29 @@ window.SND = (function () {
     l.forEach((p) => { t.globalAlpha = p.a; if (!p.me) { const c = lt ? "#1C1B1A" : "#FFFCF4"; on(p, 3, c); if (!B.end) boTip(B, t, p, X, Y, 3, c); return; } for (let i = 0; i < 10; i++) on(p, 3.5 + 26 * Math.pow(1 - i / 10, 1.5), "rgba(255,70,54," + (lt ? 0.02 : 0.055) + ")"); const c = lt ? "#D8101F" : "#FF4A3C"; on(p, 4, c); if (!B.end) boTip(B, t, p, X, Y, 4, c); if (!lt) on(p, 1.8, "#FFE3DA"); }); t.globalAlpha = 1;
     B.g = own; m.save(); m.globalAlpha = Math.min(1, M.a); m.translate(X(M.x + 0.5), floor); m.rotate(M.lean); m.drawImage(S.hit, -S.x, -S.y, S.x * 2, S.y); m.restore();
     t.globalCompositeOperation = "destination-in"; t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(lampMsk, 0, 0); own.save(); own.setTransform(1, 0, 0, 1, 0, 0); own.drawImage(lampTmp, 0, 0); own.restore();
+  }
+  // Whose line it is, while there's light: each name stands in the beam, along its own line, and goes where the beam goes (the owner,
+  // v1.27: "make it so those names are sliding with the spotlight"). Over the highest, under the lowest, between two where there's room;
+  // the ones without room stand over the highest, in their order. What a name changes sides for, it glides
+  function lampNames(B, o, X, Y, floor, top, col, dots, al) {
+    const g = B.g, M = B.lm, z = B.z, K = boKit(), h = 14.5 * z, c = X(M.x + 0.5), right = B.W - 3 - (dots ? boEnds(B, B.l.filter((p) => p.a > 0.02), Y, floor).w + 9 : 0);
+    const ly = (p, x) => { const d = Math.max(0, Math.min(7, (x / B.PW) * 7)); return Y(d > p.t && p.fin != null && B.finA > 0.5 ? boRead(B, p, d) : boVal(B, p, Math.min(d, p.t))); }; boFont(B, 15, 650);
+    const l = o.map(({ p, w }) => ({ p, w, x: Math.max(w / 2 + 2, Math.min(right - w / 2, d7(p) ? c : Math.min(c, X(p.t) - 4))) })); function d7(p) { return p.fin != null && B.finA > 0.5; }
+    l.forEach((e) => { const x1 = e.x - e.w / 2, S = []; for (let i = 0; i <= 8; i++) S.push(x1 + (e.w * i) / 8); e.S = S; e.m = ly(e.p, e.x); e.k = Math.max(-0.85, Math.min(0.85, (ly(e.p, x1 + e.w) - ly(e.p, x1)) / e.w)); e.cos = 1 / Math.sqrt(1 + e.k * e.k); e.half = (h * 0.42) / e.cos; const off = (sd) => Math.max(0, ...S.map((x) => sd * (ly(e.p, x) - (e.m + e.k * (x - e.x))))) + e.half + 4 / e.cos; e.up = e.m - off(-1); e.dn = e.m + off(1); });
+    l.sort((a, b) => a.m - b.m || !!b.p.me - !!a.p.me); // the highest first; two lines that all but touch keep the order they had, or the names would run through each other
+    const had = M.no || [], at = (e) => had.indexOf(e.p.kid); for (let i = 1; i < l.length; i++) if (at(l[i]) >= 0 && at(l[i]) < at(l[i - 1]) && l[i].m - l[i - 1].m < 5 * z) l.splice(i - 1, 2, l[i], l[i - 1]); M.no = l.map((e) => e.p.kid); if (had.length === l.length) l.forEach((e, i) => { if (had[i] !== e.p.kid && e.p.nl) { e.p.nl = null; e.p.na = 0; boTween(B, e.p, "na", 1, 160, 0, null, linE); } });
+    const n = l.length, clear = (e, y, q, over) => e.S.every((x) => { const t = y + e.k * (x - e.x), v = ly(q.p, x); return over ? v < t - e.half * 0.55 : v > t + e.half * 0.55; }), low = (e, y) => e.S.every((x) => y + e.k * (x - e.x) + e.half < floor - 1), pile = [l[0]];
+    l.slice(1).forEach((e, j) => { const i = j + 1, last = i === n - 1, dn = low(e, e.dn) && (last || (clear(e, e.dn, l[i + 1]) && l[i + 1].y == null)), up = clear(e, e.up, l[i - 1], true) && !(l[i - 1].y > l[i - 1].m); if (last ? dn : up) e.y = last ? e.dn : e.up; else if (last ? up : dn) e.y = last ? e.up : e.dn; else pile.push(e); });
+    const f = l[0], step = (h * 1.13) / f.cos, most = f.up - (pile.length - 1) * step; pile.reverse().forEach((e, i) => { e.y = Math.max(most, f.up) - i * step + f.k * (e.x - f.x); e.k = f.k; }); const over = top - 6 - (pile[pile.length - 1].y - f.half); if (over > 0) pile.forEach((e) => (e.y += over));
+    M.nm = false; l.forEach((e) => {
+      const p = e.p, to = e.y - e.m, was = p.nl; if (p.nk !== "lamp") { p.nk = "lamp"; p.nl = null; p.na = reduceMotion || (M.a > 0.9 && !M.roll) ? 1 : 0; if (!p.na) boTween(B, p, "na", 1, 160, 0, null, linE); }
+      if (!p.nl || reduceMotion) p.nl = { o: to, k: e.k, t: B.T }; else { const q = 1 - Math.exp(-Math.max(0, B.T - was.t) / 55); was.o += (to - was.o) * q; was.k += (e.k - was.k) * q; was.t = B.T; if (Math.abs(was.o - to) < 0.2 && Math.abs(was.k - e.k) < 0.004) { was.o = to; was.k = e.k; } else M.nm = true; } e.at = e.m + p.nl.o; });
+    for (let j = 0; j < 4; j++) for (let i = 1; i < n; i++) { const d = l[i - 1].at + (h * 0.82) / l[i].cos - l[i].at; if (d > 0) { l[i - 1].at -= d / 2; l[i].at += d / 2; } } // on their way there they never run into each other
+    l.forEach((e) => { const p = e.p;
+      const lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (0.8 - Math.abs((e.x / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.x, e.at); g.rotate(Math.atan(p.nl.k)); g.textAlign = "center"; g.lineJoin = "round";
+      g.globalCompositeOperation = "destination-out"; g.globalAlpha = a; g.lineWidth = 5; g.strokeText(p.short, 0, 0); g.globalCompositeOperation = "source-over"; // a line that crosses it stops short of the letters
+      if (K.dark && lit) { g.shadowColor = "rgba(0,0,0," + (0.75 * lit).toFixed(2) + ")"; g.shadowBlur = 5 * Math.min(3, window.devicePixelRatio || 1); } g.globalAlpha = a; g.fillStyle = lit > 0.5 ? (p.me ? (K.dark ? "#FFB4AA" : col(p)) : K.ink) : col(p); g.fillText(p.short, 0, 0); g.restore();
+    });
   }
   function boTrace(g, B, p, X, Y) { g.beginPath(); g.moveTo(X(0), Y(0)); for (let i = 1; i < p.t; i++) g.lineTo(X(i), Y(boVal(B, p, i))); g.lineTo(X(p.t), Y(boVal(B, p, p.t))); }
 
