@@ -2,19 +2,21 @@
 
 Read `LEADERBOARD.md` too: it holds the owner's rules. "Since v1.26" is the newest, then v1.22, then v1.21, v1.20, v1.13. What's written below about "the other one" holds for each of the two.
 
-## Since v1.26: larger, centered, and a lamp over the day you pick
+## Since v1.26: larger, centered, and a lamp over the day you pick; since v1.27 it rolls
 The owner: "center and enlarge the leaderboard", then "a dramatic spotlight that kicks on in big rooms in movies", "no need for the sound, just make the sound into a haptic". Drawn first: `design/mockups/leaderboard/beam.html`, `kick.html`. `lamp*()` in `app.html`, right after the chart; `node bench/tests/board.mjs light` checks it.
 
 - **The chart takes the whole width** (`B.PW = B.W`), its canvas goes `BO_X` = 16 px past it on both sides so no glow is cut off. The scale follows the highest score from Monday on (`boScale()`). As high as the screen has room for, up to 400 px, with the table's first row still on it (`boRoom()`). The end of a week and the page before anybody's paired keep the older, narrower one (`B.end`).
 - **Likely final scores** are written at the right edge, where the dots end (`boEnds()`). Not on Sunday (`N.far`): the line's at the edge itself then. They're still on each person's page.
 - **Names** (`boNames()`) stand beside the ends while the week's young, then along the lines themselves: over the highest, under the lowest. One that finds no room isn't written: it's over the chart with its score.
-- **A lamp never moves.** `B.lm` (`lampNew()`) holds each day's brightness and what's still to come, on the chart's own clock `B.T`. `lampGo(B, day, how)`: what was lit goes out where it stands and its filament glows on; dark (`.bo.blk`); it slams on at the new day, too bright, and settles. Next door that's one lamp (185 ms of dark); two or more away, the ones between come on for a moment on the way. A finger that slides, or taps within a third of a second: no dark (`"quick"`). `"now"`, less movement, on the way in or out of the page: as it stands, at once (`lampRest()`).
-- **What the page says changes while it's dark** (`M.wait`): the day's name, the scores, who's first.
+- **It comes on once, and then it stays on** (`lampGo(B, day, how)`; `B.lm` = `lampNew()`, all on the chart's own clock `B.T`). From off: dark for 150 ms (`.bo.blk`), then it slams on, too bright, and settles. Off: it goes out where it stands and its filament glows on. A finger from off: on at once, no dark (`"quick"`). `"now"`, less movement, on the way in or out of the page: as it stands (`lampRest()`).
+- **On, it's wheeled to the next day (v1.27).** The owner: "once the spotlight is on, it should move around instead of turning off and back on, like someone wheels it around". One lamp at `M.x` (in days), pushed by a spring that never goes past the day, slower off the further it is; a new tap on the way takes over from where it is. **It moves as one piece**: the owner saw the first drawing "shift the bottom then the top of the beam". Only as it's braked does its head go on a little (`M.lean`, about 8 px at the top) and come back.
+- **The page says the day the light's on**: coming on, it changes while it's dark (`M.wait`); rolling, `B.at` follows the lamp (`M.follow`), and the scores turn over as it crosses from one day to the next.
+- **Dust hangs in the whole room** and shows where the light is, so it lights up as the beam goes by (`lampDust()`).
 - **Only the light makes anything brighter.** `lampLines()` draws each line once more fully lit and keeps it as far as the light reaches (`lampMake()`, worked out once for this size); names in the light are lit too. No column, no edge, nothing new at the ends (`boTip()` is a thicker tip).
 - **The beam has a canvas of its own** (`.bo-lamp`), behind the page and up to the top of the screen. After the kick only the dust moves, 5 s, and only that canvas is drawn again; then nothing is.
 - On white the room goes darker instead, or no light would show; `.bo.lit` makes the grey words a little stronger meanwhile.
 - **Brighter than white:** a picture at the bang only (`lampHit()`), and the window's HDR colours stay on while a lamp's lit, so the screen doesn't change twice. Off with the page: another tab, a sheet over it, the app away (`hdrSee()`).
-- **In the hand:** `throw`, `row` for each lamp on the way, `chunk` as it's on, `flick` under a finger, `dark` for off (`docs/feel.md`).
+- **In the hand:** `throw`, `chunk` as it's on, `flick` when a finger puts it on, `dark` for off. Rolling is silent: a tap is felt like any other, a finger gets its tick for each day (`docs/feel.md`).
 
 ## Since v1.22: the leaderboard's own screen, for two or three
 Everything from `// ---------- the leaderboard (v1.22) ----------` to training together in `app.html`; CSS `.bo-*` (the page), `.en-*` (the end of a week), `.sc-*` (the score on Now). `node bench/tests/board.mjs` checks all of it.

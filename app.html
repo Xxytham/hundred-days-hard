@@ -5291,8 +5291,8 @@ window.SND = (function () {
     open: "r42 c88", close: "f62 c40", grab: "l55 c52@15", drop: "d58", ok: "c55 c96@65", undo: "l60", no: "l82 l82@60 l82@60", full: "r48 c94", wait: "R62",
     // Now: the marker on a task, and through a day
     mark: "t58 c98@46", stroke: "h44:280", cross: "d100", scraps: "c58 t42@50 t32@60 t24@75", tear: () => (Math.random() < 0.5 ? "l" : "t") + pc(22 + Math.random() * 44), rip: "f92 t52@12",
-    // the leaderboard's lamp: the switch is thrown, it slams on in a big room (a click, the weight, the latch, the room), lamps going by on the way there, one under a sliding finger, and off
-    throw: "c66 l30@42", chunk: "c100 d100@20 c62@54 l50@66 l38@60 l28@58 l19@56", row: (o) => "d" + pc(30 + 46 * (o.k || 0)) + " l24@30", flick: "c74 l34@32", dark: "c62 l30@54",
+    // the leaderboard's lamp: the switch is thrown, it slams on in a big room (a click, the weight, the latch, the room), on under a finger, and off. Rolling is silent
+    throw: "c66 l30@42", chunk: "c100 d100@20 c62@54 l50@66 l38@60 l28@58 l19@56", flick: "c74 l34@32", dark: "c62 l30@54",
     // steel and rubber. w: a plate's weight against the heaviest, p: how hard, k: how large
     plate: (o) => "c" + pc(52 + 46 * o.w) + (o.w > 0.4 ? " l" + pc(50 * o.w) + "@10" : ""), rack: "c94 c62@50", knock: "c86", stamp: (o) => "d" + pc(84 * (o.k || 1)) + " l44@15", slab: (o) => "d" + pc(42 + 58 * (o.p || 0.5)),
     slam: (o) => "d" + pc(62 + 50 * o.p) + (o.gold ? " t74@30 t62@46 t52@56 t42@68 t30@86" : " t44@30"), rested: "d96 d96@120",
@@ -8709,13 +8709,21 @@ window.SND = (function () {
   // The points of v1.20 start on a Monday, the same one on both phones (duo.from, agreed in lbSend()). A day counted by them
   // has two numbers more, [..., food, lifts]; without them it's counted the way it was. So a week always knows its own rules.
   const newPts = (week) => !duo || (!!duo.from && week >= duo.from), byRules = (week, d) => (newPts(week) ? d : (d || []).map((x) => x.slice(0, 4)));
-  // A week of yours: each day as [tasks done, tasks, workouts, new bests, food, lifts], and what went well. The tasks are the ones you
-  // had on Monday (or on the first day you had 3), so adding or removing one counts from the next Monday.
+  // A week of yours: each day as [tasks done, tasks, workouts, new bests, food, lifts], and what went well. A day counts the tasks you
+  // have that day, so a new one counts from the day it's added (v1.27, the owner: "you can still get points for new daily tasks added
+  // during the week"), and never out of fewer than on Monday (or on the first day you had 3): dropping one counts from the next
+  // Monday, one that takes its place at once. Days from before this phone knew that keep their points if they'd get fewer by it.
+  let newTasksAt = null;
+  const newTasksFrom = () => { if (newTasksAt) return newTasksAt; try { newTasksAt = localStorage.getItem("hundred-days-hard.newTasks"); if (!/^\d{4}-\d\d-\d\d$/.test(newTasksAt || "")) localStorage.setItem("hundred-days-hard.newTasks", (newTasksAt = todayISO())); } catch (e) { newTasksAt = todayISO(); } return newTasksAt; };
+  function dayTasks(d, base, x) {
+    if (!base.length) return [0, 0]; const did = (l) => l.filter((h) => x.habits && x.habits[h.id]).length, now = tasksFor(d), n = Math.max(base.length, now.length), a = [did(base), base.length], b = [Math.min(n, did(now.concat(base.filter((h) => !now.some((q) => q.id === h.id))))), n];
+    return d < newTasksFrom() && Math.floor((10 * a[0]) / a[1]) > Math.floor((10 * b[0]) / b[1]) ? a : b;
+  }
   function weekData(week, no) {
     const t = todayISO(), dates = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(week, i)), from = dates.find((d) => d <= t && tasksFor(d).length >= 3), set = from ? tasksFor(from) : [], again = (S().rounds || []).length && S().startDate > week && S().startDate <= dates[6] ? S().startDate : null; // a new round brings its own tasks, from its first day
     const setOn = (d) => (!from || d < from ? [] : again && d >= again && tasksFor(again).length >= 3 ? tasksFor(again) : set);
     const end = dates[6] < t ? dates[6] : t, bests = newBests(week, end);
-    const ds = savedSessions(), body = bodyFinder(), days = dates.map((d) => { const x = state.days[d]; if (d > t || !x) return [0, 0, 0, 0, 0, 0]; const l = setOn(d); return [l.filter((h) => x.habits && x.habits[h.id]).length, l.length, trained(x) ? 1 : 0, bests.filter((b) => b.d === d).length, foodPts(d), liftPts(d, ds, body(d))]; });
+    const ds = savedSessions(), body = bodyFinder(), days = dates.map((d) => { const x = state.days[d]; if (d > t || !x) return [0, 0, 0, 0, 0, 0]; return [...dayTasks(d, setOn(d), x), trained(x) ? 1 : 0, bests.filter((b) => b.d === d).length, foodPts(d), liftPts(d, ds, body(d))]; });
     const wins = bests.concat(goalWins(week, end)), ww = weightWin(week, end); if (ww) wins.push(ww);
     let run = 0, mark = null; const first = Object.keys(state.days).filter((d) => d !== PRACTICE_DATE).sort()[0];
     if (first) for (let d = first; d <= end; d = addDays(d, 1)) { run = fullOn(d) ? run + 1 : 0; if (d >= week && RUN_MARKS.includes(run)) mark = { k: "run", n: "", v: run, u: "days", d }; }
@@ -9455,7 +9463,7 @@ window.SND = (function () {
   }
   const boWait = (B, ms, f) => { if (reduceMotion && !B.slow) { f(); return; } B.tw.push({ o: {}, k: "x", to: 1, ms: 1, t: B.T + ms, f, e: linE }); boRun(B); };
   function boRun(B) { if (!B.raf) { B.last = performance.now(); B.raf = requestAnimationFrame((t) => boTick(B, t)); } }
-  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; if (B.tw.length) B.rest = null; B.tw = []; // cut off: drawn again, even if nothing's new
+  function boStop(B) { cancelAnimationFrame(B.raf); B.raf = 0; if (B.tw.length || lampLive(B)) B.rest = null; B.tw = []; // cut off: drawn again, even if nothing's new
     B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); boLook(B); }
   // The moves are dropped, or the finger's chart is gone: what's looked at goes to where it was heading, at once. Half way, the scores would be old ones that look like today's
   function boLook(B) {
@@ -9544,7 +9552,7 @@ window.SND = (function () {
   // written: it's over the chart, with its score
   function boNames(B, l, X, Y, floor, top, col, dots) {
     const g = B.g, z = B.z, h = 14.5 * z, M = B.lm, al = (1 - (boKit().dark ? 0.35 : 0.1) * B.bandA) * (M ? 1 - 0.85 * M.dark : 1), o = l.filter((p) => p.a > 0.02 && p.t > 0.02).map((p) => ({ p, y: Y(boVal(B, p, p.t)) })).sort((a, b) => a.y - b.y || !!b.p.me - !!a.p.me); if (!o.length) return; boFont(B, 15, 650); o.forEach((e) => (e.w = g.measureText(e.p.short).width)); g.textBaseline = "middle";
-    const put = (e, key, x, y, an, side) => { const p = e.p, lit = M ? Math.min(1, M.L[Math.max(0, Math.min(6, Math.floor((x / B.PW) * 7)))]) : 0; if (p.nk !== key) { const first = p.nk == null || reduceMotion; p.nk = key; p.na = first ? 1 : 0; if (!first) boTween(B, p, "na", 1, 180, 0, null, linE); } boFont(B, 15, 650); g.globalAlpha = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.fillStyle = lit > 0.5 ? (p.me ? (boKit().dark ? "#FFB4AA" : col(p)) : boKit().ink) : col(p); g.textAlign = side; if (!an) { g.fillText(p.short, x, y); return; } g.save(); g.translate(x, y); g.rotate(an); g.fillText(p.short, 0, 0); g.restore(); }; // in the light, a name is lit as well
+    const put = (e, key, x, y, an, side) => { const p = e.p, lit = M ? Math.min(1, M.a) * Math.max(0, Math.min(1, (0.68 - Math.abs((x / B.PW) * 7 - M.x - 0.5)) / 0.3)) : 0; if (p.nk !== key) { const first = p.nk == null || reduceMotion; p.nk = key; p.na = first ? 1 : 0; if (!first) boTween(B, p, "na", 1, 180, 0, null, linE); } boFont(B, 15, 650); g.globalAlpha = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.fillStyle = lit > 0.5 ? (p.me ? (boKit().dark ? "#FFB4AA" : col(p)) : boKit().ink) : col(p); g.textAlign = side; if (!an) { g.fillText(p.short, x, y); return; } g.save(); g.translate(x, y); g.rotate(an); g.fillText(p.short, 0, 0); g.restore(); }; // in the light, a name is lit as well
     if (!dots && o.every((e) => X(e.p.t) + 12 + e.w <= B.W)) { const gap = 19 * z; o.forEach((e, i) => (e.l = i ? Math.max(e.y, o[i - 1].l + gap) : e.y)); for (let i = o.length - 1; i >= 0; i--) o[i].l = Math.min(o[i].l, floor - 10 * z - (o.length - 1 - i) * gap); o.forEach((e) => put(e, "side", X(e.p.t) + 12, e.l + 0.5, 0, "left")); }
     else {
       const ly = (p, x) => { return Y(boVal(B, p, Math.max(0, Math.min(p.t, (x / B.PW) * 7)))); }, had = [];
@@ -9561,15 +9569,17 @@ window.SND = (function () {
 
   // ---------- lights on ----------
   // The day you pick (v1.26) stands in a focused beam, from its mark on the floor to the top of the screen. It comes on like a lamp in a
-  // big room in a film (the owner): everything goes black, a beat, and it slams on, too bright, and settles. A lamp never moves:
-  // the old one goes out where it is and glows on for a moment, the new one strikes. Two days or more away, the lamps between
-  // kick on one after another on the way there. Under a finger that slides there's no black in between. Nothing but the light
-  // makes a line brighter: each is drawn once more fully lit, and kept as far as light gets to it.
-  //   B.lm = { on: the day that's lit (-1 none), L: how bright each day's lamp is, env: what each is doing, ev: what's still to
-  //   come, em: what's cooling, du: dust, dark: 0 to 1, fl: the flash, last: when a day was last picked, wait: the day the page still says until it's dark }. All by the chart's clock, B.T
+  // big room in a film (the owner): everything goes black, a beat, and it slams on, too bright, and settles. Then it stays on, and is
+  // wheeled to the next day you pick (v1.27, the owner: "like someone wheels it around"): a shove, it rolls, it's braked and nods. It moves
+  // as one piece, top and bottom from the same moment; what it passes over is lit as it passes, and the page says that day. Under a finger
+  // it rolls along. Nothing but the light makes a line brighter: each is drawn once more fully lit, and kept as far as light gets to it.
+  //   B.lm = { on: the day it's over or on its way to (-1: off), x, v: where it stands (0 Monday) and how fast it goes, w: how hard it's
+  //   pushed, lean, leanV: how far it nods, roll: it's on its way, follow: the page goes by where it is, a: how bright, env: what the
+  //   brightness is doing, ev: what's still to come, em: what's cooling, du: dust in the whole room, dark: 0 to 1, fl: the flash,
+  //   wait: the day the page still says until it's dark }. All by the chart's clock, B.T
   let LAMP = null; const lampTmp = document.createElement("canvas"), lampMsk = document.createElement("canvas");
-  const lampNew = () => ({ on: -1, L: [0, 0, 0, 0, 0, 0, 0], env: [], ev: [], em: [], du: [], dT: -1e9, dark: 0, blk: false, fl: null, last: -1e9, wait: null, cv: null, live: 0 });
-  const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.env.some(Boolean) || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
+  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, fl: null, wait: null, cv: null, live: 0 });
+  const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.roll || B.lm.env || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
   // The light over one day, worked out once for this size of chart. air: what the beam itself shows; hit: what a line in it catches, a lot more
   function lampMake(w, high) {
     const key = Math.round(w) + "|" + Math.round(high); if (LAMP && LAMP.key === key) return LAMP; const hx = 180, hy = high + 4, q = 1, W2 = Math.round(hx * q), H2 = Math.round(hy * q), cs = [0, 1].map(() => { const c = document.createElement("canvas"); c.width = W2 * 2; c.height = H2; return c; }), im = cs.map((c) => c.getContext("2d").createImageData(W2 * 2, H2)), h = w / 2;
@@ -9580,46 +9590,56 @@ window.SND = (function () {
   }
   // Its canvas: behind the page, from the top of the screen to a little under the days, and as far to the sides as the screen goes
   function lampFit(B) {
-    const M = B.lm, sec = lampRoom(B); if (!sec) return null; let cv = M.cv; if (!cv || cv.parentNode !== sec) { cv = M.cv = document.createElement("canvas"); cv.className = "bo-lamp"; cv.setAttribute("aria-hidden", "true"); sec.appendChild(cv); M.key = ""; }
+    const M = B.lm, sec = lampRoom(B); if (!sec) return null; let cv = M.cv; if (!cv || cv.parentNode !== sec) { cv = M.cv = document.createElement("canvas"); cv.className = "bo-lamp"; cv.setAttribute("aria-hidden", "true"); sec.insertBefore(cv, sec.firstChild); M.key = ""; } // first: what makes room under the chart takes everything after it along (glide())
     const key = [B.W, B.CH, innerWidth, sec.offsetWidth, B.cv.offsetTop, B.fitKey].join("|"); if (M.key === key) return M; M.key = key;
     const r = sec.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), up = Math.round(sheet.contains(sec) ? r.top - sheet.getBoundingClientRect().top + sheet.scrollTop : r.top + window.scrollY), side = Math.max(0, Math.min(200, r.left, document.documentElement.clientWidth - r.right)), top = c.top - r.top + up, W = r.width + 2 * side, H = Math.min(top + B.CH + 220, up + r.height), px = Math.min(2, window.devicePixelRatio || 1);
-    Object.assign(M, { x: c.left + BO_X - r.left + side, top, W, H, px }); cv.width = Math.round(W * px); cv.height = Math.round(H * px); cv.style.cssText = "left:" + -side + "px;top:" + -up + "px;width:" + W + "px;height:" + H + "px"; return M;
+    Object.assign(M, { left: c.left + BO_X - r.left + side, top, W, H, px }); cv.width = Math.round(W * px); cv.height = Math.round(H * px); cv.style.cssText = "left:" + -side + "px;top:" + -up + "px;width:" + W + "px;height:" + H + "px"; return M;
   }
-  // How bright, ms after it starts. bang: too bright, a dip, a hum that dies away. by: one that only goes by
-  const lampBang = (k) => (t) => 1 + k * Math.exp(-t / 90) - 0.17 * Math.exp(-Math.pow((t - 250) / 85, 2)) + 0.05 * Math.sin(t * 0.33) * Math.exp(-t / 230), lampBy = (t) => 1.55 * Math.exp(-t / 70);
+  // How bright, ms after it comes on: too bright, a dip, a hum that dies away
+  const lampBang = (k) => (t) => 1 + k * Math.exp(-t / 90) - 0.17 * Math.exp(-Math.pow((t - 250) / 85, 2)) + 0.05 * Math.sin(t * 0.33) * Math.exp(-t / 230);
   const lampBlack = (B, on) => { const M = B.lm, e = lampRoom(B); M.blk = on; if (e && !B.end) e.classList.toggle("blk", on); };
-  function lampOut(B, d, glow) { const M = B.lm, a = M.L[d]; if (!M.env[d] && a < 0.004) return; M.env[d] = { t: B.T, f: (t) => a * Math.exp(-t / 16), end: 110, off: true }; if (glow && a > 0.1) M.em.push({ d, t: B.T }); }
-  function lampDust(B, d, n, up) { const M = B.lm, R = Math.random; M.dT = B.T; M.du = Array.from({ length: n }, () => ({ d, u: (R() * 2 - 1) * 0.96, y: Math.pow(R(), 1.4), s: 0.45 + R() * 1.15, a: 0.25 + R() * 0.75, vx: (R() - 0.5) * 9, vy: 3 + R() * 9, k: up * (30 + R() * 170) * (R() < 0.6 ? 1 : 0.3), p: R() * 6.3 })); }
+  // Dust hangs in the whole room; only the light shows it. up: how hard the slam throws it up. Whatever moves the lamp stirs it again
+  const lampGoes = (B) => 4.6 * (1 - Math.exp(-Math.min(5.2, (B.T - B.lm.dT) / 1000) / 1.7)) * 0.8;
+  function lampDust(B, up) { const M = B.lm, R = Math.random; M.dT = M.bT = B.T; M.dG = 0; M.du = Array.from({ length: 480 }, () => ({ x: R() * 7.8 - 0.4, y: Math.pow(R(), 1.4), s: 0.45 + R() * 1.15, a: 0.25 + R() * 0.75, vx: (R() - 0.5) * 9, vy: 3 + R() * 9, k: up * (30 + R() * 170) * (R() < 0.6 ? 1 : 0.3), p: R() * 6.3 })); }
+  function lampStir(B) { const M = B.lm; if (!M.du.length) { lampDust(B, 0); return; } M.dG += lampGoes(B); M.dT = B.T; }
   function lampHit(B, d, k) { // it's on: the light goes over the whole room, and the page jumps
     const M = B.lm; M.fl = { d, t: B.T, k }; if (k < 0.5) return; jolt(lampRoom(B), -5);
-    if (hdrCan() && !B.end) { hdrSoft(true); const e = lampRoom(B), { X, floor } = boPlaces(B), r = e.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), g = document.createElement("img"); g.className = "en-hdr"; g.alt = ""; g.src = HDR_BLAST; g.style.cssText = "position:absolute;left:" + (c.left - r.left + BO_X + (X(d) + X(d + 1)) / 2) + "px;top:" + (c.top - r.top + floor) + "px;width:300px;height:210px"; e.appendChild(g); g.animate([{ opacity: 0.9, transform: "translate(-50%,-50%)" }, { opacity: 0.35, offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.15)" }], { duration: 620, easing: "ease-out", fill: "forwards" }).onfinish = () => g.remove(); }
+    if (hdrCan() && !B.end) { hdrSoft(true); const e = lampRoom(B), { X, floor } = boPlaces(B), r = e.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), g = document.createElement("img"); g.className = "en-hdr"; g.alt = ""; g.src = HDR_BLAST; g.style.cssText = "position:absolute;left:" + (c.left - r.left + BO_X + X(d + 0.5)) + "px;top:" + (c.top - r.top + floor) + "px;width:300px;height:210px"; e.appendChild(g); g.animate([{ opacity: 0.9, transform: "translate(-50%,-50%)" }, { opacity: 0.35, offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.15)" }], { duration: 620, easing: "ease-out", fill: "forwards" }).onfinish = () => g.remove(); }
   }
   const lampOn = (B, d) => { const e = lampRoom(B); B.lm.on = d; if (e) e.classList.toggle("lit", d >= 0); };
+  // how: "" a tap, "quick" a finger that slides, "now" as it stands, at once
   function lampGo(B, d, how) {
-    const M = B.lm || (B.lm = lampNew()), was = M.on; if (d === was && how !== "now") return; if (how === "now" || reduceMotion) { lampRest(B, d); if (!how && reduceMotion) feel(d < 0 ? "dark" : "chunk"); else if (how === "quick") feel("flick"); return; }
-    const quick = how === "quick" || B.end || (was >= 0 && d >= 0 && B.T - M.last < 330), on = (k) => ({ t: B.T, f: lampBang(k), end: 900 }), later = (ms, f) => M.ev.push({ t: B.T + ms, f }); M.last = B.T; lampOn(B, d); M.ev = []; M.wait = null; lampBlack(B, false); feelWas.end = 0; /* the last one is still ringing: this tap is answered all the same */ for (let i = 0; i < 7; i++) if (i !== d) lampOut(B, i, i === was);
-    if (d < 0) { feel("dark"); M.du = []; boRun(B); return; } M.env[d] = null; M.L[d] = 0;
-    if (quick) { M.env[d] = on(0.9); lampHit(B, d, 0.35); lampDust(B, d, 36, 0.4); feel("flick"); boRun(B); return; }
-    const n = was < 0 ? 1 : Math.abs(d - was), st = d > was ? 1 : -1, gap = n > 4 ? 80 : 104; let t = was < 0 ? 150 : n > 1 ? 130 : 185; lampBlack(B, true); feel("throw");
-    for (let i = 1; i < n; i++) { later(t, () => { M.env[was + st * i] = { t: B.T, f: lampBy, end: 420, off: true }; lampHit(B, was + st * i, 0.3); feel("row", { k: i / n }); }); t += gap; }
-    later(t + (n > 1 ? 40 : 0), () => { lampBlack(B, false); M.env[d] = on(2.1); lampHit(B, d, 1); lampDust(B, d, 70, 1); feel("chunk"); }); boRun(B);
+    const M = B.lm || (B.lm = lampNew()), was = M.on, quick = how === "quick"; if (d === was && how !== "now") return; M.follow = false;
+    if (how === "now" || reduceMotion) { lampRest(B, d); if (how !== "now") feel(d < 0 ? "dark" : quick ? (was < 0 ? "flick" : "tick") : was < 0 ? "chunk" : "slot"); return; }
+    feelWas.end = 0; // the last one is still ringing: this tap is answered all the same
+    if (d < 0) { const a = M.a; lampOn(B, d); M.ev = []; M.wait = null; M.roll = false; M.v = M.leanV = 0; M.du = []; lampBlack(B, false); if (a > 0.004) M.env = { t: B.T, f: (t) => a * Math.exp(-t / 16), end: 110, off: true }; if (a > 0.1) M.em.push({ x: M.x, t: B.T }); feel("dark"); boRun(B); return; }
+    lampOn(B, d);
+    if (was >= 0 && !M.blk) { M.roll = true; M.w = quick ? 20 : 9.5 / (1 + 0.1 * Math.max(0, Math.abs(d - M.x) - 1)); lampStir(B); feel(quick ? "tick" : "slot"); boRun(B); return; } // it's on: wheeled over
+    M.x = d; M.v = M.lean = M.leanV = 0; M.roll = false; if (M.blk && !quick) { feel("slot"); return; } // still dark: it comes on over this one instead
+    M.a = 0; M.env = null; M.ev = []; M.wait = null; const on = (k, up) => { lampBlack(B, false); M.env = { t: B.T, f: lampBang(k), end: 900 }; lampHit(B, M.on, k > 1 ? 1 : 0.35); lampDust(B, up); };
+    if (quick || B.end) { on(0.9, 0.4); feel("flick"); } else { lampBlack(B, true); feel("throw"); M.ev.push({ t: B.T + 150, f: () => { on(2.1, 1); feel("chunk"); } }); } boRun(B);
   }
   // As it stands, at once: on the way in or out of the page, or in the middle of something else
-  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); M.env = []; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.L = M.L.map((_, i) => (i === d ? 1 : 0)); }
+  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; }
   // What's going on now: 0 nothing, 1 only dust, 2 the light too
   function lampTick(B, dt) {
     const M = B.lm; if (!M) return 0; const due = M.ev.filter((e) => e.t <= B.T); M.ev = M.ev.filter((e) => e.t > B.T); due.forEach((e) => e.f()); let live = M.ev.length ? 2 : 0;
-    for (let i = 0; i < 7; i++) { const e = M.env[i]; if (!e) continue; const t = B.T - e.t; live = 2; if (t >= e.end) { M.L[i] = e.off ? 0 : 1; M.env[i] = null; } else M.L[i] = Math.max(0, e.f(Math.max(0, t))); }
+    if (M.env) { const e = M.env, t = B.T - e.t; live = 2; if (t >= e.end) { M.a = e.off ? 0 : 1; M.env = null; } else M.a = Math.max(0, e.f(Math.max(0, t))); }
+    if (M.roll) { // a shove, then it runs out over the day: never past it. As it's braked its head goes on a little, and comes back
+      live = 2; const h = dt / 1000, w = M.w, d = M.on, e = Math.exp(-w * h), off = M.x - d, b = M.v + w * off, v = (b - w * (off + b * h)) * e, br = h && Math.abs(v) < Math.abs(M.v) ? (M.v - v) / h : 0; M.x = d + (off + b * h) * e; M.v = v;
+      const to = Math.max(-0.02, Math.min(0.02, br * 0.0011)); for (let i = 0; i < 4; i++) { M.leanV += ((to - M.lean) * 190 - M.leanV * 13) * (h / 4); M.lean += M.leanV * (h / 4); }
+      if (Math.abs(M.x - d) < 0.003 && Math.abs(v) < 0.03 && Math.abs(M.lean) < 0.0005 && Math.abs(M.leanV) < 0.006) { M.x = d; M.v = M.lean = M.leanV = 0; M.roll = false; } if (M.follow) { const f = Math.floor(M.x); B.at = f + 1 + ioE(Math.max(0, Math.min(1, (M.x - f - 0.25) * 2))); if (!M.roll) M.follow = false; } // the scores turn over as it crosses from one day to the next, and are true ones while it's on a day
+    }
     const to = M.blk ? 1 : 0; M.dark += (to - M.dark) * Math.min(1, dt / (to ? 22 : 45)); if (!to && M.dark < 0.004) M.dark = 0; M.em = M.em.filter((e) => B.T - e.t < 900); if (M.fl && B.T - M.fl.t > 560) M.fl = null;
-    if (M.dark || M.fl || M.em.length) live = 2; if (!live && M.du.length && M.on >= 0) { if (B.T - M.dT < 5200) live = 1; else M.du = M.du.filter((q) => q.still || (q.still = true)); } return (M.live = live);
+    if (M.dark || M.fl || M.em.length) live = 2; if (!live && M.du.length && M.on >= 0 && B.T - M.dT < 5200) live = 1; return (M.live = live);
   }
   function lampPaint(B, X, floor) {
-    const M = B.lm; if (!M || (!M.cv && M.on < 0)) return; if (!lampFit(B)) return; const g = M.cv.getContext("2d"), K = boKit(), lt = !K.dark, F = M.top + floor, dw = B.PW / 7, lit = M.L.some((x) => x > 0.004), mid = (d) => M.x + (X(d) + X(d + 1)) / 2, wide = (d) => (X(d + 1) - X(d)) / dw; g.setTransform(M.px, 0, 0, M.px, 0, 0); g.clearRect(0, 0, M.W, M.H); if (!lit && !M.em.length && !M.fl && !M.dark && B.bandA < 0.01) return;
+    const M = B.lm; if (!M || (!M.cv && M.on < 0)) return; if (!lampFit(B)) return; const g = M.cv.getContext("2d"), K = boKit(), lt = !K.dark, F = M.top + floor, dw = B.PW / 7, a = M.a, lit = a > 0.004, mid = (d) => M.left + X(d + 0.5), cx = mid(M.x); g.setTransform(M.px, 0, 0, M.px, 0, 0); g.clearRect(0, 0, M.W, M.H); if (!lit && !M.em.length && !M.fl && !M.dark && B.bandA < 0.01) return;
     const S = lampMake(dw, F), add = lt ? "source-over" : "lighter";
     if (lt) { const a = 0.3 * B.bandA + 0.3 * M.dark, z = g.createLinearGradient(0, 0, 0, M.H), at = floor + M.top; z.addColorStop(0, "rgba(18,18,18," + a * 0.5 + ")"); z.addColorStop(0.35, "rgba(18,18,18," + a * 0.8 + ")"); z.addColorStop(Math.min(0.98, at / M.H), "rgba(18,18,18," + a + ")"); z.addColorStop(1, "rgba(18,18,18,0)"); g.fillStyle = z; g.fillRect(0, 0, M.W, M.H); } // on white the room goes darker, or no light would show
-    g.globalCompositeOperation = add; M.L.forEach((a, d) => { if (a < 0.004) return; const x = S.x * wide(d); for (let z = a * (lt ? 1.6 : 0.95); z > 0; z--) { g.globalAlpha = Math.min(1, z); g.drawImage(S.air, mid(d) - x, F - S.y, x * 2, S.y); } }); g.globalAlpha = 1; if (!lt) lampDustDraw(B, g, mid, F, dw);
-    M.L.forEach((a, d) => { if (a < 0.004) return; const w = dw * wide(d); if (!lt) { const r = w * 1.25 * (1 + 0.5 * Math.max(0, a - 1)), z = g.createRadialGradient(0, 0, 0, 0, 0, r); g.save(); g.translate(mid(d), F); g.scale(1, 0.34); for (let i = 0; i <= 10; i++) { const u = i / 10; z.addColorStop(u, "rgba(255," + Math.round(251 - 6 * u) + "," + Math.round(242 - 14 * u) + "," + Math.min(1, Math.pow(1 - u, 2.2) * (1 - 0.25 * u) * 0.62 * Math.min(1.15, a)).toFixed(3) + ")"); } g.fillStyle = z; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } g.globalCompositeOperation = "source-over"; g.globalAlpha = Math.min(1, a); g.fillStyle = lt ? K.ink : "#FFFFFF"; g.fillRect(mid(d) - w / 2 + 1, F - 1, w - 1, 3); g.globalAlpha = 1; g.globalCompositeOperation = add; });
-    if (!lt) M.em.forEach((e) => { const a = Math.exp(-(B.T - e.t) / 190), w = dw * wide(e.d); if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = "rgb(255," + Math.round(70 + 110 * a) + "," + Math.round(24 + 60 * a * a) + ")"; g.globalCompositeOperation = "source-over"; g.fillRect(mid(e.d) - w / 2 + 1, F - 1, w - 1, 3); g.globalCompositeOperation = add; g.globalAlpha = a * 0.35; g.fillRect(mid(e.d) - w / 2 - 3, F - 4, w + 7, 9); g.globalAlpha = 1; }); // its filament, cooling
+    g.globalCompositeOperation = add; if (lit) { g.save(); g.translate(cx, F); g.rotate(M.lean); for (let z = a * (lt ? 1.6 : 0.95); z > 0; z--) { g.globalAlpha = Math.min(1, z); g.drawImage(S.air, -S.x, -S.y, S.x * 2, S.y); } g.restore(); } g.globalAlpha = 1; if (!lt) lampDustDraw(B, g, cx, mid, F, dw);
+    if (lit) { const w = dw; if (!lt) { const r = w * 1.25 * (1 + 0.5 * Math.max(0, a - 1)), z = g.createRadialGradient(0, 0, 0, 0, 0, r); g.save(); g.translate(cx, F); g.scale(1, 0.34); for (let i = 0; i <= 10; i++) { const u = i / 10; z.addColorStop(u, "rgba(255," + Math.round(251 - 6 * u) + "," + Math.round(242 - 14 * u) + "," + Math.min(1, Math.pow(1 - u, 2.2) * (1 - 0.25 * u) * 0.62 * Math.min(1.15, a)).toFixed(3) + ")"); } g.fillStyle = z; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } g.globalCompositeOperation = "source-over"; g.globalAlpha = Math.min(1, a); g.fillStyle = lt ? K.ink : "#FFFFFF"; g.fillRect(cx - w / 2 + 1, F - 1, w - 1, 3); g.globalAlpha = 1; g.globalCompositeOperation = add; }
+    if (!lt) M.em.forEach((e) => { const a = Math.exp(-(B.T - e.t) / 190), w = dw, x = mid(e.x); if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = "rgb(255," + Math.round(70 + 110 * a) + "," + Math.round(24 + 60 * a * a) + ")"; g.globalCompositeOperation = "source-over"; g.fillRect(x - w / 2 + 1, F - 1, w - 1, 3); g.globalCompositeOperation = add; g.globalAlpha = a * 0.35; g.fillRect(x - w / 2 - 3, F - 4, w + 7, 9); g.globalAlpha = 1; }); // its filament, cooling
     if (M.fl && !lt) { // over the whole room, and one long streak through the lens
       const f = M.fl.k * Math.exp(-(B.T - M.fl.t) / 105), x = mid(M.fl.d), R = F * 1.15, z = g.createRadialGradient(x, 0, 0, x, 0, R), low = M.H - F; [[0, 0.62], [0.12, 0.36], [0.35, 0.16], [0.7, 0.05], [1, 0]].forEach(([o, v]) => z.addColorStop(o, "rgba(255,248,236," + (v * f).toFixed(3) + ")")); g.save(); g.translate(0, F); g.fillStyle = z; g.fillRect(0, -F, M.W, F); if (low > 4) { g.scale(1, low / R); g.fillRect(0, 0, M.W, R); } g.restore();
       const w = B.PW * 1.1, q = g.createRadialGradient(0, 0, 0, 0, 0, w); q.addColorStop(0, "rgba(255,252,246," + Math.min(1, f * 1.3).toFixed(3) + ")"); q.addColorStop(0.3, "rgba(255,244,228," + (0.55 * f).toFixed(3) + ")"); q.addColorStop(1, "rgba(255,240,220,0)"); g.save(); g.translate(x, F); g.scale(1, 0.011); g.fillStyle = q; g.fillRect(-w, -w, 2 * w, 2 * w); g.restore();
@@ -9627,17 +9647,17 @@ window.SND = (function () {
     g.globalCompositeOperation = "source-over";
   }
   // It rises with the slam, slows, drifts, and hangs still
-  function lampDustDraw(B, g, mid, F, dw) {
-    const M = B.lm, t = Math.min(5.2, (B.T - M.dT) / 1000); if (!M.du.length || t < 0) return; const soon = Math.min(1, t * 7), go = 4.6 * (1 - Math.exp(-t / 1.7)) * 0.8; g.fillStyle = "#FFF8EA";
-    M.du.forEach((q) => { const a = M.L[q.d]; if (a < 0.02) return; const y = (q.y * F + (q.k * (1 - Math.exp(-t * 3.2))) / 3.2 + q.vy * go * 1.6) % F, hw = (dw / 2) * 0.94 + y * 0.03, x = q.u * hw + q.vx * Math.sin(go * 0.7 + q.p) * 0.9, b = (0.85 * Math.exp(-y / 150) + 0.42 * Math.exp(-y / 600)) * (1 - Math.pow(Math.min(1, Math.abs(x) / hw), 4)) * q.a * soon * Math.min(1.6, a) * (0.7 + 0.3 * Math.sin(go * 2.2 + q.p)); if (b < 0.02) return; g.globalAlpha = Math.min(1, b); g.beginPath(); g.arc(mid(q.d) + x, F - y, q.s, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  function lampDustDraw(B, g, cx, mid, F, dw) {
+    const M = B.lm, a = M.a; if (!M.du.length || a < 0.02) return; const t = Math.min(5.2, (B.T - M.bT) / 1000), soon = Math.min(1, t * 7), go = M.dG + lampGoes(B), tan = Math.tan(M.lean); g.fillStyle = "#FFF8EA";
+    M.du.forEach((q) => { const y = (q.y * F + (q.k * (1 - Math.exp(-t * 3.2))) / 3.2 + q.vy * go * 1.6) % F, hw = (dw / 2) * 0.94 + y * 0.03, px = mid(q.x - 0.5) + q.vx * Math.sin(go * 0.7 + q.p) * 0.9, x = Math.abs(px - cx - y * tan); if (x >= hw) return; const b = (0.85 * Math.exp(-y / 150) + 0.42 * Math.exp(-y / 600)) * (1 - Math.pow(x / hw, 4)) * q.a * soon * Math.min(1.6, a) * (0.7 + 0.3 * Math.sin(go * 2.2 + q.p)); if (b < 0.02) return; g.globalAlpha = Math.min(1, b); g.beginPath(); g.arc(px, F - y, q.s, 0, 7); g.fill(); }); g.globalAlpha = 1;
   }
   // The lines, as far as light gets to them
   function lampLines(B, l, X, Y, floor) {
-    const M = B.lm; if (!M || !M.L.some((x) => x > 0.004)) return; const K = boKit(), lt = !K.dark, own = B.g, W = B.W + 2 * BO_X, H = B.CH + BO_Y, S = lampMake(B.PW / 7, M.top + floor), t = lampTmp.getContext("2d"), m = lampMsk.getContext("2d"), q = own.getTransform();
+    const M = B.lm; if (!M || M.a <= 0.004) return; const K = boKit(), lt = !K.dark, own = B.g, W = B.W + 2 * BO_X, H = B.CH + BO_Y, S = lampMake(B.PW / 7, M.top + floor), t = lampTmp.getContext("2d"), m = lampMsk.getContext("2d"), q = own.getTransform();
     [lampTmp, lampMsk].forEach((c) => { if (c.width !== B.cv.width || c.height !== B.cv.height) { c.width = B.cv.width; c.height = B.cv.height; } }); t.setTransform(q); m.setTransform(q); t.globalCompositeOperation = "source-over"; t.clearRect(-BO_X, 0, W, H); m.clearRect(-BO_X, 0, W, H); t.lineJoin = t.lineCap = "round";
     B.g = t; const on = (p, w, c) => { t.lineWidth = w; t.strokeStyle = c; boTrace(t, B, p, X, Y); t.stroke(); };
     l.forEach((p) => { t.globalAlpha = p.a; if (!p.me) { const c = lt ? "#1C1B1A" : "#FFFCF4"; on(p, 3, c); if (!B.end) boTip(B, t, p, X, Y, 3, c); return; } for (let i = 0; i < 10; i++) on(p, 3.5 + 26 * Math.pow(1 - i / 10, 1.5), "rgba(255,70,54," + (lt ? 0.02 : 0.055) + ")"); const c = lt ? "#D8101F" : "#FF4A3C"; on(p, 4, c); if (!B.end) boTip(B, t, p, X, Y, 4, c); if (!lt) on(p, 1.8, "#FFE3DA"); }); t.globalAlpha = 1;
-    B.g = own; M.L.forEach((a, d) => { if (a < 0.004) return; const x = (S.x * (X(d + 1) - X(d))) / (B.PW / 7); m.globalAlpha = Math.min(1, a); m.drawImage(S.hit, (X(d) + X(d + 1)) / 2 - x, floor - S.y, x * 2, S.y); }); m.globalAlpha = 1;
+    B.g = own; m.save(); m.globalAlpha = Math.min(1, M.a); m.translate(X(M.x + 0.5), floor); m.rotate(M.lean); m.drawImage(S.hit, -S.x, -S.y, S.x * 2, S.y); m.restore();
     t.globalCompositeOperation = "destination-in"; t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(lampMsk, 0, 0); own.save(); own.setTransform(1, 0, 0, 1, 0, 0); own.drawImage(lampTmp, 0, 0); own.restore();
   }
   function boTrace(g, B, p, X, Y) { g.beginPath(); g.moveTo(X(0), Y(0)); for (let i = 1; i < p.t; i++) g.lineTo(X(i), Y(boVal(B, p, i))); g.lineTo(X(p.t), Y(boVal(B, p, p.t))); }
@@ -9814,7 +9834,7 @@ window.SND = (function () {
   // With a finger on the chart: how it stood when that day was over, or what's likely.
   const boPut = (B, e, k, v, html) => { if (B.html[k] === v) return; B.html[k] = v; if (html) e.innerHTML = v; else e.textContent = v || "\u00a0"; };
   function boDom(B) {
-    const root = B.root, sc = root.querySelector(".bo-sc"); if (!sc) return; const N = B.N, at = B.at, dy = B.lm && B.lm.wait != null ? B.lm.wait : B.day, look = dy >= 0, seen = B.l.filter((p) => p.a > 0.02), day = (p, d) => boVal(B, p, d) - boVal(B, p, d - 1);
+    const root = B.root, sc = root.querySelector(".bo-sc"); if (!sc) return; const N = B.N, at = B.at, dy = B.lm && B.lm.follow ? Math.round(B.lm.x) : B.lm && B.lm.wait != null ? B.lm.wait : B.day, look = dy >= 0, seen = B.l.filter((p) => p.a > 0.02), day = (p, d) => boVal(B, p, d) - boVal(B, p, d - 1);
     const val = (p) => (at == null ? boVal(B, p, p.t) : B.dayA > 0 ? boRead(B, p, at) + (day(p, at) - boRead(B, p, at)) * B.dayA : boRead(B, p, at)), v = new Map(B.l.map((p) => [p, val(p)])), r = (p) => Math.round(v.get(p)), l = seen.slice().sort((a, b) => r(b) - r(a) || (B.order ? B.order.indexOf(a.kid) - B.order.indexOf(b.kid) : 0) || !!b.me - !!a.me), top = l.length ? r(l[0]) : 0, key = l.map((p) => p.kid).join();
     const put = (e, k, x, h) => boPut(B, e, k, x, h), wk = root.querySelector(".bo-h h1 b"), dayAt = at == null ? -1 : Math.max(0, Math.min(6, Math.ceil(at - 0.5) - 1));
     if (B.html.order !== key) { // they trade places
@@ -9867,7 +9887,7 @@ window.SND = (function () {
     if (kind !== B.kind) { B.kind = kind; for (let j = 0; j < 4; j++) boTween(B, B.kw, j, kind < 0 || kind === j ? 1 : 0, ms, 0, null, ioE); boTween(B, B, "finA", kind < 0 && boN.far ? 1 : 0, ms / 2); }
     if (day !== was) {
       B.day = day; lampGo(B, day, now ? "now" : "");
-      if (day >= 0) { const M = B.lm, go = (ms) => { if (B.at == null) B.at = day + 1; boTween(B, B, "at", day + 1, ms); boTween(B, B, "dayA", 1, ms); }; boTween(B, B, "bandA", 1, now ? 1 : 60); if (now || !M.blk) go(now ? 1 : 120); else { M.wait = was; M.ev.push({ t: B.T + 80, f: () => { M.wait = null; go(1); } }); } } // with a kick, what the day says changes while it's dark
+      if (day >= 0) { const M = B.lm, go = (ms) => { if (B.at == null) B.at = day + 1; boTween(B, B, "at", day + 1, ms); boTween(B, B, "dayA", 1, ms); }; boTween(B, B, "bandA", 1, now ? 1 : 60); if (M.roll) { M.follow = true; B.tw = B.tw.filter((a) => a.o !== B || a.k !== "at"); boTween(B, B, "dayA", 1, 120); } else if (now || !M.blk) go(now ? 1 : 120); else { if (M.wait == null) M.wait = was; M.ev = M.ev.filter((e) => !e.day); M.ev.push({ day: 1, t: B.T + (M.dark > 0.6 ? 0 : 80), f: () => { M.wait = null; go(1); } }); } } // wheeled over, the page says the day the light's on; coming on, it changes while it's dark
       else { boTween(B, B, "dayA", 0, ms); boTween(B, B, "bandA", 0, ms); boTween(B, B, "at", B.today + 1, ms, 0, () => { if (B.day < 0 && B.scrub == null) B.at = null; }); }
       boDid(B);
     }
@@ -10480,7 +10500,6 @@ window.SND = (function () {
     window.scrollBy(0, -12);
   }
   // Adding or taking off a task mid-week: said once, when it happens
-  const lbTaskNote = () => { if (lbOn() && lbWeek().today > 0) toast("Counts for points from Monday"); };
   // Settings, You and the challenge, Head to head
   function lbSettings() {
     const three = !!duo2, sw = (k, name, on) => '<li><span><b>' + name + '</b></span><button class="switch' + (swJust === k ? (on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + on + '" aria-label="' + name + '" data-action="' + k + '"><i></i></button></li>';
@@ -17303,14 +17322,14 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "del-habit": { // past days keep counting it
         const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === el.dataset.id);
         removeTask(el.dataset.id); save("settings"); render(true);
-        if (h) toast(lbOn() && lbWeek().today > 0 ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
+        if (h) toast(lbOn() && lbWeek().today > 0 && !(h.addedOn > lbWeek().week) ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
         break;
       }
       case "add-auto": { // counts from today, and ticks itself at once if it's already met
         const id = el.dataset.id, d = todayISO(), day = state.days[d];
         addTask(id, TASK_PRESETS.find((h) => h.id === id).name); save("settings"); reTick();
         if (id === "protein" && day) { autoProteinHabit(day, d); save(d); }
-        render(true); lbTaskNote();
+        render(true);
         break;
       }
       case "toggle-step": {
@@ -17606,7 +17625,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       const name = val("new-habit");
       if (!name) return;
       addTask(uid(), name); // counts from today
-      save("settings"); render(true); lbTaskNote();
+      save("settings"); render(true);
       document.getElementById("new-habit").focus();
     }
   });

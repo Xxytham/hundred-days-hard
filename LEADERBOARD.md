@@ -78,7 +78,7 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 - (Food on top since v1.20, and a workout is 3 to 5: see above.)
 - Caps are deliberate: a fifth workout earns nothing, so nobody trains hurt for points. Ties share a place.
 - Everything counted works on an iPhone without a watch. Strongest stays in Stats, How you compare.
-- Guards: at least 3 tasks to join; adding or removing a task counts from the next Monday; a closed week can't be edited; a new best uses the old rule (over 10% needs a second session). Ticks are still on trust. Keep the watch mark on a person's page.
+- Guards: at least 3 tasks to join; a new task counts from the day it's added (v1.27, the owner: "make it so you can still get points for new daily tasks added during the week"; until then from Monday), one in another's place too, but a day is never out of fewer tasks than on Monday, so dropping one counts from the next Monday; a closed week can't be edited; a new best uses the old rule (over 10% needs a second session). Ticks are still on trust. Keep the watch mark on a person's page.
 
 ## How the board talks (owner's feedback on the first drawings)
 

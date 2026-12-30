@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.27 · Rolling Spotlight: it follows you from day to day
+- Leaderboard: once the spotlight's on, it rolls to the day you tap.
+- Under your finger it rolls along.
+- New daily task? It counts for points the day you add it, not from Monday.
+
 ## v1.26 · The Spotlight update: Leaderboard, larger and lit
 - Leaderboard is centered, and the week takes the whole width.
 - Tap a day: lights out, then a spotlight slams on. You feel it too.

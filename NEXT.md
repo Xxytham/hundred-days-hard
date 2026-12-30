@@ -1,6 +1,6 @@
 # The next update
 
-v1.26 (code 141), The Spotlight update, is out. The next one is v1.27, code 142.
+v1.27 (code 142), Rolling Spotlight, is out; v1.26, The Spotlight update, the same day. The next one is v1.28, code 143.
 
 ## Waiting
 
@@ -12,7 +12,8 @@ v1.26 (code 141), The Spotlight update, is out. The next one is v1.27, code 142.
 - **Decided for them in v1.22, theirs to change.** Level scores: both won. Leaving only takes out the one who leaves, and past weeks stay. The heavy pads, the big bar and the belt are gone. Swiping along the chart goes back in the week. A push-up within 8 seconds after a set ended still counts for that set. A new lift asks its weight before it's logged at 0. The Leaderboard tells each thing once; the line above the chart tells it again.
 - **Decided for them in v1.23, theirs to change.** A swap is for today only; next time's picks are what was really done. A heavier (or lighter) set carries on only to sets that were at the same weight last time, so 150, 160, 170 stays a ladder. The plan has no Back any more: the groups on top and the phone's own Back do it. Logging food says nothing extra; the bar and the number do.
 - **The fitness test's red and green slabs:** somebody seeing the app fresh found them out of place next to the new Leaderboard (they had called red with green "christmassy" there). Left as it is; ask.
-- **The spotlight on the Leaderboard (v1.26), decided for them, theirs to change.** The day next door comes on after a moment of dark; two or more away, the lamps between come on on the way there. No sound, only the haptic. Likely final scores aren't on the chart on Sunday. Monday's page of who won stays as it was, narrower. The first version of all this was a drawing they said go to; how the kick feels in the hand and how smooth it is, only a real phone shows, so ask.
+- **The spotlight on the Leaderboard (v1.26, v1.27), decided for them, theirs to change.** It slams on once, then rolls; the numbers turn over as the light crosses from one day to the next. Likely final scores aren't on the chart on Sunday. Monday's page of who won stays as it was, narrower. How the slam feels in the hand, how smooth it rolls and whether the slam is brighter than the rest of the screen, only a real phone shows (asked 2026-12-30).
+- **New tasks count from their day (v1.27), decided for them.** Adding one makes that day out of one more, so it's worth less until it's done. Dropping one without another in its place still changes the points only from Monday. Days from before the update keep their points.
 - **Updates without an install** (needs the owner's go; the idea came from their words, 2026-12-29: "when the app tries to download updates in the background it still creates a pop-up asking to scan"). That's Google Play Protect: it asks for every file it has never seen, and each of our versions is one. Nothing in the app can switch it off, and Google names no way for a maker outside the store. What helps now, once per phone: Play Store, profile picture, Play Protect, Settings, **Improve harmful app detection** on; Google says unknown apps are then sent without asking (whether that skips every scan question isn't written anywhere).
   - The real way out: most versions only change the page (v1.23 and v1.24 changed nothing native), so the app could take in a new page, signed, without Android installing anything: no scan, no Auto Blocker, no install switch, nothing closes. An install stays for versions that change the native side.
   - What has to be right first: the days live in the browser part's storage, tied to where the page is loaded from, so the new page has to open from the same address (try it on a real phone; the simulator can't run the page). Only a page signed with a key of ours. The built-in page stays as the way back when a new one doesn't start.
@@ -33,12 +34,12 @@ v1.26 (code 141), The Spotlight update, is out. The next one is v1.27, code 142.
 
 Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.27 ` and what it's about in one to three words ("v1.27 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.28 ` and what it's about in one to three words ("v1.28 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
-You're making the next update of 100 Days Hard, v1.27.
+You're making the next update of 100 Days Hard, v1.28.
 
 WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>
