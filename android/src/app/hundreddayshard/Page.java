@@ -114,6 +114,9 @@ final class Page {
         if (n > 0) p.edit().putInt("tries", n - 1).commit();
     }
 
+    /** It does count after all. */
+    static synchronized void late(Context c) { prefs(c).edit().putInt("tries", prefs(c).getInt("tries", 0) + 1).commit(); }
+
     /** The one before it again, for good. That version is known about once more, but left out. */
     static synchronized long back(Context c) {
         SharedPreferences p = prefs(c);

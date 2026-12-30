@@ -162,6 +162,7 @@ public class MainActivity extends Activity {
              *  left to close, or it could go round for ever. */
             @Override
             public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail why) {
+                if (early && page != 0 && page == Page.on(MainActivity.this)) { early = false; Page.late(MainActivity.this); } // left before it said anything, and it went down all the same
                 long now = SystemClock.elapsedRealtime();
                 if (now - goneAt < 60000) return false;
                 goneAt = now;
@@ -217,6 +218,7 @@ public class MainActivity extends Activity {
 
     private static volatile int empties = 0;
     private boolean died = false; // the page's process went: that counts against a page that hasn't said it's up
+    private boolean early = false; // this start doesn't count against it: it was left before it could say so
 
     /** What's logged didn't come up with the page, which did nothing then. It opens again, a little later each time. After the fifth time it's really gone, and the page starts afresh. */
     private void empty() {
@@ -276,7 +278,7 @@ public class MainActivity extends Activity {
         super.onStop();
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
-        if (!loaded && !died && doubtful()) Page.early(this);
+        if (!loaded && !died && !early && doubtful()) { early = true; Page.early(this); }
         root.postDelayed(MainActivity::turned, 4000); // taken in already, and its page was closed before it could take over. By then the page has said what's going
         io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
     }
