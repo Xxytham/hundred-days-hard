@@ -5407,7 +5407,7 @@ window.SND = (function () {
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
     if (view === "history") { stampsDraw(main); drawNew(); }
     drawStrip(); edges();
-    if (view === "race") { if (duo) raceDraw(); else introDraw(); lbTick(); } else if (hdrBy) hdrSee();
+    if (view === "race") { if (duo) raceDraw(); else introDraw(); lbTick(); } else if (hdrIs) hdrSee();
     if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); ldSoon(); }
     tickPop = "";
   }
@@ -9678,7 +9678,7 @@ window.SND = (function () {
   let hdrBy = null;
   // Another page, a sheet over it, the app put away: the screen goes back to normal at once; and comes back with the page
   function hdrSee() { if (hdrIs && !hdrBy && (view !== "race" || !sheet.hidden || document.hidden)) hdrSoft(false); const B = endT ? endT.B : view === "race" && sheet.hidden ? bo : null; if (hdrBy && hdrBy !== B) { const box = hdrBy.cv && hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; hdrSoft(false); } if (B && B.cv && B.cv.isConnected && B.g && !B.raf && hdrCan()) boPaint(B); }
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (hdrBy) { const box = hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; hdrSoft(false); } if (bo && bo.run) boGone(); } else if (view === "race") { raceAt = Date.now(); render(); } else hdrSee(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { if (hdrBy) { const box = hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; } hdrSoft(false); if (bo && bo.run) boGone(); } else if (view === "race") { raceAt = Date.now(); render(); } else hdrSee(); });
   window.addEventListener("resize", () => { raceWide = 0; raceKept = null; if (view === "race") render(); });
   if (document.fonts && document.fonts.load) Promise.all(["500 14px 'Schibsted Grotesk'", "800 14px 'Schibsted Grotesk'"].map((f) => document.fonts.load(f))).then(() => { raceKept = null; if (view === "race") render(); }).catch(() => {}); // the words on the chart, once their font is in
 

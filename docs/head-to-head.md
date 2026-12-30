@@ -13,6 +13,7 @@ The owner: "center and enlarge the leaderboard", then "a dramatic spotlight that
 - **Only the light makes anything brighter.** `lampLines()` draws each line once more fully lit and keeps it as far as the light reaches (`lampMake()`, worked out once for this size); names in the light are lit too. No column, no edge, nothing new at the ends (`boTip()` is a thicker tip).
 - **The beam has a canvas of its own** (`.bo-lamp`), behind the page and up to the top of the screen. After the kick only the dust moves, 5 s, and only that canvas is drawn again; then nothing is.
 - On white the room goes darker instead, or no light would show; `.bo.lit` makes the grey words a little stronger meanwhile.
+- **Brighter than white:** a picture at the bang only (`lampHit()`), and the window's HDR colours stay on while a lamp's lit, so the screen doesn't change twice. Off with the page: another tab, a sheet over it, the app away (`hdrSee()`).
 - **In the hand:** `throw`, `row` for each lamp on the way, `chunk` as it's on, `flick` under a finger, `dark` for off (`docs/feel.md`).
 
 ## Since v1.22: the leaderboard's own screen, for two or three
