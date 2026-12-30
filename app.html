@@ -9672,8 +9672,8 @@ window.SND = (function () {
     const stand = (e, day) => Math.max(e.w / 2 + 2, Math.min(right - e.w / 2, likely(e.p) ? X(day + 0.5) : Math.min(X(day + 0.5), X(e.p.t) - 4))), l = o.map(({ p, w }) => ({ p, w }));
     // Where they belong on the day the light's going to
     l.forEach((e) => { e.x = stand(e, M.on); const x1 = e.x - e.w / 2, S = []; for (let i = 0; i <= 8; i++) S.push(x1 + (e.w * i) / 8); e.S = S; e.m = ly(e.p, e.x); e.k = Math.max(-0.85, Math.min(0.85, (ly(e.p, x1 + e.w) - ly(e.p, x1)) / e.w)); e.cos = 1 / Math.sqrt(1 + e.k * e.k); e.half = (h * 0.42) / e.cos; const off = (sd) => Math.max(0, ...S.map((x) => sd * (ly(e.p, x) - (e.m + e.k * (x - e.x))))) + e.half + 4 / e.cos; e.up = e.m - off(-1); e.dn = e.m + off(1); });
-    l.sort((a, b) => a.m - b.m || !!b.p.me - !!a.p.me); // the highest first; two lines that all but touch keep the order they had
-    const had = M.no || [], at = (e) => had.indexOf(e.p.kid); for (let i = 1; i < l.length; i++) if (at(l[i]) >= 0 && at(l[i]) < at(l[i - 1]) && l[i].m - l[i - 1].m < 5 * z) l.splice(i - 1, 2, l[i], l[i - 1]);
+    l.sort((a, b) => a.m - b.m || !!b.p.me - !!a.p.me); // the highest first; two that lie on each other keep the order they had
+    const had = M.no || [], at = (e) => had.indexOf(e.p.kid); for (let i = 1; i < l.length; i++) if (at(l[i]) >= 0 && at(l[i]) < at(l[i - 1]) && l[i].m - l[i - 1].m < 1.2 * z) l.splice(i - 1, 2, l[i], l[i - 1]);
     if (had.length === l.length) l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (at(a) > at(b)) M.sw[a.p.kid + "|" + b.p.kid] = 1; })); if (had.join() !== l.map((e) => e.p.kid).join()) l.forEach((e, i) => { if (e.p.nl) { e.p.nl.y0 = e.p.nl.y; e.p.nl.d = Math.sign(i - at(e)); } }); M.no = l.map((e) => e.p.kid);
     const swaps = (a, b) => M.sw[a.p.kid + "|" + b.p.kid] || M.sw[b.p.kid + "|" + a.p.kid];
     const n = l.length, clear = (e, y, q, over) => e.S.every((x) => { const t = y + e.k * (x - e.x), v = ly(q.p, x); return over ? v < t - e.half * 0.55 : v > t + e.half * 0.55; }), low = (e, y) => e.S.every((x) => y + e.k * (x - e.x) + e.half < floor - 1), pile = [l[0]];
