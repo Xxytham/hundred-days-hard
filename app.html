@@ -6616,18 +6616,17 @@ window.SND = (function () {
     return !o || (noteAway === o.k && !updBusy()) ? "" : noteHTML(o);
   }
   // It comes in from above and the page makes room; one that's already there is left alone. Taps wait until it has settled.
-  let noteShown = "", noteMoves = 0;
+  let noteShown = "", noteMoves = 0, noteFrom = -1e9, noteH = 0;
+  const noteMove = (el, at) => [...main.children].forEach((x) => { x.animate([{ transform: "translateY(" + (x === el ? -noteH - 30 : -noteH) + "px)" }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" }).currentTime = at; });
   function noteIn() {
     const el = document.getElementById("update-banner"), k = el ? el.dataset.k : "";
-    if (k === noteShown) return;
+    if (k === noteShown) { const at = performance.now() - noteFrom; if (el && at < 420 && !el.getAnimations().length) noteMove(el, at); return; } // drawn again on the way in: it goes on from where it was
     const was = noteShown; noteShown = k;
     if (!el || was) return;
     const h = el.offsetHeight + (parseFloat(getComputedStyle(main).rowGap) || 0);
     if (window.scrollY > 40) { window.scrollBy(0, h); return; } // reading further down: nothing moves
     if (reduceMotion || !el.animate) return;
-    noteMoves = Date.now() + 420;
-    const go = { duration: 420, easing: "cubic-bezier(0.2, 0.9, 0.25, 1)" };
-    [...main.children].forEach((x) => x.animate([{ transform: "translateY(" + (x === el ? -h - 30 : -h) + "px)" }, { transform: "none" }], go));
+    noteFrom = performance.now(); noteMoves = Date.now() + 420; noteH = h; noteMove(el, 0);
     buzz("tick");
   }
   function noteOut(el, side) {
