@@ -5291,8 +5291,8 @@ window.SND = (function () {
     open: "r42 c88", close: "f62 c40", grab: "l55 c52@15", drop: "d58", ok: "c55 c96@65", undo: "l60", no: "l82 l82@60 l82@60", full: "r48 c94", wait: "R62",
     // Now: the marker on a task, and through a day
     mark: "t58 c98@46", stroke: "h44:280", cross: "d100", scraps: "c58 t42@50 t32@60 t24@75", tear: () => (Math.random() < 0.5 ? "l" : "t") + pc(22 + Math.random() * 44), rip: "f92 t52@12",
-    // the leaderboard's lamp: the switch is thrown, it slams on in a big room (a click, the weight, the latch, the room), on under a finger, and off. Rolling is silent
-    throw: "c66 l30@42", chunk: "c100 d100@20 c62@54 l50@66 l38@60 l28@58 l19@56", flick: "c74 l34@32", dark: "c62 l30@54",
+    // the leaderboard's lamp: the switch is thrown, it slams on in a big room (a click, the weight, the latch, the room), on under a finger, and off. Rolling is silent; then a tiny one for each name that snaps in
+    throw: "c66 l30@42", chunk: "c100 d100@20 c62@54 l50@66 l38@60 l28@58 l19@56", flick: "c74 l34@32", dark: "c62 l30@54", peg: "t36",
     // steel and rubber. w: a plate's weight against the heaviest, p: how hard, k: how large
     plate: (o) => "c" + pc(52 + 46 * o.w) + (o.w > 0.4 ? " l" + pc(50 * o.w) + "@10" : ""), rack: "c94 c62@50", knock: "c86", stamp: (o) => "d" + pc(84 * (o.k || 1)) + " l44@15", slab: (o) => "d" + pc(42 + 58 * (o.p || 0.5)),
     slam: (o) => "d" + pc(62 + 50 * o.p) + (o.gold ? " t74@30 t62@46 t52@56 t42@68 t30@86" : " t44@30"), rested: "d96 d96@120",
@@ -9682,16 +9682,16 @@ window.SND = (function () {
     l.forEach((e) => (e.hv = e.y + (e.up1 == null && e.y > e.m ? 6 : -6 - 4 * (e.up1 || 0)) * z)); l.slice().sort((a, b) => (a.up1 || 0) - (b.up1 || 0) || a.y - b.y).forEach((e, i) => (e.no = i)); if (M.arr == null && (!M.roll || Math.abs(M.x - M.on) < 0.03)) M.arr = B.T;
     // And where they are. They drift to a spot just off their place, and hover there till the light has stopped; then each is drawn in,
     // faster and faster, and stops dead, one after the other, and a stack closes up (the owner: "sort of snap into their final places so it feels more solid")
-    const going = M.nm; M.nm = false; l.forEach((e, i) => {
+    const going = M.nm, snap = (e, N) => Math.max(66, 7 * Math.abs(e.y - N.y)); M.nm = false; l.forEach((e, i) => {
       const p = e.p; if (p.nk !== "lamp") { p.nk = "lamp"; p.nl = null; p.na = reduceMotion || (M.a > 0.9 && !M.roll) ? 1 : 0; if (!p.na) boTween(B, p, "na", 1, 160, 0, null, linE); }
       if (!p.nl || reduceMotion) p.nl = { y: e.y, v: 0, k: e.k, y0: e.y, d: 0, bx: 0, t: B.T, to: e.y, st: 0, s: 1 };
       const N = p.nl, dt = going ? Math.max(0, B.T - N.t) / 1000 : 0; N.t = B.T; if (Math.abs(N.to - e.y) > 0.3) Object.assign(N, { to: e.y, st: 1, s: 1, fy: N.y, fv: N.v, fk: N.k, t1: B.T, T: (400 + 2.4 * Math.abs(e.hv - N.y)) * (M.w === 20 ? 0.75 : 1) + 35 * (e.y < N.y ? i : n - 1 - i) }); // going up the highest leads, going down the lowest. Never hurried: 4 px a frame at most
       if (N.st === 1) {
         const T = N.T, u = Math.min(1, (B.T - N.t1) / T), U = u * u, W = U * u, a = 2 * W - 3 * U + 1; N.y = N.fy * a + N.fv * T * (W - 2 * U + u) + e.hv * (1 - a); N.v = u >= 1 ? 0 : (N.fy - e.hv) * ((6 * U - 6 * u) / T) + N.fv * (3 * U - 4 * u + 1); N.k = N.fk * a + e.k * (1 - a);
         const near = l.filter((x) => x !== e && x.p.nl && swaps(e, x)), wide = Math.max(0, ...near.map((x) => ((e.w + x.w) / 2 + 6) * (x.p.nl.d ? 0.5 : 1))), far = e.hv - N.y0, arc = N.d && wide && Math.abs(far) > 4 ? N.d * wide * Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, (N.y - N.y0) / far))), 0.45) : 0; N.bx += (arc - N.bx) * (1 - Math.exp(-dt / 0.04)); // the one going up keeps to the left, the one going down to the right
-        if (M.arr != null && !near.length && u >= 1 && !l.some((x) => x.no < e.no && x.p.nl && (x.p.nl.st === 1 || B.T - (x.p.nl.sn || -1e9) < 50))) Object.assign(N, { st: 2, sn: B.T, t0: B.T, a: N.y, ka: N.k, ba: N.bx, ms: Math.max(66, 7 * Math.abs(e.y - N.y)) });
+        if (M.arr != null && !near.length && u >= 1 && !l.some((x) => x !== e && x.p.nl && ((x.no < e.no && x.p.nl.st === 1) || (x.p.nl.ld || -1e9) + 62 > B.T + snap(e, N)))) Object.assign(N, { st: 2, ld: B.T + snap(e, N), t0: B.T, a: N.y, ka: N.k, ba: N.bx, ms: snap(e, N) });
       }
-      if (N.st === 2) { const u = Math.min(1, (B.T - N.t0) / N.ms), f = Math.pow(u, 2.2); N.y = N.a + (e.y - N.a) * f; N.k = N.ka + (e.k - N.ka) * f; N.bx = N.ba * (1 - f); if (u >= 1) Object.assign(N, { st: 3, t0: B.T, y: e.y, k: e.k, bx: 0, v: 0 }); }
+      if (N.st === 2) { const u = Math.min(1, (B.T - N.t0) / N.ms), f = Math.pow(u, 2.2); N.y = N.a + (e.y - N.a) * f; N.k = N.ka + (e.k - N.ka) * f; N.bx = N.ba * (1 - f); if (u >= 1) Object.assign(N, { st: 3, t0: B.T, y: e.y, k: e.k, bx: 0, v: 0 }), bridge && bridge.feel && Date.now() - (B.touched || 0) < 3000 && feel("peg"); } // only where a phone can do it that softly, and never by itself
       if (N.st === 3) { const u = B.T - N.t0; N.s = 1 + 0.07 * Math.exp(-u / 45); if (u > 220) { N.st = 0; N.s = 1; } } // it's felt that it stops
       if (N.st) M.nm = true;
       e.at = p.nl.y; e.cx = stand(e, M.x); });
