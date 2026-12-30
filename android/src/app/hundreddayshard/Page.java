@@ -33,7 +33,10 @@ import java.util.zip.ZipFile;
  * What's logged stays where it is: Android's browser part keeps one storage for every page that comes from the phone itself.
  *
  * A page that doesn't start takes nobody down. It has to say that it's up (up()). When it hasn't twice in a row, or MainActivity has
- * waited long enough, the one before it opens again (back()), and that version is only installed, by a tap.
+ * waited long enough, the one before it opens again (back()).
+ *
+ * One version that doesn't start is left out, and the next one tried. When that doesn't start either, pages don't work here, and everything
+ * is installed again as before (never). One that can't be taken out of its file (unfit) is installed too.
  *
  * In the preferences "page": on = the code of the page in use (0: the one the app was installed with), v = its version, up = it has
  * said it's up, tries = opened since without saying so, was and wasV = the one before, bad = the version that didn't start.
@@ -97,10 +100,12 @@ final class Page {
     /** The page is there and running. */
     static synchronized void up(Context c, long code) {
         SharedPreferences p = prefs(c);
-        if (code != 0 && code == on(c) && (!p.getBoolean("up", false) || p.getInt("tries", 0) > 0)) p.edit().putBoolean("up", true).putInt("tries", 0).commit();
+        if (code != 0 && code == on(c) && (!p.getBoolean("up", false) || p.getInt("tries", 0) > 0)) p.edit().putBoolean("up", true).putInt("tries", 0).remove("bads").commit();
     }
 
     static boolean isUp(Context c) { return on(c) == 0 || prefs(c).getBoolean("up", false) && prefs(c).getInt("tries", 0) == 0; }
+
+    static boolean wasUp(Context c) { return prefs(c).getBoolean("up", false); }
 
     /** Left before it could say anything: that isn't its fault. */
     static synchronized void early(Context c) {
@@ -109,19 +114,28 @@ final class Page {
         if (n > 0) p.edit().putInt("tries", n - 1).commit();
     }
 
-    /** The one before it again, for good. That version is known about once more, but only goes in as an install, by a tap. */
+    /** The one before it again, for good. That version is known about once more, but left out. */
     static synchronized long back(Context c) {
         SharedPreferences p = prefs(c);
         String v = p.getString("v", "");
         long was = p.getLong("was", 0);
         if (was != 0 && (was <= built(c).getLongVersionCode() || !whole(c, was))) was = 0;
-        p.edit().putLong("on", was).putString("v", was == 0 ? "" : p.getString("wasV", "")).putBoolean("up", true).putInt("tries", 0).putString("bad", v).remove("was").remove("wasV").commit();
+        p.edit().putLong("on", was).putString("v", was == 0 ? "" : p.getString("wasV", "")).putBoolean("up", true).putInt("tries", 0).putString("bad", v).putInt("bads", p.getInt("bads", 0) + 1).remove("was").remove("wasV").commit();
         Update.again(c, version(c), p.getString("rel", ""));
         clean(c);
         return was;
     }
 
-    static boolean bad(Context c, String v) { return !v.isEmpty() && v.equals(prefs(c).getString("bad", "")); }
+    /** Didn't start here, so it isn't offered. Unless pages never work here: then it's the install that may. */
+    static boolean bad(Context c, String v) { return !v.isEmpty() && v.equals(prefs(c).getString("bad", "")) && !never(c); }
+
+    private static boolean never(Context c) { return prefs(c).getInt("bads", 0) > 1; }
+
+    /** This version can't be taken in as a page here: it's to be installed. */
+    static void unfit(Context c, String v) { prefs(c).edit().putString("unfit", v).commit(); }
+
+    /** Who signed it. Android 11 only says so when it's asked the old way. */
+    private static Signature[] signers(PackageInfo i) { return i == null ? null : i.signingInfo != null ? i.signingInfo.getApkContentsSigners() : i.signatures; }
 
     // ---------- taking one in ----------
 
@@ -130,7 +144,7 @@ final class Page {
         if (apk == null) return false;
         try (ZipFile z = new ZipFile(apk)) {
             JSONObject o = about(z);
-            return o != null && o.optLong("code") > code(c) && o.optLong("native", Long.MAX_VALUE) <= built(c).getLongVersionCode() && !bad(c, o.optString("v"));
+            return o != null && o.optLong("code") > code(c) && o.optLong("native", Long.MAX_VALUE) <= built(c).getLongVersionCode() && !never(c) && !bad(c, o.optString("v")) && !o.optString("v").equals(prefs(c).getString("unfit", ""));
         } catch (Exception e) {
             return false;
         }
@@ -152,8 +166,9 @@ final class Page {
         if (!fits(c, apk)) throw new IOException("not a page for this phone");
         // Android checks an APK's signature as it installs it. Here nobody does it after us, so it has to be there and be ours
         PackageManager pm = c.getPackageManager();
-        PackageInfo next = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES), now = pm.getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-        Signature[] a = next == null || next.signingInfo == null ? null : next.signingInfo.getApkContentsSigners(), b = now.signingInfo == null ? null : now.signingInfo.getApkContentsSigners();
+        int ask = PackageManager.GET_SIGNING_CERTIFICATES | PackageManager.GET_SIGNATURES;
+        PackageInfo next = pm.getPackageArchiveInfo(apk.getPath(), ask), now = pm.getPackageInfo(c.getPackageName(), ask);
+        Signature[] a = signers(next), b = signers(now);
         if (a == null || b == null || a.length == 0 || !Arrays.equals(a, b) || !c.getPackageName().equals(next.packageName)) throw new Update.Stopped("file");
         JSONObject o;
         long code;

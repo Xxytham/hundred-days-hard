@@ -6525,7 +6525,7 @@ window.SND = (function () {
   const SHARE_URL = "https://xxytham.github.io/hundred-days-hard/get/";
   // What's new in the version you're on: {v, name, about, list}, put in by tools/wrap_page.py from CHANGELOG.md
   const NEWS = null;
-  let update = null, updateNotes = [], updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateRel = null, updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
+  let update = null, updSkip = "", updateNotes = [], updateAbout = "", updateName = "", mineName = "", mineAbout = "", updateWant = false, updateRel = null, updateChecked = 0, updateFailed = false, lastUpdateCheck = 0;
   // One version at a time since v1.9 (there were betas from v1.4.3 on): whatever GitHub calls the latest release.
   const newer = (a, b) => {
     const p = (v) => { const m = String(v || "").match(/^v?(\d+(?:\.\d+)*)/); return m ? m[1].split(".").map(Number) : null; }, x = p(a), y = p(b);
@@ -6560,7 +6560,7 @@ window.SND = (function () {
       const w = relParts(rel); updateAbout = pick ? w.about : ""; updateName = pick ? w.name : ""; updateNotes = pick ? relNotes(rel) : [];
       updateRel = pick ? { v: update, name: updateName, about: updateAbout, url: apk.browser_download_url, size: apk.size || 0, sha: String(apk.digest || "").replace(/^sha256:/, "") } : null;
       if (pick && bridge.updateFound) bridge.updateFound(JSON.stringify(updateRel)); // the phone gets it when that costs the least
-      updRead();
+      updRead(); updSkip = pick && updInfo.bad ? update : ""; if (updSkip) { update = updateRel = null; updateName = updateAbout = ""; updateNotes = []; } // it didn't start on this phone: the next one
       const mine = !pick && String(rel.tag_name).replace(/^v/, "") === bridge.appVersion(); mineName = mine ? w.name : ""; mineAbout = mine ? w.about : "";
       if (bridge.updateSeen) bridge.updateSeen(update || bridge.appVersion()); // so the phone doesn't announce it as well
     } catch (e) { updateFailed = true; }
@@ -6570,7 +6570,7 @@ window.SND = (function () {
 
   // Updating (Update.java). By itself: downloaded over Wi-Fi, and in once the phone has been put down. By a tap: at once, with
   // Android's "Update this app?" where Android still wants one. updInfo = what the phone knows: {auto, quiet,
-  // ready, page: it goes in without an install (Page.java), bad: its page didn't start here, so only an install is left, stop, fresh, told}.
+  // ready, page: it goes in without an install (Page.java), bad: its page didn't start here, so it's left out, stop, fresh, told}.
   let upd = { state: "idle", pct: 0 }, updInfo = {};
   const updBusy = () => ["starting", "downloading", "installing", "confirm", "page", "turn"].includes(upd.state);
   function updRead() { try { updInfo = bridge && bridge.updateInfo ? JSON.parse(bridge.updateInfo()) || {} : {}; } catch (e) { updInfo = {}; } }
@@ -6820,6 +6820,7 @@ window.SND = (function () {
   // Back from the screen that puts it right, or from Android's prompt
   function updateBack() {
     const st = upd.state; updRead();
+    if (st === "turn") { uvTurn(); return; } // left while it was on its way: now the new page can take over
     if (st === "confirm") { watchInstall(); return; }
     if (st !== "stopped" || !upd.went) return;
     clearTimeout(stopT); upd.went = false;
@@ -8900,16 +8901,17 @@ window.SND = (function () {
     }));
     lb.busy = false;
     const got = l.filter((x) => linksAll().includes(x.D)); if (!got.length) return l[0].r; // left meanwhile
-    lb.fail = !got.some((x) => x.r.ok);
+    lb.fail = !got.some((x) => x.r.ok); let boxed = false;
     got.filter((x) => x.r.ok && !x.r.gone).forEach((x) => { const { D, r, box, sig } = x;
       const off = r.now - Date.now(); lb.at = Date.now(); lb.skew = Math.abs(off) > 20000 && Math.abs(off) < 8 * 86400000 ? off : 0; lbWk = null; if (lbWeek().week !== m.week) lb.again = true; // the clock here was off: that was the wrong week's box
-      if (box) { D.n = x.n; D.wrote = Date.now(); lbSent.set(D, sig); }
+      if (box) { D.n = x.n; D.wrote = Date.now(); lbSent.set(D, sig); boxed = true; }
       const T = r.box ? cleanBox(unseal(from64(D.key), r.box)) : null;
       if (T && T.v === 1 && T.s === 1 - D.s && T.n >= ((D.them || {}).n || 0)) { x.news = !D.them || T.n > D.them.n; D.them = T; D.name = T.name; delete D.wait; rulesAgree(D); } // an older box handed over again is ignored
       duoKeep(); mateGot(D, r.live, r.now);
     });
     got.filter((x) => x.r.gone).forEach((x) => duoOver(x.D, (x.D.name || "Them") + (duo2 ? " left" : " left the head to head")));
     if (!duo) return { ok: true, gone: true };
+    if (boxed) duoNative(); // what the phone goes on from with the app closed is always the last one sent
     const ok = got.some((x) => x.r.ok);
     drawStrip(); lbDraw(true); if (view === "race") { if (sheet.hidden) render(); } else idle(raceWarm); partyNoted();
     if (ok) setTimeout(lbMaybe, 50); if (got.some((x) => x.news)) pushWidget(); // their points are on the home screen too
@@ -12873,7 +12875,7 @@ window.SND = (function () {
     if (isWebApp) return stRow("updates", "Updates", "Automatic", "");
     if (!bridge || !bridge.appVersion) return "";
     const ver = bridge.appVersion(), up = !!update, w = up && (upd.state === "stopped" ? upd.says : upd.state === "idle" ? updInfo.stop : null), can = !bridge.canInstallUpdates || bridge.canInstallUpdates(), auto = updInfo.auto !== false, l = up ? updateNotes : NEWS && NEWS.v === ver ? NEWS.list : [], name = up ? updateName : (NEWS && NEWS.v === ver && NEWS.name) || mineName;
-    return '<div class="set-one" id="st-updates">' + uvHead(up ? update : ver, up ? "Ready" + (updSize() ? ", " + updSize() : "") : updateFailed ? "Couldn't check for updates" : "Up to date") +
+    return '<div class="set-one" id="st-updates">' + uvHead(up ? update : ver, up ? "Ready" + (updSize() ? ", " + updSize() : "") : updateFailed ? "Couldn't check for updates" : updSkip ? updSkip + " didn't start on this phone" : "Up to date") +
       '<div class="uv-foot">' + (up ? (w ? uvStop(w, true) : updBusy() ? uvKey("update-see", "See update") : uvKey("get-update", "Update")) : updateFailed ? uvKey("check-update", "Try again", true) : "") + "</div>" +
       '<div class="st-group">' + stRow("autoup", "Update automatically", "", "", { sw: { action: "auto-update", v: auto ? "off" : "on", on: auto } }) + "</div>" +
       (auto && !can ? uvKey("allow-updates", "Allow installs", true) : "") + (l.length ? '<div class="uv-l">' + (name ? "<h2>" + esc(name) + "</h2>" : "") + uvNotes(l, !up) + "</div>" : "") + "</div>";

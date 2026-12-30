@@ -54,9 +54,7 @@ final class Duo {
             for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD) || k.startsWith(SENT)) e.remove(k); // TOLD_LIVE and SENT_AT begin the same
             e.apply();
         } else {
-            File t = new File(c.getNoBackupFilesDir(), "duo.json.new");
-            try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return; }
-            t.renameTo(file(c)); // whole or not at all
+            if (!write(c, json)) return;
             try { // the page has just sent these itself
                 SharedPreferences.Editor e = prefs(c).edit();
                 for (JSONObject d : each(json)) if (d.optJSONObject("box") != null) e.putString(SENT + ":" + d.optString("id"), Today.today() + d.getJSONObject("box").optJSONArray("days")).putLong(SENT_AT + ":" + d.optString("id"), System.currentTimeMillis());
@@ -87,7 +85,7 @@ final class Duo {
         try {
             if (MainActivity.visible || !on(c)) return;
             boolean say = Note.may(c) && java.time.LocalTime.now().getHour() < 22 && !Today.quiet(Today.read(c)); // no cheer at night: the next one in the morning says it
-            for (JSONObject d : kept(c)) check(c, d, say);
+            for (JSONObject d : kept(c)) if (!MainActivity.visible) check(c, d, say); // the page is up again: it sends its own
         } catch (Exception ignored) { }
     }
 
@@ -109,10 +107,14 @@ final class Duo {
             JSONObject s = Today.read(c);
             Today.roll(s);
             JSONArray tasks = s.optJSONArray("tasks");
-            int all = tasks == null ? 0 : tasks.length(), done = Left.done(s), of = e.optInt(1) > 0 ? e.optInt(1) : all >= 3 ? all : 0;
+            int all = tasks == null ? 0 : tasks.length(), done = Left.done(s), of = e.optInt(1), first = 0;
+            for (int k = 0; k < i && first == 0; k++) first = days.getJSONArray(k).optInt(1); // never out of fewer tasks than the week began with, as in the page
+            if (of == 0 && all >= 3) of = Math.max(all, first);
+            String had = d.getJSONObject("box").getJSONArray("days").toString();
             if (of > 0) e.put(0, Math.max(e.optInt(0), Math.min(of, done))).put(1, of);
             if (s.optBoolean("food", true) && Today.num(s, "kcal") > 0) e.put(4, Today.met(s).contains("calories") ? 5 : 2);
             String sig = Today.today() + days, id = d.optString("id");
+            if (!days.toString().equals(had)) keep(c, id, had, days); // tomorrow starts from here, or today would be gone from it
             if (sig.equals(prefs(c).getString(SENT + ":" + id, "")) && now - prefs(c).getLong(SENT_AT + ":" + id, 0) < AGAIN) return null;
             return o.put("n", Math.max(o.optLong("n") + 1, at / 1000)).put("at", at);
         } catch (Exception e) {
@@ -120,11 +122,30 @@ final class Duo {
         }
     }
 
+    /** Today's part, written down in the box the page left. Not if the page has left another one meanwhile. */
+    private static synchronized void keep(Context c, String id, String had, JSONArray days) throws Exception {
+        List<JSONObject> l = kept(c);
+        for (JSONObject x : l) {
+            JSONObject b = x.optJSONObject("box");
+            if (!x.optString("id").equals(id) || b == null || !b.getJSONArray("days").toString().equals(had)) continue;
+            b.put("days", days);
+            write(c, new JSONArray(l).toString());
+            return;
+        }
+    }
+
+    /** Whole or not at all. */
+    private static boolean write(Context c, String json) {
+        File t = new File(c.getNoBackupFilesDir(), "duo.json.new");
+        try (FileOutputStream o = new FileOutputStream(t)) { o.write(json.getBytes(StandardCharsets.UTF_8)); } catch (Exception e) { return false; }
+        return t.renameTo(file(c));
+    }
+
     private static void check(Context c, JSONObject d, boolean say) {
         try {
             long now = System.currentTimeMillis();
             JSONObject o = news(c, d, now);
-            if (o == null && !say) return;
+            if (o == null && !say || MainActivity.visible) return;
             JSONObject r = ask(d, "/two", o == null ? null : seal(d.optString("lock"), o, 2048));
             if (o != null && r != null && r.optBoolean("ok")) prefs(c).edit().putString(SENT + ":" + d.optString("id"), Today.today() + o.getJSONArray("days")).putLong(SENT_AT + ":" + d.optString("id"), now).apply();
             if (!say) return;

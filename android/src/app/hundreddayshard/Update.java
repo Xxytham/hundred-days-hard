@@ -336,7 +336,7 @@ final class Update {
             int n = prefs(c).getInt("puts", 0) + 1;
             prefs(c).edit().putInt("puts", n).commit();
             if (String.valueOf(e.getMessage()).contains("ENOSPC")) stop(c, "room", true);
-            else if (e instanceof Stopped || n > PUTS) stop(c, "file", false);
+            else if (e instanceof Stopped || n >= PUTS) { Page.unfit(c, known(c).optString("v")); prefs(c).edit().putInt("puts", 0).commit(); next(c); } // it's installed instead
             return false;
         }
         prefs(c).edit().putString("from", was).putString("by", "self").commit();
@@ -347,7 +347,7 @@ final class Update {
 
     /** The install, with the app closed. True if it's with Android now. */
     static boolean away(Context c) {
-        if (ready(c) == null || !auto(c) || stopped(c) != null || Page.bad(c, known(c).optString("v"))) return false; // one whose page didn't start only goes in by a tap
+        if (ready(c) == null || !auto(c) || stopped(c) != null || Page.bad(c, known(c).optString("v"))) return false; // one whose page didn't start is left out
         if (page(c)) return turn(c);
         if (!quiet(c) || !free(c)) return false;
         File apk = sound(c);

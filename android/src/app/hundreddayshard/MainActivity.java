@@ -199,7 +199,7 @@ public class MainActivity extends Activity {
     /** Another page is the one to open since a moment ago. Behind something else it opens at once, so it's there when the app comes back. */
     static void turned() {
         MainActivity a = here;
-        if (a != null) a.runOnUiThread(() -> { if (!visible && !a.isDestroyed()) a.turn(); });
+        if (a != null) a.runOnUiThread(() -> { if (!a.isDestroyed() && Page.on(a) != a.page && Update.still(a)) a.turn(); });
     }
 
     /** The screen starts over with the page that's the one to open now, exactly as when the app is opened: a browser part of its own, never
@@ -218,19 +218,22 @@ public class MainActivity extends Activity {
     private static volatile int empties = 0;
     private boolean died = false; // the page's process went: that counts against a page that hasn't said it's up
 
-    /** What's logged didn't come up with the page, which did nothing then. It opens again, a little later each time; a page taken in
-     *  without an install makes way for the one before it on the way. After the fifth time it's really gone, and the page starts afresh. */
+    /** What's logged didn't come up with the page, which did nothing then. It opens again, a little later each time. After the fifth time it's really gone, and the page starts afresh. */
     private void empty() {
         int n = ++empties;
-        if (n == 3 && page != 0) Page.back(this);
+        if (Page.wasUp(this)) Page.early(this); // a page that has worked here isn't to blame. One that never has makes way as it opens for the third time
+        if (n == 5) getSharedPreferences("app", MODE_PRIVATE).edit().remove("backupUri").commit(); // it starts afresh: its backup is a new file, and the last whole one stays
         root.postDelayed(() -> { if (!isDestroyed()) turn(); }, 60L * n * n);
     }
+
+    /** The page that's open was taken in without an install, and hasn't said it's up yet. One that's only waiting to be opened isn't judged. */
+    private boolean doubtful() { return page != 0 && page == Page.on(this) && !Page.isUp(this); }
 
     /** It hasn't said it's up. While the app is on the screen that's its last chance: the one before it opens again. */
     private final Runnable waiting = new Runnable() {
         @Override
         public void run() {
-            if (isDestroyed() || Page.isUp(MainActivity.this)) return;
+            if (isDestroyed() || !doubtful()) return;
             if (!visible) { root.postDelayed(this, PAGE_WAIT); return; }
             Page.back(MainActivity.this);
             turn();
@@ -273,8 +276,8 @@ public class MainActivity extends Activity {
         super.onStop();
         // Gone before the page could say what's going. Not when it's this app that came up over it (onRenderProcessGone)
         if (!loaded) io.execute(() -> { if (!visible) Live.back(this); });
-        if (!loaded && !died && !Page.isUp(this)) Page.early(this);
-        io.execute(() -> { if (Page.on(this) != page && Update.still(this)) turned(); }); // taken in already, and its page was closed before it could take over
+        if (!loaded && !died && doubtful()) Page.early(this);
+        root.postDelayed(MainActivity::turned, 4000); // taken in already, and its page was closed before it could take over. By then the page has said what's going
         io.execute(() -> { if (!visible) Update.left(this); }); // an update that's here goes in about a minute from now, once the screen is off
     }
 
@@ -293,7 +296,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         visible = true;
-        if (!Page.isUp(this)) { root.removeCallbacks(waiting); root.postDelayed(waiting, PAGE_WAIT); }
+        if (doubtful()) { root.removeCallbacks(waiting); root.postDelayed(waiting, PAGE_WAIT); }
         io.execute(() -> { if (visible) Live.away(this); }); // the workout's own screen has it now, unless it's been left again by the time this runs
         if (loaded) js("window.__onResume && window.__onResume()");
     }
@@ -500,12 +503,22 @@ public class MainActivity extends Activity {
                     updateState("page", 100, null);
                     if (!before.isEmpty()) Update.keep(this, before);
                     String was = Update.installed(this);
-                    Page.take(this, apk, rel);
-                    Update.prefs(this).edit().putString("from", was).putString("by", "tap").commit();
-                    Update.replaced(this);
-                    updating = false;
-                    updateState("turn", 100, null);
-                    return;
+                    boolean in = false;
+                    try {
+                        Page.take(this, apk, rel);
+                        in = true;
+                    } catch (Exception e) {
+                        if (String.valueOf(e.getMessage()).contains("ENOSPC")) throw e;
+                        Page.unfit(this, new JSONObject(rel).optString("v")); // not on this phone: installed, as before v1.30
+                    }
+                    if (in) {
+                        Update.prefs(this).edit().putString("from", was).putString("by", "tap").commit();
+                        Update.replaced(this);
+                        updating = false;
+                        updateState("turn", 100, null);
+                        turned(); // left meanwhile
+                        return;
+                    }
                 }
                 if (!getPackageManager().canRequestPackageInstalls()) throw new Update.Stopped(Stop.who(this, PackageInstaller.STATUS_FAILURE, "", "", false)); // the switch, or what keeps it off
                 updateState("installing", 100, null);
