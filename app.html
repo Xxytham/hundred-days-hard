@@ -9577,9 +9577,9 @@ window.SND = (function () {
   //   B.lm = { on: the day it's over or on its way to (-1: off), x, v: where it stands (0 Monday) and how fast it goes, w: how hard it's
   //   pushed, lean, leanV: how far it nods, roll: it's on its way, follow: the page goes by where it is, a: how bright, env: what the
   //   brightness is doing, ev: what's still to come, em: what's cooling, du: dust in the whole room, dark: 0 to 1, fl: the flash,
-  //   wait: the day the page still says until it's dark, nm: a name's still on its way to where it stands, no: the order the names are in }. All by the chart's clock, B.T
+  //   wait: the day the page still says until it's dark, nm: a name's still on its way to where it stands, no: the order the names are in, sw: the ones changing places }. All by the chart's clock, B.T
   let LAMP = null; const lampTmp = document.createElement("canvas"), lampMsk = document.createElement("canvas");
-  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, nm: false, no: null, fl: null, wait: null, cv: null, live: 0 });
+  const lampNew = () => ({ on: -1, x: 0, v: 0, w: 9.5, lean: 0, leanV: 0, roll: false, follow: false, a: 0, env: null, ev: [], em: [], du: [], dT: -1e9, dG: 0, bT: -1e9, dark: 0, blk: false, nm: false, no: null, sw: {}, fl: null, wait: null, cv: null, live: 0 });
   const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.roll || B.lm.env || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
   // The light over one day, worked out once for this size of chart. air: what the beam itself shows; hit: what a line in it catches, a lot more
   function lampMake(w, high) {
@@ -9621,7 +9621,7 @@ window.SND = (function () {
     if (quick || B.end) { on(0.9, 0.4); feel("flick"); } else { lampBlack(B, true); feel("throw"); M.ev.push({ t: B.T + 150, f: () => { on(2.1, 1); feel("chunk"); } }); } boRun(B);
   }
   // As it stands, at once: on the way in or out of the page, or in the middle of something else
-  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.nm = false; M.no = null; B.l.forEach((p) => (p.nl = null)); }
+  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); if (d >= 0) M.x = d; M.v = M.lean = M.leanV = 0; M.roll = M.follow = false; M.a = d < 0 ? 0 : 1; M.env = null; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.nm = false; M.no = null; M.sw = {}; B.l.forEach((p) => (p.nl = null)); }
   // What's going on now: 0 nothing, 1 only dust, 2 the light too
   function lampTick(B, dt) {
     const M = B.lm; if (!M) return 0; const due = M.ev.filter((e) => e.t <= B.T); M.ev = M.ev.filter((e) => e.t > B.T); due.forEach((e) => e.f()); let live = M.ev.length ? 2 : 0;
@@ -9663,23 +9663,33 @@ window.SND = (function () {
   }
   // Whose line it is, while there's light: each name stands in the beam, along its own line, and goes where the beam goes (the owner,
   // v1.27: "make it so those names are sliding with the spotlight"). Over the highest, under the lowest, between two where there's room;
-  // the ones without room stand over the highest, in their order. What a name changes sides for, it glides
+  // the ones without room stand over the highest, in their order. Where they'll stand is known as soon as the lamp's on its way: the beam
+  // carries them across, and meanwhile they float there, unhurried, one a little after the other ("arranging themselves calmly and
+  // floating into position"). Those that change places go round each other
   function lampNames(B, o, X, Y, floor, top, col, dots, al) {
-    const g = B.g, M = B.lm, z = B.z, K = boKit(), h = 14.5 * z, c = X(M.x + 0.5), right = B.W - 3 - (dots ? boEnds(B, B.l.filter((p) => p.a > 0.02), Y, floor).w + 9 : 0);
-    const ly = (p, x) => { const d = Math.max(0, Math.min(7, (x / B.PW) * 7)); return Y(d > p.t && p.fin != null && B.finA > 0.5 ? boRead(B, p, d) : boVal(B, p, Math.min(d, p.t))); }; boFont(B, 15, 650);
-    const l = o.map(({ p, w }) => ({ p, w, x: Math.max(w / 2 + 2, Math.min(right - w / 2, d7(p) ? c : Math.min(c, X(p.t) - 4))) })); function d7(p) { return p.fin != null && B.finA > 0.5; }
-    l.forEach((e) => { const x1 = e.x - e.w / 2, S = []; for (let i = 0; i <= 8; i++) S.push(x1 + (e.w * i) / 8); e.S = S; e.m = ly(e.p, e.x); e.k = Math.max(-0.85, Math.min(0.85, (ly(e.p, x1 + e.w) - ly(e.p, x1)) / e.w)); e.cos = 1 / Math.sqrt(1 + e.k * e.k); e.half = (h * 0.42) / e.cos; const off = (sd) => Math.max(0, ...S.map((x) => sd * (ly(e.p, x) - (e.m + e.k * (x - e.x))))) + e.half + 4 / e.cos; e.up = e.m - off(-1); e.dn = e.m + off(1); });
-    l.sort((a, b) => a.m - b.m || !!b.p.me - !!a.p.me); // the highest first; two lines that all but touch keep the order they had, or the names would run through each other
-    const had = M.no || [], at = (e) => had.indexOf(e.p.kid); for (let i = 1; i < l.length; i++) if (at(l[i]) >= 0 && at(l[i]) < at(l[i - 1]) && l[i].m - l[i - 1].m < 5 * z) l.splice(i - 1, 2, l[i], l[i - 1]); M.no = l.map((e) => e.p.kid); if (had.length === l.length) l.forEach((e, i) => { if (had[i] !== e.p.kid && e.p.nl) { e.p.nl = null; e.p.na = 0; boTween(B, e.p, "na", 1, 160, 0, null, linE); } });
+    const g = B.g, M = B.lm, z = B.z, K = boKit(), h = 14.5 * z, least = h * 0.82, right = B.W - 3 - (dots ? boEnds(B, B.l.filter((p) => p.a > 0.02), Y, floor).w + 9 : 0), likely = (p) => p.fin != null && B.finA > 0.5;
+    const ly = (p, x) => { const d = Math.max(0, Math.min(7, (x / B.PW) * 7)); return Y(d > p.t && likely(p) ? boRead(B, p, d) : boVal(B, p, Math.min(d, p.t))); }; boFont(B, 15, 650);
+    const stand = (e, day) => Math.max(e.w / 2 + 2, Math.min(right - e.w / 2, likely(e.p) ? X(day + 0.5) : Math.min(X(day + 0.5), X(e.p.t) - 4))), l = o.map(({ p, w }) => ({ p, w }));
+    // Where they belong on the day the light's going to
+    l.forEach((e) => { e.x = stand(e, M.on); const x1 = e.x - e.w / 2, S = []; for (let i = 0; i <= 8; i++) S.push(x1 + (e.w * i) / 8); e.S = S; e.m = ly(e.p, e.x); e.k = Math.max(-0.85, Math.min(0.85, (ly(e.p, x1 + e.w) - ly(e.p, x1)) / e.w)); e.cos = 1 / Math.sqrt(1 + e.k * e.k); e.half = (h * 0.42) / e.cos; const off = (sd) => Math.max(0, ...S.map((x) => sd * (ly(e.p, x) - (e.m + e.k * (x - e.x))))) + e.half + 4 / e.cos; e.up = e.m - off(-1); e.dn = e.m + off(1); });
+    l.sort((a, b) => a.m - b.m || !!b.p.me - !!a.p.me); // the highest first; two lines that all but touch keep the order they had
+    const had = M.no || [], at = (e) => had.indexOf(e.p.kid); for (let i = 1; i < l.length; i++) if (at(l[i]) >= 0 && at(l[i]) < at(l[i - 1]) && l[i].m - l[i - 1].m < 5 * z) l.splice(i - 1, 2, l[i], l[i - 1]);
+    if (had.length === l.length) l.forEach((a, i) => l.slice(i + 1).forEach((b) => { if (at(a) > at(b)) M.sw[a.p.kid + "|" + b.p.kid] = 1; })); if (had.join() !== l.map((e) => e.p.kid).join()) l.forEach((e, i) => { if (e.p.nl) { e.p.nl.y0 = e.p.nl.y; e.p.nl.d = Math.sign(i - at(e)); } }); M.no = l.map((e) => e.p.kid);
+    const swaps = (a, b) => M.sw[a.p.kid + "|" + b.p.kid] || M.sw[b.p.kid + "|" + a.p.kid];
     const n = l.length, clear = (e, y, q, over) => e.S.every((x) => { const t = y + e.k * (x - e.x), v = ly(q.p, x); return over ? v < t - e.half * 0.55 : v > t + e.half * 0.55; }), low = (e, y) => e.S.every((x) => y + e.k * (x - e.x) + e.half < floor - 1), pile = [l[0]];
     l.slice(1).forEach((e, j) => { const i = j + 1, last = i === n - 1, dn = low(e, e.dn) && (last || (clear(e, e.dn, l[i + 1]) && l[i + 1].y == null)), up = clear(e, e.up, l[i - 1], true) && !(l[i - 1].y > l[i - 1].m); if (last ? dn : up) e.y = last ? e.dn : e.up; else if (last ? up : dn) e.y = last ? e.up : e.dn; else pile.push(e); });
-    const f = l[0], step = (h * 1.13) / f.cos, most = f.up - (pile.length - 1) * step; pile.reverse().forEach((e, i) => { e.y = Math.max(most, f.up) - i * step + f.k * (e.x - f.x); e.k = f.k; }); const over = top - 6 - (pile[pile.length - 1].y - f.half); if (over > 0) pile.forEach((e) => (e.y += over));
-    M.nm = false; l.forEach((e) => {
-      const p = e.p, to = e.y - e.m, was = p.nl; if (p.nk !== "lamp") { p.nk = "lamp"; p.nl = null; p.na = reduceMotion || (M.a > 0.9 && !M.roll) ? 1 : 0; if (!p.na) boTween(B, p, "na", 1, 160, 0, null, linE); }
-      if (!p.nl || reduceMotion) p.nl = { o: to, k: e.k, t: B.T }; else { const q = 1 - Math.exp(-Math.max(0, B.T - was.t) / 55); was.o += (to - was.o) * q; was.k += (e.k - was.k) * q; was.t = B.T; if (Math.abs(was.o - to) < 0.2 && Math.abs(was.k - e.k) < 0.004) { was.o = to; was.k = e.k; } else M.nm = true; } e.at = e.m + p.nl.o; });
-    for (let j = 0; j < 4; j++) for (let i = 1; i < n; i++) { const d = l[i - 1].at + (h * 0.82) / l[i].cos - l[i].at; if (d > 0) { l[i - 1].at -= d / 2; l[i].at += d / 2; } } // on their way there they never run into each other
-    l.forEach((e) => { const p = e.p;
-      const lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (0.8 - Math.abs((e.x / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.x, e.at); g.rotate(Math.atan(p.nl.k)); g.textAlign = "center"; g.lineJoin = "round";
+    const f = l[0], step = (h * 1.13) / f.cos; pile.reverse().forEach((e, i) => { e.y = f.up - i * step + f.k * (e.x - f.x); e.k = f.k; }); const over = top - 6 - (pile[pile.length - 1].y - f.half); if (over > 0) pile.forEach((e) => (e.y += over));
+    // And where they are: a soft pull, no start and no stop to be seen
+    const going = M.nm; M.nm = false; l.forEach((e, i) => {
+      const p = e.p; if (p.nk !== "lamp") { p.nk = "lamp"; p.nl = null; p.na = reduceMotion || (M.a > 0.9 && !M.roll) ? 1 : 0; if (!p.na) boTween(B, p, "na", 1, 160, 0, null, linE); }
+      if (!p.nl || reduceMotion) p.nl = { y: e.y, v: 0, k: e.k, kv: 0, y0: e.y, d: 0, bx: 0, t: B.T }; else { const N = p.nl, dt = going ? Math.max(0, B.T - N.t) / 1000 : 0, w = (6.4 - 0.7 * (e.y < N.y ? i : n - 1 - i)) * (M.w === 20 ? 1.4 : 1) * (N.d ? 0.85 : 1), q = Math.exp(-w * dt), go = (x, v, to) => { const a = x - to, b = v + w * a; return [to + (a + b * dt) * q, (b - w * (a + b * dt)) * q]; }; [N.y, N.v] = go(N.y, N.v, e.y); [N.k, N.kv] = go(N.k, N.kv, e.k); N.t = B.T;
+        const near = l.filter((x) => x !== e && x.p.nl && swaps(e, x)), wide = Math.max(0, ...near.map((x) => ((e.w + x.w) / 2 + 6) * (x.p.nl.d ? 0.5 : 1))), far = e.y - N.y0, arc = N.d && wide && Math.abs(far) > 4 ? N.d * wide * Math.pow(Math.sin(Math.PI * Math.max(0, Math.min(1, (N.y - N.y0) / far))), 0.45) : 0; N.bx += (arc - N.bx) * (1 - Math.exp(-dt / 0.05)); if (Math.abs(N.bx) < 0.2 && !arc) N.bx = 0; // the one going up keeps to the left, the one going down to the right
+        if (!N.bx && Math.abs(N.y - e.y) < 0.15 && Math.abs(N.v) < 2 && Math.abs(N.k - e.k) < 0.003) { N.y = e.y; N.k = e.k; N.v = N.kv = 0; } else M.nm = true; } // going up the highest leads, going down the lowest. From rest it starts now, not when it was last drawn
+      e.at = p.nl.y; e.cx = stand(e, M.x); });
+    for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = l[i], b = l[j], d = b.at - a.at; if (M.sw[a.p.kid + "|" + b.p.kid]) { if (d >= least) delete M.sw[a.p.kid + "|" + b.p.kid]; } else if (j === i + 1 && d < least) { a.at -= (least - d) / 2; b.at += (least - d) / 2; } }
+    const lo = Math.max(0, ...l.map((e) => e.w / 2 + 2 - e.cx - e.p.nl.bx)), hi = Math.max(0, ...l.map((e) => e.cx + e.p.nl.bx + e.w / 2 - right)); l.forEach((e) => { e.on = e.cx; e.cx += e.p.nl.bx + lo - hi; }); // all of them a little to the side where one would leave the chart
+    l.forEach((e) => {
+      const p = e.p, lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (1 - Math.abs((e.on / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.cx, e.at); g.rotate(Math.atan(p.nl.k)); g.textAlign = "center"; g.lineJoin = "round";
       g.globalCompositeOperation = "destination-out"; g.globalAlpha = a; g.lineWidth = 5; g.strokeText(p.short, 0, 0); g.globalCompositeOperation = "source-over"; // a line that crosses it stops short of the letters
       if (K.dark && lit) { g.shadowColor = "rgba(0,0,0," + (0.75 * lit).toFixed(2) + ")"; g.shadowBlur = 5 * Math.min(3, window.devicePixelRatio || 1); } g.globalAlpha = a; g.fillStyle = lit > 0.5 ? (p.me ? (K.dark ? "#FFB4AA" : col(p)) : K.ink) : col(p); g.fillText(p.short, 0, 0); g.restore();
     });
