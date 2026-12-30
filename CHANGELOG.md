@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.26 · The Spotlight update: Leaderboard, larger and lit
+- Leaderboard is centered, and the week takes the whole width.
+- Tap a day: lights out, then a spotlight slams on. You feel it too.
+- A day further away? Lamps come on one by one on the way there.
+- Slide a finger along the week and the light follows.
+
 ## v1.25 · The Unstuck update: a way in when your phone blocks one
 - Update blocked twice? Get it in your browser with one tap.
 - Auto Blocker isn't blamed any more when it's off.

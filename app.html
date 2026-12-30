@@ -2160,23 +2160,26 @@ body.no-top .top { display: none; }
 
 /* The leaderboard (v1.22): the scores side by side, one chart of the week, where the points come from. Moderate type, exact numbers,
    almost no colour: red is you, on the chart. --n = how many people */
-.bo { min-width: 0; display: flex; flex-direction: column; }
+.bo { position: relative; isolation: isolate; min-width: 0; display: flex; flex-direction: column; }
+/* The light under the day you pick: behind everything on the page, up to the top of the screen. blk: the moment before it's on */
+.bo-lamp { position: absolute; z-index: -1; pointer-events: none; } .bo > :not(.bo-lamp, .bo-ch, .bo-say), .bo-days { transition: opacity 70ms linear; } .bo.blk > :not(.bo-lamp, .bo-ch, .bo-say) { opacity: 0.16; } .bo.blk .bo-days { opacity: 0.3; }
+.bo.lit { --dim: color-mix(in srgb, var(--ink) 72%, var(--wall)); --hair: color-mix(in srgb, var(--ink) 24%, var(--wall)); } /* grey words and lines still read on the light, and in the darker room of the light look */
 .bo-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 2px 0 11px; border-bottom: 1px solid var(--ink); }
 .bo-h h1 { min-width: 0; font: 500 min(16px, 4.6vw / var(--tz))/1.1 var(--font-body); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bo-h h1 b { font: 800 min(30px, 8.8vw / var(--tz))/1.12 var(--font-display); color: var(--ink); letter-spacing: -0.005em; margin-right: 4px; }
 .bo-left { flex: none; font-size: min(16px, 4.6vw / var(--tz)); font-weight: 600; color: var(--dim); white-space: nowrap; } .bo-left.lb-clk { font: 800 min(26px, 8vw / var(--tz))/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--ink); } .bo-left.lb-clk.hour { font-size: min(38px, 11vw / var(--tz)); }
 .bo-left[hidden], .bo-all[hidden] { display: none; } .bo-all { flex: none; align-self: center; height: 40px; margin: -8px 0 -6px; padding: 0 12px; border: 1px solid var(--w5); background: none; color: var(--ink); font-size: min(15px, 4.2vw / var(--tz)); font-weight: 650; white-space: nowrap; } .bo-all:active { background: var(--ink); color: var(--wall); }
 /* Everybody's score: columns that trade places */
 .bo-sc { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-bottom: 1px solid var(--hair); }
-.bo-sc > * { position: relative; min-width: 0; padding: 12px 0 11px; border: 0; background: none; color: var(--ink); text-align: left; transition: transform 460ms cubic-bezier(0.3, 0.9, 0.25, 1); }
+.bo-sc > * { position: relative; min-width: 0; padding: 12px 0 11px; border: 0; background: none; color: var(--ink); text-align: center; transition: transform 460ms cubic-bezier(0.3, 0.9, 0.25, 1); }
 .bo-sc > *::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--hair); transition: opacity 200ms ease; } .bo-sc > .f::before { opacity: 0; }
-.bo-in { display: block; min-width: 0; padding-left: 13px; transition: transform 460ms cubic-bezier(0.3, 0.9, 0.25, 1); } .f > .bo-in { transform: translateX(-13px); } button:active > .bo-in { opacity: 0.6; }
-.bo-in b { display: block; font-size: min(16px, 4.8vw / var(--tz)); line-height: 1.25; font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .me > .bo-in b { color: var(--ink); font-weight: 750; }
-.bo-in em { display: block; margin-top: 3px; font: 800 min(54px, ((100vw - 32px) / var(--n) - 14px) / 1.82 / var(--tz))/1.02 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; color: color-mix(in srgb, var(--ink) 58%, var(--wall)); transition: color 260ms ease; } .hi > .bo-in em { color: var(--ink); }
+.bo-in { display: block; min-width: 0; padding: 0 5px; } .bo-in > :empty::before { content: "\200B"; } button:active > .bo-in { opacity: 0.6; }
+.bo-in b { display: block; font-size: min(17px, 5vw / var(--tz)); line-height: 1.25; font-weight: 600; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .me > .bo-in b { color: var(--ink); font-weight: 750; }
+.bo-in em { display: block; margin-top: 3px; font: 800 min(84px - 8px * var(--n), ((100vw - 32px) / var(--n) - 12px) / 1.82 / var(--tz))/1.02 var(--font-display); font-variant-numeric: lining-nums; letter-spacing: -0.01em; color: color-mix(in srgb, var(--ink) 58%, var(--wall)); transition: color 260ms ease; } .hi > .bo-in em { color: var(--ink); }
 .bo-in small { display: block; margin-top: 2px; min-height: 1.3em; font-size: min(14px, 3.9vw / var(--tz)); line-height: 1.3; font-weight: 500; color: var(--dim); white-space: nowrap; }
 /* What's new, over the chart: a line that stays, and a tap tells it again */
-.bo-say { display: flex; align-items: center; width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; overflow: hidden; transition: opacity 180ms ease; } .bo-say.none { height: 14px; }
+.bo-say { display: flex; align-items: center; width: 100%; height: 44px; margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: center; justify-content: center; overflow: hidden; transition: opacity 180ms ease; } .bo-say.none { height: 14px; }
 .bo-say span { display: block; font-size: min(17px, 5vw / var(--tz)); line-height: 1.2; font-weight: 650; white-space: nowrap; } .bo-say span.l { font-size: min(14px, 3.8vw / var(--tz)); line-height: 1.18; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.bo-ch { position: relative; } .bo-cv, .bo-in-cv { display: block; width: calc(100% + 16px); margin: 0 0 -14px -16px; touch-action: pan-y; } 
+.bo-ch { position: relative; } .bo-cv, .bo-in-cv { display: block; width: calc(100% + 32px); margin: 0 0 -14px -16px; touch-action: pan-y; } 
 .bo-days { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); } .bo-days > * { min-width: 0; height: 36px; padding: 0 0 6px; border: 0; background: none; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); text-align: center; display: grid; place-items: center; } .bo-days > .on { color: var(--ink); font-weight: 750; } .bo-days > :disabled { opacity: 0.55; }
 .bo-hdr { position: absolute; inset: 0 0 auto 0; pointer-events: none; } .bo-hdr img { position: absolute; left: 0; top: 0; width: 8px; height: 22px; transform-origin: 0 50%; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: transform; }
 .bo-stamp { position: absolute; left: 0; right: 0; top: 34px; height: 150px; pointer-events: none; } .bo-stamp .stamp { position: absolute; left: calc(50% + var(--i, 0) * 34px - 26px); top: calc(var(--i, 0) * 34px); margin: 0 0 0 -118px; width: 236px; height: 125px; rotate: calc(-7deg + var(--i, 0) * 9deg); }
@@ -2184,7 +2187,7 @@ body.no-top .top { display: none; }
 .bo-t { display: grid; } .bo-t.more { margin-top: 22px; border-top: 1px solid var(--ink); }
 .bo-r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(var(--n), minmax(calc(34px * var(--tz)), calc(12px + 38px * var(--tz)))); align-items: center; width: 100%; min-height: 46px; padding: 5px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font-size: min(17px, 4.9vw / var(--tz)); line-height: 1.2; font-weight: 500; transition: opacity 180ms ease; }
 .bo-r > span { min-width: 0; overflow-wrap: anywhere; } .bo-r em { font-style: normal; text-align: right; font-variant-numeric: lining-nums tabular-nums; color: color-mix(in srgb, var(--ink) 58%, var(--wall)); white-space: nowrap; } .bo-r em.hi { color: var(--ink); font-weight: 750; } .bo-r em b { font-weight: inherit; } .bo-r em small { font-size: 0.8em; margin-left: 1px; }
-.bo-r.h { min-height: 40px; border-top: 0; color: var(--dim); font-size: min(14px, 4.2vw / var(--tz)); font-weight: 600; } .bo-r.h em { min-width: 0; padding-left: 5px; overflow: hidden; text-overflow: ellipsis; color: var(--dim); font-weight: 600; } .bo-r.h em.hi { color: var(--ink); font-weight: 750; }
+.bo-r.h { min-height: 40px; border-top: 0; color: var(--dim); font-size: min(14px, 4.2vw / var(--tz)); font-weight: 600; } .bo-r.h em { min-width: 0; padding-left: 9px; overflow: hidden; text-overflow: ellipsis; color: var(--dim); font-weight: 600; } .bo-r.h em.hi { color: var(--ink); font-weight: 750; }
 .bo-t.more > :first-child, .bo-t.more > .bo-c > .bo-r { border-top: 0; } button.bo-r:active { background: var(--press); } .bo-t.one [data-k] { opacity: 0.45; } .bo-t.one [aria-pressed="true"] { opacity: 1; } .bo-t.one [aria-pressed="true"] > span { font-weight: 750; }
 .bo-go { width: 7px; height: 12px; margin-left: 9px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 .bo > .lb-note { margin: 12px 0 0; } .bo-k { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; } .bo-k .btn { min-height: 50px; padding: 8px 6px; font-size: min(16px, 4.2vw / var(--tz)); }
@@ -2210,7 +2213,7 @@ body.no-top .top { display: none; }
 .en-fx { position: fixed; inset: 0; z-index: 3; width: 100%; height: 100%; pointer-events: none; } .en-hdr { position: fixed; z-index: 4; width: 520px; height: 520px; pointer-events: none; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: transform, opacity; }
 .lb-foot.two:has(> :nth-child(3)) { flex-wrap: wrap; } .lb-foot.two > .btn { min-width: 0; overflow-wrap: anywhere; } .lb-foot.two > :nth-child(3) { flex: 1 0 100%; } .en .bo-r { min-height: 41px; } .en .lb-foot .btn { font-size: min(17px, 4.8vw / var(--tz)); } .en-st { flex: none; display: grid; place-items: center; } .en-st .stamp { width: 122px; height: 64px; margin: 0; }
 .bo-sc.set *, .bo-sc.set > *::before { transition: none; }
-@media (prefers-reduced-motion: reduce) { .bo-sc > *, .bo-in, .bo-sc > *::before, .bo-in em { transition: none; } .en.burn.said .en-won i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bo-sc > *, .bo-in, .bo-sc > *::before, .bo-in em, .bo > *, .bo-days { transition: none; } .en.burn.said .en-won i { animation: none; } }
 #main > .lb-note { margin: 0; } #main > .linkbtn { justify-self: start; }
 
 /* Today's race beside the day number */
@@ -5288,6 +5291,8 @@ window.SND = (function () {
     open: "r42 c88", close: "f62 c40", grab: "l55 c52@15", drop: "d58", ok: "c55 c96@65", undo: "l60", no: "l82 l82@60 l82@60", full: "r48 c94", wait: "R62",
     // Now: the marker on a task, and through a day
     mark: "t58 c98@46", stroke: "h44:280", cross: "d100", scraps: "c58 t42@50 t32@60 t24@75", tear: () => (Math.random() < 0.5 ? "l" : "t") + pc(22 + Math.random() * 44), rip: "f92 t52@12",
+    // the leaderboard's lamp: the switch is thrown, it slams on in a big room (a click, the weight, the latch, the room), lamps going by on the way there, one under a sliding finger, and off
+    throw: "c66 l30@42", chunk: "c100 d100@20 c62@54 l50@66 l38@60 l28@58 l19@56", row: (o) => "d" + pc(30 + 46 * (o.k || 0)) + " l24@30", flick: "c74 l34@32", dark: "c62 l30@54",
     // steel and rubber. w: a plate's weight against the heaviest, p: how hard, k: how large
     plate: (o) => "c" + pc(52 + 46 * o.w) + (o.w > 0.4 ? " l" + pc(50 * o.w) + "@10" : ""), rack: "c94 c62@50", knock: "c86", stamp: (o) => "d" + pc(84 * (o.k || 1)) + " l44@15", slab: (o) => "d" + pc(42 + 58 * (o.p || 0.5)),
     slam: (o) => "d" + pc(62 + 50 * o.p) + (o.gold ? " t74@30 t62@46 t52@56 t42@68 t30@86" : " t44@30"), rested: "d96 d96@120",
@@ -9324,7 +9329,7 @@ window.SND = (function () {
     const l = people(), night = lbLeft() < 6 * 3600000, before = (p) => Object.keys(p.past).filter((k) => k < W.week && l.every((q) => q.past[k])).sort().slice(-3).map((k) => p.past[k].d); // only weeks everybody was in, so what's likely is worked out from the same days on every phone
     l.forEach((p) => { const w = p.week(W.week); p.d = w ? w.d : NO_WEEK(); p.bits = weekBits(p.d); p.wins = w ? w.w : []; p.c = w ? w.c : null; p.T = p.known + 1; p.fin = night || l.length < 2 ? null : scoreLikely(p.d, before(p), Math.max(0, p.known)); });
     if (l.some((p) => p.fin == null)) l.forEach((p) => (p.fin = null)); // everybody's or nobody's, so every phone shows the same
-    return { W, l, night, short: W.today === 6 && l[0].fin != null }; // short: on Sunday the day ends early on the chart, so there's room left for what's likely
+    return { W, l, night, far: W.today < 6 && l[0].fin != null }; // far: the chart goes on in dots to what's likely. Not on Sunday, when the line is at the edge already
   }
   const total = (b) => b.reduce((a, q) => a + bitSum(q), 0), winTag = (week, w) => winId(week, w) + "|" + w.v + "|" + (w.r || 0);
 
@@ -9436,7 +9441,7 @@ window.SND = (function () {
   }
   const boMix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k)), boHeat = (l) => { const K = boKit(), k = Math.max(0, Math.min(1, (l + 15) / 30)); return { k, c: k < 0.5 ? boMix(K.deep, K.red, k / 0.5) : boMix(K.red, K.hot, (k - 0.5) / 0.5) }; }; // 0.5 = level, 1 = 15 ahead or more
   const outE = (x) => 1 - Math.pow(1 - x, 3), ioE = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2), linE = (x) => x;
-  function boMake(root, o) { return Object.assign({ root, cv: null, l: [], tw: [], T: 0, last: 0, raf: 0, W: 0, H: 0, PW: 0, mx: 0, kw: [1, 1, 1, 1], kind: -1, day: -1, at: null, dayA: 0, bandA: 0, finA: 0, sk: 0, flare: 0, sp: [], step: 0, stepA: 1, stepWas: 0, short: false, order: null, say: "" }, o || {}); }
+  function boMake(root, o) { return Object.assign({ root, cv: null, l: [], tw: [], T: 0, last: 0, raf: 0, W: 0, H: 0, PW: 0, mx: 0, kw: [1, 1, 1, 1], kind: -1, day: -1, at: null, dayA: 0, bandA: 0, finA: 0, sk: 0, flare: 0, sp: [], step: 0, stepA: 1, stepWas: 0, far: false, order: null, say: "" }, o || {}); }
   const boVal = (B, p, d) => { let v = 0; for (let i = 0; i < 7 && i < d; i++) { const q = Math.min(1, d - i); for (let j = 0; j < 4; j++) v += p.b[i][j] * B.kw[j] * q; } return v; };
   const boKinds = (B, p, d) => { const r = [0, 0, 0, 0]; for (let i = 0; i < 7 && i < d; i++) { const q = Math.min(1, d - i); for (let j = 0; j < 4; j++) r[j] += p.b[i][j] * q; } return r; };
   // What's read off one line at place d: what it is, or, past its end, what's likely
@@ -9454,23 +9459,24 @@ window.SND = (function () {
     B.sp = []; B.sk = B.flare = 0; B.l.forEach((p) => (p.r = 0)); boLook(B); }
   // The moves are dropped, or the finger's chart is gone: what's looked at goes to where it was heading, at once. Half way, the scores would be old ones that look like today's
   function boLook(B) {
-    if (B.back != null) B.day = B.back; B.back = B.scrub = null; const on = B.day >= 0; B.at = on ? B.day + 1 : null; B.dayA = B.bandA = on ? 1 : 0; for (let j = 0; j < 4; j++) B.kw[j] = B.kind < 0 || B.kind === j ? 1 : 0;
-    if (!B.end && B.l.length) B.finA = B.l[0].fin == null || B.kind >= 0 ? 0 : 1;
+    if (B.back != null) B.day = B.back; B.back = B.scrub = null; const on = B.day >= 0; B.at = on ? B.day + 1 : null; B.dayA = B.bandA = on ? 1 : 0; lampRest(B); for (let j = 0; j < 4; j++) B.kw[j] = B.kind < 0 || B.kind === j ? 1 : 0;
+    if (!B.end && B.l.length) B.finA = !B.far || B.kind >= 0 ? 0 : 1;
   }
   function boTick(B, now) {
     B.raf = 0; if (!B.cv || !B.cv.isConnected) { boStop(B); if (B.gone) B.gone(); return; }
-    if (B.live && !B.live()) { if (B.gone) B.gone(); if (!B.end && !B.raf && B.tw.length) { boStop(B); boPaint(B); } return; }
+    if (B.live && !B.live()) { if (B.gone) B.gone(); if (!B.end && !B.raf && (B.tw.length || lampLive(B))) { boStop(B); boPaint(B); } return; }
     const dt = Math.max(0, Math.min(50, now - B.last)); B.last = now; B.T += dt; boBlack = !!B.end;
     B.tw.slice().forEach((a) => { if (B.T < a.t || !B.tw.includes(a)) return; if (a.from == null) a.from = a.o[a.k] || 0; const x = Math.min(1, (B.T - a.t) / a.ms); a.o[a.k] = a.from + (a.to - a.from) * a.e(x); if (x >= 1) { B.tw.splice(B.tw.indexOf(a), 1); if (a.f) a.f(); } });
     if (B.each) B.each(); if (B.run && B.plan) boStand(B, B.plan, B.plan.s);
     if (B.sp.length) B.sp = B.sp.filter((s) => { s.t += dt / 1000; s.vy += 520 * (dt / 1000); s.vx *= 1 - 2.2 * (dt / 1000); s.x += s.vx * (dt / 1000); s.y += s.vy * (dt / 1000); return s.t < s.l; });
-    const scale = boScale(B, dt); boPaint(B);
-    if (B.tw.length || B.sp.length || scale) boRun(B);
+    const scale = boScale(B, dt), lit = lampTick(B, dt);
+    if (lit === 1 && !scale && !B.tw.length && !B.sp.length) { const { X, floor } = boPlaces(B); lampPaint(B, X, floor); } else boPaint(B); // only the dust still moves: nothing else is drawn again
+    if (B.tw.length || B.sp.length || scale || lit) boRun(B);
   }
   // How high the chart goes: the highest thing on it, with room above; and lines at round numbers across it
   function boScale(B, dt) {
     let top = 0; B.l.forEach((p) => { if (p.a > 0.02) top = Math.max(top, boVal(B, p, p.T), B.finA > 0.5 && p.fin != null ? p.fin : 0); });
-    const low = [30, 24, 14, 12, 12][B.kind < 0 ? 0 : 1 + BO_KINDS.findIndex((k) => k[1] === B.kind)], to = Math.max(low, top * 1.07), step = [2, 5, 10, 20, 25, 50].find((s) => to / s <= 3.2) || 50;
+    const low = B.end ? 30 : [12, 12, 8, 8, 8][B.kind < 0 ? 0 : 1 + BO_KINDS.findIndex((k) => k[1] === B.kind)], to = Math.max(low, top * 1.07), step = [2, 5, 10, 20, 25, 50].find((s) => to / s <= 3.2) || 50;
     if (step !== B.step) { B.stepWas = B.step; B.step = step; B.stepA = B.stepWas && dt ? 0 : 1; }
     if (!dt || !B.mx || reduceMotion) { B.mx = to; B.stepA = 1; return false; }
     B.mx += (to - B.mx) * Math.min(1, dt / 110); if (Math.abs(to - B.mx) < 0.15) B.mx = to; B.stepA = Math.min(1, B.stepA + dt / 220); return B.mx !== to || B.stepA < 1;
@@ -9478,44 +9484,44 @@ window.SND = (function () {
   const boSpark = (B, x, y, n, c) => { if (reduceMotion) return; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 4.6, v = 60 + Math.random() * Math.random() * 420; B.sp.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, l: 0.25 + Math.random() * 0.55, w: 0.7 + Math.random() * 1.3, c }); } boRun(B); };
 
   // ---------- drawing it ----------
-  const BO_X = 16, BO_Y = 14; // the canvas goes a little past the chart, to the edge of the screen and under the days, so the light of a line isn't cut off
+  const BO_X = 16, BO_Y = 14; // the canvas goes a little past the chart, to the edge of the screen and under the days, so the light of a line isn't cut off. On both sides, so the week is in the middle
   function boFit(B, H) { // the canvas, as wide as the page and as sharp as the screen. Canvas text doesn't follow the phone's text size, so it's scaled here
-    const px = Math.min(3, window.devicePixelRatio || 1), W = (B.cv.clientWidth || raceW() + BO_X) - BO_X, z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tz")) || 1; if (H) B.H = B.CH = H;
-    B.W = W; B.z = Math.min(1.32, z); B.cv.style.height = B.CH + BO_Y + "px"; const w = Math.round((W + BO_X) * px), h = Math.round((B.CH + BO_Y) * px); if (B.cv.width !== w || B.cv.height !== h) { B.cv.width = w; B.cv.height = h; }
+    const px = Math.min(3, window.devicePixelRatio || 1), W = (B.cv.clientWidth || raceW() + 2 * BO_X) - 2 * BO_X, z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tz")) || 1; if (H) B.H = B.CH = H;
+    B.W = W; B.z = Math.min(1.32, z); B.cv.style.height = B.CH + BO_Y + "px"; const w = Math.round((W + 2 * BO_X) * px), h = Math.round((B.CH + BO_Y) * px); if (B.cv.width !== w || B.cv.height !== h) { B.cv.width = w; B.cv.height = h; }
     const g = (B.g = B.cv.getContext("2d")); g.setTransform(px, 0, 0, px, BO_X * px, 0); boFont(B, 14, 600);
     const num = g.measureText("000").width, most = Math.min(W * 0.3, 112); B.l.forEach((p) => { let n = p.name; if (g.measureText(n + " ").width + num > most) { while (n.length > 1 && g.measureText(n + "\u2026 ").width + num > most) n = n.slice(0, -1); n = n.trim() + "\u2026"; } p.short = n; });
-    B.PW = Math.floor(W - 13 - Math.max(...B.l.map((p) => g.measureText(p.short + " ").width)) - num); const days = B.cv.nextElementSibling; if (days) days.style.width = B.PW + "px";
+    B.PW = !B.end ? W : Math.floor(W - 13 - Math.max(...B.l.map((p) => g.measureText(p.short + " ").width)) - num); const days = B.cv.nextElementSibling; if (days) days.style.width = B.PW + "px";
   }
   const boFont = (B, z, w) => { B.g.font = w + " " + (z * B.z).toFixed(1) + "px 'Schibsted Grotesk', sans-serif"; };
-  function boPlaces(B) { const top = 20 * B.z + 10, floor = B.H - 9; return { X: (d) => ((B.short && d > 6 ? 6 + (d - 6) * 0.55 : d) / 7) * B.PW, Y: (v) => floor - (v / B.mx) * (floor - top), top, floor }; }
+  function boPlaces(B) { const top = 20 * B.z + 10, floor = B.H - 9; return { X: (d) => (d / 7) * B.PW, Y: (v) => floor - (v / B.mx) * (floor - top), top, floor }; }
   function boPaint(B) {
     if (!B.g) return; boBlack = !!B.end; if (!B.mx) boScale(B, 0); const g = B.g, K = boKit(), { X, Y, top, floor } = boPlaces(B), PW = B.PW, big = 800;
-    g.clearRect(-BO_X, 0, B.W + BO_X, B.CH + BO_Y); g.textBaseline = "alphabetic"; g.lineJoin = g.lineCap = "round";
+    g.clearRect(-BO_X, 0, B.W + 2 * BO_X, B.CH + BO_Y); g.textBaseline = "alphabetic"; g.lineJoin = g.lineCap = "round";
     const txt = (s, x, y, z, c, al, w) => { boFont(B, z, w || 500); g.fillStyle = c; g.textAlign = al || "left"; g.fillText(s, x, y); };
-    [[B.stepWas, 1 - B.stepA], [B.step, B.stepA]].forEach(([s, a]) => { if (!s || a <= 0) return; g.globalAlpha = a; for (let v = s; v < B.mx * 0.97; v += s) { const y = Math.round(Y(v)); g.fillStyle = K.hair; g.fillRect(0, y, PW, 1); if (y - 5 > top - 4 && !B.plain) txt(v, 0, y - 5, 13, K.dim); } }); g.globalAlpha = 1;
-    if (B.finA > 0.01) { g.globalAlpha = B.finA; txt("Likely final score", B.W, 14 * B.z, 14, K.dim, "right"); g.globalAlpha = 1; }
-    // The day looked at: its column, lit, and its mark on the floor. Otherwise the mark is under today
-    const at = B.at, x1 = X(at == null ? 0 : at), x0 = X(Math.max(0, at == null ? 0 : at - 1));
-    if (B.bandA > 0.01) { g.globalAlpha = B.bandA * (K.dark ? 0.09 : 0.055); g.fillStyle = K.ink; g.fillRect(x0, top - 6, x1 - x0, floor - top + 6); g.globalAlpha = 1; }
+    const room = B.lm ? 1 - 0.85 * B.lm.dark : 1; [[B.stepWas, 1 - B.stepA], [B.step, B.stepA]].forEach(([s, a]) => { if (!s || a <= 0) return; g.globalAlpha = a * room; for (let v = s; v < B.mx * 0.97; v += s) { const y = Math.round(Y(v)); g.fillStyle = K.hair; g.fillRect(0, y, PW, 1); if (y - 5 > top - 4 && !B.plain) txt(v, 0, y - 5, 13, K.dim); } }); g.globalAlpha = 1;
+    if (B.finA > 0.01) { g.globalAlpha = B.finA * room; txt("Likely final score", B.W, 14 * B.z, 14, K.dim, "right"); g.globalAlpha = 1; }
+    // The day looked at stands in the light from its mark on the floor (lampPaint(), on a canvas behind). Otherwise the mark is under today
+    const at = B.at, M = B.lm, dim = (1 - (K.dark ? 0.6 : 0.4) * B.bandA) * (1 - 0.86 * (M ? M.dark : 0)); lampPaint(B, X, floor);
     g.fillStyle = K.base; g.fillRect(0, floor, PW, 1); g.fillStyle = K.tick; for (let i = 0; i < 8; i++) g.fillRect(Math.round((i / 7) * PW), floor, 1, 7);
-    if (!B.end || at != null || B.l[0].t < 6.99) { g.fillStyle = K.ink; const a = at == null ? ((B.end ? Math.floor(B.l[0].t) : B.today) / 7) * PW : (Math.max(0, at - 1) / 7) * PW; g.fillRect(a + 1, floor - 1, PW / 7 - 1, 3); }
+    if ((!B.end || B.l[0].t < 6.99) && B.bandA < 0.99) { g.globalAlpha = 1 - B.bandA; g.fillStyle = K.ink; g.fillRect(((B.end ? Math.floor(B.l[0].t) : B.today) / 7) * PW + 1, floor - 1, PW / 7 - 1, 3); g.globalAlpha = 1; }
     // The lines: everybody else's under yours
     const H = boHeat(boLead(B)), mine = "rgb(" + H.c + ")", said = K.dark && H.k < 0.4 ? "rgb(" + boMix(K.deep, K.red, 0.8) + ")" : mine, col = (p) => (p.me ? mine : K.them[p.i] || K.them[1]), l = B.l.filter((p) => p.a > 0.02).sort((a, b) => !!a.me - !!b.me || b.i - a.i);
     const path = (p, a, b) => { g.beginPath(); g.moveTo(X(a), Y(boVal(B, p, a))); for (let i = Math.floor(a) + 1; i < b; i++) g.lineTo(X(i), Y(boVal(B, p, i))); g.lineTo(X(b), Y(boVal(B, p, b))); };
+    const fins = !B.end && B.finA > 0.01 ? boEnds(B, l, Y, floor) : null, wn = fins ? fins.w + 7 : 0; // what's likely is written where the dots would have ended
     const line = (p, dim) => {
       const c = col(p), v = boVal(B, p, p.t); g.globalAlpha = p.a * dim;
-      if (B.finA > 0.01 && p.fin != null && (p.t < 7 || B.short)) { g.globalAlpha = p.a * dim * B.finA; g.setLineDash([1.5, 5]); g.lineWidth = 1.5; g.strokeStyle = c; g.beginPath(); g.moveTo(X(p.t), Y(v)); g.lineTo(PW, Y(p.fin)); g.stroke(); g.setLineDash([]); g.fillStyle = c; g.beginPath(); g.arc(PW, Y(p.fin), 2.5, 0, 7); g.fill(); g.globalAlpha = p.a * dim; }
+      if (B.finA > 0.01 && p.fin != null && p.t < 7) { g.globalAlpha = p.a * dim * B.finA; g.setLineDash([1.5, 5]); g.lineWidth = 1.5; g.strokeStyle = c; g.beginPath(); g.moveTo(X(p.t), Y(v)); g.lineTo(PW - wn, fins ? fins.y.get(p) : Y(p.fin)); g.stroke(); g.setLineDash([]); if (!fins) { g.fillStyle = c; g.beginPath(); g.arc(PW, Y(p.fin), 2.5, 0, 7); g.fill(); } g.globalAlpha = p.a * dim; }
       if (p.t > 0.001) {
-        if (p.me) boGlow(B, p, H, path, p.a * dim, K); else if (p.lit) boLit(B, p, path, p.a * dim, K); else { g.lineWidth = 2.25; g.strokeStyle = c; path(p, 0, p.t); g.stroke(); }
+        if (p.me) boGlow(B, p, H, path, p.a * dim, K); else if (p.lit) boLit(B, p, path, p.a * dim, K); else { g.lineWidth = B.end ? 2.25 : 2.75; g.strokeStyle = c; path(p, 0, p.t); g.stroke(); }
       }
       g.globalAlpha = p.a * dim; const dot = (x, y, r, f) => { g.fillStyle = K.wall; g.beginPath(); g.arc(x, y, r + 2, 0, 7); g.fill(); g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-      dot(X(p.t), Y(v), p.me ? 4.5 : 3.5, p.me && H.k > 0.75 && K.dark ? "rgb(" + K.core + ")" : c);
+      if (B.end) dot(X(p.t), Y(v), p.me ? 4.5 : 3.5, p.me && H.k > 0.75 && K.dark ? "rgb(" + K.core + ")" : c); else boTip(B, g, p, X, Y, p.me ? 3.5 : 2.75, c);
       if (p.r > 0 && p.r < 1) { g.globalAlpha = (1 - p.r) * p.a * dim; g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.arc(X(p.t), Y(v), 5 + p.r * 22, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
     };
-    if (B.dayA > 0.01) { l.forEach((p) => line(p, 1 - 0.68 * B.dayA)); g.save(); g.beginPath(); g.rect(x0, 0, x1 - x0, floor); g.clip(); g.globalAlpha = 1; l.forEach((p) => line(p, B.dayA)); g.restore(); } else l.forEach((p) => line(p, B.dim && !p.won ? 1 - 0.62 * B.dim : 1));
-    if (at != null && B.bandA > 0.01) { g.globalAlpha = B.bandA; g.fillStyle = K.ink; g.fillRect(Math.round(x1), top - 6, 1, floor - top + 6); l.forEach((p) => { const y = Y(boRead(B, p, at)); g.fillStyle = K.wall; g.beginPath(); g.arc(x1 + 0.5, y, 6, 0, 7); g.fill(); g.fillStyle = p.me ? mine : K.ink; g.beginPath(); g.arc(x1 + 0.5, y, 4, 0, 7); g.fill(); }); g.globalAlpha = 1; }
+    l.forEach((p) => line(p, B.bandA > 0.01 || (M && M.dark) ? dim : B.dim && !p.won ? 1 - 0.62 * B.dim : 1)); lampLines(B, l, X, Y, floor);
     if (B.sp.length) { g.globalCompositeOperation = K.dark ? "lighter" : "source-over"; B.sp.forEach((s) => { const k = 1 - s.t / s.l; g.globalAlpha = Math.min(1, k * 1.8); g.lineWidth = s.w * (0.5 + k); g.strokeStyle = s.c || "rgb(255," + Math.round(48 + 165 * k * k) + "," + Math.round(44 + 140 * k * k) + ")"; g.beginPath(); g.moveTo(s.x - s.vx * 0.02, s.y - s.vy * 0.02); g.lineTo(s.x, s.y); g.stroke(); }); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; }
+    if (!B.end) { if (fins) { g.globalAlpha = B.finA * (1 - (K.dark ? 0.35 : 0.1) * B.bandA) * room; l.forEach((p) => txt(Math.round(p.fin), PW, fins.y.get(p) + 4.9 * B.z, 14, p.me ? K.ink : K.them[0], "right", big)); g.globalAlpha = 1; } boNames(B, l, X, Y, floor, top, (p) => (p.me ? said : K.them[0]), !!fins); if (B.dom) B.dom(B); boHdr(B, H); boBlack = false; return; }
     // Whose line it is, at its end, with the likely score; never one over the other
     const ends = l.map((p) => { const f = B.finA > 0.5 && p.fin != null, far = f || p.t >= 6.99; return { p, f, x: far ? PW + 9 : Math.min(PW + 9, X(p.t) + 12), y: Y(f ? p.fin : boVal(B, p, p.t)) + 4.6 * B.z, n: f ? Math.round(p.fin) : B.end ? Math.round(boVal(B, p, p.t)) : null }; }).sort((a, b) => a.y - b.y || !!b.p.me - !!a.p.me), gap = 18 * B.z;
     for (let i = 1; i < ends.length; i++) if (ends[i].y < ends[i - 1].y + gap) ends[i].y = ends[i - 1].y + gap;
@@ -9523,6 +9529,119 @@ window.SND = (function () {
     if (B.plain) { const p = B.l.find((x) => x.me); if (p.t > 6.9) txt(p.name, PW - 6, Y(boVal(B, p, 7)) - 14, 14, said, "right", 700); } else ends.forEach((e) => { g.globalAlpha = e.p.a * (e.p.t > 0.02 || e.f ? 1 : 0); txt(e.p.short, e.x, e.y, 14, e.p.me ? said : K.them[0], "left", 600); if (e.n != null) { const w = g.measureText(e.p.short + " ").width; txt(e.n, e.x + w, e.y, 14, e.p.me ? K.ink : K.them[0], "left", big); } }); g.globalAlpha = 1;
     if (B.dom) B.dom(B); if (!B.plain) boHdr(B, H); boBlack = false;
   }
+  // A line swells towards its end, over its last 26 px
+  function boTip(B, g, p, X, Y, w, c) {
+    if (p.t < 0.02) return; const a = Math.ceil(p.t) - 1, x1 = X(p.t), y1 = Y(boVal(B, p, p.t)), x0 = X(a), y0 = Y(boVal(B, p, a)), l = Math.hypot(x1 - x0, y1 - y0) || 1, m = Math.min(26, l); g.fillStyle = c; g.beginPath();
+    for (let i = 0; i <= 13; i++) { const k = 1 - i / 13, x = x1 - ((x1 - x0) / l) * m * k, y = y1 - ((y1 - y0) / l) * m * k, r = w / 2 + w * 0.52 * Math.pow(i / 13, 2.4); g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); } g.fill();
+  }
+  // Where what's likely is written, at the right edge: { y: person -> height, w: how much room it takes }, never one over the other
+  function boEnds(B, l, Y, floor) {
+    boFont(B, 14, 800); const gap = 17 * B.z, y = new Map(), o = l.filter((p) => p.fin != null).sort((a, b) => b.fin - a.fin || !!b.me - !!a.me), low = floor - 9 * B.z; o.forEach((p, i) => y.set(p, Math.max(Y(p.fin), i ? y.get(o[i - 1]) + gap : 0)));
+    for (let i = o.length - 1; i >= 0; i--) y.set(o[i], Math.min(y.get(o[i]), low - (o.length - 1 - i) * gap)); return { y, w: Math.max(0, ...o.map((p) => B.g.measureText(Math.round(p.fin)).width)) };
+  }
+  // Whose line it is. Beside its end while the week is young; once there's no room, or the dots go on from there, along the line
+  // itself: over the highest, under the lowest, and where the one between has room. A name that finds no place isn't
+  // written: it's over the chart, with its score
+  function boNames(B, l, X, Y, floor, top, col, dots) {
+    const g = B.g, z = B.z, h = 14.5 * z, M = B.lm, al = (1 - (boKit().dark ? 0.35 : 0.1) * B.bandA) * (M ? 1 - 0.85 * M.dark : 1), o = l.filter((p) => p.a > 0.02 && p.t > 0.02).map((p) => ({ p, y: Y(boVal(B, p, p.t)) })).sort((a, b) => a.y - b.y || !!b.p.me - !!a.p.me); if (!o.length) return; boFont(B, 15, 650); o.forEach((e) => (e.w = g.measureText(e.p.short).width)); g.textBaseline = "middle";
+    const put = (e, key, x, y, an, side) => { const p = e.p, lit = M ? Math.min(1, M.L[Math.max(0, Math.min(6, Math.floor((x / B.PW) * 7)))]) : 0; if (p.nk !== key) { const first = p.nk == null || reduceMotion; p.nk = key; p.na = first ? 1 : 0; if (!first) boTween(B, p, "na", 1, 180, 0, null, linE); } boFont(B, 15, 650); g.globalAlpha = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.fillStyle = lit > 0.5 ? (p.me ? (boKit().dark ? "#FFB4AA" : col(p)) : boKit().ink) : col(p); g.textAlign = side; if (!an) { g.fillText(p.short, x, y); return; } g.save(); g.translate(x, y); g.rotate(an); g.fillText(p.short, 0, 0); g.restore(); }; // in the light, a name is lit as well
+    if (!dots && o.every((e) => X(e.p.t) + 12 + e.w <= B.W)) { const gap = 19 * z; o.forEach((e, i) => (e.l = i ? Math.max(e.y, o[i - 1].l + gap) : e.y)); for (let i = o.length - 1; i >= 0; i--) o[i].l = Math.min(o[i].l, floor - 10 * z - (o.length - 1 - i) * gap); o.forEach((e) => put(e, "side", X(e.p.t) + 12, e.l + 0.5, 0, "left")); }
+    else {
+      const ly = (p, x) => { return Y(boVal(B, p, Math.max(0, Math.min(p.t, (x / B.PW) * 7)))); }, had = [];
+      const find = (e, side, end) => { // along the line up to the end: straight through what's under the name, as far off it as it needs to be
+        const x2 = X(end) - (end === e.p.t ? 5 : 1), x1 = x2 - e.w - 2, S = []; if (x1 < 1) return null; for (let i = 0; i <= 10; i++) S.push(x1 + ((x2 - x1) * i) / 10); const ya = ly(e.p, x1), yb = ly(e.p, x2), an = Math.atan2(yb - ya, x2 - x1), ch = (x) => ya + ((yb - ya) * (x - x1)) / (x2 - x1); if (Math.abs(an) > 0.75) return null;
+        const off = (Math.max(0, ...S.map((x) => side * (ly(e.p, x) - ch(x)))) + h * 0.5 + 4) / Math.cos(an), at = (x) => ch(x) + side * off, half = (h * 0.55 + 2) / Math.cos(an);
+        if (S.some((x) => at(x) + half > floor - 2 || at(x) - half < (dots && x > B.W * 0.6 ? 16 * z : 0) || l.some((q) => q !== e.p && q.a > 0.02 && x <= X(q.t) + 2 && Math.abs(ly(q, x) - at(x)) < half) || had.some((k) => x > k.x1 - 4 && x < k.x2 + 4 && Math.abs(k.at(x) - at(x)) < half * 1.9))) return null;
+        return { x1, x2, at, an, key: side + "@" + Math.round(end) };
+      };
+      o.forEach((e, i) => { const sides = i === 0 ? [-1, 1] : i === o.length - 1 ? [1, -1] : [1, -1]; let f = null; for (let end = e.p.t; end >= 1 && !f; end = Math.ceil(end) - 1) for (const s of sides) if ((f = find(e, s, end))) break; if (!f) { e.p.nk = ""; return; } had.push(f); const x = (f.x1 + f.x2) / 2; put(e, f.key, x, f.at(x), f.an, "center"); });
+    }
+    g.globalAlpha = 1; g.textBaseline = "alphabetic";
+  }
+
+  // ---------- lights on ----------
+  // The day you pick (v1.26) stands in a focused beam, from its mark on the floor to the top of the screen. It comes on like a lamp in a
+  // big room in a film (the owner): everything goes black, a beat, and it slams on, too bright, and settles. A lamp never moves:
+  // the old one goes out where it is and glows on for a moment, the new one strikes. Two days or more away, the lamps between
+  // kick on one after another on the way there. Under a finger that slides there's no black in between. Nothing but the light
+  // makes a line brighter: each is drawn once more fully lit, and kept as far as light gets to it.
+  //   B.lm = { on: the day that's lit (-1 none), L: how bright each day's lamp is, env: what each is doing, ev: what's still to
+  //   come, em: what's cooling, du: dust, dark: 0 to 1, fl: the flash, last: when a day was last picked, wait: the day the page still says until it's dark }. All by the chart's clock, B.T
+  let LAMP = null; const lampTmp = document.createElement("canvas"), lampMsk = document.createElement("canvas");
+  const lampNew = () => ({ on: -1, L: [0, 0, 0, 0, 0, 0, 0], env: [], ev: [], em: [], du: [], dT: -1e9, dark: 0, blk: false, fl: null, last: -1e9, wait: null, cv: null, live: 0 });
+  const lampLit = (B) => !!(B.lm && B.lm.on >= 0), lampLive = (B) => !!(B.lm && (B.lm.env.some(Boolean) || B.lm.ev.length || B.lm.em.length || B.lm.dark || B.lm.fl || B.lm.live)), lampRoom = (B) => B.cv && B.cv.closest(".bo"); // from the chart: the page may be off the screen already, and comes back as it was left
+  // The light over one day, worked out once for this size of chart. air: what the beam itself shows; hit: what a line in it catches, a lot more
+  function lampMake(w, high) {
+    const key = Math.round(w) + "|" + Math.round(high); if (LAMP && LAMP.key === key) return LAMP; const hx = 180, hy = high + 4, q = 1, W2 = Math.round(hx * q), H2 = Math.round(hy * q), cs = [0, 1].map(() => { const c = document.createElement("canvas"); c.width = W2 * 2; c.height = H2; return c; }), im = cs.map((c) => c.getContext("2d").createImageData(W2 * 2, H2)), h = w / 2;
+    for (let y = 0; y < H2; y++) { const Yy = (y + 0.5) / q, hw = h * 0.94 + Yy * 0.03, so = 1.9 / (1.8 + Yy * 0.042), fall = 0.95 * Math.exp(-Yy / 62) + 0.36 * Math.exp(-Yy / 520) + 0.05, haze = 0.16 * Math.exp(-Yy / 95);
+      for (let x = 0; x < W2; x++) { const xx = (x + 0.5) / q, u = xx / hw, e = Math.min(1, (W2 - x) / (60 * q)), edge = 1 / (1 + Math.exp((xx - hw) * so)), f = (edge > 0.002 ? edge * (1 + 0.045 * Math.sin(u * 5.3 + 1) + 0.03 * Math.sin(u * 11.7 + 2.2) + 0.016 * Math.sin(u * 23 + 0.4)) * fall : 0) + haze * Math.exp(-xx / 46), v = 1 - Math.exp(-f), i = (H2 - 1 - y) * W2 * 2; let a = (Math.max(0, v - 0.014) / 0.986) * e * 255; if (a > 1) a += (Math.random() - 0.5) * 2.2; const b = (1 - Math.exp(-f * 5)) * e * 255;
+        for (const k of [i + W2 - 1 - x, i + W2 + x]) { const m = k * 4, A = im[0].data, C = im[1].data; A[m] = 255; A[m + 1] = 246 + 8 * v; A[m + 2] = 232 + 20 * v; A[m + 3] = a; C[m] = C[m + 1] = C[m + 2] = 255; C[m + 3] = b; } } }
+    cs.forEach((c, i) => c.getContext("2d").putImageData(im[i], 0, 0)); return (LAMP = { key, air: cs[0], hit: cs[1], x: hx, y: hy });
+  }
+  // Its canvas: behind the page, from the top of the screen to a little under the days, and as far to the sides as the screen goes
+  function lampFit(B) {
+    const M = B.lm, sec = lampRoom(B); if (!sec) return null; let cv = M.cv; if (!cv || cv.parentNode !== sec) { cv = M.cv = document.createElement("canvas"); cv.className = "bo-lamp"; cv.setAttribute("aria-hidden", "true"); sec.appendChild(cv); M.key = ""; }
+    const key = [B.W, B.CH, innerWidth, sec.offsetWidth, B.cv.offsetTop, B.fitKey].join("|"); if (M.key === key) return M; M.key = key;
+    const r = sec.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), up = Math.round(sheet.contains(sec) ? r.top - sheet.getBoundingClientRect().top + sheet.scrollTop : r.top + window.scrollY), side = Math.max(0, Math.min(200, r.left, document.documentElement.clientWidth - r.right)), top = c.top - r.top + up, W = r.width + 2 * side, H = Math.min(top + B.CH + 220, up + r.height), px = Math.min(2, window.devicePixelRatio || 1);
+    Object.assign(M, { x: c.left + BO_X - r.left + side, top, W, H, px }); cv.width = Math.round(W * px); cv.height = Math.round(H * px); cv.style.cssText = "left:" + -side + "px;top:" + -up + "px;width:" + W + "px;height:" + H + "px"; return M;
+  }
+  // How bright, ms after it starts. bang: too bright, a dip, a hum that dies away. by: one that only goes by
+  const lampBang = (k) => (t) => 1 + k * Math.exp(-t / 90) - 0.17 * Math.exp(-Math.pow((t - 250) / 85, 2)) + 0.05 * Math.sin(t * 0.33) * Math.exp(-t / 230), lampBy = (t) => 1.55 * Math.exp(-t / 70);
+  const lampBlack = (B, on) => { const M = B.lm, e = lampRoom(B); M.blk = on; if (e && !B.end) e.classList.toggle("blk", on); };
+  function lampOut(B, d, glow) { const M = B.lm, a = M.L[d]; if (!M.env[d] && a < 0.004) return; M.env[d] = { t: B.T, f: (t) => a * Math.exp(-t / 16), end: 110, off: true }; if (glow && a > 0.1) M.em.push({ d, t: B.T }); }
+  function lampDust(B, d, n, up) { const M = B.lm, R = Math.random; M.dT = B.T; M.du = Array.from({ length: n }, () => ({ d, u: (R() * 2 - 1) * 0.96, y: Math.pow(R(), 1.4), s: 0.45 + R() * 1.15, a: 0.25 + R() * 0.75, vx: (R() - 0.5) * 9, vy: 3 + R() * 9, k: up * (30 + R() * 170) * (R() < 0.6 ? 1 : 0.3), p: R() * 6.3 })); }
+  function lampHit(B, d, k) { // it's on: the light goes over the whole room, and the page jumps
+    const M = B.lm; M.fl = { d, t: B.T, k }; if (k < 0.5) return; jolt(lampRoom(B), -5);
+    if (hdrCan() && !B.end) { hdrSoft(true); const e = lampRoom(B), { X, floor } = boPlaces(B), r = e.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), g = document.createElement("img"); g.className = "en-hdr"; g.alt = ""; g.src = HDR_BLAST; g.style.cssText = "position:absolute;left:" + (c.left - r.left + BO_X + (X(d) + X(d + 1)) / 2) + "px;top:" + (c.top - r.top + floor) + "px;width:300px;height:210px"; e.appendChild(g); g.animate([{ opacity: 0.9, transform: "translate(-50%,-50%)" }, { opacity: 0.35, offset: 0.3 }, { opacity: 0, transform: "translate(-50%,-50%) scale(1.15)" }], { duration: 620, easing: "ease-out", fill: "forwards" }).onfinish = () => g.remove(); }
+  }
+  const lampOn = (B, d) => { const e = lampRoom(B); B.lm.on = d; if (e) e.classList.toggle("lit", d >= 0); };
+  function lampGo(B, d, how) {
+    const M = B.lm || (B.lm = lampNew()), was = M.on; if (d === was && how !== "now") return; if (how === "now" || reduceMotion) { lampRest(B, d); if (!how && reduceMotion) feel(d < 0 ? "dark" : "chunk"); else if (how === "quick") feel("flick"); return; }
+    const quick = how === "quick" || B.end || (was >= 0 && d >= 0 && B.T - M.last < 330), on = (k) => ({ t: B.T, f: lampBang(k), end: 900 }), later = (ms, f) => M.ev.push({ t: B.T + ms, f }); M.last = B.T; lampOn(B, d); M.ev = []; M.wait = null; lampBlack(B, false); feelWas.end = 0; /* the last one is still ringing: this tap is answered all the same */ for (let i = 0; i < 7; i++) if (i !== d) lampOut(B, i, i === was);
+    if (d < 0) { feel("dark"); M.du = []; boRun(B); return; } M.env[d] = null; M.L[d] = 0;
+    if (quick) { M.env[d] = on(0.9); lampHit(B, d, 0.35); lampDust(B, d, 36, 0.4); feel("flick"); boRun(B); return; }
+    const n = was < 0 ? 1 : Math.abs(d - was), st = d > was ? 1 : -1, gap = n > 4 ? 80 : 104; let t = was < 0 ? 150 : n > 1 ? 130 : 185; lampBlack(B, true); feel("throw");
+    for (let i = 1; i < n; i++) { later(t, () => { M.env[was + st * i] = { t: B.T, f: lampBy, end: 420, off: true }; lampHit(B, was + st * i, 0.3); feel("row", { k: i / n }); }); t += gap; }
+    later(t + (n > 1 ? 40 : 0), () => { lampBlack(B, false); M.env[d] = on(2.1); lampHit(B, d, 1); lampDust(B, d, 70, 1); feel("chunk"); }); boRun(B);
+  }
+  // As it stands, at once: on the way in or out of the page, or in the middle of something else
+  function lampRest(B, d) { const M = B.lm; if (!M) return; if (d == null) d = B.day >= 0 ? B.day : -1; lampOn(B, d); lampBlack(B, false); M.env = []; M.ev = []; M.wait = null; M.em = []; M.du = []; M.dark = 0; M.fl = null; M.live = 0; M.L = M.L.map((_, i) => (i === d ? 1 : 0)); }
+  // What's going on now: 0 nothing, 1 only dust, 2 the light too
+  function lampTick(B, dt) {
+    const M = B.lm; if (!M) return 0; const due = M.ev.filter((e) => e.t <= B.T); M.ev = M.ev.filter((e) => e.t > B.T); due.forEach((e) => e.f()); let live = M.ev.length ? 2 : 0;
+    for (let i = 0; i < 7; i++) { const e = M.env[i]; if (!e) continue; const t = B.T - e.t; live = 2; if (t >= e.end) { M.L[i] = e.off ? 0 : 1; M.env[i] = null; } else M.L[i] = Math.max(0, e.f(Math.max(0, t))); }
+    const to = M.blk ? 1 : 0; M.dark += (to - M.dark) * Math.min(1, dt / (to ? 22 : 45)); if (!to && M.dark < 0.004) M.dark = 0; M.em = M.em.filter((e) => B.T - e.t < 900); if (M.fl && B.T - M.fl.t > 560) M.fl = null;
+    if (M.dark || M.fl || M.em.length) live = 2; if (!live && M.du.length && M.on >= 0) { if (B.T - M.dT < 5200) live = 1; else M.du = M.du.filter((q) => q.still || (q.still = true)); } return (M.live = live);
+  }
+  function lampPaint(B, X, floor) {
+    const M = B.lm; if (!M || (!M.cv && M.on < 0)) return; if (!lampFit(B)) return; const g = M.cv.getContext("2d"), K = boKit(), lt = !K.dark, F = M.top + floor, dw = B.PW / 7, lit = M.L.some((x) => x > 0.004), mid = (d) => M.x + (X(d) + X(d + 1)) / 2, wide = (d) => (X(d + 1) - X(d)) / dw; g.setTransform(M.px, 0, 0, M.px, 0, 0); g.clearRect(0, 0, M.W, M.H); if (!lit && !M.em.length && !M.fl && !M.dark && B.bandA < 0.01) return;
+    const S = lampMake(dw, F), add = lt ? "source-over" : "lighter";
+    if (lt) { const a = 0.3 * B.bandA + 0.3 * M.dark, z = g.createLinearGradient(0, 0, 0, M.H), at = floor + M.top; z.addColorStop(0, "rgba(18,18,18," + a * 0.5 + ")"); z.addColorStop(0.35, "rgba(18,18,18," + a * 0.8 + ")"); z.addColorStop(Math.min(0.98, at / M.H), "rgba(18,18,18," + a + ")"); z.addColorStop(1, "rgba(18,18,18,0)"); g.fillStyle = z; g.fillRect(0, 0, M.W, M.H); } // on white the room goes darker, or no light would show
+    g.globalCompositeOperation = add; M.L.forEach((a, d) => { if (a < 0.004) return; const x = S.x * wide(d); for (let z = a * (lt ? 1.6 : 0.95); z > 0; z--) { g.globalAlpha = Math.min(1, z); g.drawImage(S.air, mid(d) - x, F - S.y, x * 2, S.y); } }); g.globalAlpha = 1; if (!lt) lampDustDraw(B, g, mid, F, dw);
+    M.L.forEach((a, d) => { if (a < 0.004) return; const w = dw * wide(d); if (!lt) { const r = w * 1.25 * (1 + 0.5 * Math.max(0, a - 1)), z = g.createRadialGradient(0, 0, 0, 0, 0, r); g.save(); g.translate(mid(d), F); g.scale(1, 0.34); for (let i = 0; i <= 10; i++) { const u = i / 10; z.addColorStop(u, "rgba(255," + Math.round(251 - 6 * u) + "," + Math.round(242 - 14 * u) + "," + Math.min(1, Math.pow(1 - u, 2.2) * (1 - 0.25 * u) * 0.62 * Math.min(1.15, a)).toFixed(3) + ")"); } g.fillStyle = z; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } g.globalCompositeOperation = "source-over"; g.globalAlpha = Math.min(1, a); g.fillStyle = lt ? K.ink : "#FFFFFF"; g.fillRect(mid(d) - w / 2 + 1, F - 1, w - 1, 3); g.globalAlpha = 1; g.globalCompositeOperation = add; });
+    if (!lt) M.em.forEach((e) => { const a = Math.exp(-(B.T - e.t) / 190), w = dw * wide(e.d); if (a < 0.01) return; g.globalAlpha = a; g.fillStyle = "rgb(255," + Math.round(70 + 110 * a) + "," + Math.round(24 + 60 * a * a) + ")"; g.globalCompositeOperation = "source-over"; g.fillRect(mid(e.d) - w / 2 + 1, F - 1, w - 1, 3); g.globalCompositeOperation = add; g.globalAlpha = a * 0.35; g.fillRect(mid(e.d) - w / 2 - 3, F - 4, w + 7, 9); g.globalAlpha = 1; }); // its filament, cooling
+    if (M.fl && !lt) { // over the whole room, and one long streak through the lens
+      const f = M.fl.k * Math.exp(-(B.T - M.fl.t) / 105), x = mid(M.fl.d), R = F * 1.15, z = g.createRadialGradient(x, 0, 0, x, 0, R), low = M.H - F; [[0, 0.62], [0.12, 0.36], [0.35, 0.16], [0.7, 0.05], [1, 0]].forEach(([o, v]) => z.addColorStop(o, "rgba(255,248,236," + (v * f).toFixed(3) + ")")); g.save(); g.translate(0, F); g.fillStyle = z; g.fillRect(0, -F, M.W, F); if (low > 4) { g.scale(1, low / R); g.fillRect(0, 0, M.W, R); } g.restore();
+      const w = B.PW * 1.1, q = g.createRadialGradient(0, 0, 0, 0, 0, w); q.addColorStop(0, "rgba(255,252,246," + Math.min(1, f * 1.3).toFixed(3) + ")"); q.addColorStop(0.3, "rgba(255,244,228," + (0.55 * f).toFixed(3) + ")"); q.addColorStop(1, "rgba(255,240,220,0)"); g.save(); g.translate(x, F); g.scale(1, 0.011); g.fillStyle = q; g.fillRect(-w, -w, 2 * w, 2 * w); g.restore();
+    }
+    g.globalCompositeOperation = "source-over";
+  }
+  // It rises with the slam, slows, drifts, and hangs still
+  function lampDustDraw(B, g, mid, F, dw) {
+    const M = B.lm, t = Math.min(5.2, (B.T - M.dT) / 1000); if (!M.du.length || t < 0) return; const soon = Math.min(1, t * 7), go = 4.6 * (1 - Math.exp(-t / 1.7)) * 0.8; g.fillStyle = "#FFF8EA";
+    M.du.forEach((q) => { const a = M.L[q.d]; if (a < 0.02) return; const y = (q.y * F + (q.k * (1 - Math.exp(-t * 3.2))) / 3.2 + q.vy * go * 1.6) % F, hw = (dw / 2) * 0.94 + y * 0.03, x = q.u * hw + q.vx * Math.sin(go * 0.7 + q.p) * 0.9, b = (0.85 * Math.exp(-y / 150) + 0.42 * Math.exp(-y / 600)) * (1 - Math.pow(Math.min(1, Math.abs(x) / hw), 4)) * q.a * soon * Math.min(1.6, a) * (0.7 + 0.3 * Math.sin(go * 2.2 + q.p)); if (b < 0.02) return; g.globalAlpha = Math.min(1, b); g.beginPath(); g.arc(mid(q.d) + x, F - y, q.s, 0, 7); g.fill(); }); g.globalAlpha = 1;
+  }
+  // The lines, as far as light gets to them
+  function lampLines(B, l, X, Y, floor) {
+    const M = B.lm; if (!M || !M.L.some((x) => x > 0.004)) return; const K = boKit(), lt = !K.dark, own = B.g, W = B.W + 2 * BO_X, H = B.CH + BO_Y, S = lampMake(B.PW / 7, M.top + floor), t = lampTmp.getContext("2d"), m = lampMsk.getContext("2d"), q = own.getTransform();
+    [lampTmp, lampMsk].forEach((c) => { if (c.width !== B.cv.width || c.height !== B.cv.height) { c.width = B.cv.width; c.height = B.cv.height; } }); t.setTransform(q); m.setTransform(q); t.globalCompositeOperation = "source-over"; t.clearRect(-BO_X, 0, W, H); m.clearRect(-BO_X, 0, W, H); t.lineJoin = t.lineCap = "round";
+    B.g = t; const on = (p, w, c) => { t.lineWidth = w; t.strokeStyle = c; boTrace(t, B, p, X, Y); t.stroke(); };
+    l.forEach((p) => { t.globalAlpha = p.a; if (!p.me) { const c = lt ? "#1C1B1A" : "#FFFCF4"; on(p, 3, c); if (!B.end) boTip(B, t, p, X, Y, 3, c); return; } for (let i = 0; i < 10; i++) on(p, 3.5 + 26 * Math.pow(1 - i / 10, 1.5), "rgba(255,70,54," + (lt ? 0.02 : 0.055) + ")"); const c = lt ? "#D8101F" : "#FF4A3C"; on(p, 4, c); if (!B.end) boTip(B, t, p, X, Y, 4, c); if (!lt) on(p, 1.8, "#FFE3DA"); }); t.globalAlpha = 1;
+    B.g = own; M.L.forEach((a, d) => { if (a < 0.004) return; const x = (S.x * (X(d + 1) - X(d))) / (B.PW / 7); m.globalAlpha = Math.min(1, a); m.drawImage(S.hit, (X(d) + X(d + 1)) / 2 - x, floor - S.y, x * 2, S.y); }); m.globalAlpha = 1;
+    t.globalCompositeOperation = "destination-in"; t.setTransform(1, 0, 0, 1, 0, 0); t.drawImage(lampMsk, 0, 0); own.save(); own.setTransform(1, 0, 0, 1, 0, 0); own.drawImage(lampTmp, 0, 0); own.restore();
+  }
+  function boTrace(g, B, p, X, Y) { g.beginPath(); g.moveTo(X(0), Y(0)); for (let i = 1; i < p.t; i++) g.lineTo(X(i), Y(boVal(B, p, i))); g.lineTo(X(p.t), Y(boVal(B, p, p.t))); }
+
   // Somebody else's, on the evening they win: it goes from grey to white, and shines a little
   function boLit(B, p, path, a, K) {
     const g = B.g, c = K.dark ? "236,234,229" : "18,18,18"; g.lineWidth = 2.25; g.globalAlpha = a; g.strokeStyle = K.them[p.i] || K.them[1]; path(p, 0, p.t); g.stroke();
@@ -9534,7 +9653,7 @@ window.SND = (function () {
   function boGlow(B, p, H, path, a, K) {
     const g = B.g, heat = Math.max(0, (H.k - 0.5) / 0.5), fl = B.flare + 0.8 * (B.glow || 0), gl = Math.min(1.9, heat + fl), c = H.c.join();
     if (gl > 0.02) { const n = 16, R = 12 + 13 * gl; if (K.dark) g.globalCompositeOperation = "lighter"; for (let i = 0; i < n; i++) { const q = 1 - i / n; g.lineWidth = 3 + R * 2 * Math.pow(q, 1.5); g.globalAlpha = a; g.strokeStyle = "rgba(" + c + "," + ((K.dark ? 0.03 : 0.026) * Math.min(1.5, gl) * (0.4 + 1.9 * (1 - q) * (1 - q))).toFixed(4) + ")"; path(p, 0, p.t); g.stroke(); } g.globalCompositeOperation = "source-over"; }
-    g.globalAlpha = a; g.lineWidth = K.dark ? 3 : 3 + 0.5 * heat; g.strokeStyle = "rgb(" + c + ")"; path(p, 0, p.t); g.stroke();
+    g.globalAlpha = a; g.lineWidth = (B.end ? 3 : 3.5) + (K.dark ? 0 : 0.5 * heat); g.strokeStyle = "rgb(" + c + ")"; path(p, 0, p.t); g.stroke();
     const hot = Math.min(1, Math.max(0, (H.k - 0.7) / 0.3) * 0.92 + fl); if (hot > 0.02) { g.lineWidth = K.dark ? 0.9 + 0.7 * hot : 0.9; g.strokeStyle = "rgba(" + K.core + "," + (hot * (K.dark ? 1 : 0.7)).toFixed(3) + ")"; path(p, 0, p.t); g.stroke(); }
     if (B.sk > 0 && B.sk < 1) { // a light runs along it
       const w = 0.9, end = p.t, h = B.sk * (end + w), a0 = Math.max(0, h - w), a1 = Math.min(end, h); if (a1 > a0 + 0.002) { if (K.dark) g.globalCompositeOperation = "lighter"; for (let i = 0; i < 8; i++) { const q = i / 8, s = a0 + (a1 - a0) * q; g.globalAlpha = a * (0.16 + 0.6 * q * q); (K.dark ? [[15, "rgba(" + c + ",0.12)"], [8, "rgba(" + c + ",0.3)"], [3.2, "rgba(" + K.core + ",0.75)"]] : [[18, "rgba(255,60,50,0.07)"], [9, "rgba(255,60,50,0.16)"], [4.2, "rgba(255,72,60,0.8)"]]).forEach(([lw, st]) => { g.lineWidth = lw; g.strokeStyle = st; path(p, s, a1); g.stroke(); }); } g.globalCompositeOperation = "source-over"; }
@@ -9551,14 +9670,14 @@ window.SND = (function () {
   const hdrCan = () => !!(window.matchMedia && matchMedia("(dynamic-range: high)").matches);
   function hdrSoft(on) { if (on === hdrIs) return; hdrIs = on; try { if (bridge && bridge.hdrSoft) bridge.hdrSoft(on); else hdrOn(on); } catch (e) { /* not in this app version */ } }
   function boHdr(B, H) {
-    const own = B.cv && B.cv.parentNode, show = own && !reduceMotion && !document.hidden && (B.end ? !B.busy || B.glow : view === "race" && sheet.hidden) && B.at == null && B.kind < 0 && B.finA > (B.end ? -1 : 0.9), a = !show ? 0 : B.end ? (B.glow ? 0.9 : 0) : Math.max(0, Math.min(1, (H.k - 0.62) / 0.38)); let box = own && own.querySelector(".bo-hdr");
-    if (a < 0.02 || !hdrCan()) { if (box) box.remove(); if (B === hdrBy) { hdrBy = null; hdrSoft(false); } return; }
+    const own = B.cv && B.cv.parentNode, show = own && !reduceMotion && !document.hidden && (B.end ? !B.busy || B.glow : view === "race" && sheet.hidden) && B.at == null && B.kind < 0 && (B.end || !B.far || B.finA > 0.9), a = !show ? 0 : B.end ? (B.glow ? 0.9 : 0) : Math.max(0, Math.min(1, (H.k - 0.62) / 0.38)); let box = own && own.querySelector(".bo-hdr");
+    if (a < 0.02 || !hdrCan()) { if (box) box.remove(); if (B === hdrBy) hdrBy = null; if (!hdrBy && !lampLit(B)) hdrSoft(false); return; }
     const p = B.l.find((x) => x.me), { X, Y } = boPlaces(B); if (!box) { box = document.createElement("div"); box.className = "bo-hdr"; box.setAttribute("aria-hidden", "true"); for (let i = 0; i < 7; i++) { const g = document.createElement("img"); g.alt = ""; g.src = HDR_LINE; box.appendChild(g); } own.appendChild(box); }
     hdrBy = B; hdrSoft(true); [...box.children].forEach((g, i) => { const to = Math.min(i + 1, p.t); if (to <= i + 0.001) { g.style.opacity = 0; return; } const x = X(i), y = Y(boVal(B, p, i)), dx = X(to) - x, dy = Y(boVal(B, p, to)) - y; g.style.opacity = a; g.style.transform = "translate(" + x.toFixed(1) + "px," + (y - 11).toFixed(1) + "px) rotate(" + Math.atan2(dy, dx).toFixed(4) + "rad) translateX(-1px) scaleX(" + ((Math.hypot(dx, dy) + 2) / 8).toFixed(3) + ")"; }); // each a little longer than its piece, so no gap shows at a bend
   }
   let hdrBy = null;
   // Another page, a sheet over it, the app put away: the screen goes back to normal at once; and comes back with the page
-  function hdrSee() { const B = endT ? endT.B : view === "race" && sheet.hidden ? bo : null; if (hdrBy && hdrBy !== B) { const box = hdrBy.cv && hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; hdrSoft(false); } if (B && B.cv && B.cv.isConnected && B.g && !B.raf && hdrCan()) boPaint(B); }
+  function hdrSee() { if (hdrIs && !hdrBy && (view !== "race" || !sheet.hidden || document.hidden)) hdrSoft(false); const B = endT ? endT.B : view === "race" && sheet.hidden ? bo : null; if (hdrBy && hdrBy !== B) { const box = hdrBy.cv && hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; hdrSoft(false); } if (B && B.cv && B.cv.isConnected && B.g && !B.raf && hdrCan()) boPaint(B); }
   document.addEventListener("visibilitychange", () => { if (document.hidden) { if (hdrBy) { const box = hdrBy.cv.parentNode && hdrBy.cv.parentNode.querySelector(".bo-hdr"); if (box) box.remove(); hdrBy = null; hdrSoft(false); } if (bo && bo.run) boGone(); } else if (view === "race") { raceAt = Date.now(); render(); } else hdrSee(); });
   window.addEventListener("resize", () => { raceWide = 0; raceKept = null; if (view === "race") render(); });
   if (document.fonts && document.fonts.load) Promise.all(["500 14px 'Schibsted Grotesk'", "800 14px 'Schibsted Grotesk'"].map((f) => document.fonts.load(f))).then(() => { raceKept = null; if (view === "race") render(); }).catch(() => {}); // the words on the chart, once their font is in
@@ -9600,8 +9719,8 @@ window.SND = (function () {
   }
   // As much of the screen as is left once the scores are on it, so the chart and the start of the table fit under them
   function boRoom() {
-    const cv = bo.cv, top = cv.getBoundingClientRect().top + window.scrollY, days = cv.nextElementSibling.offsetHeight, t = main.querySelector(".bo-t"), r = t ? [...t.children].slice(0, 3).reduce((a, e) => a + e.offsetHeight, 0) + 10 : 0, nav = document.querySelector(".nav").offsetHeight, left = innerHeight - nav - top - days;
-    return Math.round(Math.max(170, Math.min(300, Math.max(left - r, Math.min(left - 6, 216)))));
+    const cv = bo.cv, top = cv.getBoundingClientRect().top + window.scrollY, days = cv.nextElementSibling.offsetHeight, t = main.querySelector(".bo-t"), r = t ? [...t.children].slice(0, 2).reduce((a, e) => a + e.offsetHeight, 0) + 10 : 0, nav = document.querySelector(".nav").offsetHeight, say = main.querySelector(".bo-say.none"), left = innerHeight - nav - top - days - (say ? 44 - say.offsetHeight : 0); // the line over the chart may still come
+    return Math.round(Math.max(170, Math.min(400, Math.max(left - r, Math.min(left - 6, 236)))));
   }
   // Puts the page's state on the page: as it stands, or as you last saw it with what's new still to come
   function raceDraw() {
@@ -9609,21 +9728,21 @@ window.SND = (function () {
     const N = boN || (boN = boardNow()), week = N.W.week;
     stampsDraw(main); if (lb.page === "replay" && !sheet.hidden) return;
     if (!bo || bo.week !== week) { if (bo) boStop(bo); bo = boMake(main, { week, dom: boDom, live: boLive, gone: boGone }); }
-    const B = bo, had = B.l; B.N = N; B.today = N.W.today; B.short = N.short; const fresh = B.cv !== cv; if (fresh) { if (B.cv && (B.scrub != null || B.back != null)) boStop(B); B.cv = cv; B.html = {}; B.did = null; boTouch(B, cv); boMarks(B); }
+    const B = bo, had = B.l; B.N = N; B.today = N.W.today; B.far = N.far; const fresh = B.cv !== cv; if (fresh) { if (B.cv && (B.scrub != null || B.back != null)) boStop(B); B.cv = cv; B.html = {}; B.did = null; boTouch(B, cv); boMarks(B); }
     B.l = N.l.map((p, i) => { const w = had.find((x) => x.kid === p.kid); return Object.assign(w || { kid: p.kid, a: 1, r: 0, b: p.bits, t: p.T }, { name: p.name, me: !!p.me, i: i - 1, T: p.T, fin: p.fin, p }); });
-    if (B.fitKey !== raceKept.key || B.cv !== B.fitCv) { B.fitCv = cv; B.fitKey = raceKept.key; boFit(B, boRoom()); } if (fresh && B.day >= 0) boDid(B);
+    if (B.fitKey !== raceKept.key || B.cv !== B.fitCv) { B.fitCv = cv; B.fitKey = raceKept.key; boFit(B, boRoom()); } if (fresh && B.day >= 0) { lampRest(B); boDid(B); }
     if (B.run && !B.run.again && B.l.length === Object.keys(B.plan.b).length && B.l.every((p) => B.plan.b[p.kid])) { boPaint(B); return; } // it carries on, and looks again when it's over
     if (B.run) { if (B.run.stamp) B.run.stamp.remove(); boStop(B); B.run = null; } // somebody's first numbers have come: again from what's been told, with them
     const seen = (B.seen = boardSeen(N)), P = (B.plan = boardPlan(N, seen, cheerBeats()));
     if (!fresh && B.rest === N && B.restKey === raceKept.key && !P.beats.length && !B.raf) { B.plan = null; hdrSee(); return; } // as it was left
-    B.rest = null; B.finA = N.l[0].fin == null || B.kind >= 0 ? 0 : 1; boSay(B, seen.say ? seen.say.t : "", !seen.was);
+    B.rest = null; B.finA = !N.far || B.kind >= 0 ? 0 : 1; boSay(B, seen.say ? seen.say.t : "", !seen.was);
     boTelling(P.beats.length ? "wait" : ""); if (!P.beats.length) { boSettle(B, N); boSeenAll(B, N, seen); boPaint(B); B.rest = N; B.restKey = raceKept.key; return; }
     if (reduceMotion) { boTelling(""); boSettle(B, N); boTold(B, P.beats[P.beats.length - 1]); if (P.beats.some((e) => e.ch)) cheersTold(P.beats.map((e) => e.ch).filter(Boolean)); boSeenAll(B, N, B.seen); boPaint(B); return; }
     boStand(B, P, 0); boPaint(B); boSoon();
   }
   function boStand(B, P, s) { P.s = s; B.l.forEach((p) => { const q = stand(P, p.kid, s); p.b = q.b; p.t = q.t; p.a = P.join.includes(p.kid) ? Math.min(1, (P.joined[p.kid] || 0) * 5) : 1; }); }
   const boTelling = (v) => { const e = main.querySelector(".bo"); if (e) { if (v) e.dataset.tell = v; else delete e.dataset.tell; } }; // "wait": something's new, "on": it's being told
-  function boSettle(B, N) { B.run = null; B.plan = null; if (!B.end) boTelling(""); B.l.forEach((p) => { p.b = p.p.bits; p.t = p.T; p.a = 1; }); if (N) B.finA = N.l[0].fin == null || B.kind >= 0 ? 0 : 1; }
+  function boSettle(B, N) { B.run = null; B.plan = null; if (!B.end) boTelling(""); B.l.forEach((p) => { p.b = p.p.bits; p.t = p.T; p.a = 1; }); if (N) B.finA = !N.far || B.kind >= 0 ? 0 : 1; }
   const boShot = (B) => { const o = {}; B.l.forEach((p) => { if (p.a) { const t = Math.ceil(p.t - 0.001); o[p.kid] = { t, b: p.b.map((q, i) => q.map((v) => Math.round(v * Math.max(0, Math.min(1, p.t - i)) * 100) / 100)) }; } }); return o; };
   function boSeenAll(B, N, seen) { // everything is as it stands, and told
     const p = boShot(B), w = N.l.flatMap((q) => q.wins.map((x) => winTag(N.W.week, x))), key = JSON.stringify([p, w, seen.say, seen.was]); seen.p = p; seen.w = w; seen.old = true;
@@ -9695,11 +9814,11 @@ window.SND = (function () {
   // With a finger on the chart: how it stood when that day was over, or what's likely.
   const boPut = (B, e, k, v, html) => { if (B.html[k] === v) return; B.html[k] = v; if (html) e.innerHTML = v; else e.textContent = v || "\u00a0"; };
   function boDom(B) {
-    const root = B.root, sc = root.querySelector(".bo-sc"); if (!sc) return; const N = B.N, at = B.at, look = B.day >= 0, seen = B.l.filter((p) => p.a > 0.02), day = (p, d) => boVal(B, p, d) - boVal(B, p, d - 1);
+    const root = B.root, sc = root.querySelector(".bo-sc"); if (!sc) return; const N = B.N, at = B.at, dy = B.lm && B.lm.wait != null ? B.lm.wait : B.day, look = dy >= 0, seen = B.l.filter((p) => p.a > 0.02), day = (p, d) => boVal(B, p, d) - boVal(B, p, d - 1);
     const val = (p) => (at == null ? boVal(B, p, p.t) : B.dayA > 0 ? boRead(B, p, at) + (day(p, at) - boRead(B, p, at)) * B.dayA : boRead(B, p, at)), v = new Map(B.l.map((p) => [p, val(p)])), r = (p) => Math.round(v.get(p)), l = seen.slice().sort((a, b) => r(b) - r(a) || (B.order ? B.order.indexOf(a.kid) - B.order.indexOf(b.kid) : 0) || !!b.me - !!a.me), top = l.length ? r(l[0]) : 0, key = l.map((p) => p.kid).join();
     const put = (e, k, x, h) => boPut(B, e, k, x, h), wk = root.querySelector(".bo-h h1 b"), dayAt = at == null ? -1 : Math.max(0, Math.min(6, Math.ceil(at - 0.5) - 1));
     if (B.html.order !== key) { // they trade places
-      const first = B.html.order == null; if (first) sc.classList.add("set"); B.html.order = key; if (!B.run || !B.run.again) B.order = l.map((p) => p.kid);
+      const first = B.html.order == null || (B.lm && B.lm.blk); if (first) sc.classList.add("set"); // in the dark nobody sees them do it B.html.order = key; if (!B.run || !B.run.again) B.order = l.map((p) => p.kid);
       l.forEach((p, i) => { const e = sc.querySelector('[data-p="' + p.kid + '"]'); if (!e) return; e.style.transform = "translateX(" + (i - +e.dataset.i) * 100 + "%)"; e.classList.toggle("f", i === 0); });
       if (first) { B.l.forEach((p) => sc.querySelector('[data-p="' + p.kid + '"]').classList.toggle("hi", r(p) === top)); void sc.offsetWidth; sc.classList.remove("set"); }
     }
@@ -9710,7 +9829,7 @@ window.SND = (function () {
       if (B.html[k + "a"] !== (p.a > 0.98 ? 1 : p.a)) { B.html[k + "a"] = p.a > 0.98 ? 1 : p.a; e.style.opacity = p.a > 0.98 ? "" : p.a; }
       put(e.querySelector("em"), k, String(n)); put(e.querySelector("small"), k + "t", small); if (B.html[k + "c"] !== (n === top)) { B.html[k + "c"] = n === top; e.classList.toggle("hi", n === top); }
     });
-    put(wk, "h", look ? parseISO(addDays(N.W.week, B.day)).toLocaleDateString(undefined, { weekday: "long" }) : "Week " + N.W.no); put(root.querySelector(".bo-h h1 span"), "u", boInk(B));
+    put(wk, "h", look ? parseISO(addDays(N.W.week, dy)).toLocaleDateString(undefined, { weekday: "long" }) : "Week " + N.W.no); put(root.querySelector(".bo-h h1 span"), "u", boInk(B));
     // Where they come from: the same people in the same order, the most in each row in ink
     const n = l.length, kinds = l.map((p) => { const a = at == null ? p.t : Math.min(at, p.t), k = boKinds(B, p, a); if (!look || !B.dayA) return k; const q = boKinds(B, p, at - 1), z = boKinds(B, p, at); return k.map((x, i) => x + (z[i] - q[i] - x) * B.dayA); }), rows = [...root.querySelectorAll(".bo-t .bo-r")];
     rows.forEach((row, ri) => {
@@ -9733,22 +9852,22 @@ window.SND = (function () {
   function boTouch(B, cv) {
     let from = null, held = false; const day = (x) => Math.max(0, Math.min(6, Math.floor(((x - cv.getBoundingClientRect().left - BO_X) / B.PW) * 7)));
     const says = (d) => { const e = !B.end && B.root.querySelector(".bo-left:not(.lb-clk)"); if (!e) return; if (e._was == null) e._was = e.textContent; e.textContent = d == null || d === B.today ? e._was : (d > B.today ? "Likely by " : "By ") + parseISO(addDays(B.N.W.week, d)).toLocaleDateString(undefined, { weekday: "long" }); }; // the scores are how it stood, or will
-    const to = (d, first) => { if (B.scrub === d) return; says(d); B.scrub = d; if (B.scrubbed) B.scrubbed(d); feel("tick"); if (first && B.at == null) B.at = d + 1; boTween(B, B, "at", d + 1, 110); if (first) { boTween(B, B, "bandA", 1, 120); if (B.dayA) boTween(B, B, "dayA", 0, 120); } };
+    const to = (d, first) => { if (B.scrub === d) return; says(d); B.scrub = d; if (B.scrubbed) B.scrubbed(d); lampGo(B, d, "quick"); if (first && B.at == null) B.at = d + 1; boTween(B, B, "at", d + 1, 110); if (first) { boTween(B, B, "bandA", 1, 60); if (B.dayA) boTween(B, B, "dayA", 0, 120); } };
     const start = (x) => { if (held || !from) return; held = true; if (B.held) B.held(true); if (B.day >= 0) { B.back = B.day; B.day = -1; boDid(B); } B.scrub = null; to(day(x), true); };
-    const over = () => { clearTimeout(from && from.t); from = null; if (!held) return; held = false; says(null); if (B.held) B.held(false); B.scrub = null; const d = B.back; B.back = null; if (d != null) { boPick(B, B.kind, d); return; } boTween(B, B, "bandA", 0, 160); boTween(B, B, "at", B.today + 1, 190, 0, () => { if (B.scrub == null && B.day < 0) B.at = null; }); };
-    cv.addEventListener("pointerdown", (ev) => { if (B.end ? B.busy : boSkip()) return; B.touched = Date.now(); from = { x: ev.clientX, y: ev.clientY, at: Date.now(), t: setTimeout(() => start(ev.clientX), 170) }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* gone already */ } });
+    const over = () => { clearTimeout(from && from.t); from = null; if (!held) return; held = false; says(null); if (B.held) B.held(false); B.scrub = null; const d = B.back; B.back = null; if (d != null) { boPick(B, B.kind, d); return; } lampGo(B, -1); boTween(B, B, "bandA", 0, 220); boTween(B, B, "at", B.today + 1, 190, 0, () => { if (B.scrub == null && B.day < 0) B.at = null; }); };
+    cv.addEventListener("pointerdown", (ev) => { if (B.end ? B.busy : boSkip()) return; B.touched = Date.now(); if (!B.end) { B.lm = B.lm || lampNew(); if (lampFit(B)) lampMake(B.PW / 7, B.lm.top + boPlaces(B).floor); } /* the light's worked out before the finger moves */ from = { x: ev.clientX, y: ev.clientY, at: Date.now(), t: setTimeout(() => start(ev.clientX), 170) }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* gone already */ } });
     cv.addEventListener("pointermove", (ev) => { if (!from) return; if (!held && Math.abs(ev.clientX - from.x) > 7 && Math.abs(ev.clientX - from.x) > Math.abs(ev.clientY - from.y)) start(ev.clientX); if (held) to(day(ev.clientX)); });
-    cv.addEventListener("pointerup", (ev) => { const f = from, tap = f && !held && Date.now() - f.at < 400 && Math.hypot(ev.clientX - f.x, ev.clientY - f.y) < 10; over(); if (tap && B.again) B.again(); else if (tap) { const d = day(ev.clientX); if (d <= B.today) { feel("slot"); boPick(B, B.kind, B.day === d ? -1 : d); } } });
+    cv.addEventListener("pointerup", (ev) => { const f = from, tap = f && !held && Date.now() - f.at < 400 && Math.hypot(ev.clientX - f.x, ev.clientY - f.y) < 10; over(); if (tap && B.again) B.again(); else if (tap) { const d = day(ev.clientX); if (d <= B.today) boPick(B, B.kind, B.day === d ? -1 : d); } });
     cv.addEventListener("pointercancel", over);
   }
   // Only one kind of points, or only one day of them. -1 = all of them
   function boPick(B, kind, day, now) {
     if (!now) B.touched = Date.now();
     const was = B.day, ms = now ? 1 : 260; if (B.day === day && B.kind === kind) return;
-    if (kind !== B.kind) { B.kind = kind; for (let j = 0; j < 4; j++) boTween(B, B.kw, j, kind < 0 || kind === j ? 1 : 0, ms, 0, null, ioE); boTween(B, B, "finA", kind < 0 && boN.l[0].fin != null ? 1 : 0, ms / 2); }
+    if (kind !== B.kind) { B.kind = kind; for (let j = 0; j < 4; j++) boTween(B, B.kw, j, kind < 0 || kind === j ? 1 : 0, ms, 0, null, ioE); boTween(B, B, "finA", kind < 0 && boN.far ? 1 : 0, ms / 2); }
     if (day !== was) {
-      B.day = day;
-      if (day >= 0) { if (B.at == null) B.at = day + 1; boTween(B, B, "at", day + 1, 180); boTween(B, B, "bandA", 1, 160); boTween(B, B, "dayA", 1, ms); }
+      B.day = day; lampGo(B, day, now ? "now" : "");
+      if (day >= 0) { const M = B.lm, go = (ms) => { if (B.at == null) B.at = day + 1; boTween(B, B, "at", day + 1, ms); boTween(B, B, "dayA", 1, ms); }; boTween(B, B, "bandA", 1, now ? 1 : 60); if (now || !M.blk) go(now ? 1 : 120); else { M.wait = was; M.ev.push({ t: B.T + 80, f: () => { M.wait = null; go(1); } }); } } // with a kick, what the day says changes while it's dark
       else { boTween(B, B, "dayA", 0, ms); boTween(B, B, "bandA", 0, ms); boTween(B, B, "at", B.today + 1, ms, 0, () => { if (B.day < 0 && B.scrub == null) B.at = null; }); }
       boDid(B);
     }

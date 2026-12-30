@@ -90,8 +90,9 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 Since v1.22 it's an instrument, not a scoreboard: moderate type, exact numbers, hairlines, almost no colour (the owner, to the first drawings: "very christmassy so far, and basic with big bold text, maybe we make it more dialed?").
 - **One chart, a line each**, straight from one day to the next, going on in dots to what's likely. Nothing else is drawn as a picture there.
 - **Red is you.** The one place red means a person: on everybody's own phone their own line, dull when behind, the app's red around level, and with a clear lead a hot wire that gives off light, its middle white. Everybody else is a grey. Never green beside it, never the points in colours.
-- **Ink is ahead**: the highest score, the highest number in a row. Today, or the day looked at, is a short ink bar on the floor; a day looked at is a faint column with a sharp edge that slides from day to day and stops at each.
-- Scores stand side by side, the leader first, and trade places when that changes.
+- **Ink is ahead**: the highest score, the highest number in a row. Today, or the day looked at, is a short ink bar on the floor; a day looked at stands in a spotlight.
+- **The spotlight (v1.26)**, over the day you pick. The owner: "like a dramatic spotlight that kicks on in big rooms in movies". Focused, from the day's mark on the floor up behind the scores to the top of the screen, warm white, dust hanging in it. A lamp never slides: off where it is, dark, and on at the new day, too bright, then it settles. Everything gets its brightness from the light and nothing else: no box, no edge, no lit piece of line that starts or stops by itself, nothing new at a line's end that looks like something to press.
+- Scores stand in the middle of equal columns, the leader first, and trade places when that changes.
 - **The stamp**: a cheer. A name in a double frame and the date, in red ink that didn't take everywhere. It comes down as a heavy steel block, the page jolts, the block lifts, and the print stays for good.
 - **The end of a week** is one of the big moments: the chart over the whole screen, black in every theme, and if you won, your line on fire: a white front racing along it, flames, embers, sparks, the light of it on everything, and it settles into the page.
 
