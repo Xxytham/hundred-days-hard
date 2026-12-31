@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.32 · Close Race: hear it when someone passes you
+- Added notifications when someone passes you or finishes a workout <!-- And on Sunday evening, before the week ends | scores -->
+- Replaced notification pictures with plain text
+- Added your workout landing on the Leaderboard after Finish <!-- Your points fly onto your line | chart -->
+- Added fire along the day's edge <!-- It grows with your days in a row | now -->
+- Added Start beside your next workout <!-- Tap Now, then Start. Same as last time -->
+- Added Undo restore <!-- And what's in a backup before it changes anything | backup -->
+- Added Save to Drive every day <!-- Android asks where once | backup -->
+- Added common exercises to search
+- Added Edit to a finished workout
+- Fixed keyboard covering what you type
+- Fixed workouts cut off at midnight
+- Fixed about 60 smaller things
+
 ## v1.31 · Perfect Week: points for effort and growth
 - Replaced workout points with effort and growth <!-- Up to 30 each, once everyone has updated | scores -->
 - Replaced the best possible week of 135 points with 300 <!-- Food on target and a new best are 10 each | chart -->
