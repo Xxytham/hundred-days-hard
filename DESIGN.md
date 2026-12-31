@@ -234,11 +234,11 @@ One picture means one thing on a screen: the score for the week is on the bindin
 
 ## Outside the app (v1.10)
 
-**The paper in the notifications is on its way out** (the owner, 2026-12-31: "box calendar inside a notification box, and cartoonish stuff just looks immature for an app"; `NEXT.md`). Don't draw more of it, there or anywhere: words and real numbers, a thin line at most.
+**Notifications have no pictures (v1.32).** The owner, 2026-12-31: "box calendar inside a notification box, and cartoonish stuff just looks immature for an app". No paper, no pad, no marker, no ticks drawn beside the words.
 
-The widget, the notifications and the download page belong to the same world:
+The widget and the download page belong to the calendar's world; a notification belongs to the phone:
 - **Widget:** Now in small. The binding with the score, the day number, a square per task, what's left with boxes that can be ticked. In the app's theme.
-- **Notifications:** one object each, drawn as a thing: a pad with the number and a tick in marker (a goal), the day's sheet with the marker beside it (every task done), a torn-off slip with boxes (the evening), a new sheet with a turned corner (an update). Paper is always paper there, whatever the phone's panel looks like. One red: the marker. Ink instead of red when it's over. Words beside it, never on top of it, and no more than before. Check them as the phone draws them, never with the app's theme.
+- **Notifications:** what happened in bold, one line under it, in Android's own layout and the phone's own letters. Opened, the numbers straight on its background, never a box or a colour behind them: scores in Bodoni, the leader first and strongest, the rest fainter; at most one thin line for each person, red is you and so is your name; a list as a list, with a thin square at the end of a line that can be ticked. Few words: "Dad passed you", "Dad 143, you 136". Look at them light and dark and at 200% text (`bench/phone/notes.sh`).
 - **Download page:** black, one screen, nothing to scroll. The name, a real picture of the app on a phone, one button. The steps come after the tap.
 
 ## The note on top (v1.12)

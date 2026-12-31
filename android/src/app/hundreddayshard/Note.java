@@ -7,10 +7,9 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
-import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
+import android.os.Build;
 import android.service.notification.StatusBarNotification;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -22,28 +21,38 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The notifications, laid out by the app (v1.10): a picture that says it (Paper), a few words, and opened up, what's left
- * today. Tasks the app can't tick by itself can be ticked right there. Four kinds: a goal reached (or the calorie range
- * passed), every task done, the evening's reminder, and an update. One of the first two at a time.
+ * The notifications (v1.32, the owner: no pictures, nothing cartoonish): what happened in bold, one line under it. Closed they're
+ * Android's own layout, and opened too wherever it does the job. Only two have a layout of their own opened, straight on the
+ * notification's background: the goals' one, whose tasks can be ticked right there, and the Leaderboard's, with everybody's score.
  */
 final class Note {
     private Note() { }
 
-    static final int DAY = 7, UPDATE = 8, EVENING = 9, CHEER = 12; // 10 and 11 are Live's
+    static final int DAY = 7, UPDATE = 8, EVENING = 9, CHEER = 12, BOARD = 13; // 10 and 11 are Live's
     private static final String SHOWN = "noteShown";
 
     static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
 
-    interface Draw { Bitmap draw(); }
+    /** One of them, plain. more: the whole of it once it's opened, when that's more than the line. */
+    private static Notification.Builder plain(Context c, String kind, String title, String text, String more, PendingIntent open) {
+        Notification.Builder b = new Notification.Builder(c, channel(c, kind)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).setShowWhen(true);
+        if (more != null && !more.isEmpty()) b.setStyle(new Notification.BigTextStyle().bigText(more));
+        return b;
+    }
 
-    /** The small one and the opened one, from the same parts. */
-    static final class Parts {
-        Draw pic, open;                     // the picture, closed and opened
-        String says, shows = "";            // the same in words: read out, and shown when it can't be drawn; and what else the opened one shows
-        String title, small, big;           // beside it, closed: two short lines; big = the line under it once it's opened
-        List<Left.Row> rows = new ArrayList<>();
-        boolean boxes = true;               // the rows can be ticked right there
-        int most = 3;                       // rows shown
+    private static void send(Context c, String tag, int id, Notification.Builder b) { c.getSystemService(NotificationManager.class).notify(tag, id, b.build()); }
+
+    /** When the one that's up came: one that's only brought up to date keeps its time. */
+    private static long when(Context c, int id) {
+        try {
+            for (StatusBarNotification n : c.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == id) return n.getNotification().when;
+        } catch (Exception ignored) { }
+        return System.currentTimeMillis();
+    }
+
+    private static long untilMidnight() {
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
+        return Math.max(60000L, java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.getZone())).toMillis());
     }
 
     /** Goals reached since the last check, or the range passed, or the whole day done. */
@@ -52,13 +61,16 @@ final class Note {
     /** look: one to look at (Alerts.show()), so it isn't kept up to date afterwards. */
     static void day(Context c, JSONObject s, List<String> goals, boolean over, boolean day, boolean quietly, boolean look) {
         if (!may(c)) return;
-        Parts p = day ? dayParts(c, s) : goalParts(c, s, goals, over);
-        String[] plain = Today.words(s, goals, over, day); // for a watch, or a phone that shows only text
+        String[] w = Today.words(s, goals, over, day);
         PendingIntent open = open(c, 3, "today");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "goals"));
-        b.setContentTitle(plain[0]).setContentText(plain[1]).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quietly);
+        int streak = s.optInt("streak", 0) + 1; // the snapshot's run goes through yesterday until today is crossed off
+        String race = day ? "" : race(s, goals), all = w[1] + (race.isEmpty() ? "" : "\n" + race);
+        Notification.Builder b = plain(c, "goals", w[0], w[1], day ? "Day " + Math.max(1, Today.dayNumber(s)) + ". " + (streak == 1 ? "Your first day crossed off" : "Makes " + streak + " in a row") : all, open).setOnlyAlertOnce(quietly);
+        List<Left.Row> rows = day ? new ArrayList<>() : Left.rows(s);
         if (day) b.addAction(new Notification.Action.Builder(null, "Cross it off", open).build());
-        send(c, DAY, b, p);
+        else if (!rows.isEmpty()) b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(goals(c, w[0], all, rows));
+        if (quietly) b.setWhen(when(c, DAY));
+        send(c, null, DAY, b);
         if (look) { c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().remove(SHOWN).apply(); return; }
         try {
             JSONArray g = new JSONArray();
@@ -91,28 +103,18 @@ final class Note {
      *  a tap opens Now. */
     static void evening(Context c, JSONObject s, boolean quietly) {
         if (!may(c)) return;
-        Parts p = eveningParts(c, s);
-        PendingIntent open = open(c, 7, "today");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "evening"));
-        int n = p.rows.size();
-        b.setContentTitle(n + (n == 1 ? " task" : " tasks") + " left today").setContentText(p.small).setContentIntent(open).setAutoCancel(true).setOnlyAlertOnce(quietly);
-        java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
-        b.setTimeoutAfter(Math.max(60000L, java.time.Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.getZone())).toMillis()));
-        send(c, EVENING, b, p);
-    }
-
-    static Parts eveningParts(Context c, JSONObject s) {
-        Parts p = new Parts();
-        p.rows = Left.tasks(s);
-        p.boxes = false; p.most = 6;
-        int left = p.rows.size(), total = Math.max(left, Left.total(s));
-        p.title = "left today"; p.says = left + " left today"; p.shows = "of " + total;
-        p.pic = () -> Paper.left(c, left);
-        p.open = () -> Paper.leftBig(c, left, total, "left today");
-        StringBuilder t = new StringBuilder();
-        for (Left.Row r : p.rows) t.append(t.length() > 0 ? ", " : "").append(r.name);
-        p.small = p.rows.size() == 1 && !p.rows.get(0).togo.isEmpty() ? t + ", " + p.rows.get(0).togo : t.toString();
-        return p;
+        List<Left.Row> rows = Left.tasks(s);
+        StringBuilder names = new StringBuilder();
+        Notification.InboxStyle list = new Notification.InboxStyle();
+        int n = rows.size(), show = n > 6 ? 5 : n;
+        for (int i = 0; i < n; i++) {
+            Left.Row r = rows.get(i);
+            names.append(i > 0 ? ", " : "").append(r.name);
+            if (i < show) list.addLine(r.togo.isEmpty() ? r.name : r.name + ", " + r.togo);
+        }
+        if (show < n) list.addLine(n - show + " more");
+        String title = n + (n == 1 ? " task left" : " tasks left"), text = n == 1 && !rows.get(0).togo.isEmpty() ? names + ", " + rows.get(0).togo : names.toString();
+        send(c, null, EVENING, plain(c, "evening", title, text, null, open(c, 7, "today")).setStyle(list).setOnlyAlertOnce(quietly).setTimeoutAfter(untilMidnight()).setWhen(quietly ? when(c, EVENING) : System.currentTimeMillis()));
     }
 
     /** Something changed while it's up: it shows what's left now, and goes once nothing is, or the app is open. */
@@ -128,52 +130,64 @@ final class Note {
         } catch (Exception ignored) { }
     }
 
-    /** Someone cheered: their stamp on a slip, and what for. where: what a tap opens. */
+    /** Someone cheered, and what for. where: what a tap opens. */
     static void cheer(Context c, String who, String what, String where) {
+        if (may(c)) send(c, who, CHEER, plain(c, "cheers", who + " cheered you", what, null, open(c, 15, where))); // one for each person, so theirs don't push each other out
+    }
+
+    /** On the Leaderboard: somebody passed you, finished a workout, or the week ends tonight (Points.say()). Gone at midnight, and
+     *  once the app has it on the screen (boardGone()). */
+    static void board(Context c, Points.Say x) {
         if (!may(c)) return;
-        Parts p = new Parts();
-        p.title = "cheered"; p.says = who + " cheered"; p.small = what; p.big = what.isEmpty() ? null : what;
-        p.pic = () -> Paper.cheer(c, who);
-        p.open = () -> Paper.cheerBig(c, who);
-        Notification.Builder b = new Notification.Builder(c, channel(c, "cheers")).setContentTitle(p.says).setContentText(what).setContentIntent(open(c, 15, where)).setAutoCancel(true);
-        b.setCustomContentView(view(c, p, false)).setCustomBigContentView(view(c, p, true)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setStyle(new Notification.DecoratedCustomViewStyle());
-        c.getSystemService(NotificationManager.class).notify(who, CHEER, b.build()); // one for each person, so theirs don't push each other out
+        Notification.Builder b = plain(c, "board", x.title, x.text, null, open(c, 16, "race")).setTimeoutAfter(untilMidnight());
+        if (x.rows != null || x.workout != null) b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(board(c, x, x.rows != null ? "" : x.text));
+        if (x.cheer != null) b.addAction(new Notification.Action.Builder(null, "Cheer", PendingIntent.getBroadcast(c, 17, new Intent("cheer:" + x.id + x.cheer, null, c, Cheer.class)
+                .putExtra("id", x.id).putExtra("key", x.cheer).putExtra("tag", x.kind + x.id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
+        send(c, x.kind + x.id, BOARD, b);
+    }
+
+    /** Cheered from it: it stays as it was, says so beside the app's name, and has no button any more. */
+    static void cheered(Context c, String tag) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == BOARD && tag.equals(n.getTag())) {
+                Notification x = Notification.Builder.recoverBuilder(c, n.getNotification()).setSubText("Cheered").setOnlyAlertOnce(true).setTimeoutAfter(untilMidnight()).build();
+                x.actions = null; // a builder made from one that's up can't take its buttons off
+                nm.notify(tag, BOARD, x);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    static void boardGone(Context c) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == BOARD) nm.cancel(n.getTag(), BOARD);
+        } catch (Exception ignored) { }
     }
 
     static void update(Context c, String version, String name, String about) {
         if (!may(c)) return;
-        Parts p = updateParts(c, version, name, about);
         PendingIntent open = open(c, 4, "update");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "updates"));
-        b.setContentTitle((name.isEmpty() ? "Version " + version : name) + " is ready").setContentText(about.isEmpty() ? "Tap to install" : about).setContentIntent(open).setAutoCancel(true);
-        b.addAction(new Notification.Action.Builder(null, "Install", open).build());
-        send(c, UPDATE, b, p);
+        about = about.isEmpty() ? about : about.substring(0, 1).toUpperCase(java.util.Locale.US) + about.substring(1); // in the changelog it goes on after a colon
+        send(c, null, UPDATE, plain(c, "updates", what(version, name) + " is ready", about.isEmpty() ? "Tap to install" : about, about, open).addAction(new Notification.Action.Builder(null, "Install", open).build()));
     }
+
+    private static String what(String version, String name) { return name.isEmpty() ? "Version " + version : name; }
 
     /** The new version is in. Without a sound when it went in by itself: the phone had been put down, often for the night. */
     static void updated(Context c, String version, String name, boolean quietly) {
         if (!may(c)) return;
-        String what = name.isEmpty() ? "Version " + version : name;
-        Parts p = new Parts();
-        p.title = "is in"; p.says = what + " is in"; p.small = "Tap for what's new"; p.big = p.small;
-        p.pic = () -> Paper.update(c, name.isEmpty() ? version : name);
-        p.open = () -> Paper.updateBig(c, name.isEmpty() ? version : name, "is in");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "updates")).setContentTitle(p.says).setContentText(p.small).setContentIntent(open(c, 13, "new")).setAutoCancel(true);
-        send(c, UPDATE, quietly ? hush(b) : b, p);
+        Notification.Builder b = plain(c, "updates", what(version, name) + " is in", "Tap for what's new", null, open(c, 13, "new"));
+        send(c, null, UPDATE, quietly ? hush(b) : b);
     }
 
     /** Something stopped it, and what (Stop.says()). Tapping it goes there, by way of the app. */
     static void stopped(Context c, String version, String name, JSONObject says) {
         if (!may(c)) return;
-        Parts p = new Parts();
-        String by = says.optString("n"), todo = says.optString("s"), line = by.isEmpty() ? "isn't in yet" : "stopped by " + by;
-        p.title = by.isEmpty() ? line : "stopped by"; p.says = says.optString("t"); p.small = by.isEmpty() ? p.says : by; p.big = by.isEmpty() || todo.isEmpty() ? p.says + (todo.isEmpty() ? "" : ". " + todo) : todo;
-        p.pic = () -> Paper.update(c, name.isEmpty() ? version : name);
-        p.open = () -> Paper.updateBig(c, name.isEmpty() ? version : name, line);
         PendingIntent open = open(c, 14, "fix");
-        Notification.Builder b = new Notification.Builder(c, channel(c, "updates")).setContentTitle(p.says).setContentText(says.optString("s")).setContentIntent(open).setAutoCancel(true);
+        Notification.Builder b = plain(c, "updates", says.optString("t"), says.optString("s"), says.optString("s"), open);
         if (!says.optString("b").isEmpty()) b.addAction(new Notification.Action.Builder(null, says.optString("b"), open).build());
-        send(c, UPDATE, hush(b), p);
+        send(c, null, UPDATE, hush(b));
     }
 
     /** Shown, not heard: alone in a group whose summary, which never comes, would do the sounding. */
@@ -187,73 +201,17 @@ final class Note {
         return false;
     }
 
-    static Parts updateParts(Context c, String version, String name, String about) {
-        Parts p = new Parts();
-        String what = name.isEmpty() ? version : name;
-        p.title = "is ready"; p.says = (name.isEmpty() ? "Version " + version : name) + " is ready";
-        p.small = "Tap to install"; p.big = about.isEmpty() ? "Version " + version : about;
-        p.pic = () -> Paper.update(c, what);
-        p.open = () -> Paper.updateBig(c, what, "is ready");
-        return p;
-    }
-
-    static Parts goalParts(Context c, JSONObject s, List<String> goals, boolean over) {
-        Parts p = new Parts();
-        List<String> order = new ArrayList<>();
-        for (String g : new String[] {"steps", "protein", "calories", "sleep"}) if (goals.contains(g)) order.add(g);
-        String first = order.isEmpty() ? "calories" : order.get(0);
-        boolean build = "build".equals(s.optString("aim"));
-        double kcal = Today.num(s, "kcal"), goal = s.optDouble("calorieGoal", 0);
-        String[] fig;
-        double at, lo, hi = 0, end; // where it stands on a scale, the goal on it (or the range's two ends), and how long the scale is
-        boolean past = false;
-        switch (first) {
-            case "steps": {
-                at = Today.num(s, "steps"); lo = s.optDouble("stepsTarget", 1); end = Math.max(at, lo * 1.1);
-                fig = new String[] {Today.fmt(at)}; p.title = "steps"; p.small = "Goal reached";
-                break;
-            }
-            case "protein": {
-                at = Today.num(s, "protein"); lo = s.optDouble("proteinGoal", 1); end = Math.max(at, lo * 1.1);
-                fig = new String[] {Today.fmt(at), " g"}; p.title = "of protein"; p.small = "Goal reached";
-                break;
-            }
-            case "sleep": {
-                at = Today.num(s, "sleepMin"); lo = s.optDouble("sleepTarget", 8) * 60; end = Math.max(at, lo * 1.1);
-                long m = Math.round(at);
-                fig = new String[] {String.valueOf(m / 60), " h ", String.valueOf(m % 60), " m"}; p.title = "of sleep"; p.small = "Goal reached"; p.big = "Past your " + Today.hours(lo / 60) + " h goal";
-                break;
-            }
-            default: {
-                double top = goal + 100;
-                at = kcal; lo = build ? goal : goal - 100; hi = build ? 0 : top; end = Math.max(at, (build ? goal : top) * 1.1);
-                past = !build && kcal > top;
-                fig = new String[] {Today.fmt(kcal)}; p.title = "kcal";
-                p.small = build ? "Goal reached" : past ? "Over by " + Today.fmt(kcal - top) : "In your range";
-                if (!build) p.big = past ? "Over your range by " + Today.fmt(kcal - top) : top - kcal >= 1 ? "In your range, with room for " + Today.fmt(top - kcal) + " more" : "At the top of your range";
-            }
-        }
-        double a = at, l = lo, h = hi, e = end;
-        boolean met = !past;
-        String unit = p.title;
-        p.says = String.join("", fig) + " " + unit; p.shows = a + " " + l + " " + h + " " + e + " " + met;
-        p.pic = () -> Paper.goal(c, fig, met);
-        p.open = () -> Paper.goalBig(c, fig, unit, met, a, l, h, e);
-        if (order.size() > 1) {
-            List<String> also = new ArrayList<>();
-            for (String g : order.subList(1, order.size())) also.add("protein".equals(g) ? "protein" : "calories".equals(g) ? "calories" : "steps".equals(g) ? "steps" : "sleep");
-            p.small = Today.andJoin(also); p.small = Character.toUpperCase(p.small.charAt(0)) + p.small.substring(1) + " too";
-            p.big = (p.big == null ? "Goal reached" : p.big) + ", " + Today.andJoin(also) + " too";
-        }
-        if (p.big == null) p.big = p.small;
-        // On the leaderboard: what the goals reached just now are worth
+    /** On the leaderboard: what the goals reached just now are worth. "+2 points. You 48, Alex 12" */
+    private static String race(JSONObject s, List<String> goals) {
         int[] race = Left.race(s);
         int now = Left.done(s), fresh = 0;
-        for (String g : order) fresh += isTask(s, g) ? 1 : 0;
+        for (String g : goals) fresh += isTask(s, g) ? 1 : 0;
         int up = race == null ? 0 : Left.points(s, now) - Left.points(s, Math.max(0, now - fresh));
-        p.big += (up > 0 ? ". +" + up + ", you\u00a0" + race[0] + ", " + s.optJSONObject("race").optString("n", "them") + "\u00a0" + race[1] + (race.length > 2 ? ", " + s.optJSONObject("race").optJSONObject("u").optString("n", "them") + "\u00a0" + race[2] : "") : "");
-        p.rows = Left.rows(s);
-        return p;
+        if (up <= 0) return "";
+        JSONObject r = s.optJSONObject("race");
+        List<Points.Row> l = new ArrayList<>();
+        for (int i = 0; i < race.length; i++) { Points.Row x = new Points.Row(); x.me = i == 0; x.now = race[i]; x.name = i == 0 ? "You" : (i == 1 ? r : r.optJSONObject("u")).optString("n", "Them"); l.add(x); }
+        return "+" + up + (up == 1 ? "\u00a0point. " : "\u00a0points. ") + Points.score(l);
     }
 
     private static boolean isTask(JSONObject s, String id) {
@@ -262,59 +220,75 @@ final class Note {
         return false;
     }
 
-    static Parts dayParts(Context c, JSONObject s) {
-        Parts p = new Parts();
-        int streak = s.optInt("streak", 0) + 1; // the snapshot's run goes through yesterday until today is crossed off
-        int day = Math.max(1, Today.dayNumber(s)), left = Math.max(0, s.optInt("total", 100) - day), n = Math.max(1, Left.total(s));
-        p.title = "Every task is done"; p.small = "Tap to cross it off"; p.says = "Day " + day + ". " + p.title; p.shows = left + " " + n;
-        p.big = streak == 1 ? "Your first day crossed off" : "Makes " + streak + " in a row";
-        p.pic = () -> Paper.day(c, day);
-        p.open = () -> Paper.dayBig(c, day, left, n, p.title);
-        return p;
-    }
+    // ---------- the two with a layout of their own, opened ----------
 
-    /** The two layouts, filled in. The opened picture is as wide as the notification, so it's sent small (a photo's kind of
-     *  file) and grows to fit; the closed one is sent as it is, because its size on the screen has to be exact. */
-    static RemoteViews view(Context c, Parts p, boolean big) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), big ? R.layout.note_big : R.layout.note_small);
-        boolean drawn = false;
-        try {
-            if (big) v.setImageViewIcon(R.id.n_pic, opened(c, p)); else v.setImageViewBitmap(R.id.n_pic, p.pic.draw());
-            v.setContentDescription(R.id.n_pic, p.says);
-            drawn = true;
-        } catch (Throwable ignored) { v.setViewVisibility(R.id.n_pic, View.GONE); } // no room to draw it in: the words say it all
-        if (big) v.setViewVisibility(R.id.n_title, drawn ? View.GONE : View.VISIBLE);
-        v.setTextViewText(R.id.n_title, drawn ? p.title : p.says);
-        v.setTextViewText(R.id.n_text, big ? p.big : p.small);
-        if (!big && Paper.narrow(c) && c.getResources().getConfiguration().fontScale > 1) { Tick.size(v, R.id.n_title, 14); Tick.size(v, R.id.n_text, 13); } // whole words beat large ones cut off
-        if (!big) return v;
-        v.setViewVisibility(R.id.n_text, p.big == null ? View.GONE : View.VISIBLE);
-        v.setViewVisibility(R.id.rows, p.rows.isEmpty() ? View.GONE : View.VISIBLE);
-        Tick.list(c, v, p.rows, p.most, Art.Look.note(), false, p.boxes);
+    private static RemoteViews layout(Context c, int id, String title, String text) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), id);
+        v.setTextViewText(R.id.n_title, title);
+        v.setTextViewText(R.id.n_text, text);
+        v.setViewVisibility(R.id.n_text, text.isEmpty() ? View.GONE : View.VISIBLE);
         return v;
     }
 
-    private static volatile Object[] last = {"", null}; // the opened picture made last, and what it shows
-
-    /** Ticking a task under a picture leaves the picture as it was, so it isn't drawn again (packing it takes a tenth of a second). */
-    private static Icon opened(Context c, Parts p) {
-        Configuration f = c.getResources().getConfiguration();
-        String key = p.says + "|" + p.shows + "|" + f.uiMode + "|" + f.fontScale + "|" + f.densityDpi;
-        Object[] l = last;
-        if (!key.equals(l[0])) last = l = new Object[] {key, Paper.small(p.open.draw())};
-        return (Icon) l[1];
+    /** A goal, and under it what's left today: what can be ticked has a box to tap. */
+    private static RemoteViews goals(Context c, String title, String text, List<Left.Row> rows) {
+        RemoteViews v = layout(c, R.layout.note_goals, title, text);
+        int show = rows.size() > 3 ? 2 : rows.size();
+        v.removeAllViews(R.id.rows);
+        for (int i = 0; i < show; i++) {
+            Left.Row r = rows.get(i);
+            RemoteViews x = new RemoteViews(c.getPackageName(), r.done ? R.layout.note_done : R.layout.note_row);
+            x.setTextViewText(R.id.r_name, r.name);
+            x.setTextViewText(R.id.r_togo, r.done ? "" : r.togo);
+            if (r.tick) Tick.on(c, x, r); else x.setViewVisibility(R.id.r_box, View.GONE);
+            if (r.tick) x.setImageViewBitmap(R.id.r_box, Art.tick(c, r.done, 22));
+            v.addView(R.id.rows, x);
+        }
+        if (show < rows.size()) {
+            RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.note_done);
+            x.setTextViewText(R.id.r_name, rows.size() - show + " more");
+            x.setViewVisibility(R.id.r_box, View.GONE);
+            v.addView(R.id.rows, x);
+        }
+        return v;
     }
 
-    private static void send(Context c, int id, Notification.Builder b, Parts p) {
-        b.setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setStyle(new Notification.DecoratedCustomViewStyle())
-                .setCustomContentView(view(c, p, false)).setCustomBigContentView(view(c, p, true));
-        c.getSystemService(NotificationManager.class).notify(id, b.build());
+    private static final int[][] FIGURES = {{R.id.n_c0, R.id.n_v0, R.id.n_n0}, {R.id.n_c1, R.id.n_v1, R.id.n_n1}, {R.id.n_c2, R.id.n_v2, R.id.n_n2}};
+
+    /** Everybody's score, the most points first, and how the week got there; or what a workout is worth. */
+    private static RemoteViews board(Context c, Points.Say x, String text) {
+        RemoteViews v = layout(c, R.layout.note_board, x.title, x.rows == null ? "" : x.more);
+        int n = x.rows == null ? 3 : Math.min(3, x.rows.size());
+        String[] of = {"points", "effort", "growth"};
+        for (int i = 0; i < 3; i++) {
+            v.setViewVisibility(FIGURES[i][0], i < n ? View.VISIBLE : View.GONE);
+            if (i >= n) continue;
+            Points.Row r = x.rows == null ? null : x.rows.get(i);
+            String name = r == null ? of[i] : r.name, num = String.valueOf(r == null ? x.workout[i] : r.now);
+            v.setImageViewBitmap(FIGURES[i][1], Art.figure(c, new String[] {num}, 23 * Math.min(1.35f, Math.max(1, c.getResources().getConfiguration().fontScale)), Art.WHITE)); // the layout gives it its colour, so it's right in light and dark
+            v.setContentDescription(FIGURES[i][1], num);
+            v.setTextViewText(FIGURES[i][2], name);
+            if (r != null && r.me) red(c, v, FIGURES[i][2]); // your line's colour
+        }
+        boolean lines = false;
+        if (x.rows != null) for (Points.Row r : x.rows) lines |= r.days.length > 1;
+        v.setViewVisibility(R.id.n_lines, lines ? View.VISIBLE : View.GONE);
+        if (!lines) return v;
+        int other = 0;
+        int[] of3 = {R.id.n_l1, R.id.n_l2};
+        v.setViewVisibility(R.id.n_l2, n > 2 ? View.VISIBLE : View.GONE);
+        for (Points.Row r : x.rows) if (r.me || other < 2) v.setImageViewIcon(r.me ? R.id.n_l0 : of3[other++], Art.line(c, r, x.rows));
+        return v;
     }
 
-    /** The four kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
-    static final String[] KINDS = {"goals", "evening", "cheers", "updates"};
+    private static void red(Context c, RemoteViews v, int id) {
+        if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", R.color.note_red); else v.setTextColor(id, c.getColor(R.color.note_red));
+    }
+
+    /** The kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */
+    static final String[] KINDS = {"goals", "evening", "board", "cheers", "updates"};
     private static final String[][] SAYS = {{"Goals and your day", "When you reach a goal, reach your calorie range or finish every task while the app is closed"},
-            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Cheers", "When someone you're head to head with cheers"}, {"Updates", "When there's a new version of the app"}};
+            {"Evening reminder", "What's left of your tasks, once in the evening"}, {"Leaderboard", "When someone passes you or finishes a workout, and the last evening of the week"}, {"Cheers", "When someone you're head to head with cheers"}, {"Updates", "When there's a new version of the app"}};
 
     static void channels(Context c) { for (String id : KINDS) channel(c, id); }
 

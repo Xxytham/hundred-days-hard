@@ -24,34 +24,38 @@ public class Tick extends BroadcastReceiver {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** A row that ticks its task when it's tapped (R.id.r_root). */
+    static void on(Context c, RemoteViews x, Left.Row r) {
+        x.setOnClickPendingIntent(R.id.r_root, tap(c, r.id));
+        x.setContentDescription(R.id.r_root, r.name + (r.done ? ", ticked. Tap to take it back" : ". Tap to tick"));
+    }
+
     static void size(RemoteViews v, int id, float dp) { v.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_DIP, dp); }
 
-    /** The list of what's left, into a layout's R.id.rows: up to max lines; when there are more, the last one says how many. */
-    static void list(Context c, RemoteViews v, List<Left.Row> rows, int max, Art.Look k, boolean widget, boolean boxes) {
-        float dp = widget ? Widget.type(c) : 0; // a widget can't grow with very large text, so its own grows a little and stops
+    /** The widget's list of what's left, into R.id.rows: up to max lines; when there are more, the last one says how many. */
+    static void list(Context c, RemoteViews v, List<Left.Row> rows, int max, Art.Look k) {
+        float dp = Widget.type(c); // a widget can't grow with very large text, so its own grows a little and stops
         v.removeAllViews(R.id.rows);
         if (rows.isEmpty() || max < 1) return;
         int show = rows.size() <= max ? rows.size() : Math.max(1, max - 1);
         for (int i = 0; i < show; i++) {
             Left.Row r = rows.get(i);
             RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.row);
-            if (boxes) x.setImageViewBitmap(R.id.r_box, Art.box(c, r, k, 20));
-            else x.setViewVisibility(R.id.r_box, android.view.View.GONE);
+            x.setImageViewBitmap(R.id.r_box, Art.box(c, r, k, 20));
             x.setTextViewText(R.id.r_name, r.name);
             x.setTextViewText(R.id.r_togo, r.done ? "" : r.togo);
-            if (widget) { x.setTextColor(R.id.r_name, r.done ? k.dim : k.ink); x.setTextColor(R.id.r_togo, k.ink); size(x, R.id.r_name, 14 * dp); size(x, R.id.r_togo, 13 * dp); }
-            if (r.tick && boxes) {
-                x.setOnClickPendingIntent(R.id.r_root, tap(c, r.id));
-                x.setContentDescription(R.id.r_root, r.name + (r.done ? ", ticked. Tap to take it back" : ". Tap to tick"));
-            }
+            x.setTextColor(R.id.r_name, r.done ? k.dim : k.ink);
+            x.setTextColor(R.id.r_togo, k.ink);
+            size(x, R.id.r_name, 14 * dp);
+            size(x, R.id.r_togo, 13 * dp);
+            if (r.tick) on(c, x, r);
             v.addView(R.id.rows, x);
         }
         if (show < rows.size()) {
             RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.row);
             x.setTextViewText(R.id.r_name, rows.size() - show + " more");
-            if (!boxes) x.setViewVisibility(R.id.r_box, android.view.View.GONE);
             x.setTextColor(R.id.r_name, k.dim);
-            if (widget) size(x, R.id.r_name, 14 * dp);
+            size(x, R.id.r_name, 14 * dp);
             v.addView(R.id.rows, x);
         }
     }

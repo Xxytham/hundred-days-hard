@@ -637,6 +637,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void duo(String json) { io.execute(() -> Duo.from(MainActivity.this, json)); }
 
+        /** Cheers given from a notification, [{id: which of them (the id in duo()), k: what for, at}], until the page has said it has them. */
+        @JavascriptInterface
+        public String cheersGiven() { return Duo.given(MainActivity.this); }
+
+        @JavascriptInterface
+        public void cheersTaken(String json) { Duo.givenTaken(MainActivity.this, json); }
+
         @JavascriptInterface
         public void liveEnd() { Live.end(MainActivity.this); }
 
