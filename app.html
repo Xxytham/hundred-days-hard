@@ -2028,6 +2028,9 @@ html.big .wl-rest span { display: none; }
 .bd-rec span { font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
 .bd-sw { display: flex; gap: 22px; border-bottom: 1px solid var(--hair); } .bd-sw button { position: relative; min-height: 48px; padding: 0; border: 0; background: none; font-size: 17px; font-weight: 500; color: var(--dim); } .bd-sw [aria-pressed="true"] { color: var(--ink); font-weight: 750; } .bd-sw [aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--red); }
 .bd-pt-n { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 12px; font-size: 17px; font-weight: 600; color: var(--dim); } .bd-pt-n em { font: 900 min(84px, 24vw / var(--tz))/0.92 var(--font-display); letter-spacing: -0.015em; font-variant-numeric: lining-nums; color: var(--ink); }
+.bd-pt-c { margin: -4px 0 12px; font-size: 15px; color: var(--dim); }
+.bd-wk { display: block; width: 100%; margin: 0 0 14px; padding: 0; border: 0; border-top: 1px solid var(--ink); background: none; color: var(--ink); text-align: center; } .bd-wk > .bo-sc > * { padding: 9px 0 8px; } .bd-wk .bo-in em { font-size: min(48px, 13vw / var(--tz)); margin-top: 1px; } .bd-wk .bo-ch { display: block; } .bd-wk .bo-days > * { height: 30px; padding: 0; } .bd-wk:active .bo-in { opacity: 0.6; }
+.bd-say { display: flex; align-items: center; justify-content: center; min-height: 40px; font-size: min(17px, 5vw / var(--tz)); line-height: 1.2; font-weight: 650; } .bd-fly { position: fixed; left: 0; top: 0; z-index: 90; color: var(--ink); white-space: nowrap; pointer-events: none; font-variant-numeric: lining-nums; will-change: transform; }
 .bd-pt { padding: 14px 0 13px; border-top: 1px solid var(--hair); } .bd-pt-h { display: flex; align-items: baseline; justify-content: space-between; font-size: 18px; } .bd-pt-h b { font-weight: 650; } .bd-pt-h span { font-size: 15px; color: var(--dim); } .bd-pt-h em { font: 800 27px/1 var(--font-display); color: var(--ink); font-variant-numeric: lining-nums; }
 .bd-pt > i { display: block; height: 6px; margin: 9px 0 10px; background: color-mix(in srgb, var(--ink) 13%, transparent); overflow: hidden; } .bd-pt > i u { display: block; height: 100%; background: var(--red); transform-origin: 0 50%; }
 .bd-pt .bd-pt-w { margin-top: 6px; font-size: 15px; color: var(--dim); } .bd-pt p { margin: 0; font-size: 16px; line-height: 1.35; } .bd-pt ul { list-style: none; margin: 0; padding: 0; } .bd-pt li { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 8px; align-items: baseline; padding: 3px 0; font-size: 16px; } .bd-pt li span { flex: 1 0 auto; } .bd-pt li b { font-weight: 650; text-align: right; white-space: nowrap; } .bd-pt li small { min-width: calc(5.6em * var(--tz)); font-size: 14px; color: var(--dim); text-align: right; white-space: nowrap; }
@@ -9734,8 +9737,8 @@ window.SND = (function () {
   // How high the chart goes: a perfect week, 300 (v1.31), so a line says how far along it is. As long as nobody's heading for 120 (the
   // first days of two who have only just started), for one kind of points, and at the end of a week: the highest thing on it, with room
   // above, or all of it would lie on the floor. And lines at round numbers across it
-  const boTop = (B) => { let top = 0; B.l.forEach((p) => { if (p.a > 0.02) top = Math.max(top, boVal(B, p, p.T), B.finA > 0.5 && p.fin != null ? p.fin : 0); }); return top; };
-  const boBig = (B) => !B.end && !B.plain && B.kind < 0 && !!B.N && bigPts(B.N.W.week) && !B.old && (!!B.nw || boTop(B) >= 120 || B.l.some((p) => p.fin >= 120));
+  const boTop = (B) => { let top = B.least || 0; B.l.forEach((p) => { if (p.a > 0.02) top = Math.max(top, boVal(B, p, p.T), B.finA > 0.5 && p.fin != null ? p.fin : 0); }); return top; };
+  const boBig = (B) => !B.end && !B.plain && !B.low && B.kind < 0 && !!B.N && bigPts(B.N.W.week) && !B.old && (!!B.nw || boTop(B) >= 120 || B.l.some((p) => p.fin >= 120));
   function boScale(B, dt) {
     const top = boTop(B), low = B.end ? 30 : [12, 12, 8, 8, 8][B.kind < 0 ? 0 : 1 + BO_KINDS.findIndex((k) => k[1] === B.kind)], big = boBig(B), to = big ? BIG : Math.max(low, top * 1.07), step = big ? 100 : [2, 5, 10, 20, 25, 50].find((s) => to / s <= 3.2) || 50;
     if (step !== B.step) { B.stepWas = B.step; B.step = step; B.stepA = B.stepWas && dt ? 0 : 1; }
@@ -10201,13 +10204,13 @@ window.SND = (function () {
   // ---------- the numbers round the chart ----------
   // Everybody's score, in order, the leader (or all who are level) in ink. Looking at a day: what it brought. At a kind: only that.
   // With a finger on the chart: how it stood when that day was over, or what's likely.
-  const boPut = (B, e, k, v, html) => { if (B.html[k] === v) return; B.html[k] = v; if (html) e.innerHTML = v; else e.textContent = v || "\u00a0"; };
+  const boPut = (B, e, k, v, html) => { if (!e || B.html[k] === v) return; B.html[k] = v; if (html) e.innerHTML = v; else e.textContent = v || "\u00a0"; };
   function boDom(B) {
     const root = B.root, sc = root.querySelector(".bo-sc"); if (!sc) return; const N = B.N, at = B.at, dy = B.lm && B.lm.follow ? Math.round(B.lm.x) : B.lm && B.lm.wait != null ? B.lm.wait : B.day, look = dy >= 0, seen = B.l.filter((p) => p.a > 0.02), day = (p, d) => boVal(B, p, d) - boVal(B, p, d - 1);
     const val = (p) => (at == null ? boVal(B, p, p.t) : B.dayA > 0 ? boRead(B, p, at) + (day(p, at) - boRead(B, p, at)) * B.dayA : boRead(B, p, at)), v = new Map(B.l.map((p) => [p, val(p)])), r = (p) => Math.round(v.get(p)), l = seen.slice().sort((a, b) => r(b) - r(a) || (B.order ? B.order.indexOf(a.kid) - B.order.indexOf(b.kid) : 0) || !!b.me - !!a.me), top = l.length ? r(l[0]) : 0, key = l.map((p) => p.kid).join();
     const put = (e, k, x, h) => boPut(B, e, k, x, h), wk = root.querySelector(".bo-h h1 b"), dayAt = at == null ? -1 : Math.max(0, Math.min(6, Math.ceil(at - 0.5) - 1));
     if (B.html.order !== key) { // they trade places
-      const first = B.html.order == null || (B.lm && B.lm.blk); if (first) sc.classList.add("set"); // in the dark nobody sees them do it B.html.order = key; if (!B.run || !B.run.again) B.order = l.map((p) => p.kid);
+      const first = B.html.order == null || (B.lm && B.lm.blk); if (first) sc.classList.add("set"); /* in the dark nobody sees them do it */ B.html.order = key; if (!B.run || !B.run.again) B.order = l.map((p) => p.kid);
       l.forEach((p, i) => { const e = sc.querySelector('[data-p="' + p.kid + '"]'); if (!e) return; e.style.transform = "translateX(" + (i - +e.dataset.i) * 100 + "%)"; e.classList.toggle("f", i === 0); });
       if (first) { B.l.forEach((p) => sc.querySelector('[data-p="' + p.kid + '"]').classList.toggle("hi", r(p) === top)); void sc.offsetWidth; sc.classList.remove("set"); }
     }
@@ -13157,7 +13160,7 @@ window.SND = (function () {
     if (!l.length) { dropPart(d); toast("Empty workout removed"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); wkStop(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -13900,12 +13903,74 @@ window.SND = (function () {
   }
   // What it was worth on the Leaderboard, and why (v1.31): effort and growth, each against your own usual or last time. In the breakdown,
   // and on a page of its own from your week (lbWork())
-  function pointsHTML(date) {
+  function pointsHTML(date, week) {
     const e = effortOf(date), g = growthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (k ? fmt(v) + " " + k : n1(v));
     const part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + '</em> of 15</span></div><i aria-hidden="true"><u style="width:' + ((p / 15) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
     const rows = e.rows.map(([t, v, u, k]) => "<li><span>" + t + '</span><b class="num">' + val(v, k) + '</b><small class="num">' + (u == null ? "" : "usually " + (k ? fmt(u) : n1(u))) + "</small></li>").join(""), late = date === todayISO() && e.by === "log" && heartSeen(date);
     const f = g.far, say = !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "") + (g.few ? ". All 15 from 3 lifts on" : "");
-    return '<p class="bd-pt-n num"><em>' + (e.p + g.p) + "</em><span>of 30 points</span></p>" + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
+    const put = weekPut(date), n = e.p + g.p, less = put && put.v < n ? '<p class="bd-pt-c">' + (put.v ? "Replaces " + put.low + " points from another day" : "Your best 4 this week are higher") + "</p>" : ""; // only the best four of a week count
+    return '<p class="bd-pt-n num"><em>' + n + "</em><span>of 30 points</span></p>" + less + (week ? wkHTML() : "") + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
+  }
+  // What a day's workout brought to its week, and which one it took the place of if there were four better or worse ones already
+  function weekPut(date) {
+    const w = addDays(date, -((parseISO(date).getDay() + 6) % 7)), i = diffDays(w, date), W = lbWeek(); if (W.week !== w) return null; const d = byRules(w, myWeek().days), v = weekBits(d)[i][1], full = (d[i][6] || 0) + (d[i][7] || 0);
+    return { v, low: full - v };
+  }
+
+  // ---------- your workout lands on the Leaderboard (v1.32) ----------
+  // In the breakdown, under what it was worth: everybody's score and line, as on the Leaderboard and drawn by the same things. After
+  // Finish it stands as it did before; the number flies to the end of your line, the line rises, the scores roll and trade places,
+  // and whoever you pass is said as you pass them. A tap on it opens the Leaderboard. wkWas = your points before Finish.
+  let wkB = null, wkWas = null;
+  const wkOn = (date) => pointsOn(date) && addDays(date, -((parseISO(date).getDay() + 6) % 7)) === lbWeek().week && people().length > 1 && links().some((L) => L.them);
+  function wkHTML() {
+    const N = boardNow(); return '<button class="bd-wk" data-action="bd-board" aria-label="Open leaderboard" style="--n:' + N.l.length + '"><span class="bo-sc">' + N.l.map((p, i) => '<span data-p="' + p.kid + '" data-i="' + i + '"' + (p.me ? ' class="me"' : "") + '><span class="bo-in"><b>' + esc(p.name) + '</b><em class="num"></em><small class="num"></small></span></span>').join("") +
+      '</span><span class="bd-say" aria-live="polite"></span><span class="bo-ch"><canvas class="bo-cv" aria-hidden="true"></canvas><span class="bo-days">' + [0, 1, 2, 3, 4, 5, 6].map((i) => "<span>" + parseISO(addDays(N.W.week, i)).toLocaleDateString(undefined, { weekday: "narrow" }) + "</span>").join("") + "</span></span></button>";
+  }
+  const wkMine = () => { const p = lbOn() && boardNow().l[0]; return p ? { week: lbWeek().week, b: p.bits.map((q) => q.slice()), t: p.T } : null; };
+  // Where you stand among them, in a few words
+  function wkSays(B) {
+    const v = (p) => Math.round(boVal(B, p, p.t)), me = B.l.find((p) => p.me), m = v(me), o = B.l.filter((p) => !p.me && p.p.known >= 0).sort((a, b) => v(b) - v(a)), up = o.filter((p) => v(p) > m).pop(), eq = o.find((p) => v(p) === m); if (!o.length) return "";
+    return up ? v(up) - m + " behind " + up.name : eq ? "Level with " + eq.name : m - v(o[0]) + " ahead of " + o[0].name;
+  }
+  const wkSay = (B, t, come) => { const e = B.root.querySelector(".bd-say"); if (e.textContent === t) return; e.textContent = t; if (come && !reduceMotion) e.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 190, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" }); };
+  function wkStop() { const B = wkB; wkB = null; if (!B) return; boStop(B); if (B.fly) B.fly.remove(); }
+  function wkDraw(was) {
+    wkStop(); const root = sheet.querySelector(".bd-wk"), cv = root && root.querySelector(".bo-cv"); if (!cv) return;
+    const N = boardNow(), B = (wkB = boMake(root, { cv, N, low: true, html: {}, dom: boDom, today: N.W.today, live: () => wkB === B && !document.hidden, gone: () => { if (wkB === B && B.was) wkEnd(); } }));
+    B.l = N.l.map((p, i) => ({ kid: p.kid, name: p.name, me: !!p.me, i: i - 1, a: 1, r: 0, b: p.bits, t: p.T, T: p.T, fin: null, p })); const me = B.l[0], full = boVal(B, me, me.T);
+    B.least = Math.max(...B.l.map((p) => boVal(B, p, p.T))); if (was && was.week === N.W.week && full > was.b.reduce((a, q) => a + bitSum(q), 0) + 0.5) { B.was = was; me.b = was.b; me.t = Math.min(was.t, me.T); }
+    boFit(B, Math.round(Math.max(120, Math.min(190, innerHeight * 0.2)))); boScale(B, 0); boPaint(B); wkSay(B, wkSays(B));
+  }
+  // It stands as it is now: skipped, or left
+  function wkEnd() { const B = wkB; if (!B || !B.was) return; const me = B.l[0], t = B.said || ""; B.was = null; boStop(B); if (B.fly) { B.fly.remove(); B.fly = null; } B.num.style.opacity = ""; B.each = null; me.b = me.p.bits; me.t = me.T; boPaint(B); wkSay(B, t || wkTold(B) || wkSays(B)); wkSeen(B); }
+  // Whom it took you past, over all of it
+  function wkTold(B) { const o = B.over || []; return !o.length ? "" : B.l.some((p) => !p.me && boVal(B, p, p.t) >= boVal(B, B.l[0], B.l[0].T) - 0.01) ? "You passed " + o[o.length - 1].name : "You took the lead"; }
+  // The Leaderboard needn't tell it a second time: it has the line, and a tap there plays it again
+  function wkSeen(B) {
+    const N = B.N, seen = boardSeen(N); if (!seen.old || !seen.p.me || B.kept) return; B.kept = true; const was = { week: N.W.week, p: JSON.parse(JSON.stringify(seen.p)), w: seen.w.slice(), old: true, ch: [] }, t = wkTold(B); seen.p.me = { b: B.l[0].p.bits.map((q) => q.slice()), t: B.l[0].T };
+    if (t) { seen.say = { t, k: t === "You took the lead" ? "lead" : "pass" }; seen.was = was; } seenKeep(seen);
+  }
+  function wkLand(done) {
+    const B = wkB, me = B.l[0], was = B.was, from = was.b, to = me.p.bits, t0 = me.t, num = (B.num = sheet.querySelector(".bd-pt-n em")), v0 = boVal(B, me, t0), gain = Math.round(to.reduce((a, q) => a + q[1], 0) - from.reduce((a, q) => a + q[1], 0));
+    B.over = B.l.filter((p) => !p.me && boVal(B, p, p.t) > v0 - 0.01).filter((p) => boVal(B, p, p.t) < to.reduce((a, q) => a + bitSum(q), 0) - 0.01).sort((a, b) => boVal(B, a, a.t) - boVal(B, b, b.t));
+    const rise = () => {
+      const { X, Y } = boPlaces(B), z = { k: 0 }, left = B.over.slice(); boRing(B, me); boSpark(B, X(me.t), Y(v0), 26); boFlare(B, 0.6); feel("full");
+      B.each = () => {
+        me.b = from.map((q, i) => q.map((x, j) => x + (to[i][j] - x) * z.k)); me.t = t0 + (me.T - t0) * Math.min(1, z.k * 1.4); const v = boVal(B, me, me.t);
+        while (left.length && v > boVal(B, left[0], left[0].t) + 0.01) { // past somebody, as it happens
+          const o = left.shift(), last = !B.l.some((p) => !p.me && boVal(B, p, p.t) >= v), P = boPlaces(B); B.said = last && !left.length ? "You took the lead" : "You passed " + o.name; wkSay(B, B.said, true); feel("slam", { p: last ? 1 : 0.7 }); boFlare(B, last ? 1.1 : 0.7); boSpark(B, P.X(me.t), P.Y(v), last ? 44 : 24); jolt(B.root.querySelector(".bo-sc"), last ? 7 : 4);
+        }
+        if (!B.said) wkSay(B, wkSays(B));
+      };
+      boTween(B, z, "k", 1, 980, 60, () => { wkEnd(); done(); }, outE);
+    };
+    if (gain < 1 || !num.animate) { rise(); return; }
+    // The number, thrown to the end of your line
+    const a = num.getBoundingClientRect(), c = B.cv.getBoundingClientRect(), { X, Y } = boPlaces(B), x1 = c.left + BO_X + X(me.t), y1 = c.top + Y(v0), x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, f = (B.fly = document.createElement("b")), cs = getComputedStyle(num), fr = [];
+    f.className = "bd-fly num"; f.setAttribute("aria-hidden", "true"); f.textContent = num.textContent === String(gain) ? gain : "+" + gain; ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"].forEach((k) => (f.style[k] = cs[k])); document.body.append(f); const w = f.offsetWidth, h = f.offsetHeight, s0 = a.height / h, cx = x0 + (x1 - x0) * 0.3, cy = Math.min(y0, y1) - 46;
+    for (let i = 0; i <= 16; i++) { const k = i / 16, q = 1 - k; fr.push({ transform: "translate(" + (q * q * x0 + 2 * q * k * cx + k * k * x1 - w / 2).toFixed(1) + "px," + (q * q * y0 + 2 * q * k * cy + k * k * y1 - h / 2).toFixed(1) + "px) scale(" + (s0 * (1 - 0.9 * k * k)).toFixed(3) + ")", opacity: i > 14 ? 0.6 : 1 }); }
+    num.style.opacity = 0.2; feel("tick"); f.animate(fr, { duration: 560, easing: "cubic-bezier(0.55, 0.05, 0.7, 0.6)", fill: "both" }).onfinish = () => { f.remove(); if (wkB !== B || B.fly !== f) return; B.fly = null; num.style.opacity = ""; rise(); };
   }
   const farTxt = (v, u) => (u === "m" ? fmt(v) : u === "mi" ? String(Math.round(v * 100) / 100) : String(Math.round(v))) + " " + u;
   const heartSeen = (d) => { for (let i = 1; i <= 21; i++) { const x = dayWork(addDays(d, -i)); if (x && x.seen >= 10) return true; } return false; }; // they train with a watch
@@ -13950,10 +14015,11 @@ window.SND = (function () {
       '<div class="panel-head ws-head"><h2>' + typeName(w.type) + ' day done</h2><span class="meta">' + dayLabel(date) + "</span>" + WS_X + "</div>" +
       (peekDay(date).also ? '<div class="bd-sw" role="group" aria-label="Workouts that day">' + partsOn(peekDay(date), true).map((x) => '<button data-action="open-breakdown" data-at="' + partAt(x) + '" aria-pressed="' + (x === w) + '">' + typeName(x.type) + "</button>").join("") + "</div>" : "") +
       '<p class="bd-head">' + head + "</p>" + strip + (practice ? "" : '<p class="bd-cheer">' + esc(workoutCheer(date)) + "</p>") +
+      (pointsOn(date) ? '<section class="bd-sec bd-pts" aria-label="Points">' + pointsHTML(date, wkOn(date)) + "</section>" : "") +
       '<div class="mini-stats' + (stats.split('class="bd-l"').length === 4 ? " n3" : "") + '">' + stats + "</div>" +
       (lastW ? '<p class="hint">Compared with your last ' + typeName(w.type).toLowerCase() + " day, " + dayRef(last) + ".</p>" : comp ? "" : '<p class="hint">Next time, this shows what changed.</p>') +
       (recs ? '<section class="bd-sec"><h3 class="bd-h">New bests</h3><div class="bd-recs">' + recs + "</div></section>" : "") +
-      (pointsOn(date) ? '<section class="bd-sec bd-pts"><h3 class="bd-h">Points</h3>' + pointsHTML(date) + "</section>" : "") + musclesHTML(date) +
+      musclesHTML(date) +
       '<section class="bd-sec bd-lifts"><h3 class="bd-h">Each lift</h3></section><ul class="bd-list">' + list + "</ul>" +
       '<div class="sheet-foot"><button class="btn wide done" data-action="close-sheet">Done</button></div></div>';
   }
@@ -13964,7 +14030,7 @@ window.SND = (function () {
     const play = !!intro && !reduceMotion && !!sheet.animate, up = !sheet.hidden && sheet.classList.contains("bd-intro");
     if (!up) sheet.classList.toggle("bd-intro", play); // stays on until the sheet closes: taken off under it, the sheet would come in a second time
     sheet.classList.add("tall", "world", "light"); sheet.hidden = backdrop.hidden = false;
-    sheet.innerHTML = html; sheet.scrollTop = 0;
+    sheet.innerHTML = html; sheet.scrollTop = 0; const was = wkWas; wkWas = null; wkDraw(play ? was : null);
     if (play) bdIntro(intro === true ? null : intro);
   }
   // The finish, played once after Finish workout. No confetti: the room's page slides up and out, the breakdown rises in
@@ -14009,6 +14075,16 @@ window.SND = (function () {
       if (m.classList.contains("up") || m.classList.contains("pr")) later(at + 260, () => buzz("tick"));
     });
     t += Math.min(inner.querySelectorAll(".bd-m").length, 14) * 120 + 200;
+    // What it was worth, and where that puts you: comes in while the marks still land
+    const pts = inner.querySelector(".bd-pts"), land = !!(pts && wkB && wkB.was); let last = 0;
+    if (pts) {
+      t = Math.min(t - 260, 1000); show(pts, t, 640, "translateY(18px)"); pts.querySelectorAll(".bd-pt i u").forEach((u, i) => anims.push(u.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 700, delay: t + 260 + i * 200, easing: EASE, fill: "both" })));
+      const at = t + 160; last = at + (land ? 3300 : 1000); t += 420;
+      countUp(pts.querySelector(".bd-pt-n em"), at, () => {
+        feel("full"); if (!land) return; const foot = inner.querySelector(".sheet-foot"), low = foot ? foot.getBoundingClientRect().top : innerHeight, over = pts.querySelector(".bd-wk").getBoundingClientRect().bottom - low + 8; // a small screen: it comes into sight first
+        if (over > 0) sheet.scrollBy({ top: over, behavior: "smooth" }); later(over > 0 ? 620 : 260, () => { if (wkB) wkLand(() => { if (bdEnd === end) later(200, end); }); });
+      });
+    }
     inner.querySelectorAll(".bd > .hint, .sheet-inner > .hint").forEach((h) => show(h, t, 600));
     inner.querySelectorAll(".mini-stats > span").forEach((sp, i) => {
       const at = t + 120 + i * 180, b = sp.querySelector("b"), d = sp.querySelector(".bd-d");
@@ -14019,9 +14095,8 @@ window.SND = (function () {
       }
     });
     t += 900;
-    inner.querySelectorAll(".bd-sec:not(.bd-lifts)").forEach((sec) => {
+    inner.querySelectorAll(".bd-sec:not(.bd-lifts):not(.bd-pts)").forEach((sec) => {
       show(sec, t, 640, "translateY(18px)");
-      if (sec.classList.contains("bd-pts")) { sec.querySelectorAll("i u").forEach((u, i) => anims.push(u.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 700, delay: t + 260 + i * 200, easing: EASE, fill: "both" }))); const b = sec.querySelector(".bd-pt-n em"); countUp(b, t + 200, () => feel("full")); t += 500; }
       t += 420;
     });
     show(inner.querySelector(".bd-lifts"), t, 500);
@@ -14037,10 +14112,10 @@ window.SND = (function () {
       }
     });
     t += Math.min(inner.querySelectorAll(".bd-row").length, 13) * 140 + 400;
-    show(inner.querySelector(".sheet-foot"), t, 600, "translateY(24px)");
-    // A tap during it skips to the end (and doesn't press anything)
+    show(inner.querySelector(".sheet-foot"), 460, 500, "translateY(24px)");
+    // A tap during it skips to the end and presses nothing, but Done and the cross do what they say
     const skip = (ev) => {
-      ev.stopPropagation(); ev.preventDefault();
+      if (!ev.target.closest('[data-action="close-sheet"]')) { ev.stopPropagation(); ev.preventDefault(); }
       end();
     };
     const end = () => {
@@ -14048,11 +14123,11 @@ window.SND = (function () {
       sheet.removeEventListener("click", skip, true);
       timers.forEach(clearTimeout);
       anims.forEach((a) => { try { a.finish(); } catch (e) { /* removed */ } });
-      counts.forEach((c) => { c.done = true; c.b.textContent = c.txt; });
+      counts.forEach((c) => { c.done = true; c.b.textContent = c.txt; }); wkEnd();
     };
     sheet.addEventListener("click", skip, true);
     bdEnd = end;
-    later(t + 650, end);
+    later(Math.max(t + 650, last + (land ? 1800 : 300)), end);
   }
   function finishWorkout(date) {
     const d = getDay(date), w = d.workout;
@@ -17724,8 +17799,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         break;
       case "w-save": {
         wFinishAsk = false; { const q = sheet.querySelectorAll(".wl5-ask, .wl5-ask-bg"); q.forEach((x) => x.remove()); }
-        const r = finishWorkout(viewDate);
-        if (!r) break;
+        const was = viewDate === todayISO() && !practice ? wkMine() : null, r = finishWorkout(viewDate);
+        if (!r) break; wkWas = was;
         feel("slam", { p: 0.5 });
         if (r.first) { // finishing: the workout slides up and away and its breakdown comes in behind it
           const inner = sheet.querySelector(".sheet-inner"), ghost = inner && { el: inner.cloneNode(true), top: sheet.scrollTop };
@@ -17739,6 +17814,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       }
       case "open-breakdown": if (el.dataset.at) takePart(viewDate, +el.dataset.at); beside(sheet, ".bd-sw", () => showBreakdown(viewDate)); break;
       case "str-sel": strSel = strSel === el.dataset.k ? null : el.dataset.k; render(true); break;
+      case "bd-board": closeSheet(); lbOpen(); break;
       case "close-sheet": closeSheet(); break;
       case "unit": setUnit(el.dataset.unit); save("settings"); render(true); break;
       case "del-habit": { // past days keep counting it

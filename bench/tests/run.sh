@@ -81,6 +81,7 @@ bnew3 board.mjs fits --new
 best best.mjs
 keys keys.mjs
 points1 points.mjs sums
+land points.mjs land
 points2 points.mjs agree
 points3 points.mjs shown,pages
 edge edge.mjs
