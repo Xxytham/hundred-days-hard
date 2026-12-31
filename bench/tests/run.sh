@@ -81,7 +81,7 @@ bnew3 board.mjs fits --new
 best best.mjs
 keys keys.mjs
 restore restore.mjs
-finds1 finds.mjs midnight,back,boxes,past,setup
+finds1 finds.mjs midnight,back,boxes,past,setup,late,wrote,tapped
 finds2 finds.mjs reps,finish,first,start,weigh,twice,titles,monday
 points1 points.mjs sums
 land points.mjs land

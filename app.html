@@ -5122,43 +5122,123 @@ window.SND = (function () {
     if (mine.kcal != null && (d.kcal == null || d.kcalSrc === "health")) { d.kcal = mine.kcal; d.protein = mine.protein; d.kcalSrc = mine.kcalSrc; }
   }
   // Restoring (v1.32). First what's in the file, beside what's here, and what would come back; then either what's missing is added
-  // (each day from whichever copy was changed last), or everything goes back to how it was in the file. Whatever was here right
-  // before is kept (UNDO_KEY, and on Android a file beside the backup), and Undo restore brings it back.
+  // (each day as the copy that was changed last has it, and with it what only the other one has), or everything goes back to how it
+  // was in the file. What was here right before is kept, up to three restores back (UNDO_KEY, and on Android files beside the
+  // backup), with what each restore changed: so Undo restore knows what was done since, and that stays.
   const UNDO_KEY = "hundred-days-hard.v1.undo";
-  let rb = null, rbUndo = null; // rb: the file being looked at, { b, at }; rbUndo: { at, say, copy }, read from UNDO_KEY when it's first needed
+  let rb = null, rbUndos = null; // rb: the file being looked at, { b, at }; rbUndos: [{ at, say, copy, aft }], the oldest first, read from UNDO_KEY when it's first needed
   function rbRead(text) { let b = null; try { b = JSON.parse(text); } catch (e) { /* not one */ } return b && b.app === "100-days-hard" && b.days && typeof b.days === "object" && !Array.isArray(b.days) ? b : null; }
-  const rbDays = (b) => { const o = {}; Object.keys(b.days).forEach((d) => { if (!/^\d{4}-\d\d-\d\d$/.test(d) || d === PRACTICE_DATE) return; const x = readDay(b.days[d]); if (x) o[d] = x; }); return o; };
+  const isDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d) && d !== PRACTICE_DATE;
+  const rbDays = (b) => { const o = {}, u = b.settings && (b.settings.weighUnit || b.settings.unit), other = u && u !== (S().weighUnit || S().unit); Object.keys(b.days).forEach((d) => { if (!isDay(d)) return; const x = readDay(b.days[d]); if (!x) return; if (other && x.weight && !x.weightUnit) x.weightUnit = u; o[d] = x; }); return o; };
+  const rbGoals = (b) => normGoals(b.goals && Array.isArray(b.goals.list) ? b.goals : { list: [] });
   // How many days, workouts, weigh-ins and goals there are
   function rbCount(days, goals) { const n = [0, 0, 0, goals.length]; Object.keys(days).forEach((d) => { const x = days[d]; if (d === PRACTICE_DATE || !isLogged(x)) return; n[0]++; n[1] += partsOn(x, true).length; if (weightOf(x)) n[2]++; }); return n; }
+
+  // Comparing days, goals and settings, whatever order their fields are in. bare(): a day without the watch's numbers
+  const canon = (v) => JSON.stringify(v == null ? null : v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().filter((y) => x[y] != null).map((y) => [y, x[y]])) : x));
+  const same = (a, b) => canon(a) === canon(b), twin = (x) => JSON.parse(JSON.stringify(x));
+  const bare = (d) => { if (!d) return null; const o = { ...d }; delete o.health; delete o.updatedAt; return o; };
+  const setsDone = (w) => w.exercises.reduce((n, e) => n + e.setList.filter(isDone).length, 0), LISTS = ["pushups", "moves", "rows"], FOOD = ["kcal", "protein", "kcalSrc"], WEIGHED = ["weight", "weightUnit"];
+  const byAt = (d) => new Map(partsOn(d).map((w) => [partAt(w), w])), byId = (l) => new Map((l || []).map((q) => [q.id, q]));
+  const ownKeys = new Set(["health", "updatedAt", "workout", "also", "habits", "autoTicks"].concat(LISTS, FOOD, WEIGHED));
+  const pick = (d, k) => k.map((x) => (d[x] == null ? null : d[x])), give = (d, x, k) => k.forEach((y) => { if (x[y] == null && y !== "kcal" && y !== "protein" && y !== "kcalSrc" && y !== "weight") delete d[y]; else d[y] = x[y] == null ? null : x[y]; });
+  // A day's workouts from a list of them: the one in hand is the one that isn't finished, or the last. All others have to be finished
+  function putParts(d, l) {
+    l = l.slice().sort((a, b) => partAt(a) - partAt(b)); const open = l.filter((w) => !w.saved).pop();
+    l = l.map((w) => { if (w.saved || w === open) return w; const y = twin(w); y.exercises = y.exercises.filter((e) => (e.setList = e.setList.filter(isDone)).length); y.saved = true; y.savedAt = y.savedAt || partAt(w) + 3600000; return y; }).filter((w) => w === open || w.exercises.length);
+    const hand = open || l[l.length - 1] || null, rest = l.filter((w) => w !== hand); d.workout = hand; if (rest.length) d.also = rest; else delete d.also; return d;
+  }
+  // a, and with it what only z has: workouts, sets, ticks, a weigh-in, food. Of a workout both have, the one with more sets
+  function dayPlus(a, z) {
+    const d = twin(a), l = byAt(d); byAt(z).forEach((w, k) => { const m = l.get(k); if (!m || setsDone(w) > setsDone(m)) l.set(k, twin(w)); }); putParts(d, [...l.values()]);
+    LISTS.forEach((k) => { const m = byId(d[k]); byId(z[k]).forEach((q, i) => { if (!m.has(i)) m.set(i, twin(q)); }); if (m.size) d[k] = [...m.values()]; });
+    ["habits", "autoTicks"].forEach((k) => Object.keys(z[k] || {}).forEach((h) => { if (z[k][h] && !(d[k] || {})[h] && (k === "habits" || !(a.habits || {})[h])) (d[k] = d[k] || {})[h] = z[k][h]; }));
+    if (!d.weight && z.weight) give(d, z, WEIGHED); if (z.kcal != null && d.kcal == null) give(d, z, FOOD);
+    Object.keys(z).forEach((k) => { if (!ownKeys.has(k) && d[k] == null && z[k] != null) d[k] = twin(z[k]); }); if (z.health || d.health) d.health = { ...(z.health || {}), ...(d.health || {}) }; return d;
+  }
+  // m, and on it whatever changed from b to x: a set added or taken out, a tick on or off, a number typed again
+  function dayOver(m, b, x) {
+    if (!m && !b) return x; b = b || blankDay(); const d = m ? twin(m) : blankDay(), l = byAt(d), bw = byAt(b), xw = byAt(x);
+    xw.forEach((w, k) => { const o = l.get(k), y = bw.get(k); if (!same(w, y) && (!o || same(o, y) || setsDone(w) >= setsDone(o))) l.set(k, w); }); bw.forEach((w, k) => { if (!xw.has(k) && same(w, l.get(k))) l.delete(k); }); putParts(d, [...l.values()]);
+    LISTS.forEach((k) => { const o = byId(d[k]), y = byId(b[k]), z = byId(x[k]); z.forEach((q, i) => { if (!same(q, y.get(i))) o.set(i, q); }); y.forEach((q, i) => { if (!z.has(i)) o.delete(i); }); if (o.size) d[k] = [...o.values()]; else delete d[k]; });
+    ["habits", "autoTicks"].forEach((k) => { const y = b[k] || {}, z = x[k] || {}; new Set(Object.keys(y).concat(Object.keys(z))).forEach((h) => { if (!!y[h] === !!z[h]) return; if (z[h]) (d[k] = d[k] || {})[h] = z[h]; else if (d[k]) delete d[k][h]; }); });
+    if (!same(pick(x, FOOD), pick(b, FOOD)) && !(x.kcalSrc === "health" && d.kcal != null && d.kcalSrc !== "health")) give(d, x, FOOD);
+    if (!same(pick(x, WEIGHED), pick(b, WEIGHED))) give(d, x, WEIGHED);
+    new Set(Object.keys(b).concat(Object.keys(x))).forEach((k) => { if (ownKeys.has(k) || same(x[k], b[k])) return; if (x[k] == null) delete d[k]; else d[k] = x[k]; });
+    if (x.health || d.health) d.health = { ...(d.health || {}), ...(x.health || {}) }; d.updatedAt = Math.max(x.updatedAt || 0, d.updatedAt || 0); return d;
+  }
+  // The same for a list of goals or tasks
+  function listOver(m, b, x) { const o = byId(m), y = byId(b), z = byId(x); z.forEach((q, i) => { if (!same(q, y.get(i))) o.set(i, q); }); y.forEach((q, i) => { if (!z.has(i)) o.delete(i); }); return [...o.values()]; }
+  function goalsOver(m, b, x) { return { ...m, list: listOver(m.list, b.list, x.list), updatedAt: Math.max(m.updatedAt || 0, x.updatedAt || 0) }; }
+  function settingsOver(m, b, x) {
+    const o = { ...m }; new Set(Object.keys(b).concat(Object.keys(x))).forEach((k) => { if (k === "habits" || k === "updatedAt" || same(x[k], b[k])) return; if (x[k] == null) delete o[k]; else o[k] = x[k]; });
+    o.habits = listOver(m.habits, b.habits, x.habits); o.updatedAt = Math.max(m.updatedAt || 0, x.updatedAt || 0); return o;
+  }
+
   // What adding what's missing would change here: { days, goals, settings }, each only if it's something
   function rbPlan(b) {
     // A phone with nothing logged yet (setup just done) takes the backup's settings whole; otherwise the newer ones win
-    const o = { days: {}, goals: null, settings: null, empty: !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d])) }, all = rbDays(b);
-    if (b.settings && (o.empty || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) o.settings = readSettings(b.settings);
-    if (b.goals && Array.isArray(b.goals.list)) { // the list that was changed last, and what only the other one has
-      const f = normGoals(b.goals), later = (f.updatedAt || 0) > (state.goals.updatedAt || 0), a = later ? f : state.goals, z = later ? state.goals : f, ids = new Set(a.list.map((g) => g.id)), only = z.list.filter((g) => !ids.has(g.id)); if (later || only.length) o.goals = { ...a, list: a.list.concat(only) };
+    const bare0 = !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d])), o = { days: {}, goals: null, settings: null, empty: bare0 && !(S().setupDone && byHand(state.days[todayISO()])) }, all = rbDays(b);
+    if (b.settings && (bare0 || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) {
+      o.settings = readSettings(twin(b.settings)); const has = new Set(o.settings.habits.map((h) => h.id)); if (!o.empty) o.settings.habits = o.settings.habits.concat(S().habits.filter((h) => !has.has(h.id) && !TASK_PRESETS.some((x) => x.id === h.id))); // a task of your own that only this phone has stays
+      if (!["habits", "calorieGoal", "calorieAim", "food", "proteinGoal", "stepsTarget", "sleepTarget", "startDate", "totalDays"].some((k) => !same(o.settings[k], S()[k]))) o.sameSet = true;
     }
-    Object.keys(all).forEach((d) => { // whichever copy of each day was changed last
+    if (b.goals && Array.isArray(b.goals.list)) { // the list that was changed last, and what only the other one has
+      const f = normGoals(twin(b.goals)), later = (f.updatedAt || 0) > (state.goals.updatedAt || 0), a = later ? f : state.goals, z = later ? state.goals : f, ids = new Set(a.list.map((g) => g.id)), only = z.list.filter((g) => !ids.has(g.id)); if (later || only.length) o.goals = { ...a, list: a.list.concat(only) };
+    }
+    Object.keys(all).forEach((d) => {
       const x = all[d], local = state.days[d]; if (!isLogged(x) && (local || !x.health)) return; // only what the watch saw: when there's nothing here for that day
       const watch = byHand(x) && isLogged(local) && !byHand(local); if (watch) overWatch(local, x);
-      if (!local || !isLogged(local) || watch || (x.updatedAt || 0) > (local.updatedAt || 0)) o.days[d] = x;
+      if (!local || !isLogged(local) || watch) { o.days[d] = x; return; }
+      const later = (x.updatedAt || 0) > (local.updatedAt || 0), y = later ? dayPlus(x, local) : dayPlus(local, x); if (!same(bare(y), bare(readDay(twin(local))))) o.days[d] = y;
     });
     return o;
   }
   const rbWords = (n) => listOf([["day", 0], ["workout", 1], ["weigh-in", 2], ["goal", 3]].filter(([, i]) => n[i] > 0).map(([w, i]) => n[i] + " " + w + (n[i] === 1 ? "" : "s")));
   const rbDate = () => { const t = Date.parse(rb.b.exportedAt), d = t ? iso(new Date(t)) : Object.keys(rb.b.days).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)).sort().pop(); return d ? fmtDate(d, { month: "short", day: "numeric", ...(d.slice(0, 4) !== todayISO().slice(0, 4) ? { year: "numeric" } : {}) }) : ""; };
+
+  function undoList() {
+    if (!rbUndos) { let l = null; try { l = JSON.parse(localStorage.getItem(UNDO_KEY) || "null"); } catch (e) { /* none */ } rbUndos = Array.isArray(l) ? l.filter((u) => u && u.copy) : []; }
+    const l = rbUndos.filter((u) => Date.now() - u.at < 7 * 86400000); if (l.length !== rbUndos.length) { rbUndos = l; undoKeep(); } return rbUndos;
+  }
+  // The phone's full: the copies from before go before anything else does. False when there were none
+  function undoDrop() { if (undoList().length > 1) { undoJoin(); if (undoKeep()) return true; } const had = rbUndos.length > 0; rbUndos = []; undoKeep(); return had; }
+  const undoRead = () => { const l = undoList(), u = l[l.length - 1]; return u && rbRead(u.copy) ? u : null; };
+  // Written down; without room for all of them the two oldest become one. False: not even one fits
+  function undoKeep() {
+    for (;;) {
+      try { if (rbUndos.length) localStorage.setItem(UNDO_KEY, JSON.stringify(rbUndos)); else localStorage.removeItem(UNDO_KEY); return true; } catch (e) { /* full */ }
+      if (rbUndos.length < 2) { try { localStorage.removeItem(UNDO_KEY); } catch (e) { /* no storage */ } return false; } undoJoin();
+    }
+  }
+  // Two restores as one: from before the first, with what was done between them, to after the second
+  function undoJoin() {
+    const [u, v] = rbUndos, b = rbRead(u.copy), w = v && rbRead(v.copy); if (!b || !w) { rbUndos.shift(); return; }
+    const days = rbDays(w), m = undoOver(u, days, rbGoals(w), readSettings(w.settings)), a = afterOf(v);
+    rbUndos.splice(0, 2, { at: v.at, say: v.say, copy: JSON.stringify({ ...b, days: { ...oddOf(b, m.days), ...m.days }, goals: m.goals, settings: m.settings }), aft: v.aft && changedBy(m.days, m.goals, m.settings, a.days, a.goals, a.settings) });
+  }
+  // A copy's days that can't be read, but for those there's something else for
+  const oddOf = (b, days) => Object.fromEntries(Object.keys(b.days).filter((d) => isDay(d) && !days[d] && !readDay(b.days[d])).map((d) => [d, b.days[d]]));
+  // What a restore changed: each day as it left it (0: gone), without the watch's numbers, and the goals and settings if they're others now
+  function changedBy(d0, g0, s0, d1, g1, s1) {
+    const o = { days: {} }; new Set(Object.keys(d0).concat(Object.keys(d1))).forEach((d) => { if (!isDay(d)) return; const x = d1[d] && bare(readDay(twin(d1[d]))); if (!same(x, bare(d0[d]))) o.days[d] = x || 0; });
+    if (!same(g0, g1)) o.goals = twin(g1); if (!same(s0, s1)) o.settings = twin(s1); return o;
+  }
+  // How it was right after a restore
+  function afterOf(u) { const b = rbRead(u.copy), days = rbDays(b), a = u.aft || {}; Object.keys(a.days || {}).forEach((d) => { if (a.days[d]) days[d] = a.days[d]; else delete days[d]; }); return { days, goals: a.goals || rbGoals(b), settings: a.settings || readSettings(b.settings) }; }
+  // How it was before a restore, and on it what was done from then on until it was like this
+  function undoOver(u, days, goals, settings) {
+    const b = rbRead(u.copy), out = rbDays(b), a = afterOf(u); if (!u.aft) return { days: { ...days, ...out }, goals: rbGoals(b), settings: readSettings(b.settings) };
+    Object.keys(days).forEach((d) => { if (!isDay(d)) return; const x = readDay(twin(days[d])), y = a.days[d]; if (x && !same(bare(x), bare(y))) out[d] = dayOver(out[d], y, x); });
+    return { days: out, goals: goalsOver(rbGoals(b), a.goals, twin(goals)), settings: settingsOver(readSettings(b.settings), a.settings, twin(settings)) };
+  }
   // Everything here put aside before a restore: false if there's no room for it anywhere, and then nothing is restored
   function rbKeep(say) {
-    const copy = exportData(); let ok = false; rbUndo = { at: Date.now(), say, copy };
+    const copy = exportData(); let ok = false; undoList().push({ at: Date.now(), say, copy, aft: null });
     try { if (bridge && bridge.keepBefore) ok = !!bridge.keepBefore(copy); } catch (e) { /* not in this app version */ }
-    try { localStorage.setItem(UNDO_KEY, JSON.stringify(rbUndo)); ok = true; } catch (e) { /* no room: the file, and as long as the app is open */ }
-    if (!ok && mode !== "claude") { rbUndo = null; toast("Storage full. Nothing restored"); } return ok || mode === "claude";
+    if (rbUndos.length > 3) undoJoin(); if (undoKeep()) ok = true; // no room: the file, and as long as the app is open
+    if (!ok && mode !== "claude") { rbUndos.pop(); undoKeep(); toast("Storage full. Nothing restored"); } return ok || mode === "claude";
   }
-  function undoRead() {
-    if (rbUndo) return rbUndo; let u = null; try { u = JSON.parse(localStorage.getItem(UNDO_KEY) || "null"); } catch (e) { /* none */ }
-    if (u && !(Date.now() - u.at < 7 * 86400000)) { undoDrop(); u = null; } return (rbUndo = u && rbRead(u.copy) ? u : null);
-  }
-  function undoDrop() { rbUndo = null; let had = false; try { had = localStorage.getItem(UNDO_KEY) != null; localStorage.removeItem(UNDO_KEY); } catch (e) { /* ignore */ } return had; }
   // Puts these days, goals and settings here in place of what there is
   function rbPut(days, goals, settings) {
     const ids = new Set(Object.keys(state.days).concat(Object.keys(days))); ids.delete(PRACTICE_DATE); ids.forEach((d) => { if (days[d]) state.days[d] = days[d]; else delete state.days[d]; });
@@ -5173,28 +5253,21 @@ window.SND = (function () {
     rb = { b, at: Date.now() }; if (!sheet.hidden) closeSheet(); setGo("backup"); slideIn(1);
   }
   function rbAdd(b, P) {
-    const n = Object.keys(P.days).length + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list); if (!P.empty && !rbKeep("")) return;
+    const n = Object.keys(P.days).length + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list), quiet = P.empty && !undoList().length; if (!quiet && !rbKeep("")) return;
     if (P.settings) { state.settings = P.settings; save("settings", { keepStamp: true }); }
     if (P.goals) { state.goals = P.goals; save("goals", { keepStamp: true }); }
     Object.keys(P.days).forEach((d) => { state.days[d] = P.days[d]; save(d, { keepStamp: true }); });
     if (n) { S().setupDone = true; save("settings"); setupStep = 0; }
     const more = rbWords(rbCount(state.days, state.goals.list).map((x, i) => x - had[i])), say = !n ? "" : more ? more + " back" : n + (n === 1 ? " newer day" : " newer days") + " back";
-    if (P.empty) { undoDrop(); render(true); toast(n ? "Restored " + (more || "your backup") : "Nothing in this backup"); return; }
-    rbTold(cap1(say));
+    if (P.empty) { if (!quiet) rbTold(cap1(say)); view = "today"; render(true); toast(n ? "Restored " + (more || "your backup") : "Nothing in this backup"); return; }
+    rbTold(cap1(say)); setGo("backup"); slideIn(-1);
   }
-  function rbBack() { const say = "Back to " + rbDate(), b = rb.b; if (!rbKeep(say)) return; rbPut(rbDays(b), normGoals(b.goals && Array.isArray(b.goals.list) ? b.goals : { list: [] }), b.settings ? readSettings(b.settings) : null); rbTold(say); }
-  function rbTold(say) { rb = null; if (rbUndo) { rbUndo.say = say; rbUndo.at = Date.now(); rbUndo.g = state.goals.list.map((x) => x.id); try { if (localStorage.getItem(UNDO_KEY) != null) localStorage.setItem(UNDO_KEY, JSON.stringify(rbUndo)); } catch (e) { /* only the words */ } } feel("full"); setGo("backup"); slideIn(-1); }
-  // Everything as it was right before, and with it what was logged since: a workout, a set or a tick of today isn't lost to it
+  function rbBack() { const say = "Back to " + rbDate(), b = rb.b; if (!rbKeep(say)) return; rbPut(rbDays(b), rbGoals(b), b.settings ? readSettings(b.settings) : null); rbTold(say); setGo("backup"); slideIn(-1); }
+  function rbTold(say) { rb = null; const u = undoRead(); if (u) { const b = rbRead(u.copy); u.say = say; u.at = Date.now(); u.aft = changedBy(rbDays(b), rbGoals(b), readSettings(b.settings), state.days, state.goals, state.settings); undoKeep(); } feel("full"); }
+  // Everything as it was right before the last restore, and with it what was done since
   function rbUndoGo() {
-    const u = undoRead(), b = u && rbRead(u.copy); if (!b) return; const now = state.days, out = rbDays(b);
-    Object.keys(now).forEach((d) => {
-      const x = now[d], a = out[d] && isLogged(out[d]) ? out[d] : null, since = (t) => t == null || t > u.at; if (d === PRACTICE_DATE || !((x.updatedAt || 0) > u.at)) return; if (!a) { out[d] = x; return; } // a restore leaves each day's own time on it, so a later one was changed since
-      const have = new Set(partsOn(a).map(partAt)); partsOn(x).forEach((w) => { if (partAt(w) > u.at && !have.has(partAt(w))) { if (a.workout) (a.also = a.also || []).push(a.workout); a.workout = w; } });
-      ["pushups", "moves", "rows"].forEach((k) => (x[k] || []).forEach((q) => { if (since(q.at) && !(a[k] || []).some((z) => z.id === q.id)) (a[k] = a[k] || []).push(q); }));
-      Object.keys(x.habits || {}).forEach((h) => { if (x.habits[h]) (a.habits = a.habits || {})[h] = true; }); if (!a.weight && x.weight) { a.weight = x.weight; if (x.weightUnit) a.weightUnit = x.weightUnit; } if (a.kcal == null && x.kcal != null) { a.kcal = x.kcal; a.protein = x.protein; a.kcalSrc = x.kcalSrc; } a.updatedAt = x.updatedAt;
-    });
-    const g = normGoals(b.goals), ids = new Set(g.list.map((x) => x.id).concat(u.g || [])); state.goals.list.forEach((x) => { if (!ids.has(x.id)) g.list.push(x); }); // u.g: the goals there were right after
-    rbPut(out, g, readSettings(b.settings)); undoDrop(); feel("full"); render(true); toast("Restore undone");
+    const u = undoRead(); if (!u) return; const b = rbRead(u.copy), r = undoOver(u, state.days, state.goals, state.settings);
+    Object.assign(odd, oddOf(b, r.days)); rbPut(r.days, r.goals, r.settings); rbUndos.pop(); undoKeep(); feel("full"); render(true); toast("Restore undone");
   }
   window.__restoreText = restoreFrom;
 
@@ -5276,6 +5349,7 @@ window.SND = (function () {
     if (healthScope === "stats") statsSyncedAt = Date.now();
     let any = false;
     Object.keys(res.days || {}).forEach((d) => {
+      if (odd[d] && !state.days[d] && d !== todayISO()) return; // a day that can't be read stays as it is
       const h = res.days[d];
       const day = peekDay(d);
       let changed = false;
@@ -5542,7 +5616,7 @@ window.SND = (function () {
   // (the coach's note landing, a sync, a done row leaving), the click lands on whatever is there now: this finds what was meant.
   let press = null;
   // The second of two quick taps, on a page or sheet that only opened with the first: it isn't for that one
-  const uiKey = () => [view, setPage, histOpen, sheet.hidden, sheetMode, trayOpen()].join();
+  const uiKey = () => [view, setPage, histOpen, sheet.hidden, sheetMode, trayOpen(), !!rb].join();
   let tapWas = null;
   document.addEventListener("click", (ev) => {
     if (!ev.detail || !ev.isTrusted) return; const now = performance.now(), key = uiKey(), w = tapWas;
@@ -6661,7 +6735,7 @@ window.SND = (function () {
   // What an update would cut short, and until when it counts as going with the app left: the phone waits for it, and a tap says so
   const GOING = { workout: "Finish your workout first", count: "Finish your set first", party: "Finish the party first", test: "Finish the test first" };
   function going() {
-    const w = peekDay(todayISO()).workout, last = w && lastLogged(w), at = w && !w.saved ? Math.max(w.startedAt || 0, last ? last.x.t * 1000 : 0) + LIVE_FOR : 0, now = Date.now();
+    const w = peekDay(lateDay() || todayISO()).workout, last = w && lastLogged(w), at = w && !w.saved ? Math.max(w.startedAt || 0, last ? last.x.t * 1000 : 0) + LIVE_FOR : 0, now = Date.now();
     return at > now ? ["workout", at] : testEl() ? ["test", now + 60 * 60000] : pEl() || party ? ["party", now + 4 * 60 * 60000] : rep || localGet(KEPT_KEY) ? ["count", now + 30 * 60000] : (planD && sheetMode === "plan") || (gd && view === "history") || roundSetup || (!S().setupDone && setupStep > 0) ? ["form", now + 30 * 60000] : null;
   }
   // The version before this one handed over what it had as it was replaced: anything it hadn't got to the disk yet comes in
@@ -10907,7 +10981,7 @@ window.SND = (function () {
   }
   // The left half, or Your workout: to where you train, whatever is open
   function mateGoMe() {
-    const t = todayISO(), w = peekDay(t).workout, m = mateWith(); mateClose();
+    const t = lateDay() || todayISO(), w = peekDay(t).workout, m = mateWith(); mateClose();
     if (!sheet.hidden && !sheetMode && viewDate === t && w && !w.saved) return; // it's right there
     if (sheetMode === "plan") return; // about to start
     if (!sheet.hidden) closeSheet(); trayGo(false);
@@ -13212,7 +13286,7 @@ window.SND = (function () {
     const add = rbWords(more), gone = mine.filter((d) => !(all[d] && isLogged(all[d]))).length, old = mine.filter((d) => all[d] && isLogged(all[d]) && (state.days[d].updatedAt || 0) > (all[d].updatedAt || 0) && byHand(state.days[d]) && handOf(state.days[d]) !== handOf(all[d])).length;
     const row = (t, i) => '<tr><th scope="row">' + t + '</th><td class="num">' + fmt(file[i]) + '</td><td class="num">' + fmt(here[i]) + "</td></tr>", lose = listOf([gone && "takes out " + gone + (gone === 1 ? " day" : " days"), old && "changes " + old + (gone ? "" : old === 1 ? " day" : " days")].filter(Boolean));
     return '<div class="set-one rb" id="st-backup"><table class="rb-t"><thead><tr><td></td><th scope="col">This file<small>' + esc(date) + '</small></th><th scope="col">Here<small>Now</small></th></tr></thead><tbody>' + row("Days", 0) + row("Workouts", 1) + row("Weigh-ins", 2) + row("Goals", 3) + "</tbody></table>" +
-      '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (n === 1 ? " day is" : " days are") + " newer in this file" : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + "</p>" +
+      '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (n === 1 ? " day is" : " days are") + " newer in this file" : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + ((n || P.goals) && P.settings && !P.sameSet ? ". Tasks and targets too" : "") + "</p>" +
       (n || P.goals ? '<button class="btn wide" data-action="rb-add">' + (add ? "Add what's missing" : "Take newer " + (n ? n === 1 ? "day" : "days" : "goals")) + "</button>" : "") +
       '<button class="btn wide secondary" data-action="rb-back">Go back to ' + esc(date) + "</button>" + (lose ? '<p class="rb-lose num">Going back ' + lose + "</p>" : "") + '<button class="btn wide rb-no" data-action="rb-no">Cancel</button></div>';
   }
@@ -13276,7 +13350,7 @@ window.SND = (function () {
     if (!l.length) { dropPart(d); toast("Empty workout removed"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); wkStop(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); wkStop(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); if (lateWas && lateWas !== lateDay()) setTimeout(dayCheck, fullOn(lateWas) ? 2600 : 0); /* a workout that ran past midnight is over: today, once its own day has been crossed off */ setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -14295,7 +14369,7 @@ window.SND = (function () {
     const w = d && d === viewDate && peekDay(d).workout; if (w && !w.saved && Date.now() - wTouched(w) < LIVE_FOR && sheet.hidden && view === "today" && !under() && !elsewhere()) openWorkout();
   }
   const LATE_FOR = 3 * 3600000, wTouched = (w) => { const l = lastLogged(w); return Math.max(w.startedAt || 0, l ? l.x.t * 1000 : 0); };
-  function lateDay() { const y = addDays(todayISO(), -1), w = (state.days[y] || {}).workout, t = peekDay(todayISO()).workout; return w && !w.saved && (!t || t.saved) && Date.now() - wTouched(w) < LATE_FOR ? y : ""; }
+  function lateDay() { const y = addDays(todayISO(), -1), w = (state.days[y] || {}).workout, t = peekDay(todayISO()).workout; return w && !w.saved && iso(new Date(w.startedAt || 0)) === y && (!t || t.saved) && Date.now() - wTouched(w) < LATE_FOR ? y : ""; } // begun yesterday, not written down for it today
   function closeOldDrafts(dayChanged) {
     const t = todayISO(), late = lateDay();
     if (dayChanged && !sheet.hidden && viewDate < t && viewDate !== late) closeSheet();
@@ -14371,6 +14445,7 @@ window.SND = (function () {
     return '<span class="np-v typed">' + esc(np.buf) + "</span>";
   }
   function npSetOf() { const e = np && np.t === "set" ? findEx(np.id) : null, cs = e && ensureSets(e)[curIdx(e)]; return cs ? { e, cs } : null; }
+  const farOff = (v) => { const p = lastWeightBefore(viewDate); return v > 0 && !!p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1; };
   // Store what was typed (rounded) and save. Nothing typed, or left empty: the number stays as it was.
   function npCommit() {
     if (!np) return;
@@ -14383,7 +14458,7 @@ window.SND = (function () {
       syncEx(c.e); save(viewDate);
     } else if (np.t === "weight") {
       const d = getDay(viewDate), w = v > 0 ? Math.round(v * 10) / 10 : null;
-      if (weightOf(d) === w) return;
+      if (weightOf(d) === w) return; if (w && !np.sure && farOff(w)) { toast(w + " " + S().unit + " not saved"); return; } // put away without the second OK
       weighed = !!w && !weightOf(d) && viewDate === todayISO();
       setWeight(d, w); save(viewDate); if (weighed) feel("ok"); else toast(w ? "Weight saved" : "Weight cleared");
     } else {
@@ -14455,7 +14530,7 @@ window.SND = (function () {
       if (np.t === "kcal") { npOpen({ t: "protein" }); return; }
       if (np.t === "weight" && np.buf == null && !peekDay(viewDate).weight) { const p = lastWeightBefore(viewDate); if (p) np.buf = String(p.weight); } // OK on last time's number: the same today
       if (np.t === "weight" && np.buf) { // far from last time: more likely a slip than a day's change
-        const v = parseFloat(np.buf), p = lastWeightBefore(viewDate); if (v > 0 && p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1 && np.ask !== v) { np.ask = v; const e = document.getElementById("weight-box"); if (e) { e.classList.add("ask"); if (e.animate && !reduceMotion) e.lastElementChild.previousElementSibling.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); } feel("no"); toast(v + " " + S().unit + "? Tap OK again"); return; } if (np.ask) hideToast();
+        const v = parseFloat(np.buf); if (farOff(v) && np.ask !== v) { np.ask = v; const e = document.getElementById("weight-box"); if (e) { e.classList.add("ask"); if (e.animate && !reduceMotion) e.lastElementChild.previousElementSibling.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); } feel("no"); toast(v + " " + S().unit + "? Tap OK again"); return; } if (np.ask) hideToast(); np.sure = true;
       }
       npClose(); return;
     }
@@ -18834,8 +18909,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     }
     if (type === "pushups") { trayGo(false); repQuick(null); return; } // over whatever is open
     if (type === "workout") { // tapped the workout on the lock screen: its log, where it was left
-      if (!S().setupDone || rep) return; const w = peekDay(todayISO()).workout; if (!sheet.hidden && viewDate === todayISO() && !sheetMode) return;
-      trayGo(false); if (!sheet.hidden) closeSheet(); view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0);
+      if (!S().setupDone || rep) return; const at = lateDay() || todayISO(), w = peekDay(at).workout; if (!sheet.hidden && viewDate === at && !sheetMode) return;
+      trayGo(false); if (!sheet.hidden) closeSheet(); view = "today"; viewDate = at; render(true); window.scrollTo(0, 0);
       if (w) { if (w.saved) showBreakdown(viewDate); else openWorkout(); } return;
     }
     if (!dayTypes().some((t) => t.id === type) || !S().setupDone) return;
@@ -18850,7 +18925,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   let lastToday = todayISO();
   // What's still being typed belongs to the day it was typed on, and a running count finishes first (it's asked again in a minute)
   let lateWas = ""; // yesterday's workout that's still going: that day stays up till it's over
-  function dayCheck() { const t = todayISO(); if (lateWas && lateWas !== lateDay()) { lateWas = ""; closeOldDrafts(false); render(); } if (t !== lastToday && !rep && !pEl() && !testEl()) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; lateWas = lateDay(); closeOldDrafts(true); if (viewDate === was && lateWas !== was) viewDate = t; render(); places = {}; } }
+  function dayCheck() { const t = todayISO(); const l = lateWas; if (l && l !== lateDay() && (sheet.hidden || viewDate !== l)) { lateWas = ""; closeOldDrafts(false); if (viewDate === l) { if (np) npClose(); viewDate = t; places = {}; } render(); } /* over: on to today, once its log or breakdown is closed */ if (t !== lastToday && !rep && !pEl() && !testEl()) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; lateWas = lateDay(); closeOldDrafts(true); if (viewDate === was && lateWas !== was) viewDate = t; render(); places = {}; } }
   setInterval(dayCheck, 60000);
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
@@ -18862,7 +18937,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   healthSync();
   scheduleFileBackup();
   takeLive(); // sets logged on the lock screen while the app was closed
-  regroupOnce(); othersOnce(); lateWas = lateDay(); if (lateWas) { viewDate = lateWas; render(true); } closeOldDrafts(false); logBack();
+  regroupOnce(); othersOnce(); lateWas = lateDay(); if (lateWas) { viewDate = lateWas; render(true); } closeOldDrafts(false); const cut = (() => { try { return (bridge && bridge.takeShortcut && bridge.takeShortcut()) || ""; } catch (e) { return ""; } })(); if (!cut) logBack(); // tapped a notification: to what it's about, not to the log that was open
   setTimeout(() => lbSend(), 1500); // whether somebody's waiting
   if (localGet(THREE_KEY)) setTimeout(threeBack, 900); // closed while a third person was joining
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
@@ -18879,7 +18954,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   gmSoon(2600); // a goal reached while the app was closed: a weigh-in, a set on the lock screen
   setTimeout(takeTicks, 500); // once Now is drawn, so a day they finish is crossed off while you watch
   pushWidget();
-  try { const sc = bridge && bridge.takeShortcut ? bridge.takeShortcut() : ""; if (sc) window.__shortcut(sc); } catch (e) { /* ignore */ }
+  try { if (cut) window.__shortcut(cut); } catch (e) { /* ignore */ }
   if (localGet(KEPT_KEY)) setTimeout(repFound, 600);
   testLoad(); // one that was left hours ago: its sets are kept
   { const p = partyLoad(); if (p && p.ph === "stand" && (p.net || p.turns.length) && Date.now() - p.at < 15 * 60000) setTimeout(() => { if (!rep && !pEl() && sheet.hidden) partyOpen(null); }, 400); } // a party the phone cut short is back at once

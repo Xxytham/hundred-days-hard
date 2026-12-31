@@ -60,7 +60,7 @@ export function seed({ today, days }) {
 export function healthDays(data, from, to, bump) {
   const out = {};
   Object.keys(data.days).filter((d) => d >= from && d <= to).forEach((d) => {
-    const x = data.days[d], h = JSON.parse(JSON.stringify(x.health));
+    const x = data.days[d], h = JSON.parse(JSON.stringify(x.health || {}));
     out[d] = { ...h, kcal: x.kcal, protein: x.protein };
     if (bump === "all" || (bump && d === to)) { out[d].steps += bump === "all" ? 37 : bump * 211; out[d].kcal += 41; }
   });
