@@ -7275,7 +7275,7 @@ window.SND = (function () {
         '<div class="last-day"><span class="hint">Your last day</span><b id="su-last"></b><span class="hint" id="su-last-n"></span></div>' + nav();
     } else if (key === "goals") {
       const unitSeg = '<div class="form"><span class="hint">Units</span>' + pick("su-unit", { lb: ["lb / ft"], kg: ["kg / cm"] }, draft.unit) + "</div>";
-      const modeSeg = '<span class="seg" role="group" aria-label="How to set targets"><button data-action="su-mode" data-v="suggest" aria-pressed="' + (draft.mode === "suggest") + '">Suggest</button><button data-action="su-mode" data-v="manual" aria-pressed="' + (draft.mode === "manual") + '">My own</button>' + (roundSetup ? "" : '<button data-action="su-mode" data-v="none" aria-pressed="' + (draft.mode === "none") + '">No food</button>') + "</span>";
+      const modeSeg = '<span class="seg" role="group" aria-label="How to set targets"><button data-action="su-mode" data-v="suggest" aria-pressed="' + (draft.mode === "suggest") + '">Suggest</button><button data-action="su-mode" data-v="manual" aria-pressed="' + (draft.mode === "manual") + '">My numbers</button>' + (roundSetup ? "" : '<button data-action="su-mode" data-v="none" aria-pressed="' + (draft.mode === "none") + '">No food</button>') + "</span>";
       const need = suMiss ? suNeeds() : [], n = (k) => '" data-n="' + k + '"', miss = (k) => (need.includes(k) ? " miss" : "") + n(k);
       const aimPick = '<div class="form' + miss("aim") + '><span class="hint">Calorie goal</span>' + pick("su-aim", AIMS, draft.aim) +
         "</div>";
@@ -11690,7 +11690,7 @@ window.SND = (function () {
     if (p) {
       const f = p.from, real = Math.abs(f.m - 2000) <= 10;
       how = real ? "Your 2,000 m " + rowWhen(f.d) + "." :
-        p.tuned ? "Read off your own curve, between your " + fmtM(p.tuned[0].m) + " in <b>" + rowT(p.tuned[0]) + "</b> and your " + fmtM(p.tuned[1].m) + " in <b>" + rowT(p.tuned[1]) + "</b>." :
+        p.tuned ? "Read off your curve, between your " + fmtM(p.tuned[0].m) + " in <b>" + rowT(p.tuned[0]) + "</b> and your " + fmtM(p.tuned[1].m) + " in <b>" + rowT(p.tuned[1]) + "</b>." :
         "Worked out from your " + fmtM(f.m) + " in <b>" + rowT(f) + "</b> " + rowWhen(f.d) + ", using Paul's law: about 5 seconds slower per 500 m each time the distance doubles." +
         (p.rough ? " A test nearer 2,000 m will make it sharper." : "");
     } else if (sessions.length) out += '<p class="hint row-how">Log time to see your predicted 2,000 m.</p>';
@@ -13491,7 +13491,7 @@ window.SND = (function () {
     openSheet('<div class="wn">' + miniSheet(n, TOTAL()) + '<h2>A new look</h2>' +
       "<p>100 Days Hard now looks like a tear-off calendar on the wall. Each day is a sheet with its number printed big.</p>" +
       "<p>Finish every task and the day is crossed off in red marker. Red only ever means done.</p>" +
-      "<p>Workouts open in a dark room of their own. Everything you logged is still here and works the same way.</p>" +
+      "<p>Workouts open in a dark room now. Everything you logged is still here and works the same way.</p>" +
       '<button class="btn wide" data-action="close-sheet">Continue</button></div>', null);
   }
   // Leaving a saved workout: an exercise you only opened, without a set done, isn't part of it, and one with nothing left
@@ -14938,12 +14938,12 @@ window.SND = (function () {
     sheet.innerHTML = '<div class="sheet-inner ws wl rm"><div class="ws-head wl-head"><div class="wl-ttl"><h2>Ready-made</h2></div>' + WS_X + "</div>" + '<p class="rm-l">Days a week</p><div class="rm-d" role="group">' + Object.keys(READY).map((k) => '<button data-action="ready-days" data-k="' + k + '" aria-pressed="' + (k === readyD.k) + '">' + READY[k].d + "</button>").join("") + "</div>" +
       '<div class="rm-ds">' + types.map((t) => { const l = R.l[t.id], open = readyD.open === t.id; return '<div class="rm-w' + (open ? " open" : "") + '"><button data-action="ready-day" data-t="' + t.id + '" aria-expanded="' + open + '"><b>' + esc(t.name) + '</b><span class="num">' + l.length + " lifts</span>" + (open ? "" : "<small>" + esc(cap1(andJoin(l.map((x) => lowLift(short(x[0]))))).replace(" and ", ", ")) + "</small>") + "</button>" +
         (open ? '<ul>' + l.map((x) => "<li><span>" + esc(x[0]) + '</span><b class="num">' + x[2] + " × " + x[3] + "</b></li>").join("") + "</ul>" : "") + "</div>"; }).join("") + "</div>" +
-      '<p class="rm-s">' + esc(R.say) + " About 45 minutes each.</p>" + '<div class="sheet-foot wl-foot"><div class="wl-btns' + (S().ready ? "" : " one") + '">' + (S().ready ? '<button class="wl-key tone" data-action="ready-off">Your own</button>' : "") + '<button class="wl-key red" data-action="ready-use"' + (on ? " disabled" : "") + ">" + (on ? "These are on" : "Use these") + "</button></div></div></div>";
+      '<p class="rm-s">' + esc(R.say) + " About 45 minutes each.</p>" + '<div class="sheet-foot wl-foot"><div class="wl-btns' + (S().ready ? "" : " one") + '">' + (S().ready ? '<button class="wl-key tone" data-action="ready-off">Your plan</button>' : "") + '<button class="wl-key red" data-action="ready-use"' + (on ? " disabled" : "") + ">" + (on ? "These are on" : "Use these") + "</button></div></div></div>";
   }
   // Puts them on: the days of the week they make, each day's lifts first on its list (your own stay under them, not ticked), their
   // rep goals where you have none, and the first time of each day starts with them
   function readyUse(k) {
-    const s = S(), keep = readyKeep(), was = (s.ready && s.ready.was) || { split: s.split || "", up: Object.keys(s.stepUp || {}), plans: Object.fromEntries(["push", "pull", "legs"].map((t) => [t, planFor(t).map((x) => ({ name: x.name, group: x.group }))])) }, R = READY[k], next = {}, n = {}, aims = { ...(s.repTargets || {}) }, up = { ...(s.stepUp || {}) };
+    const s = S(), keep = readyKeep(), was = (s.ready && s.ready.was) || { split: s.split || "", up: Object.keys(s.stepUp || {}), aims: Object.keys(s.repTargets || {}), plans: Object.fromEntries(["push", "pull", "legs"].map((t) => [t, planFor(t).map((x) => ({ name: x.name, group: x.group }))])) }, R = READY[k], next = {}, n = {}, aims = { ...(s.repTargets || {}) }, up = { ...(s.stepUp || {}) };
     if (k === "ppl") delete s.split; else s.split = k;
     Object.keys(R.l).forEach((t) => {
       const l = R.l[t].map(([name, group]) => ({ name, group })), had = new Set(l.map((x) => exKey(x.name))); setPlan(t, l.concat(planFor(t).filter((x) => !had.has(exKey(x.name))))); next[t] = 1;
@@ -14959,8 +14959,10 @@ window.SND = (function () {
   // Back to the days and lists from before the first ready-made ones; what was added to them since stays
   function readyOff() {
     const s = S(), r0 = s.ready; if (!r0) return; const keep = readyKeep(), was = r0.was || {}; if (was.split) s.split = was.split; else delete s.split;
-    Object.entries(was.plans || {}).forEach(([t, own]) => { if (!Array.isArray(own) || !own.length) return; const had = new Set(own.map((x) => exKey(x.name))), R = new Set((READY.ppl.l[t] || []).map((x) => exKey(x[0]))); setPlan(t, own.concat(planFor(t).filter((x) => !had.has(exKey(x.name)) && !R.has(exKey(x.name))))); });
-    s.stepUp = Object.fromEntries((Array.isArray(was.up) ? was.up : []).map((k) => [k, 1])); delete s.ready; readyDone("Your own days are back", keep);
+    Object.entries(was.plans || {}).forEach(([t, own]) => { if (!Array.isArray(own) || !own.length) return; const had = new Set(own.map((x) => exKey(x.name))), R = new Set((READY.ppl.l[t] || []).map((x) => exKey(x[0]))); savedSessions(t).forEach((d) => { const w = liftsOn(d, t); if (w && w.rdy) w.exercises.forEach((x) => R.add(exKey(x.name))); }); setPlan(t, own.concat(planFor(t).filter((x) => !had.has(exKey(x.name)) && !R.has(exKey(x.name))))); });
+    s.stepUp = Object.fromEntries((Array.isArray(was.up) ? was.up : []).map((k) => [k, 1]));
+    if (Array.isArray(was.aims) && s.repTargets) { s.repTargets = { ...s.repTargets }; Object.keys(r0.n || {}).forEach((k) => { if (!was.aims.includes(k)) delete s.repTargets[k]; }); Object.values(READY).forEach((q) => Object.values(q.l).forEach((l) => l.forEach((x) => { if (!was.aims.includes(exKey(x[0]))) delete s.repTargets[exKey(x[0])]; }))); } // nor their rep goals
+    delete s.ready; readyDone("Your plan is back", keep);
   }
   const readyDay = (t) => { const r = S().ready; return r && r.next && r.next[t] && READY[r.k] && READY[r.k].l[t] ? READY[r.k].l[t].map((x) => x[0]) : null; }; // its first time
   // The weight that goes up by itself: every working set at the top of the rep goal last time, all at one weight. { w, r }: what today starts at
@@ -14987,7 +14989,7 @@ window.SND = (function () {
   }
   // What was done last time, by name; one that stood in for another (a taken machine) gives its place back, unless it did two times running
   function lastNames(type, before) {
-    const last = lastSession(type, before), prev = last && lastSession(type, last.date), seen = new Set(); if (!last) return null; const on = new Set(planFor(type).map((x) => exKey(x.name)));
+    let last = lastSession(type, before); if (!S().ready) while (last && last.workout.rdy) last = lastSession(type, last.date); /* tried the ready-made ones and went back: on from your own last one */ const prev = last && lastSession(type, last.date), seen = new Set(); if (!last) return null; const on = new Set(planFor(type).map((x) => exKey(x.name)));
     return last.workout.exercises.map((e) => (e.for && on.has(exKey(e.for)) && !(prev && prev.workout.exercises.some((x) => x.for === e.for && exKey(x.name) === exKey(e.name))) ? e.for : e.name)).filter((n) => !seen.has(exKey(n)) && seen.add(exKey(n)));
   }
   function openPlan(type) {
@@ -15084,9 +15086,9 @@ window.SND = (function () {
     const d = getDay(P.date);
     if (d.workout && !d.workout.saved) { planD = null; sheetMode = ""; openWorkout(); return; } // one's going already
     if (d.workout) (d.also = d.also || []).push(d.workout); const first = !practice && !!readyDay(P.type); if (first) hideToast();
-    d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), exercises: picked.map((x) => { const e = newEx(x.name, P.type, x.group), f = (P.swaps || {})[exKey(x.name)], y = f && (P.plan || []).concat(P.adds).find((z) => exKey(z.name) === f); if (y) e.for = y.name; const n = ((S().ready || {}).n || {})[f || exKey(x.name)]; if (n && (first || !e.last.length)) e.want = n; return e; }) };
+    d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), ...(!practice && S().ready && READY[S().ready.k] && READY[S().ready.k].l[P.type] ? { rdy: 1 } : {}), exercises: picked.map((x) => { const e = newEx(x.name, P.type, x.group), f = (P.swaps || {})[exKey(x.name)], y = f && (P.plan || []).concat(P.adds).find((z) => exKey(z.name) === f); if (y) e.for = y.name; const n = ((S().ready || {}).n || {})[f || exKey(x.name)]; if (n && (first || !e.last.length)) e.want = n; return e; }) };
     // Lifts joined last time are joined again
-    const lw = practice ? null : lastSession(P.type, P.date), by = {}; if (lw) lw.workout.exercises.forEach((o) => { if (o.ss) (by[o.ss] = by[o.ss] || []).push([exKey(o.name), o.for ? exKey(o.for) : ""]); });
+    let lw = practice ? null : lastSession(P.type, P.date); if (!S().ready) while (lw && lw.workout.rdy) lw = lastSession(P.type, lw.date); const by = {}; if (lw) lw.workout.exercises.forEach((o) => { if (o.ss) (by[o.ss] = by[o.ss] || []).push([exKey(o.name), o.for ? exKey(o.for) : ""]); });
     Object.values(by).filter((l) => l.length === 2).forEach((l) => { const f = l.map((k) => d.workout.exercises.find((e) => k.includes(exKey(e.name)))); if (f[0] && f[1] && f[0] !== f[1]) f[0].ss = f[1].ss = f[0].id; });
     save(P.date);
     // New exercises join the plan now, so one you don't get to today is still there next time
@@ -15104,7 +15106,7 @@ window.SND = (function () {
   let wFocus = null;
   const plannedSets = (e) => e.want || (Array.isArray(e.last) ? e.last.length || 3 : 1); // one you've never done starts with three; want: as many as the plan or the lift it stands in for has
   // The rep goal goes along with a swap, if the other one has none of its own
-  function keepAim(out, ne) { const t = targetOf(out.name); if (!t || practice || repTarget(ne.name) || isIso(ne.name) !== isIso(out.name)) return; S().repTargets = { ...(S().repTargets || {}), [exKey(ne.name)]: t }; if ((S().stepUp || {})[exKey(out.name)]) S().stepUp = { ...S().stepUp, [exKey(ne.name)]: 1 }; save("settings"); }
+  function keepAim(out, ne) { const t = targetOf(out.name); if (!t || practice || repTarget(ne.name) || isIso(ne.name) !== isIso(out.name)) return; S().repTargets = { ...(S().repTargets || {}), [exKey(ne.name)]: t }; if ((S().stepUp || {})[exKey(out.name)]) S().stepUp = { ...S().stepUp, [exKey(ne.name)]: 1 }; const n = (S().ready || {}).n; if (n && n[exKey(out.name)] && !n[exKey(ne.name)]) n[exKey(ne.name)] = n[exKey(out.name)]; save("settings"); }
   const RIR = [0, 1, 2, 3, 4], KINDS = [["", "Normal"], ["warm", "Warm-up"], ["fail", "Failure"], ["part", "Partial"]];
   const kindWord = (k) => (KINDS.find((x) => x[0] === (k || "")) || KINDS[0])[1];
   const rirTxt = (x) => (x.kind === "fail" ? "to failure" : x.rir != null ? (x.rir >= 4 ? "4+ left" : x.rir + " left") : x.kind === "part" ? "partial" : "");

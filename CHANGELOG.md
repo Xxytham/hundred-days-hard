@@ -1,12 +1,12 @@
 # Changelog
 
 ## v1.33 · Ready to Lift: workouts made for you, supersets, cardio by hand
-- Added ready-made workouts <!-- Pick your days a week. Weights go up by themselves | ready -->
+- Added ready-made workouts <!-- Pick your days a week. Your plan stays, one tap away | ready -->
 - Added Swap to every lift <!-- Machine taken? Same muscles with something else, for today -->
 - Added points for home workouts <!-- 3 sets of push-ups, squats, sit-ups or planks: up to 20, or 30 with a new best | scores -->
 - Added supersets <!-- ⋯ on a lift, then Superset. Rest comes after the second one -->
 - Added cardio by hand <!-- Time and how hard it was. Counts for the workout task and points | cardio -->
-- Moved sleep, steps and protein into one strip under calories <!-- They still tick themselves and still count. Hold one to tick it by hand | strip -->
+- Moved sleep, steps and protein under calories <!-- They still count. Hold one to tick it by hand | strip -->
 - Added drag and drop to daily tasks <!-- And a switch for each one that ticks itself | tasks -->
 - Added Cheer for a finished workout to the Leaderboard <!-- Under the chart, and in This week | scores -->
 - Fixed the update note: installing takes one tap

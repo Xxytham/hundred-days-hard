@@ -17,6 +17,7 @@ const RULES = () => {
       if (e.matches("button, [role=button], .btn") && x.length > 32) add("long button", x, e); });
     if (!t) return;
     if (t.includes(" · ")) add("dots", t, e);
+    if (/\b(my|your|their) own\b/i.test(t)) add("own", t, e); // the owner, 2026-12-31: "Your plan", not "Your own"
     if (t.length > 110) add("long", t, e);
     if (k.textDecorationLine.includes("underline")) add("looks like a link", t, e);
     if (parseFloat(k.fontSize) < 12.9 && /[a-z0-9]/i.test(t)) add("small " + parseFloat(k.fontSize), t, e);
