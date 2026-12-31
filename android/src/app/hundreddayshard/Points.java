@@ -111,11 +111,18 @@ final class Points {
         }
     }
 
-    /** What they finished that day, in the words after "finished". Theirs, so it's cut to a line. */
+    private static final String[][] CARDIO = {{"walk", "a walk"}, {"hik", "a hike"}, {"run", "a run"}, {"row", "a row"}, {"cycl|bik", "a ride"}, {"swim", "a swim"}};
+
+    /** What they finished that day, in the words after "finished": "Pull day", "a run", "yoga". Theirs, so it's cut to a line. */
     private static String did(JSONObject them, int day) {
         JSONArray l = them.optJSONArray("wk");
         String t = l == null || l.isNull(day) ? "" : l.optString(day).replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
-        return t.isEmpty() || "workout".equalsIgnoreCase(t) ? "a workout" : t.length() > 30 ? t.substring(0, 29).trim() + "\u2026" : t;
+        if (t.isEmpty() || t.matches("(?i)workout( day)?")) return "a workout";
+        if (!t.endsWith(" day")) { // not a day of their split: what the watch calls it
+            for (String[] x : CARDIO) if (t.matches("(?i)(.*[^a-z])?(" + x[0] + ").*")) return x[1];
+            if (t.length() > 1 && Character.isLowerCase(t.charAt(1))) t = t.substring(0, 1).toLowerCase(Locale.US) + t.substring(1); // HIIT stays
+        }
+        return t.length() > 30 ? t.substring(0, 29).trim() + "\u2026" : t;
     }
 
     /** One line of the table: whose, how many points, and how they came, day by day. */
