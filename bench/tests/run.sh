@@ -17,6 +17,7 @@
 #   polish  what was put right in v1.22, frame by frame: nothing jumps, blinks or gives a moment away; a tap hits what was pressed
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
+#   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, trio, party, saved, keep (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
@@ -74,6 +75,9 @@ board6 board.mjs left
 board7 board.mjs light
 board8 board.mjs tasks
 best best.mjs
+points1 points.mjs sums
+points2 points.mjs agree
+points3 points.mjs shown,pages
 edge edge.mjs
 mate1 mate.mjs together
 mate2 mate.mjs rules
