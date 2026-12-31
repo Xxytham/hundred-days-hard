@@ -222,11 +222,11 @@ final class Today {
             case "sleep": title = hours(s.optDouble("sleepTarget")) + " h of sleep reached"; text = hm(num(s, "sleepMin")) + " last night"; break;
             default:
                 title = build(s) ? fmt(goal) + " kcal reached" : "Calories in range";
-                text = build(s) ? fmt(kcal) + " so far" : fmt(kcal) + " kcal, " + (top - kcal >= 1 ? "room for " + fmt(top - kcal) + " more" : "the most in your range");
+                text = build(s) ? fmt(kcal) + " so far" : fmt(kcal) + " kcal, " + (top - kcal >= 1 ? "room for\u00a0" + fmt(top - kcal) + "\u00a0more" : "the most in your range");
         } else {
             for (String g : order) {
                 names.add(g);
-                facts.add("steps".equals(g) ? fmt(num(s, g)) + " steps" : "protein".equals(g) ? fmt(num(s, g)) + " g of protein" : "sleep".equals(g) ? hm(num(s, "sleepMin")) + " of sleep" : fmt(kcal) + " kcal");
+                facts.add("steps".equals(g) ? fmt(num(s, g)) + "\u00a0steps" : "protein".equals(g) ? fmt(num(s, g)) + "\u00a0g of protein" : "sleep".equals(g) ? hm(num(s, "sleepMin")) + " of sleep" : fmt(kcal) + "\u00a0kcal"); // a number and what it is stay on one line
             }
             title = andJoin(names) + (order.contains("calories") && !build(s) ? " on target" : " reached");
             title = title.substring(0, 1).toUpperCase(java.util.Locale.US) + title.substring(1);

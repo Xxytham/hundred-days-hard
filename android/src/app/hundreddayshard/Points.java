@@ -175,6 +175,7 @@ final class Points {
         String title, text, more;  // more: under the title once it's opened
         List<Row> rows;            // the table, the most points first
         int[] workout;             // points, effort, growth
+        String cheer;              // what a cheer for it is called in the box, when the page can take one from here
     }
 
     /** What happened between two looks. was, now: what's kept, as it was and as it is; both have everybody. today: the date here; week: the
@@ -195,7 +196,7 @@ final class Points {
             if (same && me.now > 0 && a.now <= old.get(0).now && b.now > me.now && b.before <= me.now && !today.equals(told.optString("passed:" + id))) passed.add(i);
             if (b.all[day][2] > 0 && a.all[day][2] == 0 && !today.equals(told.optString("workout:" + id))) did.add(i);
         }
-        last &= sorted(l).get(0).now > 0 && !week.equals(told.optString("last"));
+        last &= sorted(l).get(0).now > 0 && week.equals(now.get(0).getJSONObject("box").optString("week")) /* yours aren't known when the app wasn't opened all week */ && !week.equals(told.optString("last"));
         if (!passed.isEmpty()) {
             Say s = new Say();
             List<String> names = new ArrayList<>(), more = new ArrayList<>();
@@ -230,6 +231,7 @@ final class Points {
             s.more = "";
             int[] d = r.all[day];
             if (d.length > 7 && r.bits[day][1] > 0 && r.bits[day][1] == d[6] + d[7]) s.workout = new int[] {r.bits[day][1], d[6], d[7]};
+            if (now.get(i - 1).optInt("cheer") == 1) s.cheer = week + "|work|" + today;
             told.put("workout:" + s.id, today);
             out.add(s);
         }
@@ -270,7 +272,7 @@ final class Points {
     private static String points(Row r, int day, boolean also) {
         int n = r.bits[day][1], nth = 0;
         for (int i = 0; i <= day; i++) nth += r.all[i][2];
-        String t = n == 0 ? "" : n + (n == 1 ? " point" : " points");
+        String t = n == 0 ? "" : n + (n == 1 ? "\u00a0point" : "\u00a0points");
         if (nth > 4 && r.all[day].length > 6 && n < worth(r.all[day])) t += (t.isEmpty() ? "" : ", ") + nth + "th workout this week";
         return t.isEmpty() ? "" : (also ? ", " : "") + t.substring(0, 1).toUpperCase(Locale.US) + t.substring(1);
     }

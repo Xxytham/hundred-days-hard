@@ -17,7 +17,7 @@ The owner, 2026-12-31: "I don't like the style of the current notifications, and
 - **The workout on the lock screen** has no picture of the bar any more; what the page still hands over for it (`pics`) is dropped (`Live.from()`).
 - **The Leaderboard's** (channel `board`, "Leaderboard", id 13, one for each person and kind by its tag; `Duo.board()`, `Points.say()`), from the hourly check, never at night (as the cheers), gone at midnight and as soon as the page has everything they went by (`Note.boardGone()`). Tapped, they open the Leaderboard. Three kinds:
   - **"Dad passed you" / "Dad 143, you 136":** behind or level at the last look (the page's, or the check's before), ahead now, by points of today. Not from 0, not when the two looks counted by different points. Once a day for each person; two at once are one.
-  - **"Alex finished Pull day" / "24 points":** today's workout, once a day for each person. The kind is their box's `wk`; without it "a workout". What takes them past you as well is one notification: "Dad 143, you 136 after Pull day". A fifth one says what it brings: "6 points, 5th workout this week".
+  - **"Alex finished Pull day" / "24 points":** today's workout, once a day for each person. The kind is their box's `wk`; without it "a workout". What takes them past you as well is one notification: "Dad 143, you 136 after Pull day". A fifth one says what it brings: "6 points, 5th workout this week". Opened: points, effort, growth. **Cheer** under it, once the page says it can take one from here (`cheer: 1` in the entry): `Cheer.java` → `Duo.cheer()` puts it in what they get (`<week>|work|<date>`), sends it at once and keeps it (`cheersGiven`) until the page has it (`cheersGiven()`, `cheersTaken()`), as with ticks.
   - **"Week ends tonight"**, everybody's score: Sunday from 6 PM New York time, once, not when the app has been open since. With somebody passing you in the same check it's part of that one.
   - What it goes by is `them` in each entry of `AndroidBridge.duo()`, what the page has of the others; without it in every entry nothing is said. The check then keeps the newest there itself (`duo.json`), and what was said in the preference `boardTold`. The same check brings the widget's scores up to date (`Today.race()`).
 - **To see them:** `bench/phone/notes.sh <folder>`, every one of them closed and opened as Android 15 draws it, light and dark, 100%, 130% and 200% text. The simulator has no notification shade, so the frame around them (Samsung's too) only shows on a phone.
@@ -49,7 +49,7 @@ The workout on the lock screen (see The workout on the lock screen). A receiver:
 
 ## `android/src/.../Duo.java`
 
-The head to head while the app is closed (v1.20): cheers as notifications (id 12, channel `cheers`, one for each person by its tag), the Leaderboard's (v1.32, `board()`), and training together from the lock screen (`docs/head-to-head.md`). With three people it does all of it for each of the two (v1.22). Its lock is plain Java: `bench/tests/lock.mjs`.
+The head to head while the app is closed (v1.20): cheers as notifications (id 12, channel `cheers`, one for each person by its tag; with the number when it's one of this week's, "Bench press, 145 lb × 8"), the Leaderboard's (v1.32, `board()`), and training together from the lock screen (`docs/head-to-head.md`). With three people it does all of it for each of the two (v1.22). Its lock is plain Java: `bench/tests/lock.mjs`.
 
 ## `android/src/.../Points.java`
 

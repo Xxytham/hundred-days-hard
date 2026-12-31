@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Training together and cheers while the app is closed (Duo.java, Live.java), on the simulator (phone.sh setup, start and apps, then
-# update.sh build, first). The server is played on the phone. About a minute; every line says ok or BAD.
+# Training together, cheers and what the Leaderboard says while the app is closed (Duo.java, Points.java, Live.java), on the simulator (phone.sh setup, start and apps, then
+# update.sh build, first; "keep": with the app that's on it). The server is played on the phone. About a minute; every line says ok or BAD.
 set -uo pipefail
 cd "$(dirname "$0")"; P=${PHONE:-$HOME/android-phone}; A=$P/sdk/platform-tools/adb; APP=app.hundreddayshard; bad=0
 a() { timeout 90 $A "$@"; }; ins() { a shell "am instrument -w $* tt.t/tt.T" 2>&1 | sed 's/INSTRUMENTATION_RESULT: //' | grep -av "^INSTR"; }
@@ -10,5 +10,10 @@ x=$(ins -e do mate); has "a set logged on the lock screen is kept" "$x" '"n":"Be
 has "how far they are stands above the next set" "$x" "above 10=Dad, 3 sets"; has "their cheer is a notification" "$x" "Dad cheered"; has "the week's cheer too, looked for in the background" "$x" "Bench press"; has "once" "$x" "again=false"; has "the key isn't where Android backs up" "$x" "backed up=falsefalse"; has "and gone once you've parted" "$x" "gone=true"; hasnt "nothing broke" "$x" "bad="
 x=$(ins -e do mate -e how off); has "no connection: the set is still logged" "$x" '"n":"Bench press"'; hasnt "and nothing made up" "$x" "Dad, "; hasnt "nor broken" "$x" "error="
 x=$(ins -e do mate -e how forged); hasnt "locked with another key: ignored" "$x" "Dad, 3"
-ins -e do pics >/dev/null; [ -n "${OUT:-}" ] && mkdir -p "$OUT" && for i in 0 1; do a pull /sdcard/Android/data/$APP/files/p/n3$i.png "$OUT/cheer-$i.png" >/dev/null 2>&1; done
+x=$(ins -e do beat); has "a page that doesn't say what it has of them: nothing" "$x" "1 a page that doesn't hand it over=nothing"; has "no connection: nothing" "$x" "2 no connection=nothing n1"; has "a workout takes them past you: one notification" "$x" "3 passed=Dad passed you / Dad 24, you 20 after Pull day / boardpasseda goes;  n2"; has "the widget has their points" "$x" '"m":20,"t":24'; has "not again that day" "$x" "4 again=nothing n3"; has "an old box handed over again is ignored" "$x" "5 an old box=nothing n3"
+has "it stays while the app hasn't got that far" "$x" "7 opened without a connection=Dad passed you"; has "and goes once it has" "$x" "8 opened=nothing"; has "a workout, with Cheer" "$x" "9 a workout=Dad finished Pull day / 7 points / boardworkouta [Cheer] goes;"; has "a tap on it: said, and kept for the page" "$x" "10 cheered=Dad finished Pull day / 7 points / boardworkouta (Cheered) goes;"; has "with what it's for" "$x" '|work|'; hasnt "it's on its way at once" "$x" "11 sent="$'\n'; has "one cheer, however many taps" "$x" "12 the page has it=[]"; has "one to look at" "$x" "13 one to look at=Dad passed you"; has "parted: gone, and nothing kept" "$x" "14 parted=nothing 0"; hasnt "nothing broke here either" "$x" "bad="
+# At night, and on a Sunday evening in New York: the simulator's own clock is put there, and back afterwards
+clock() { a shell "settings put global auto_time 0; su 0 date -u $1" >/dev/null 2>&1; sleep 1; }; back() { clock "$(date -u +%m%d%H%M%Y.%S)"; a shell "settings put global auto_time 1" >/dev/null 2>&1; }
+a shell "cmd alarm set-timezone America/New_York" >/dev/null 2>&1; clock 123004302026; x=$(ins -e do beat -e night 1); has "half past eleven at night: not a word, and nothing counts as seen" "$x" "3 passed=nothing n1"
+clock 010323302027; x=$(ins -e do beat -e last 1); has "Sunday, half past six: passed and the week's end in one" "$x" "3 passed=Dad passed you / Dad 24, you 20. Week ends tonight"; has "and only once" "$x" "4 again=nothing"; x=$(ins -e do beat); has "not when the app has been open since six" "$x" "3 passed=Dad passed you / Dad 24, you 20 after Pull day"; back
 [ $bad = 0 ] && echo "All good" || echo "something's BAD"; exit $bad

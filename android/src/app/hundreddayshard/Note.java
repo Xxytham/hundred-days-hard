@@ -35,12 +35,20 @@ final class Note {
 
     /** One of them, plain. more: the whole of it once it's opened, when that's more than the line. */
     private static Notification.Builder plain(Context c, String kind, String title, String text, String more, PendingIntent open) {
-        Notification.Builder b = new Notification.Builder(c, channel(c, kind)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true);
+        Notification.Builder b = new Notification.Builder(c, channel(c, kind)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).setShowWhen(true);
         if (more != null && !more.isEmpty()) b.setStyle(new Notification.BigTextStyle().bigText(more));
         return b;
     }
 
     private static void send(Context c, String tag, int id, Notification.Builder b) { c.getSystemService(NotificationManager.class).notify(tag, id, b.build()); }
+
+    /** When the one that's up came: one that's only brought up to date keeps its time. */
+    private static long when(Context c, int id) {
+        try {
+            for (StatusBarNotification n : c.getSystemService(NotificationManager.class).getActiveNotifications()) if (n.getId() == id) return n.getNotification().when;
+        } catch (Exception ignored) { }
+        return System.currentTimeMillis();
+    }
 
     private static long untilMidnight() {
         java.time.ZonedDateTime now = java.time.ZonedDateTime.now();
@@ -61,6 +69,7 @@ final class Note {
         List<Left.Row> rows = day ? new ArrayList<>() : Left.rows(s);
         if (day) b.addAction(new Notification.Action.Builder(null, "Cross it off", open).build());
         else if (!rows.isEmpty()) b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(goals(c, w[0], all, rows));
+        if (quietly) b.setWhen(when(c, DAY));
         send(c, null, DAY, b);
         if (look) { c.getSharedPreferences("app", Context.MODE_PRIVATE).edit().remove(SHOWN).apply(); return; }
         try {
@@ -105,7 +114,7 @@ final class Note {
         }
         if (show < n) list.addLine(n - show + " more");
         String title = n + (n == 1 ? " task left" : " tasks left"), text = n == 1 && !rows.get(0).togo.isEmpty() ? names + ", " + rows.get(0).togo : names.toString();
-        send(c, null, EVENING, plain(c, "evening", title, text, null, open(c, 7, "today")).setStyle(list).setOnlyAlertOnce(quietly).setTimeoutAfter(untilMidnight()));
+        send(c, null, EVENING, plain(c, "evening", title, text, null, open(c, 7, "today")).setStyle(list).setOnlyAlertOnce(quietly).setTimeoutAfter(untilMidnight()).setWhen(quietly ? when(c, EVENING) : System.currentTimeMillis()));
     }
 
     /** Something changed while it's up: it shows what's left now, and goes once nothing is, or the app is open. */
@@ -132,7 +141,21 @@ final class Note {
         if (!may(c)) return;
         Notification.Builder b = plain(c, "board", x.title, x.text, null, open(c, 16, "race")).setTimeoutAfter(untilMidnight());
         if (x.rows != null || x.workout != null) b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(board(c, x, x.rows != null ? "" : x.text));
+        if (x.cheer != null) b.addAction(new Notification.Action.Builder(null, "Cheer", PendingIntent.getBroadcast(c, 17, new Intent("cheer:" + x.id + x.cheer, null, c, Cheer.class)
+                .putExtra("id", x.id).putExtra("key", x.cheer).putExtra("tag", x.kind + x.id), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
         send(c, x.kind + x.id, BOARD, b);
+    }
+
+    /** Cheered from it: it stays as it was, says so beside the app's name, and has no button any more. */
+    static void cheered(Context c, String tag) {
+        try {
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            for (StatusBarNotification n : nm.getActiveNotifications()) if (n.getId() == BOARD && tag.equals(n.getTag())) {
+                Notification x = Notification.Builder.recoverBuilder(c, n.getNotification()).setSubText("Cheered").setOnlyAlertOnce(true).setTimeoutAfter(untilMidnight()).build();
+                x.actions = null; // a builder made from one that's up can't take its buttons off
+                nm.notify(tag, BOARD, x);
+            }
+        } catch (Exception ignored) { }
     }
 
     static void boardGone(Context c) {
@@ -145,6 +168,7 @@ final class Note {
     static void update(Context c, String version, String name, String about) {
         if (!may(c)) return;
         PendingIntent open = open(c, 4, "update");
+        about = about.isEmpty() ? about : about.substring(0, 1).toUpperCase(java.util.Locale.US) + about.substring(1); // in the changelog it goes on after a colon
         send(c, null, UPDATE, plain(c, "updates", what(version, name) + " is ready", about.isEmpty() ? "Tap to install" : about, about, open).addAction(new Notification.Action.Builder(null, "Install", open).build()));
     }
 
@@ -187,7 +211,7 @@ final class Note {
         JSONObject r = s.optJSONObject("race");
         List<Points.Row> l = new ArrayList<>();
         for (int i = 0; i < race.length; i++) { Points.Row x = new Points.Row(); x.me = i == 0; x.now = race[i]; x.name = i == 0 ? "You" : (i == 1 ? r : r.optJSONObject("u")).optString("n", "Them"); l.add(x); }
-        return "+" + up + (up == 1 ? " point. " : " points. ") + Points.score(l);
+        return "+" + up + (up == 1 ? "\u00a0point. " : "\u00a0points. ") + Points.score(l);
     }
 
     private static boolean isTask(JSONObject s, String id) {

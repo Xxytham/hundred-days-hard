@@ -173,7 +173,7 @@ public class Live extends BroadcastReceiver {
         buzz(c, new long[] {0, 90, 70, 280}, new int[] {0, 255, 0, 255});
     }
 
-    private static void buzz(Context c, long[] t, int[] a) {
+    static void buzz(Context c, long[] t, int[] a) {
         try {
             Vibrator v = Build.VERSION.SDK_INT >= 31 ? ((VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator() : (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
             if (v == null || !v.hasVibrator()) return;

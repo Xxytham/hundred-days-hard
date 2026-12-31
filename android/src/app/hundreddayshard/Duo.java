@@ -25,10 +25,11 @@ import java.util.List;
 
 /**
  * The head to head while the app is closed (v1.20): a cheer from the other one becomes a notification, looked for about once an
- * hour (SyncJob), and so does being passed, a workout of theirs and the last evening of the week (v1.32, board(), Points); and with a workout on the lock screen (Live) every set logged there goes across at once, as if the app were
- * open, and brings back how far they are. The same hour takes this phone's own points across (v1.30, news()): the page leaves the box
- * it last sent, and today's part of it is brought up to date with what Samsung Health says since. Without it a line on the
- * Leaderboard ended on the day someone last opened the app.
+ * hour (SyncJob), and so does being passed, a workout of theirs and the last evening of the week (v1.32, board(), Points). With a
+ * workout on the lock screen (Live) every set logged there goes across at once, as if the app were open, and brings back how far
+ * they are. The same hour takes this phone's own points across (v1.30, news()): the page leaves the box it last sent, and today's
+ * part of it is brought up to date with what Samsung Health says since. Without it a line on the Leaderboard ended on the day
+ * someone last opened the app.
  *
  * The page hands over what this needs as it's left (from()): which pair, and the key that locks what they share; two of them when
  * there are three people (v1.22), each asked and answered on its own. It's kept where
@@ -39,7 +40,7 @@ import java.util.List;
 final class Duo {
     private Duo() { }
 
-    private static final String TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive", SENT = "boxSent", SENT_AT = "boxSentAt", BOARD = "boardTold";
+    private static final String TOLD = "cheerTold", TOLD_LIVE = "cheerToldLive", SENT = "boxSent", SENT_AT = "boxSentAt", BOARD = "boardTold", GIVEN = "cheersGiven";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
 
@@ -47,12 +48,12 @@ final class Duo {
 
     /** From the page: [{url, id, key, s, lock, name, seen: the last cheer it has shown, box: what it last sent, skew: how far off this
      *  phone's clock is, them: what it has of theirs, {n, at, week, days, pt, wk}}, ...], or "" when there's nobody (any more). Without
-     *  "them" in every one of them (a page before v1.32) nothing is said about the points. */
+     *  "them" in every one of them (a page before v1.32) nothing is said about the points. cheer: 1 = it takes cheers given here (given()). */
     static synchronized void from(Context c, String json) {
         if (json == null || json.isEmpty()) {
             file(c).delete();
             SharedPreferences.Editor e = prefs(c).edit();
-            for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD) || k.startsWith(SENT) || k.equals(BOARD)) e.remove(k); // TOLD_LIVE and SENT_AT begin the same
+            for (String k : prefs(c).getAll().keySet()) if (k.startsWith(TOLD) || k.startsWith(SENT) || k.equals(BOARD) || k.equals(GIVEN)) e.remove(k); // TOLD_LIVE and SENT_AT begin the same
             e.apply();
             Note.boardGone(c);
         } else {
@@ -124,7 +125,7 @@ final class Duo {
             }
             java.time.ZonedDateTime ny = java.time.Instant.ofEpochMilli(System.currentTimeMillis() + now.get(0).optLong("skew")).atZone(java.time.ZoneId.of("America/New_York"));
             String week = ny.toLocalDate().minusDays(ny.getDayOfWeek().getValue() - 1).toString();
-            boolean last = ny.getDayOfWeek() == java.time.DayOfWeek.SUNDAY && ny.getHour() >= 18
+            boolean last = boxes.length() == now.size() && ny.getDayOfWeek() == java.time.DayOfWeek.SUNDAY && ny.getHour() >= 18 // with everybody's points of just now
                     && Today.read(c).optLong("seen") < ny.toLocalDate().atTime(18, 0).atZone(ny.getZone()).toInstant().toEpochMilli(); // Now has the score and the clock, so opening the app this evening was enough
             JSONObject told = Points.tidy(new JSONObject(prefs(c).getString(BOARD, "{}")), Today.today(), week);
             List<Points.Say> say = Points.say(was, now, Today.today(), week, last, told);
@@ -228,11 +229,52 @@ final class Duo {
         return box;
     }
 
+    // ---------- a cheer, given from a notification ----------
+
+    /** Into what that one gets, and kept until the page has it. Not twice. */
+    static synchronized boolean cheer(Context c, String id, String key) {
+        try {
+            JSONArray l = new JSONArray(given(c));
+            for (int i = 0; i < l.length(); i++) if (id.equals(l.getJSONObject(i).optString("id")) && key.equals(l.getJSONObject(i).optString("k"))) return false;
+            List<JSONObject> all = kept(c);
+            for (JSONObject d : all) {
+                JSONObject o = d.optJSONObject("box");
+                if (!id.equals(d.optString("id")) || o == null) continue;
+                long at = System.currentTimeMillis() + d.optLong("skew");
+                if (o.optJSONObject("cheers") == null) o.put("cheers", new JSONObject());
+                if (o.getJSONObject("cheers").has(key)) return false;
+                o.getJSONObject("cheers").put(key, at);
+                l.put(new JSONObject().put("id", id).put("k", key).put("at", at));
+                return prefs(c).edit().putString(GIVEN, l.toString()).remove(SENT + ":" + id).commit() && write(c, new JSONArray(all).toString()); // what was sent last isn't all there is any more
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** What that one should have by now, sent. Not on the main thread. */
+    static void send(Context c, String id) {
+        try {
+            for (JSONObject d : kept(c)) if (id.equals(d.optString("id")) && !MainActivity.visible) check(c, d, false);
+        } catch (Exception ignored) { }
+    }
+
+    /** Cheers given here that the page doesn't have yet: [{id: whose, k: what for, at}]. */
+    static String given(Context c) { return prefs(c).getString(GIVEN, "[]"); }
+
+    /** The page has these now: only what came since stays. */
+    static synchronized void givenTaken(Context c, String json) {
+        try {
+            JSONArray was = new JSONArray(given(c)), now = new JSONArray();
+            for (int i = 0; i < was.length(); i++) if (!json.contains(was.getJSONObject(i).toString())) now.put(was.getJSONObject(i));
+            prefs(c).edit().putString(GIVEN, now.toString()).commit();
+        } catch (Exception ignored) { }
+    }
+
     /** What a cheer was for, from its id: week|kind|which. */
     static String what(String id) {
         String[] p = id.split("\\|", 3);
         String k = p.length > 1 ? p[1] : "", n = p.length > 2 ? p[2] : "";
-        return "best".equals(k) && !n.isEmpty() ? n : "row".equals(k) ? n + " m" : "week".equals(k) ? "Your week" : "weight".equals(k) ? "Your weight" : "run".equals(k) ? "Your days in a row" : "goal".equals(k) ? "Your goal" : "";
+        return "best".equals(k) && !n.isEmpty() ? n : "row".equals(k) ? n + " m" : "week".equals(k) ? "Your week" : "weight".equals(k) ? "Your weight" : "run".equals(k) ? "Your days in a row" : "goal".equals(k) ? "Your goal" : "work".equals(k) ? "Your workout" : "";
     }
 
     /** With its number, when it's one of this week's in the box: "Bench press, 145 lb \u00d7 8". */
