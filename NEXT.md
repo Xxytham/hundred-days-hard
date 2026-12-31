@@ -4,7 +4,7 @@ v1.33.1 (code 149), the keyboard's Next and Done, is out (2026-12-31), after v1.
 
 ## Waiting
 
-- **The iPhone web app is still v1.33:** GitHub's deploy step failed for v1.33.1 and is running again (2026-12-31). Android and the artifact are on v1.33.1.
+- **The iPhone web app is still v1.33:** GitHub's deploy step failed for v1.33.1, twice (2026-12-31). It runs again on 2027-01-01 at 2:50 pm Eastern (a scheduled task of the home chat); a release before then brings it along. Android and the artifact are on v1.33.1.
 - **v1.33 on real phones** (only they can show it, so ask when they've used it):
   - Updates that change only the page go in without the scan and without a restart, on the owner's phone too (2026-12-31: "the app hasn't even needed to restart, that is truly amazing"). One that changes the Android side still installs, and may still ask.
   - Next and Done on Samsung's keyboard (v1.33.1): does the key say the right one in every box, and do it? Tried in a browser, typing the way a phone does, and Android's own code says it hands the key over.
