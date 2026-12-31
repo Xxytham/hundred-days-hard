@@ -233,6 +233,8 @@ One picture means one thing on a screen: the score for the week is on the bindin
 
 ## Outside the app (v1.10)
 
+**The paper in the notifications is on its way out** (the owner, 2026-12-31: "box calendar inside a notification box, and cartoonish stuff just looks immature for an app"; `NEXT.md`). Don't draw more of it, there or anywhere: words and real numbers, a thin line at most.
+
 The widget, the notifications and the download page belong to the same world:
 - **Widget:** Now in small. The binding with the score, the day number, a square per task, what's left with boxes that can be ticked. In the app's theme.
 - **Notifications:** one object each, drawn as a thing: a pad with the number and a tick in marker (a goal), the day's sheet with the marker beside it (every task done), a torn-off slip with boxes (the evening), a new sheet with a turned corner (an update). Paper is always paper there, whatever the phone's panel looks like. One red: the marker. Ink instead of red when it's over. Words beside it, never on top of it, and no more than before. Check them as the phone draws them, never with the app's theme.
