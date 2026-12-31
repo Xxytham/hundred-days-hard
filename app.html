@@ -4813,9 +4813,17 @@ window.SND = (function () {
   function workoutParts(day, st) {
     const ses = ((day && day.health && day.health.sessions) || []).filter((x) => x.min >= 10);
     const strength = ses.filter((x) => x.strength), cardio = ses.filter((x) => !x.strength && walkCounts(x)).concat(typedRows(day), handCardio(day));
-    const app = partsOn(day, true).length, t = workoutsTarget(st);
-    const count = t === 1 ? Math.min(1, app + cardio.length) : Math.min(t, app + Math.min(cardio.length, t - 1)); // a second lift counts like cardio does
-    return { count, ses, strength, cardio, app };
+    const app = partsOn(day, true).length, t = workoutsTarget(st), home = homeSets(day); // three sets at home are a workout too, for who has one a day (v1.33)
+    const count = t === 1 ? Math.min(1, app + cardio.length + (home ? 1 : 0)) : Math.min(t, app + Math.min(cardio.length, t - 1)); // a second lift counts like cardio does
+    return { count, ses, strength, cardio, app, home };
+  }
+  // A home workout: three sets or more of push-ups, squats, sit-ups or planks with the counters, and at least about 15 push-ups' worth.
+  // load = all of it in push-ups. Written without anything from further down: it runs while the days are read in
+  function homeSets(x) {
+    const o = { sets: 0, load: 0, k: {}, txt: "" }, W = { push: 1, squat: 0.6, situp: 0.8, plank: 0.5 }; if (!x) return null;
+    const add = (k, v) => { const n = +v || 0; if (!(n > 0) || !W[k] || !Object.prototype.hasOwnProperty.call(W, k)) return; const q = o.k[k] || (o.k[k] = { sum: 0, best: 0, n: 0 }); q.sum += n; q.n++; q.best = Math.max(q.best, n); o.sets++; o.load += n * W[k]; };
+    (Array.isArray(x.pushups) ? x.pushups : []).forEach((y) => y && add("push", y.n)); (Array.isArray(x.moves) ? x.moves : []).forEach((y) => y && add(y.k, y.n)); if (o.sets < 3 || o.load < 15) return null;
+    const l = Object.keys(o.k), q = o.k[l[0]]; o.txt = l.length > 1 ? o.sets + " sets at home" : l[0] === "plank" ? q.n + " planks" : q.sum + " " + { push: "push-ups", squat: "squats", situp: "sit-ups" }[l[0]]; return o;
   }
   // Walks count as cardio only from 1 mile. Without a recorded distance, about 2,000 steps make a mile.
   const walkMiles = (x) => (x.miles != null ? x.miles : x.steps ? x.steps / 2000 : null);
@@ -4824,6 +4832,7 @@ window.SND = (function () {
     const p = workoutParts(day, st), names = [], t = workoutsTarget(st);
     partsOn(day, true).forEach((w, i) => names.push(dayNm(w.type) + (p.strength[i] ? " " + p.strength[i].min + " min" : "")));
     p.cardio.forEach((x) => names.push(x.name + " " + (x.walk && !(x.typed && x.miles == null) ? (Math.round(walkMiles(x) * 10) / 10) + " mi" : x.min + " min")));
+    if (p.home && t === 1 && !names.length) names.push(p.home.txt);
     if (t > 1 && p.count < t) {
       const cardioLeft = Math.max(0, t - Math.max(1, p.app) - p.cardio.length); // once something's lifted, another lift would do as well: "1 of 2" beside it says it
       const need = (p.app ? [] : [liftNames()]).concat(cardioLeft ? [cardioLeft > 1 ? cardioLeft + " cardio" : "cardio"] : []);
@@ -4834,7 +4843,7 @@ window.SND = (function () {
   }
   const workoutRule = () => {
     const t = workoutsTarget();
-    return (t === 1 ? "One lift or one cardio." : "One lift and " + (t === 2 ? "one" : t - 1) + " cardio, or another lift.") + " A mile walk counts." + (restDays().length ? " On rest days, cardio is enough." : "");
+    return (t === 1 ? "One lift, one cardio, or 3 sets at home." : "One lift and " + (t === 2 ? "one" : t - 1) + " cardio, or another lift.") + " A mile walk counts." + (restDays().length ? " On rest days, cardio is enough." : "");
   };
   const METRICS = {
     steps: { label: (st) => (+st.stepsTarget).toLocaleString() + " steps", value: (d) => (d.health ? d.health.steps : null), target: (st) => st.stepsTarget, show: (v, st) => fmt(v) + " / " + fmt(st.stepsTarget) },
@@ -9034,7 +9043,10 @@ window.SND = (function () {
     // Plain push-ups count from workouts and from sets on the fly, together, by the best set of the day
     const pu = pushDays().filter((x) => x.d <= to && x.best > 0);
     if (pu.length) scan(pu.map((x) => ({ d: x.d, v: 1 + x.best / 30, x })), (x, d) => ({ k: "best", n: "Push-ups", d, v: x.best, u: "reps" }));
-    strengthData().filter((m) => !plainPush(m.name)).forEach((m) => scan(m.pts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((x) => x.date <= to)
+    // The other counters' too (v1.33), with the same thing done in a workout
+    const more = ["squat", "situp", "plank"].filter((k) => Object.keys(state.days).some((d) => quickOf(state.days[d], k).length));
+    more.forEach((k) => scan(kindDays(k).filter((x) => x.d <= to && x.best > 0).map((x) => ({ d: x.d, v: KIND[k].hold ? x.best : 1 + x.best / 30, x })), (x, d) => ({ k: "best", n: KIND[k].name, d, v: x.best, u: KIND[k].hold ? "s" : "reps" })));
+    strengthData().filter((m) => !plainPush(m.name) && !more.some((k) => KIND[k].plain(m.name) && !everWeighted(m.name))).forEach((m) => scan(m.pts.slice().sort((a, b) => (a.date < b.date ? -1 : 1)).filter((x) => x.date <= to)
       .map((x) => ({ d: x.date, x, v: x.iso ? (x.load * x.r) / (x.kind === "weight" ? 1 : x.bw) : x.kind === "weight" ? x.load * (1 + Math.min(x.r, 20) / 30) : (x.load * (1 + Math.min(x.r, 40) / 30)) / x.bw })),
       (x, d) => { const u = S().unit, w = Math.round(x.w * 10) / 10; return { k: "best", n: m.name, d, ...(x.iso ? { v: x.r, u: "s" } : x.kind === "assist" ? { v: w, r: x.r, u: "assist " + u } : x.kind === "body" && !(w > 0) ? { v: x.r, u: "reps" } : { v: w, r: x.r, u }) }; }));
     if (rowOn()) {
@@ -9133,7 +9145,26 @@ window.SND = (function () {
     return { p: r.length ? pts(r.reduce((a, b) => a + b, 0) / r.length) : 8, by: "log", rows };
   }
   // Written down, a workout is worth no less than the 8 of one that's only ticked
-  function worthOf(d, ds, body) { const e = effortOf(d), g = growthOf(d, ds, body); if (e.p + g.p < 8) e.p = 8 - g.p; return { e, g }; }
+  // A home workout the same day: whichever is worth more
+  function worthOf(d, ds, body) { const h = homeWorth(d); if (h && !dayWork(d)) return h; const e = effortOf(d), g = growthOf(d, ds, body); if (e.p + g.p < 8) e.p = 8 - g.p; return h && h.e.p + h.g.p > e.p + g.p ? h : { e, g }; }
+  // ---- a home workout's points (v1.33; the owner: "so he can do a workout like pushups and still be rewarded for it, maybe more for
+  // beating pb"): effort and growth like any other, against your own usual and your own last time, but worth two thirds (up to 20). A best
+  // set beaten that day makes all of it count, up to 30, and it's 10 more as a new best
+  const HOME_MIN = 20, HOME_NEW = 45; // in push-ups: never against a usual of less, and against 45 as long as there's no usual
+  let homeKinds = null; // each kind's days, worked out once for a whole week's sums
+  const homeDays = (k) => { if (!homeKinds) { homeKinds = {}; queueMicrotask(() => { homeKinds = null; }); } return homeKinds[k] || (homeKinds[k] = kindDays(k)); };
+  function homeWorth(d) {
+    const H = homeSets(state.days[d]); if (!H) return null; const ks = Object.keys(H.k), prev = []; for (let i = 1; i <= 60 && prev.length < 6; i++) { const q = homeSets(state.days[addDays(d, -i)]); if (q) prev.push(q); }
+    const gold = ks.filter((k) => { const l = homeDays(k).filter((x) => x.d < d && x.best > 0); return l.length > 1 && H.k[k].best > Math.max(...l.map((x) => x.best)); }), part = (v) => Math.round(gold.length ? v : (v * 2) / 3);
+    const u = prev.length > 1 ? midOf(prev.map((q) => q.load)) : 0, rows = ks.map((k) => { const l = prev.filter((q) => q.k[k]).map((q) => q.k[k].sum); return [KIND[k].name, H.k[k].sum, l.length > 1 ? Math.round(midOf(l)) : null, KIND[k].hold ? "sec" : "reps"]; });
+    const g = { home: true, gold, up: 0, same: 0, down: 0, first: 0, n: 0, l: [], by: {} };
+    ks.forEach((k) => {
+      let was = null; for (let i = 1; i <= 90 && !was; i++) { const n = quickOf(state.days[addDays(d, -i)] || {}, k).map((x) => x.n); if (n.length) was = { sum: n.reduce((a, x) => a + x, 0), best: Math.max(...n) }; }
+      const a = H.k[k], st = !was ? "first" : a.best > was.best || a.sum > was.sum * 1.03 ? "up" : a.best >= was.best * 0.95 || a.sum >= was.sum * 0.95 ? "same" : "down", set = !!was && a.best > was.best, num = (v) => (KIND[k].hold ? fmtSec(v) : fmt(v)), fig = (v) => num(v) + (set ? " in one set" : " in all"); g[st]++; (g.by[st] = g.by[st] || []).push(KIND[k].name); g.l.push([KIND[k].name, fig(set ? a.best : a.sum), was ? num(set ? was.best : was.sum) : "", st]);
+    });
+    g.n = g.up + g.same + g.down; g.what = ks.length > 1 ? "Home workout" : KIND[ks[0]].name; g.p = part(g.n ? (15 * (g.up + g.same / 2)) / g.n : 8);
+    const e = { p: part(12 * Math.min(1.25, H.load / (u ? Math.max(HOME_MIN, u) : HOME_NEW))), by: "log", rows }; if (e.p + g.p < 8) e.p = 8 - g.p; return { e, g };
+  }
   // Growth: each lift against the last time you did it, more is all of its share, the same (or a first time) half; all 15 only from three
   // lifts on, so one set isn't worth a workout. Two in a day: the better one. On a day without lifts, a run or a walk against your usual
   // (the middle of the last five by that name), by how far, or how long
@@ -9839,7 +9870,7 @@ window.SND = (function () {
   }
   // What the others finished last, today or yesterday: right under the chart
   const DID = [["walk", "a walk"], ["hik", "a hike"], ["run", "a run"], ["row", "a row"], ["cycl|bik", "a ride"], ["swim", "a swim"]]; // as Points.java says it
-  const didWork = (n) => (/ day$/.test(n) ? n : n === "Workout" ? "a workout" : (DID.find(([k]) => new RegExp("(^|[^a-z])(" + k + ")", "i").test(n)) || [0, /^[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n])[1]);
+  const didWork = (n) => (/ day$/.test(n) ? n : n === "Workout" ? "a workout" : n === "Home workout" ? "a home workout" : (DID.find(([k]) => new RegExp("(^|[^a-z])(" + k + ")", "i").test(n)) || [0, /^[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n])[1]);
   const lastWork = (p) => (p.me ? null : workWins(p).filter((x) => x.d >= addDays(todayISO(), -1)).pop() || null);
   function finRows(l) {
     return l.map((p) => ({ p, w: lastWork(p) })).filter((x) => x.w).sort((a, b) => (a.w.d < b.w.d ? 1 : -1)).map(({ p, w }) => { const id = winId(lbWeek().week, w);
@@ -10535,12 +10566,12 @@ window.SND = (function () {
     const l = p.d.map((x, i) => ({ i, e: x[6], g: x[7], n: x[6] + x[7], on: x[2] > 0 && x.length > 6 })).filter((x) => x.on); if (!l.length) return ""; const top = l.slice().sort((a, b) => b.n - a.n || a.i - b.i).slice(0, 4);
     return '<div class="bo-t wh-w"><div class="bo-r h"><span>Workouts</span><em>Effort</em><em>Growth</em><em class="hi">Points</em></div>' + l.map((x) => { const d = addDays(W.week, x.i), tag = p.me ? "button" : "div"; return "<" + tag + ' class="bo-r' + (top.includes(x) ? "" : " off") + '"' + (p.me ? ' data-action="lb-work" data-d="' + d + '"' : "") + "><span>" + (p.me ? esc(workName(d)) + CHEV + "<small>" : "") + parseISO(d).toLocaleDateString(undefined, { weekday: "long" }) + (p.me ? "</small>" : "") + '</span><em class="num">' + x.e + '</em><em class="num">' + x.g + '</em><em class="num hi">' + x.n + "</em></" + tag + ">"; }).join("") + "</div>" + (l.length > 4 ? '<p class="lb-note dim">Best 4 count</p>' : "");
   }
-  const workName = (d) => { const x = peekDay(d), l = partsOn(x, true).filter((w) => w.exercises.length), P = workoutParts(x, { workoutsTarget: 1 }), s = P.strength.concat(P.cardio).sort((a, b) => b.min - a.min)[0]; return l.length ? (l.length === 1 ? dayNm(l[0].type) : andJoin(l.map((w) => typeName(w.type))) + " day") : s ? s.name : "Workout"; };
+  const workName = (d) => { const x = peekDay(d), l = partsOn(x, true).filter((w) => w.exercises.length), P = workoutParts(x, { workoutsTarget: 1 }), s = P.strength.concat(P.cardio).sort((a, b) => b.min - a.min)[0], hk = P.home && Object.keys(P.home.k); return l.length ? (l.length === 1 ? dayNm(l[0].type) : andJoin(l.map((w) => typeName(w.type))) + " day") : s ? s.name : hk ? (hk.length > 1 ? "Home workout" : KIND[hk[0]].name) : "Workout"; };
   function lbWork(d) {
-    const x = dayWork(d), g = growthOf(d, savedSessions(), bodyFinder());
+    const x = dayWork(d), g = worthOf(d, savedSessions(), bodyFinder()).g;
     return '<div class="lbp bo">' + boHead(esc(workName(d))) + '<p class="wk-s">' + parseISO(d).toLocaleDateString(undefined, { weekday: "long" }) + (x && x.min >= 1 ? ", " + Math.round(x.min) + " min" : "") + '</p><section class="bd-pts">' + pointsHTML(d) + "</section>" + (g.l && g.l.length ? '<ul class="wk-l">' + g.l.map(([n, now, was, k]) => '<li class="' + k + '"><span>' + esc(n) + '</span><b class="num">' + esc(now) + "<small>" + (was ? (k === "same" ? "same as last time" : "was " + esc(was)) : "first time") + "</small></b></li>").join("") + "</ul>" : "") + "</div>";
   }
-  const LB_PTS = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "4 for logging, 10 on target", "10", "a day"], ["Workouts", "15 for effort, 15 for growth. Best 4 a week", "30", "each"], ["New bests", "Up to 4 a week", "10", "each"]], LB_V20 = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "2 for logging, 5 on target", "5", "a day"], ["Workouts", "3 each, 5 if most lifts match last time. Up to 4 a week", "5", "each"], ["New bests", "Up to 2 a week", "5", "each"]], LB_WAS = [LB_V20[0], ["Workouts", "Up to 4 a week", "5", "each"], LB_V20[3]];
+  const LB_PTS = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "4 for logging, 10 on target", "10", "a day"], ["Workouts", "15 for effort, 15 for growth. Best 4 a week", "30", "each"], ["Home workouts", "3 sets of push-ups, squats, sit-ups or planks. Up to 30 with a new best", "20", "each"], ["New bests", "Up to 4 a week", "10", "each"]], LB_V20 = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "2 for logging, 5 on target", "5", "a day"], ["Workouts", "3 each, 5 if most lifts match last time. Up to 4 a week", "5", "each"], ["New bests", "Up to 2 a week", "5", "each"]], LB_WAS = [LB_V20[0], ["Workouts", "Up to 4 a week", "5", "each"], LB_V20[3]];
   const LB_WORK = [["Effort", "Minutes with your heart rate up, high ones twice. Without a watch: time, weight moved, reps left. Your usual is 12", "15"], ["Growth", "Each lift against last time: up counts whole, level half, all 15 from 3 lifts on. Cardio against your usual distance or time", "15"]];
   const howHTML = (l) => '<ul class="lb-how">' + l.map(([t, s, n, u]) => "<li><span><b>" + t + "</b><small>" + s + '</small></span><span class="n"><em class="num">' + n + "</em><small>" + u + "</small></span></li>").join("") + "</ul>";
   function lbHow() {
@@ -14232,11 +14263,12 @@ window.SND = (function () {
   // and on a page of its own from your week (lbWork())
   function pointsHTML(date, week) {
     const { e, g } = worthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (typeof v === "string" ? v : k ? fmt(v) + " " + k : n1(v));
-    const part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + '</em> of 15</span></div><i aria-hidden="true"><u style="width:' + ((p / 15) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
+    const top = g.home && !g.gold.length ? 10 : 15, part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + "</em> of " + top + '</span></div><i aria-hidden="true"><u style="width:' + ((p / top) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
     const rows = e.rows.map(([t, v, u, k]) => "<li><span>" + t + '</span><b class="num">' + val(v, k) + '</b><small class="num">' + (u == null ? "" : "usually " + (k ? fmt(u) : n1(u))) + "</small></li>").join(""), late = date === todayISO() && e.by === "log" && heartSeen(date);
-    const f = g.far, say = !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + (!g.up && g.same === g.n ? g.n + (g.n === 1 ? " lift" : " lifts") + " level with last time" : g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "")) + (g.few ? ". Full 15 needs 3 lifts" : "");
+    const f = g.far, say = g.home ? esc([["up", " up on last time"], ["same", " level with last time"], ["down", " below last time"], ["first", " for the first time"]].filter(([k]) => g.by[k]).map(([k, t], i) => { const l = andJoin(g.by[k].map((x, j) => (i || j ? lowLift(x) : x))); return l + t; }).join(", ")) : !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + (!g.up && g.same === g.n ? g.n + (g.n === 1 ? " lift" : " lifts") + " level with last time" : g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "")) + (g.few ? ". Full 15 needs 3 lifts" : "");
     const put = weekPut(date), n = e.p + g.p, less = put && put.v < n ? '<p class="bd-pt-c">' + (put.v ? "Replaces " + put.low + " points from another day" : "Your best 4 this week are higher") + "</p>" : ""; // only the best four of a week count
-    return '<p class="bd-pt-n num"><em>' + n + "</em><span>of 30 points" + (partsOn(peekDay(date), true).length > 1 ? ", both workouts" : "") + "</span></p>" + less + (week ? wkHTML() : "") + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
+    const at = g.home ? '<p class="bd-pt-c">' + (g.gold.length ? "Up to 30, with a new best in " + esc(andJoin(g.gold.map((k) => lowLift(KIND[k].name)))) : "Up to 30 with a new best") + "</p>" : "";
+    return '<p class="bd-pt-n num"><em>' + n + "</em><span>of " + 2 * top + " points" + (!g.home && partsOn(peekDay(date), true).length > 1 ? ", both workouts" : "") + "</span></p>" + at + less + (week ? wkHTML() : "") + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
   }
   // What a day's workout brought to its week, and which one it took the place of if there were four better or worse ones already
   function weekPut(date) {
@@ -16457,10 +16489,10 @@ window.SND = (function () {
     l[k].r = x.n; if (x.n > 0 && x.n === x.count && !x.tap) l[k].auto = x.n; else delete l[k].auto; if (np && np.t === "set") np = null; delete curSet[e.id];
     trackUp(x, x.best, x.real, x.n); zeroAsked.add(e.id); tickSet(e, k, true); // counted: it's done, whatever it weighed
   }
-  function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); }
+  function quickAdd(d, k, x) { const day = getDay(d); if (k === "push") day.pushups = (day.pushups || []).concat([x]); else day.moves = (day.moves || []).concat([Object.assign({ k }, x)]); if (d !== PRACTICE_DATE) autoMetricHabits(day, d); }
   function quickDel(d, id) {
     const day = state.days[d], f = day && ["pushups", "moves"].find((k) => (day[k] || []).some((x) => x.id === id)); if (!f) return null;
-    const [x] = day[f].splice(day[f].findIndex((y) => y.id === id), 1); if (!day[f].length) delete day[f];
+    const [x] = day[f].splice(day[f].findIndex((y) => y.id === id), 1); if (!day[f].length) delete day[f]; autoMetricHabits(day, d);
     save(d); render(true); if (trayOpen()) tray.innerHTML = trayHTML(); return x; // the sheet may have been opened again meanwhile
   }
   // ---------- push-ups with the phone left on the floor (v1.22) ----------

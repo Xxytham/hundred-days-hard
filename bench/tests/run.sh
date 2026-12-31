@@ -88,6 +88,7 @@ points1 points.mjs sums
 land points.mjs land
 points2 points.mjs agree
 points3 points.mjs shown,pages
+points4 points.mjs home
 edge edge.mjs
 burn burn.mjs
 passed passed.mjs
