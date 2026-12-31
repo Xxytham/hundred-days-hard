@@ -2233,7 +2233,7 @@ body.no-top .top { display: none; }
 .bo-go { width: 7px; height: 12px; margin-left: 9px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; }
 .bo > .lb-note { margin: 12px 0 0; } .bo-k { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; margin-top: 20px; } .bo-k .btn { min-height: 50px; padding: 8px 6px; font-size: min(16px, 4.2vw / var(--tz)); }
 .bo-week { margin-top: 30px; } .bo-week h2 { font: 600 min(14px, 4.2vw / var(--tz))/1.3 var(--font-body); color: var(--dim); padding-bottom: 9px; }
-.bo-wins { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); } .bo-did { margin: 2px 0 4px; } .bo-did[hidden], .bo.day > :is(.bo-week, .more) { display: none; } .bo.day > .bo-say { opacity: 0; } /* a day looked at: nothing about the whole week, or today */
+.bo-wins { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--hair); } .bo-did { margin: 2px 0 4px; } .bo-did[hidden], .bo.day > :is(.bo-week, .more, .bo-fin) { display: none; } .bo-fin { margin: 2px 0 4px; } .bo-fin + .bo-t { margin-top: 0; } .bo.day > .bo-say { opacity: 0; } /* a day looked at: nothing about the whole week, or today */
 .bo-win { min-height: 66px; padding: 8px 0; border-bottom: 1px solid var(--hair); display: flex; align-items: center; justify-content: space-between; gap: 12px; } .bo-win > span { min-width: 0; } .bo-win b { font-size: min(17px, 4.8vw / var(--tz)); line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; } .bo-win small { display: block; margin-top: 2px; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); }
 .bo-win .ch-key { min-width: 0; min-height: 46px; padding: 0 16px; background: none; color: var(--ink); box-shadow: inset 0 0 0 1px var(--w5); font-size: min(16px, 4.4vw / var(--tz)); font-weight: 650; } .bo-win .ch-key:active { transform: none; background: var(--ink); color: var(--wall); } .bo-win .stamp { width: 118px; height: 62px; margin: -4px 0; rotate: -5deg; } .bo-win .stamp + .stamp { margin-left: -46px; }
 .bo-did + .bo-t { margin-top: 0; } .bo-did .bo-win { min-height: 52px; padding: 5px 0; } .bo-did .bo-win .ch-key { position: relative; min-height: 38px; } .bo-did .ch-key::after { content: ""; position: absolute; inset: -5px 0; } .bo-did .bo-win .stamp { width: 95px; height: 50px; margin: -5px 0; } .bo-did .bo-win .stamp + .stamp { margin-left: -36px; }
@@ -9165,7 +9165,7 @@ window.SND = (function () {
   }
   const lbPoints = (days, upTo) => weekBits(days.slice(0, upTo == null ? 7 : upTo)).reduce((a, q) => a + bitSum(q), 0);
   const shared = (wins) => wins.filter((w) => (w.k !== "weight" && !w.b) || duo.weight !== false);
-  const winId = (week, w) => week + "|" + w.k + "|" + (w.k === "goal" ? w.i : w.n);
+  const winId = (week, w) => week + "|" + w.k + "|" + (w.k === "goal" ? w.i : w.k === "work" ? w.d : w.n);
   // A week that's over is written down the first time the app sees it closed, and never changes again
   // Not before it's really over on this phone: Samsung Health has said how Sunday ended (20 seconds at most), and a workout that went
   // on over midnight is in (it's Sunday's; until noon at the latest)
@@ -9805,9 +9805,23 @@ window.SND = (function () {
     return who + " reached " + (w.b ? (p.me ? "your" : "their") + " weight goal" : w.u === "reps" ? w.v + " " + n : n + (/ [\d,.]+ (m|km)$/.test(n) ? " in " : " ") + f);
   }
   // The same as a row: what, and under it what kind of thing it is
-  function winTitle(w) { return w.k === "best" ? esc(w.n) + " <span class=\"num\">" + winFig(w, true) + "</span>" : w.k === "row" ? fmt(+w.n) + " m in " + winFig(w, true) : w.k === "run" ? w.v + " days in a row" : w.k === "weight" ? "Body weight " + winFig(w, true) : w.b ? "Body weight " + winFig(w, true) : w.u === "reps" ? w.v + " " + esc(lowLift(w.n)) : esc(w.n) + " " + winFig(w, true); }
-  const winKind = (w) => (w.k === "best" || w.k === "row" ? "New best" : w.k === "run" ? "Every task done" : w.k === "weight" ? "Since day 1" : "Goal reached");
+  function winTitle(w) { return w.k === "work" ? esc(w.n) : w.k === "best" ? esc(w.n) + " <span class=\"num\">" + winFig(w, true) + "</span>" : w.k === "row" ? fmt(+w.n) + " m in " + winFig(w, true) : w.k === "run" ? w.v + " days in a row" : w.k === "weight" ? "Body weight " + winFig(w, true) : w.b ? "Body weight " + winFig(w, true) : w.u === "reps" ? w.v + " " + esc(lowLift(w.n)) : esc(w.n) + " " + winFig(w, true); }
+  const winKind = (w) => (w.k === "work" ? (w.v ? w.v + (w.v === 1 ? " point" : " points") : "Workout") : w.k === "best" || w.k === "row" ? "New best" : w.k === "run" ? "Every task done" : w.k === "weight" ? "Since day 1" : "Goal reached");
   const dayName = (d) => (d === todayISO() ? "today" : d === addDays(todayISO(), -1) ? "yesterday" : parseISO(d).toLocaleDateString(undefined, { weekday: "long" }));
+  // Finished workouts, one a day, with their points (v1.33): yours from your days, theirs from their box (wk, since v1.32). They can be
+  // cheered here as from the notification, by the same id
+  function workWins(p) {
+    const W = lbWeek(), T = p.me ? null : p.L.them, wk = p.me ? null : T && T.week === W.week && Array.isArray(T.wk) ? T.wk : [], k = BO_KINDS.find((x) => x[0] === "Workouts")[1];
+    return p.d.map((d, i) => { const at = addDays(W.week, i), n = !(d[2] > 0) || i > W.today ? "" : p.me ? workName(at) : wk[i] || ""; return n ? { k: "work", n, v: Math.round(p.bits[i][k]), d: at } : null; }).filter(Boolean);
+  }
+  // What the others finished last, today or yesterday: right under the chart
+  const DID = [["walk", "a walk"], ["hik", "a hike"], ["run", "a run"], ["row", "a row"], ["cycl|bik", "a ride"], ["swim", "a swim"]]; // as Points.java says it
+  const didWork = (n) => (/ day$/.test(n) ? n : n === "Workout" ? "a workout" : (DID.find(([k]) => new RegExp("(^|[^a-z])(" + k + ")", "i").test(n)) || [0, /^[A-Z][a-z]/.test(n) ? n.charAt(0).toLowerCase() + n.slice(1) : n])[1]);
+  const lastWork = (p) => (p.me ? null : workWins(p).filter((x) => x.d >= addDays(todayISO(), -1)).pop() || null);
+  function finRows(l) {
+    return l.map((p) => ({ p, w: lastWork(p) })).filter((x) => x.w).sort((a, b) => (a.w.d < b.w.d ? 1 : -1)).map(({ p, w }) => { const id = winId(lbWeek().week, w);
+      return '<li class="bo-win"><span><b>' + esc(p.name + " finished " + didWork(w.n)) + "</b><small>" + (w.v ? winKind(w) + ", " : "") + dayName(w.d) + "</small></span>" + cheerBtn(id, !!p.L.mine.cheers[id], "Cheer " + p.name, p.L) + "</li>"; }).join("");
+  }
   // One of them, with Cheer or the stamp that's on it. by = with the name, day = with the day it was
   function winRow(p, w, by, day) {
     const id = winId(lbWeek().week, w), kind = winKind(w), at = p.me ? links().filter((L) => (L.them.cheers || {})[id]) : [];
@@ -10240,13 +10254,13 @@ window.SND = (function () {
   const CHEV = '<svg class="bo-go" viewBox="0 0 12 20" aria-hidden="true"><path d="M2 3l7 7-7 7"/></svg>';
   function renderRace() {
     if (!duo) return lbIntro();
-    const N = (boN = boardNow()), W = N.W, l = N.l, n = l.length, news = newPts(W.week), wins = l.slice().sort((a, b) => !!a.me - !!b.me).flatMap((p) => p.wins.map((w) => ({ p, w }))).sort((a, b) => (a.w.d < b.w.d ? 1 : a.w.d > b.w.d ? -1 : 0)), cut = raceMore ? wins : wins.slice(0, 4);
+    const N = (boN = boardNow()), W = N.W, l = N.l, n = l.length, news = newPts(W.week), wins = l.slice().sort((a, b) => !!a.me - !!b.me).flatMap((p) => { const last = lastWork(p); return workWins(p).filter((w) => !last || w.d !== last.d).concat(p.wins).map((w) => ({ p, w })); }).sort((a, b) => (a.w.d < b.w.d ? 1 : a.w.d > b.w.d ? -1 : 0)), fin = finRows(l), cut = raceMore ? wins : wins.slice(0, 4);
     return '<section class="bo" style="--n:' + n + '"><header class="bo-h"><h1><b>Week ' + W.no + "</b> <span>points</span></h1>" + (N.night ? '<span class="bo-nl"><span class="lb-clk num bo-left"></span> left</span>' : '<span class="bo-left">' + (W.today < 6 ? 6 - W.today + (W.today === 5 ? " day" : " days") + " left" : "Ends tonight") + "</span>") + '<button class="bo-all" data-action="lb-all" aria-label="Whole week" hidden>Week</button></header>' +
       '<div class="bo-sc">' + l.map((p, i) => '<button data-action="lb-who" data-p="' + p.kid + '" data-i="' + i + '"' + (p.me ? ' class="me"' : "") + '><span class="bo-in"><b>' + esc(p.name) + '</b><em class="num"></em><small class="num"></small></span></button>').join("") + "</div>" +
       linksAll().filter((L) => !L.them).map((L) => '<p class="lb-note">' + (L.wait ? "Waiting for the other phone. Open the app on it." : esc(L.name || "Them") + "'s week shows up once their app is open.") + "</p>").join("") + bigNote(W) +
       '<button class="bo-say" data-action="lb-beat" aria-live="polite"><span></span></button>' +
       '<div class="bo-ch"><canvas class="bo-cv" role="img" aria-label="The week, day by day"></canvas><div class="bo-days">' + [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = parseISO(addDays(W.week, i)); return '<button data-action="lb-day" data-d="' + i + '" aria-pressed="false" aria-label="' + d.toLocaleDateString(undefined, { weekday: "long" }) + '"' + (i > W.today ? " disabled" : "") + ">" + d.toLocaleDateString(undefined, { weekday: "narrow" }) + "</button>"; }).join("") + "</div></div>" +
-      '<ul class="bo-did bo-wins" hidden></ul>' +
+      '<ul class="bo-did bo-wins" hidden></ul>' + (fin ? '<ul class="bo-fin bo-wins">' + fin + "</ul>" : "") +
       '<div class="bo-t"><div class="bo-r h"><span>Points from</span>' + cells(n) + "</div>" + BO_KINDS.filter((k) => news || k[1] !== 3).map((k) => boRow(k[0], n, "lb-kind", k[1])).join("") + "</div>" +
       '<div class="bo-t more"><div class="bo-c">' + boRow(CONTESTS[contestKey(W.no)][0], n) + "</div>" + (weeksPast(l).length || oldLinks().length ? boRow("Weeks won" + CHEV, n, "lb-weeks") : "") + "</div>" +
       '<div class="bo-k"><button class="btn secondary" data-action="lb-how">How points work</button>' + (duo.them && !duo2 && threeAdd() ? '<button class="btn secondary" data-action="lb-add">Add person</button>' : "") + "</div>" +
@@ -10472,7 +10486,7 @@ window.SND = (function () {
   }
   // Under the chart: what each of you did on the day that's looked at
   function boDid(B) {
-    const e = main.querySelector(".bo-did"); if (!e) return; const d = B.day >= 0 ? addDays(boN.W.week, B.day) : "", h = d ? boN.l.slice().sort((a, b) => !!a.me - !!b.me).map((p) => p.wins.filter((w) => w.d === d).map((w) => winRow(p, w, true)).join("")).join("") : "";
+    const e = main.querySelector(".bo-did"); if (!e) return; const d = B.day >= 0 ? addDays(boN.W.week, B.day) : "", h = d ? boN.l.slice().sort((a, b) => !!a.me - !!b.me).map((p) => workWins(p).concat(p.wins).filter((w) => w.d === d).map((w) => winRow(p, w, true)).join("")).join("") : "";
     const page = e.parentNode, day = !!d, open = !e.hidden || !!h; if (B.did === h && !e.hidden === !!h && page.classList.contains("day") === day) return;
     const next = e.nextElementSibling, y0 = topOf(next), y = window.scrollY; page.style.minHeight = ""; page.classList.toggle("day", day); page.querySelector(".bo-say").inert = day; // the rest of the page makes room, or closes up
     const same = B.did === h && !e.hidden === !!h; if (!same) { B.did = h; e.innerHTML = h; e.hidden = !h; stampsDraw(e); }
