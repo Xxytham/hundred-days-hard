@@ -111,6 +111,7 @@ keep2 ../keep.mjs monday,late,copy
 gym1 gym.mjs swap,pair
 gym2 gym.mjs ready
 gym3 gym.mjs cardio
+gym4 gym.mjs found
 auto auto.mjs
 words words.mjs
 swallow swallow.mjs

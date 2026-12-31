@@ -148,7 +148,7 @@ const J = [
   // With Done open a tick stays under the finger, the page doesn't move, and the rows make room; opened near the bottom, it comes into view
   () => run("done open", { ...ZOOM(130), edit: (d) => EVENING(d, 1) }, async (q) => {
     await q.click('.nr [data-id="water"]', 2000); await q.ev(() => { const f = document.querySelector(".nr-fold"); window.scrollBy(0, f.getBoundingClientRect().bottom - document.querySelector(".nav").getBoundingClientRect().top); }); await q.w(150); await q.click('[data-action="now-done"]', 700); ok("opened: its rows are in view", await q.ev(() => document.querySelector(".nr-done").getBoundingClientRect().bottom <= document.querySelector(".nav").getBoundingClientRect().top + 1));
-    const top = () => { const e = document.querySelector('.nr[data-r="kcal"]'); return e ? e.getBoundingClientRect().top : null; }, two = top;
+    const top = () => { const e = document.querySelector('.nr[data-r="kcal"]'); return e ? e.getBoundingClientRect().top : null; }, two = () => { const e = document.querySelector('.nr-fold'); return e ? e.getBoundingClientRect().top : null; };
     const a = await q.frames(top, () => q.click('.nr [data-id="read"]', 0), 1700); ok("ticked: the list doesn't move", jumps(a) < 2, jumps(a)); ok("and it's under Done", await q.has('.nr-done .nr[data-r="read"]')); const u = await q.frames(two, () => q.click('.nr-done [data-id="water"]', 0), 600); ok("taken back: the rows glide", jumps(u) < 30 && Math.abs(u[u.length - 1][1] - u[0][1]) > 30, [jumps(u), u[0][1], u[u.length - 1][1]]);
   }),
   // Today's food says itself where it is; the pad drops out instead of vanishing
