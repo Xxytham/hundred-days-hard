@@ -1360,6 +1360,8 @@ div.st-main { cursor: default; }
 .st-tasks .row:first-child { border-top: 0; }
 .row-auto { font-size: 13px; color: var(--dim); white-space: nowrap; }
 .st-tasks .row.off .row-title { color: var(--dim); font-weight: 500; }
+.t-grip { flex: none; align-self: stretch; width: 40px; min-height: 44px; margin-left: -4px; padding-left: 4px; display: grid; align-content: center; gap: 5px; touch-action: none; cursor: grab; } .t-grip i { width: 18px; height: 2px; background: var(--dim); } .st-tasks .row { background: var(--wall); position: relative; } .sorting .row { transition: transform 160ms var(--ease); } .st-tasks .row.lifted { z-index: 3; transition: none; background: var(--w1); outline: 1px solid var(--hair); } .row.lifted .t-grip i { background: var(--ink); }
+.t-self { margin: 28px 0 0; padding-bottom: 10px; border-bottom: 1px solid var(--hair); font: 500 16px/1.2 var(--font-body); color: var(--dim); } .t-self + .st-group { border-top: 0; }
 /* Rounds: each a small torn-off page in Progress, and its breakdown on a sheet */
 .rd-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; }
 .rd-row:first-of-type { border-top: 0; }
@@ -2277,6 +2279,9 @@ body.no-top .top { display: none; }
 /* What's left today: calories with its bar, then the tasks. The box ticks, the rest of the row opens its history. */
 .z-tasks { grid-template-columns: minmax(0, 1fr); }
 .nr-list > .nr + .nr { border-top: 1px solid var(--hair); }
+.au { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 14px; } .au-c { display: grid; gap: 6px; align-content: center; min-width: 0; min-height: 60px; padding: 13px 0 15px; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; touch-action: manipulation; -webkit-user-select: none; user-select: none; } .au-n { font-size: 14px; font-weight: 500; line-height: 1.2; color: var(--dim); white-space: nowrap; overflow: hidden; }
+.au-c b { display: flex; flex-wrap: wrap; column-gap: 4px; height: calc(min(25px, 7.4vw / var(--tz, 1)) * 1.1 * var(--tz, 1)); overflow: hidden; font: 800 min(25px, 7.4vw / var(--tz, 1))/1.08 var(--font-display); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; } .au-c b small { margin-left: 3px; font: 500 min(14px, 4.4vw / var(--tz, 1))/1 var(--font-body); color: var(--dim); } .au-of small { margin-left: 0 !important; }
+.au-b { position: relative; height: 4px; background: var(--sq); overflow: hidden; } .au-b i { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: var(--blue); } .au-c.done .au-b i { background: var(--red); } .au-c.no.done .au-b i { background: var(--green); } .au-c .tot-edit { display: inline; } .au-c.editing b { box-shadow: inset 0 -3px 0 var(--blue); }
 .nr .habit.task { width: 100%; border-top: 0; }
 .nr .habit.task > .l { border: 0; background: none; padding: 0; align-self: stretch; }
 .nr-b { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; min-width: 0; min-height: 54px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
@@ -6235,6 +6240,13 @@ window.SND = (function () {
   // The task you just tapped stays where it was on screen, whatever above it grew or shrank in the redraw, so the list never jumps under your finger.
   let lastTick = "";
   let redJumped = false; // the day just crossed off at the top of the page: the tapped task doesn't pull it down again
+  function tickHand(id) { checkQuick = true; tickPop = lastTick = id; const d = getDay(viewDate); feel(d.habits[id] ? "undo" : "mark"); d.habits = { ...d.habits, [id]: !d.habits[id] }; d.autoTicks = { ...d.autoTicks, [id]: false }; save(viewDate); keepTask(id, () => render(true)); }
+  // One of the strip, held: ticked by hand (the watch was off). The tap it ends with does nothing
+  let auHold = 0, auHeld = 0;
+  main.addEventListener("pointerdown", (ev) => { const b = ev.isPrimary && ev.target.closest(".au-c:not(.no)"); clearTimeout(auHold); if (b) auHold = setTimeout(() => { if (!b.isConnected) return; auHeld = Date.now(); tickHand(b.dataset.id); }, 550); }, { passive: true });
+  ["pointerup", "pointercancel", "pointermove"].forEach((k) => main.addEventListener(k, (ev) => { if (k !== "pointermove" || Math.abs(ev.movementY) > 3) clearTimeout(auHold); if (k === "pointerup" && auHeld) setTimeout(() => { auHeld = 0; }, 60); }, { passive: true }));
+  main.addEventListener("click", (ev) => { if (auHeld && ev.target.closest(".au")) { ev.stopPropagation(); ev.preventDefault(); } auHeld = 0; }, true);
+  main.addEventListener("contextmenu", (ev) => { if (ev.target.closest(".au")) ev.preventDefault(); });
   function keepTask(id, fn) {
     const q = () => main.querySelector('[data-action="toggle-habit"][data-id="' + id + '"]'), a = q(), y0 = a ? a.getBoundingClientRect().top : null, was = doneOpen ? rowsWere() : null;
     fn();
@@ -7364,6 +7376,7 @@ window.SND = (function () {
     ["kcal", "protein"].forEach((key) => {
       const box = document.getElementById(key + "-box"); if (!box) return;
       if (!box.classList.contains("tot-box")) { // the protein task's row: its number
+        const c = box.querySelector(".au-p"); if (c) c.textContent = fmt(v.protein || 0);
         const r = box.querySelector(".habit-sub:not(.tot-edit)");
         if (r) r.textContent = box.classList.contains("done") ? fmt(v.protein || 0) + " g" : foodLeft("protein", v.protein);
         return;
@@ -7420,7 +7433,7 @@ window.SND = (function () {
   }
   function setCheck(el, v, live) {
     el.style.setProperty("--p", v.toFixed(4));
-    const full = v >= 0.999 && el.closest(".habit").classList.contains("done");
+    const full = v >= 0.999 && el.closest(".habit, .au-c").classList.contains("done");
     if (full !== el.classList.contains("full")) { el.classList.toggle("full", full); if (full && live) buzz("confirm"); }
   }
   const checkVisible = (el) => {
@@ -7446,7 +7459,7 @@ window.SND = (function () {
     checkRafs.forEach(cancelAnimationFrame); checkRafs = []; checkAnim = 0;
     if (checkIO) { checkIO.disconnect(); checkIO = null; }
     if (checkWake) { document.removeEventListener("visibilitychange", checkWake); checkWake = null; }
-    document.querySelectorAll(".check.meter").forEach((el) => {
+    document.querySelectorAll(".meter[data-k]").forEach((el) => {
       const k = el.dataset.k, to = +el.dataset.p, from = shown[k];
       if (from == null || reduceMotion || Math.abs(from - to) < 0.001) { shown[k] = to; setCheck(el, to, false); return; }
       (quick || checkVisible(el) ? now : later).push({ el, k, from, to });
@@ -7481,8 +7494,30 @@ window.SND = (function () {
   let weighed = false; // the weigh-in just typed: it answers in its own row, and that comes in once
   // Which way the scale should go: a weight goal says, else losing or building. 0: nothing to go by
   const weightWay = () => { const g = aimGoals().find((x) => x.aim.k === "weight" && !x.aim.seen); return g ? g.aim.dir : foodOn() ? (calAim() === "build" ? 1 : -1) : 0; };
+  // What counts by itself (v1.33): sleep, steps and protein aren't things to do, so today they aren't rows with a box but one
+  // strip under the calories, each a name, its number and a thin bar: blue until it's done, then red. A task that nothing here
+  // counts (no watch) stays a row to tick. A tap opens its history, or ticks it when there's no number; held, it's ticked by
+  // hand. A past day has them all as rows, to put right.
+  const STRIP = { protein: "Protein", steps: "Steps", sleep: "Sleep" };
+  function stripIds(day, tasks, isToday) {
+    if (!isToday) return []; const miss = healthMissing(), on = (id) => tasks.some((h) => h.id === id);
+    const l = (foodOn() ? ["protein"] : []).concat(AUTO_IDS.filter((id) => on(id) && (METRICS[id].value(day, TG(viewDate)) != null || (bridge && health === "granted" && !miss.includes(id)))));
+    return l.length > 1 ? l : []; // one alone is a row, as it was
+  }
+  function stripHTML(ids, day, tasks) {
+    const st = TG(viewDate), has = (id) => !!(day.habits && day.habits[id]), shown = checkShown[viewDate] || {}; let done = 0, seen = true;
+    const html = ids.map((id) => {
+      const task = tasks.some((h) => h.id === id), v = id === "protein" ? day.protein : METRICS[id].value(day, st), part = taskProgress({ id }, day, st), on = task ? has(id) : (v || 0) >= st.proteinGoal, pr = on ? 1 : part || 0, was = shown[id] ?? pr, edit = id === "protein" && npOn("protein"), h = Math.floor((v || 0) + 1e-6), sm = (t) => "<small>" + t + "</small>";
+      if (on) done++; if (was < 0.999 && on) seen = false;
+      const num = edit ? '<span class="tot-edit num">' + npShow("protein", day.protein ?? "") + "</span>" + sm("g") : v == null && id !== "protein" ? "–" : id === "sleep" ? h + sm("h") + " " + String(Math.round((v - h) * 60)).padStart(2, "0") + sm("m") : id === "steps" ? fmt(v) : '<span class="au-p">' + fmt((foodShown[viewDate] || day).protein || 0) + "</span>" + sm("g") + '</span><span class="au-of">' + sm("of " + fmt(st.proteinGoal));
+      const tap = id === "protein" ? foodTap(day, "protein") : v == null ? 'data-action="toggle-habit" aria-pressed="' + on + '"' : 'data-action="hist-go" data-k="' + (id === "steps" ? "energy" : "sleep") + '" data-sel="' + id + '"';
+      return '<button class="au-c' + (on ? " done" : "") + (edit ? " editing" : "") + (task ? "" : " no") + '" ' + (id === "protein" ? 'id="protein-box" ' : "") + 'data-id="' + id + '" ' + tap + ' aria-label="' + esc(taskName({ id, name: "Protein" }, st)) + ": " + (id === "protein" ? fmt(v || 0) + " g" : v == null ? "no number yet" : id === "sleep" ? fmtSleep(v * 60) : fmt(v)) + (on ? ", done" : "") + '"><span class="au-n">' + STRIP[id] + '</span><b class="num"><span>' + num + "</span></b>" +
+        '<span class="au-b meter" data-k="' + id + '" data-p="' + pr.toFixed(4) + '" style="--p:' + was.toFixed(4) + '" aria-hidden="true"><i></i></span></button>';
+    }).join("");
+    return { id: "au", done: done === ids.length, seen, html: '<div class="au" style="--n:' + ids.length + '">' + html + "</div>" };
+  }
   function nowRows(day, tasks, isToday) {
-    const st = TG(viewDate), fo = foodOn(), has = (id) => !!(day.habits && day.habits[id]), rows = [];
+    const st = TG(viewDate), fo = foodOn(), has = (id) => !!(day.habits && day.habits[id]), rows = [], strip = stripIds(day, tasks, isToday);
     const task = (h) => {
       const on = has(h.id), m = METRICS[h.id], v = m ? m.value(day, st) : null, pr = on ? 1 : taskProgress(h, day, st), meter = pr != null && (m || h.id === "protein");
       let name = taskName(h, st), under = "", right = "", tap = 'data-action="toggle-habit" data-id="' + h.id + '" aria-pressed="' + on + '"', own = false;
@@ -7514,9 +7549,10 @@ window.SND = (function () {
     };
     if (fo) {
       rows.push({ id: "kcal", done: calStatus(day.kcal || 0, viewDate).state === "met", seen: true, html: foodRow(day, "kcal") });
-      if (!tasks.some((h) => h.id === "protein")) rows.push({ id: "protein", done: (day.protein || 0) >= st.proteinGoal, seen: true, html: foodRow(day, "protein") });
+      if (!strip.length && !tasks.some((h) => h.id === "protein")) rows.push({ id: "protein", done: (day.protein || 0) >= st.proteinGoal, seen: true, html: foodRow(day, "protein") });
     }
-    tasks.forEach((h) => rows.push(task(h)));
+    if (strip.length) rows.push(stripHTML(strip, day, tasks));
+    tasks.forEach((h) => { if (!strip.includes(h.id)) rows.push(task(h)); });
     // The weigh-in: first until it's done, last on a past day. Just typed, it stays where it is for a moment and says how you did
     const prev = lastWeightBefore(viewDate), u = S().unit, w = weightOf(day), d = w && prev ? w - prev.weight : null, ed = npOn("weight"), fresh = isToday && !!w && (rowOut.weight || (rowWas[viewDate] || {}).weight === false), good = fresh && d != null && Math.abs(d) >= 0.05 && Math.sign(d) === weightWay();
     const row = { id: "weight", done: !!w, seen: true, html: '<button class="nr-w' + (ed ? " editing" : "") + (fresh ? " fresh" : "") + (fresh && weighed ? " in" : "") + '" id="weight-box" data-action="np-food" data-k="weight" aria-label="Weight' + (w ? ": " + w + " " + u : "") + '"><span class="habit-name">' + (w || !isToday ? "Weight" : "Weigh in") +
@@ -7541,7 +7577,7 @@ window.SND = (function () {
       else if (!rowOut[r.id] && ((was && was[r.id] === false) || !r.seen)) rowOut[r.id] = true; // done just now, or since you last looked
     });
     rowWas[viewDate] = Object.fromEntries(rows.map((r) => [r.id, r.done]));
-    const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
+    const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id === "au" ? "protein" : r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
     return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + left.map(wrap).join("") + "</div>" +
       (done.length || lift ? '<button class="nr-fold" data-action="now-done" aria-expanded="' + doneOpen + '">Done<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (doneOpen ? '<div class="nr-list nr-done">' + done.map(wrap).join("") + "</div>" : "") : "") + links + "</section>" + (doneOpen && lift ? workoutPanel(day) : "");
@@ -7567,7 +7603,7 @@ window.SND = (function () {
   function rowsLeave() {
     outT = 0;
     if (view !== "today" || viewDate !== todayISO()) { Object.keys(rowOut).forEach((k) => delete rowOut[k]); return; }
-    const seen = checkShown[viewDate] || {}, ids = Object.keys(rowOut).filter((k) => seen[k] == null || seen[k] >= 0.999 || !main.querySelector('.check.meter[data-k="' + k + '"]'));
+    const seen = checkShown[viewDate] || {}, ids = Object.keys(rowOut).filter((k) => seen[k] == null || seen[k] >= 0.999 || !main.querySelector('.meter[data-k="' + k + '"]'));
     if (np || !sheet.hidden || document.hidden || redHold || Date.now() < outHold || !ids.length) { outT = setTimeout(rowsLeave, np || !sheet.hidden || document.hidden ? 3000 : 700); return; }
     const sec = main.querySelector(".z-tasks"), els = ids.map((k) => sec && sec.querySelector('.nr[data-r="' + k + '"]')).filter(Boolean);
     const end = () => { ids.forEach((k) => delete rowOut[k]); if (view !== "today") return; const y0 = topOf(document.getElementById("day-sheet")); render(); const a = document.getElementById("day-sheet"); if (a && y0 != null) glide([a, ...after(a)], y0); }; // a shorter page, scrolled to its end: it comes down, it doesn't drop
@@ -13122,7 +13158,7 @@ window.SND = (function () {
     opt = opt || {};
     const open = setOpen === k && !!body, sw = opt.sw;
     // A row that opens and also has a switch shows both: a chevron after its name, then a thin line, then the switch
-    const swHTML = sw ? (body ? '<span class="st-sep" aria-hidden="true"></span>' : "") + '<button class="switch' + (swJust === sw.action ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
+    const swHTML = sw ? (body ? '<span class="st-sep" aria-hidden="true"></span>' : "") + '<button class="switch' + (swJust === sw.action + (sw.action === "auto-task" ? sw.v : "") ? (sw.on ? " flip-on" : " flip-off") : "") + '" role="switch" aria-checked="' + !!sw.on + '" aria-label="' + esc(title) + '" data-action="' + sw.action + '" data-v="' + sw.v + '"><i></i></button>' : "";
     const tail = "";
     const main = '<span class="st-title">' + title + "</span>" + (value ? '<span class="st-val num' + (opt.muted ? " muted" : "") + (opt.warn ? " warn" : "") + '">' + value + "</span>" : "") + tail;
     return '<div class="st-item' + (open ? " open" : "") + '" id="st-' + k + '"><div class="st-line">' +
@@ -13188,17 +13224,20 @@ window.SND = (function () {
       if (h.id === "protein" && fo) return stNum("set-protein", "Grams a day", s.proteinGoal, 'inputmode="numeric" min="0" step="5"');
       return "";
     };
+    // Your own list, to be dragged into order (v1.33), then what ticks itself, with a switch: it isn't something you do, so it isn't in it
+    const selfIds = (fo ? ["protein"] : []).concat(hasHealth ? AUTO_IDS : []), mine = tasks.filter((h) => !selfIds.includes(h.id)), back = autoOff().filter((id) => !selfIds.includes(id));
+    const grip = '<span class="t-grip" aria-hidden="true"><i></i><i></i></span>';
     const taskRow = (h) => {
-      const body = tickGoal(h), k = "task-" + h.id, open = !!body && setOpen === k, name = esc(taskName(h));
-      const auto = (h.id === "workout" || METRICS[h.id] || h.id === "protein") && (hasHealth || h.id === "workout" || h.id === "protein") ? '<span class="row-auto">auto</span>' : "";
+      const body = tickGoal(h), k = "task-" + h.id, open = !!body && setOpen === k, name = esc(taskName(h)), hand = mine.length > 1 ? grip : "";
       const del = '<button class="del" data-action="del-habit" data-id="' + h.id + '" aria-label="Remove ' + name + '">×</button>';
-      if (!body) return '<li class="row"><div class="row-main"><div class="row-title">' + name + "</div></div>" + auto + del + "</li>";
-      return '<li class="row tick-task' + (open ? " open" : "") + '" id="st-' + k + '"><button class="row-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' +
-        '<span class="row-title">' + name + "</span>" + auto + "</button>" + del + (open ? '<div class="st-body">' + body + "</div>" : "") + "</li>";
+      if (!body) return '<li class="row" data-id="' + h.id + '">' + hand + '<div class="row-main"><div class="row-title">' + name + "</div></div>" + del + "</li>";
+      return '<li class="row tick-task' + (open ? " open" : "") + '" data-id="' + h.id + '" id="st-' + k + '">' + hand + '<button class="row-main" data-action="st-open" data-k="' + k + '" aria-expanded="' + open + '">' +
+        '<span class="row-title">' + name + "</span></button>" + del + (open ? '<div class="st-body">' + body + "</div>" : "") + "</li>";
     };
-    const offRow = (id) => { const name = esc(taskName(TASK_PRESETS.find((h) => h.id === id))); return '<li class="row off"><div class="row-main"><div class="row-title">' + name + '</div></div><span class="row-auto">auto</span><button class="del" data-action="add-auto" data-id="' + id + '" aria-label="Add ' + name + '">+</button></li>'; };
-    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + tasks.map(taskRow).join("") + autoOff().map(offRow).join("") + "</ul>" +
-      '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>';
+    const offRow = (id) => { const name = esc(taskName(TASK_PRESETS.find((h) => h.id === id))); return '<li class="row off"><div class="row-main"><div class="row-title">' + name + '</div></div><button class="del" data-action="add-auto" data-id="' + id + '" aria-label="Add ' + name + '">+</button></li>'; };
+    const taskList = '<h2 class="st-label">Daily tasks</h2><div class="st-group st-tasks"><ul class="list">' + mine.map(taskRow).join("") + back.map(offRow).join("") + "</ul>" +
+      '<form class="inline" id="habit-form"><input class="field" id="new-habit" placeholder="Add task" maxlength="60" autocomplete="off"><button class="btn" type="submit">Add</button></form></div>' +
+      (selfIds.length ? '<h3 class="t-self">Tick themselves</h3><div class="st-group">' + selfIds.map((id) => stRow("task-" + id, id === "protein" ? fmt(s.proteinGoal) + " g protein" : id === "sleep" ? s.sleepTarget + " hours of sleep" : esc(taskName({ id })), "", tickGoal({ id }), { sw: { action: "auto-task", v: id, on: tasks.some((h) => h.id === id) } })).join("") + "</div>" : "");
     // How the app runs: food, units, coach, alerts, widget, Samsung Health
     const m = coachMode(), coachOk = apk && ["available", "downloadable", "downloading"].includes(aiState);
     const bg = apk && healthMissing().includes("background updates");
@@ -17450,6 +17489,34 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     drawWorkoutSoon();
   }
 
+  function delTask(id) { // past days keep counting it
+    const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === id);
+    removeTask(id); save("settings"); render(true);
+    if (h) toast(lbOn() && lbWeek().today > 0 && !(h.addedOn > lbWeek().week) ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
+  }
+  // Daily tasks, dragged by the two lines in front of them (v1.33). The row goes with the finger, the others make room with a
+  // tick each, and it settles where it was let go. Everything else on the list, removed or automatic, keeps its place
+  let tDrag = null;
+  main.addEventListener("pointerdown", (ev) => {
+    const g = ev.isPrimary && ev.target.closest(".t-grip"), row = g && g.closest(".row"); if (!row || tDrag || ev.button > 0) return; ev.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    const rows = [...row.parentElement.querySelectorAll(".row[data-id]")], y = window.scrollY, R = rows.map((e) => { const b = e.getBoundingClientRect(); return { el: e, top: b.top + y, h: b.height }; }), from = rows.indexOf(row);
+    const d = tDrag = { row, R, from, to: from, pid: ev.pointerId, y: ev.clientY, y0: ev.clientY, s0: y, raf: 0 }; row.classList.add("lifted"); row.parentElement.classList.add("sorting"); try { g.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } feel("start");
+    const tick = () => { if (tDrag !== d) return; const v = d.y < mateTop() + 60 ? -8 : d.y > innerHeight - 150 ? 8 : 0; if (v) { window.scrollBy(0, v); tPlace(); } d.raf = requestAnimationFrame(tick); }; d.raf = requestAnimationFrame(tick);
+  });
+  function tPlace() {
+    const d = tDrag, R = d.R, me = R[d.from], dy = d.y - d.y0 + window.scrollY - d.s0, mid = me.top + me.h / 2 + dy; let to = d.from;
+    R.forEach((x, i) => { const c = x.top + x.h / 2; if (i < d.from && mid < c) to = Math.min(to, i); if (i > d.from && mid > c) to = Math.max(to, i); });
+    if (to !== d.to) feel("tick"); d.to = to; d.row.style.transform = "translateY(" + dy.toFixed(1) + "px)";
+    R.forEach((x, i) => { if (i !== d.from) x.el.style.transform = d.from < i && i <= to ? "translateY(" + -me.h + "px)" : to <= i && i < d.from ? "translateY(" + me.h + "px)" : ""; });
+  }
+  main.addEventListener("pointermove", (ev) => { if (!tDrag || ev.pointerId !== tDrag.pid) return; tDrag.y = ev.clientY; tPlace(); });
+  function tDrop(keep) {
+    const d = tDrag; if (!d) return; tDrag = null; cancelAnimationFrame(d.raf); const ids = d.R.map((x) => x.el.dataset.id), was = new Map(d.R.map((x) => [x.el.dataset.id, topOf(x.el)])), h = S().habits;
+    if (keep && d.to !== d.from) { ids.splice(d.to, 0, ids.splice(d.from, 1)[0]); const own = ids.map((id) => h.find((x) => x.id === id)); let n = 0; S().habits = h.map((x) => (ids.includes(x.id) ? own[n++] : x)); save("settings"); }
+    feel("end"); render(true); if (!reduceMotion) main.querySelectorAll(".st-tasks .row[data-id]").forEach((e) => { const dy = was.get(e.dataset.id) - topOf(e); if (Math.abs(dy) > 1 && e.animate) { if (e.dataset.id === ids[keep ? d.to : d.from]) e.style.zIndex = 2; e.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }], { duration: 200, easing: SETTLE }).onfinish = () => { e.style.zIndex = ""; }; } });
+  }
+  main.addEventListener("pointerup", (ev) => { if (tDrag && ev.pointerId === tDrag.pid) tDrop(true); }); main.addEventListener("pointercancel", (ev) => { if (tDrag && ev.pointerId === tDrag.pid) tDrop(false); });
+
   // Drag to reorder: hold a row for a moment (or grab its dots straight away), then move it.
   let drag = null, dragEnded = 0;
   sheet.addEventListener("pointerdown", (ev) => {
@@ -17603,7 +17670,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const a = el.dataset.action;
     tapFeel(a, el);
     if (np && a !== "np-key" && a !== "np-set" && a !== "np-food" && a !== "ex-step") { if (np.t === "set") npCommit(); else npClose(); } // what you typed counts before anything else happens
-    if (el.classList.contains("switch")) { swJust = a; setTimeout(() => { swJust = ""; }, 400); } // its knob slides on the redraw
+    if (el.classList.contains("switch")) { swJust = a + (a === "auto-task" ? el.dataset.v : ""); setTimeout(() => { swJust = ""; }, 400); } // its knob slides on the redraw
     const day = () => getDay(viewDate);
     if (/^g[ld]-/.test(a)) { goalAct(a, el); return; }
     switch (a) {
@@ -17655,7 +17722,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "day-lift": trayGo(true); break;
       case "now-lift": { if (el.dataset.at) takePart(viewDate, +el.dataset.at); const w = day().workout; if (!w) { trayGo(true); break; } trayGo(false); if (w.saved) showBreakdown(viewDate); else openWorkout(); break; }
       case "moved-ok": movedSeen(); putAway(el, () => render(true)); break;
-      case "toggle-habit": { checkQuick = true; tickPop = lastTick = el.dataset.id; const d = day(); feel(d.habits[el.dataset.id] ? "undo" : "mark"); d.habits = { ...d.habits, [el.dataset.id]: !d.habits[el.dataset.id] }; d.autoTicks = { ...d.autoTicks, [el.dataset.id]: false }; save(viewDate); keepTask(el.dataset.id, () => render(true)); break; }
+      case "toggle-habit": tickHand(el.dataset.id); break;
       case "open-settings": {
         const k = el.dataset.to ? el.dataset.to.replace(/^st-/, "") : null; setGo(setPageOf(k), k);
         const to = el.dataset.to && document.getElementById(el.dataset.to);
@@ -18034,14 +18101,12 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "bd-board": closeSheet(); lbOpen(); break;
       case "close-sheet": closeSheet(); break;
       case "unit": setUnit(el.dataset.unit); save("settings"); render(true); break;
-      case "del-habit": { // past days keep counting it
-        const was = JSON.stringify(S().habits), h = S().habits.find((x) => x.id === el.dataset.id);
-        removeTask(el.dataset.id); save("settings"); render(true);
-        if (h) toast(lbOn() && lbWeek().today > 0 && !(h.addedOn > lbWeek().week) ? "Removed. Your points change from Monday" : "Removed " + taskName(h), () => { S().habits = JSON.parse(was); save("settings"); render(true); });
-        break;
-      }
+      case "del-habit": delTask(el.dataset.id); break;
+      case "auto-task": // its switch
+        if (activeTasks().some((h) => h.id === el.dataset.v)) { delTask(el.dataset.v); break; }
+        // falls through
       case "add-auto": { // counts from today, and ticks itself at once if it's already met
-        const id = el.dataset.id, d = todayISO(), day = state.days[d];
+        const id = el.dataset.id || el.dataset.v, d = todayISO(), day = state.days[d]; hideToast();
         addTask(id, TASK_PRESETS.find((h) => h.id === id).name); save("settings"); reTick();
         if (id === "protein" && day) { autoProteinHabit(day, d); save(d); }
         render(true);
