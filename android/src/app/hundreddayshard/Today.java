@@ -208,72 +208,47 @@ final class Today {
     static String hm(double min) { long m = Math.round(min); return (m / 60) + " h " + (m % 60) + " m"; }
     static String hours(double h) { return h == Math.floor(h) ? String.valueOf((long) h) : String.valueOf(h); }
 
-    /** Title, text and a description of the picture. Package-private so it can be tested off the phone. */
+    /** What a goal, the range or the finished day is in words: what happened, and one line under it. Plain, so it can be tested off the phone. */
     static String[] words(JSONObject s, java.util.List<String> goals, boolean over, boolean day) {
-        if (day) {
-            int n = dayNumber(s);
-            return new String[] {"Day " + n + " is done", "Every task is ticked. Tap to check it off.",
-                    "Day " + n + " of " + s.optInt("total", 100) + ", every task ticked."};
-        }
-        double kcal = num(s, "kcal"), goal = s.optDouble("calorieGoal", 0);
-        String room = goal + 100 - kcal >= 1 ? "Room for " + fmt(goal + 100 - kcal) + " kcal more before the top." : "You're at the top of it.";
-        String overBy = fmt(kcal - goal - 100) + " kcal over the top of your " + fmt(goal - 100) + "\u2013" + fmt(goal + 100) + " range.";
-        String left = leftLine(s), title, text;
-        java.util.List<String> order = new java.util.ArrayList<>();
-        for (String g : new String[] {"sleep", "steps", "protein", "calories"}) if (goals.contains(g)) order.add(g);
-        if (order.size() == 1) {
-            String g = order.get(0);
-            switch (g) {
-                case "steps": title = fmt(s.optDouble("stepsTarget")) + " steps"; text = "Step goal reached."; break;
-                case "protein": title = fmt(s.optDouble("proteinGoal")) + " g of protein"; text = "Protein goal reached."; break;
-                case "calories":
-                    if (build(s)) { title = fmt(kcal) + " kcal"; text = "Calorie goal reached."; }
-                    else { title = fmt(kcal) + " kcal, in your range"; text = room; }
-                    break;
-                default: title = hm(num(s, "sleepMin")) + " of sleep"; text = "Past your " + hours(s.optDouble("sleepTarget")) + " h goal."; break;
-            }
-            if (over) text += " " + overBy;
-        } else if (order.isEmpty()) { // only the calorie range: past its top
-            title = fmt(kcal) + " kcal, past your range";
-            text = overBy.substring(0, 1).toUpperCase() + overBy.substring(1);
+        if (day) return new String[] {"Every task done", "Day " + dayNumber(s) + ". Tap to cross it off"};
+        double kcal = num(s, "kcal"), goal = s.optDouble("calorieGoal", 0), top = goal + 100;
+        java.util.List<String> order = new java.util.ArrayList<>(), names = new java.util.ArrayList<>(), facts = new java.util.ArrayList<>();
+        for (String g : new String[] {"steps", "protein", "calories", "sleep"}) if (goals.contains(g)) order.add(g);
+        String past = fmt(kcal - top) + " kcal over your range", title, text;
+        if (order.isEmpty()) return new String[] {"Over your calorie range", fmt(kcal) + " kcal, " + fmt(kcal - top) + " over"};
+        if (order.size() == 1) switch (order.get(0)) {
+            case "steps": title = fmt(s.optDouble("stepsTarget")) + " steps reached"; text = fmt(num(s, "steps")) + " so far"; break;
+            case "protein": title = fmt(s.optDouble("proteinGoal")) + " g of protein reached"; text = fmt(num(s, "protein")) + " g so far"; break;
+            case "sleep": title = hours(s.optDouble("sleepTarget")) + " h of sleep reached"; text = hm(num(s, "sleepMin")) + " last night"; break;
+            default:
+                title = build(s) ? fmt(goal) + " kcal reached" : "Calories in range";
+                text = build(s) ? fmt(kcal) + " so far" : fmt(kcal) + " kcal, " + (top - kcal >= 1 ? "room for " + fmt(top - kcal) + " more" : "the most in your range");
         } else {
-            java.util.List<String> names = new java.util.ArrayList<>(), facts = new java.util.ArrayList<>();
             for (String g : order) {
-                names.add("calories".equals(g) ? "calorie" : "steps".equals(g) ? "step" : g);
-                facts.add("steps".equals(g) ? fmt(s.optDouble("stepsTarget")) + " steps" : "protein".equals(g) ? fmt(s.optDouble("proteinGoal")) + " g of protein"
-                        : "sleep".equals(g) ? hm(num(s, "sleepMin")) + " of sleep" : build(s) ? fmt(kcal) + " kcal" : fmt(kcal) + " kcal, in your range");
+                names.add(g);
+                facts.add("steps".equals(g) ? fmt(num(s, g)) + " steps" : "protein".equals(g) ? fmt(num(s, g)) + " g of protein" : "sleep".equals(g) ? hm(num(s, "sleepMin")) + " of sleep" : fmt(kcal) + " kcal");
             }
-            String t = andJoin(names) + " goals reached";
-            title = t.substring(0, 1).toUpperCase() + t.substring(1);
-            text = andJoin(facts) + ".";
-            if (goals.contains("calories") && !build(s)) text += " " + room;
-            if (over) text += " " + overBy;
+            title = andJoin(names) + (order.contains("calories") && !build(s) ? " on target" : " reached");
+            title = title.substring(0, 1).toUpperCase(java.util.Locale.US) + title.substring(1);
+            text = String.join(", ", facts);
         }
-        if (!left.isEmpty() && !(order.size() == 1 && "sleep".equals(order.get(0)))) text += " " + left; // the morning's sleep: the whole day is still to go
-        return new String[] {title, text, title + ". " + text};
+        return new String[] {title, over ? text + ". " + past : text};
     }
 
-    /** "Still to go today: 40 g of protein, 2,100 steps and 2 tasks." The same list as the coach's last sentence:
-     *  calories (losing fat: up to the bottom of the range), protein, steps, and the other tasks as a count. */
-    static String leftLine(JSONObject s) {
-        java.util.List<String> out = new java.util.ArrayList<>();
-        org.json.JSONArray ticked = s.optJSONArray("ticked");
-        String on = ticked == null ? "" : ticked.toString();
-        double goal = s.optDouble("calorieGoal", 0), kcal = num(s, "kcal");
-        if (s.optBoolean("food", true)) {
-            double kl = build(s) ? goal - kcal : goal - 100 - kcal, pl = s.optDouble("proteinGoal", 0) - num(s, "protein");
-            if (goal > 0 && kl >= 1) out.add(fmt(kl) + " kcal");
-            if (pl >= 1 && !on.contains("\"protein\"")) out.add(fmt(pl) + " g of protein");
-        }
-        double sl = s.optDouble("stepsTarget", 0) - num(s, "steps");
-        if (s.optDouble("stepsTarget", 0) > 0 && sl >= 1 && !on.contains("\"steps\"")) out.add(fmt(sl) + " steps");
-        if (s.has("otherLeft")) {
-            int tasks = s.optInt("otherLeft", 0);
-            org.json.JSONArray auto = s.optJSONArray("auto");
-            if (auto != null) for (int i = 0; i < auto.length(); i++) if ("sleep".equals(auto.optString(i)) && !sleepMet(s)) tasks++;
-            if (tasks > 0) out.add(tasks + (tasks == 1 ? " task" : " tasks"));
-        }
-        return out.isEmpty() ? "" : "Still to go today: " + andJoin(out) + ".";
+    /** The others' points as the hourly check has just heard them, for the widget and the goals' notification. l: you first, then
+     *  the others in the page's order, as in the snapshot's "race". */
+    static void race(Context c, String week, java.util.List<Points.Row> l) {
+        try {
+            JSONObject s = read(c), r = s.optJSONObject("race");
+            if (r == null || MainActivity.visible || !week.equals(r.optString("w"))) return;
+            String was = r.toString();
+            r.put("t", l.get(1).now);
+            if (l.size() > 2 && r.optJSONObject("u") != null) r.getJSONObject("u").put("t", l.get(2).now);
+            r.put("m", l.get(0).now - Left.points(s, Left.done(s)) + Left.points(s, today().equals(s.optString("date")) ? s.optInt("tasksDone", 0) : 0)); // Left.race() adds what's been done since the page's last look
+            if (r.toString().equals(was)) return;
+            write(c, s);
+            Widget.refresh(c);
+        } catch (Exception ignored) { }
     }
 
     static String andJoin(java.util.List<String> l) {

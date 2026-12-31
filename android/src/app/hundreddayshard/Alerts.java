@@ -110,6 +110,7 @@ final class Alerts {
             Today.roll(s);
             if ("updates".equals(kind)) { Note.update(c, version, name, about); return; }
             if ("cheers".equals(kind)) { Note.cheer(c, name.isEmpty() ? "Them" : name, about, "race"); return; }
+            if ("board".equals(kind)) { Duo.show(c, name); return; }
             if ("evening".equals(kind)) {
                 if (Left.tasks(s).isEmpty()) { // everything's done: as it would look with the day ahead
                     JSONArray t = s.optJSONArray("tasks");

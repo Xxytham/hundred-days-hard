@@ -9,8 +9,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,7 +16,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
-import android.util.Base64;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -30,7 +27,7 @@ import java.nio.file.Files;
 
 /**
  * The workout on the lock screen. While one's going and the app isn't on screen, a quiet ongoing notification has the next
- * set, the bar it goes on, the rest running since the last one, and a button that logs that set as planned and moves to the
+ * set, the rest running since the last one, and a button that logs that set as planned and moves to the
  * next. On Android 16 it asks to be a live update, which Samsung puts in the Now Bar.
  *
  * The page is asleep meanwhile. As it leaves it hands over every set still to come ("live.json"), sets logged here go into a
@@ -48,10 +45,11 @@ public class Live extends BroadcastReceiver {
 
     /** The page is leaving with a workout going: {id, d, y, name, at: when the last set was ticked, need: how long they usually
      *  rest after it (s), till: when it stops being a workout that's going, sets: [{e, k, n, g, u, w, r, kind?, t: the big words,
-     *  s: the small ones, ask?: can't be logged from here, need, p?: its picture}], pics: {name: a PNG in base64}}. */
+     *  s: the small ones, ask?: can't be logged from here, need}]}. The pictures it may still bring (pics, p) aren't shown any more. */
     static synchronized void from(Context c, String json, boolean onScreen) {
         try {
             JSONObject s = new JSONObject(json);
+            s.remove("pics");
             s.put("i", 0);
             if (!write(c, s)) return;
             if (!onScreen) post(c, s);
@@ -225,11 +223,7 @@ public class Live extends BroadcastReceiver {
                 .setContentIntent(open(c)).setTimeoutAfter(Math.max(1000, s.optLong("till") - System.currentTimeMillis()));
         if (!s.optString("with").isEmpty()) b.setSubText(s.optString("with"));
         if (at > 0 && x != null) b.setWhen(at).setShowWhen(true).setUsesChronometer(true); else b.setShowWhen(false);
-        if (x != null) {
-            Bitmap pic = pic(s.optJSONObject("pics"), x.optString("p"));
-            if (pic != null) { pic.setDensity(c.getResources().getDisplayMetrics().densityDpi); b.setLargeIcon(pic); }
-            if (x.optInt("ask") != 1) b.addAction(new Notification.Action.Builder(null, "Log set", look ? tap(c, "look", 0, 0) : tap(c, "log:" + i, id, i)).build());
-        }
+        if (x != null && x.optInt("ask") != 1) b.addAction(new Notification.Action.Builder(null, "Log set", look ? tap(c, "look", 0, 0) : tap(c, "log:" + i, id, i)).build());
         if (!look) b.setDeleteIntent(tap(c, "off", id, 0));
         Bundle more = new Bundle();
         more.putBoolean("android.requestPromotedOngoing", true); // Android 16: a live update (Notification.EXTRA_REQUEST_PROMOTED_ONGOING)
@@ -240,14 +234,6 @@ public class Live extends BroadcastReceiver {
     /** One to look at, from Settings. */
     static void show(Context c, String json) {
         try { if (Note.may(c)) c.getSystemService(NotificationManager.class).notify(LOOK, build(c, new JSONObject(json), true)); } catch (Exception ignored) { }
-    }
-
-    private static Bitmap pic(JSONObject pics, String k) {
-        try {
-            if (pics == null || k.isEmpty() || !pics.has(k)) return null;
-            byte[] b = Base64.decode(pics.getString(k), Base64.DEFAULT);
-            return BitmapFactory.decodeByteArray(b, 0, b.length);
-        } catch (Throwable t) { return null; }
     }
 
     private static PendingIntent tap(Context c, String what, long id, int i) {

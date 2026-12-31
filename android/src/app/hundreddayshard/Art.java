@@ -7,13 +7,12 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Icon;
 
 /**
- * What the widget can't write itself (it can't use the app's fonts), drawn as pictures: figures in Bodoni, the task boxes,
- * which the notifications use too. The notifications' own pictures are in Paper. Colours as in the app (DESIGN.md): red = done, blue = not there
- * yet, green = goal met.
+ * What the widget and the notifications can't write themselves (they can't use the app's fonts), drawn as pictures: figures in
+ * Bodoni, the task boxes, a line of the week. Colours as in the app (DESIGN.md): red = done, blue = not there yet, green = goal met.
  */
 final class Art {
     private Art() { }
@@ -34,13 +33,6 @@ final class Art {
             else { k.paper = 0xFFFFFFFF; k.bind = 0xFF1A1A1A; k.ink = 0xFF121212; k.dim = 0xFF6B6B6B; k.track = 0xFFE3E1DC; }
             return k;
         }
-
-        /** For a notification, whose background is the phone's: grays that hold on light and dark. */
-        static Look note() {
-            Look k = new Look();
-            k.ink = WHITE; k.dim = 0xFF8A8A8A; k.track = 0x40888888; k.blue = 0xFF4C7BFF;
-            return k;
-        }
     }
 
     private static Typeface bodoni;
@@ -50,17 +42,6 @@ final class Art {
             try { bodoni = c.getResources().getFont(R.font.bodoni); } catch (Exception e) { bodoni = Typeface.SERIF; }
         }
         return bodoni;
-    }
-
-    /** Bodoni with figures h high (a zero, in whatever the canvas counts in). */
-    static Paint bodoni(Context c, float h, int color) {
-        Paint f = paint(color);
-        f.setFlags(f.getFlags() | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG); // or every letter is spaced to whole units of a scaled canvas
-        f.setTypeface(bodoni(c)); f.setTextSize(100);
-        Rect b = new Rect();
-        f.getTextBounds("0", 0, 1, b);
-        f.setTextSize(100 * h / b.height());
-        return f;
     }
 
     /** An empty picture that knows the density it's drawn for, so it shows at that size whatever the phone's display size. */
@@ -124,6 +105,43 @@ final class Art {
         if (r.part > 0) { Paint p = paint(r.food ? k.blue : RED); p.setAlpha(r.food ? 255 : 130); cv.drawRect(0, s * (1 - Math.min(1, r.part)), s, s, p); }
         if (r.tick) { Paint p = paint(k.dim); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(line); cv.drawRect(line / 2, line / 2, s - line / 2, s - line / 2, p); }
         return bm;
+    }
+
+    /** A task's box in a notification: a thin square, and once it's ticked red with a check. A gray that holds on light and dark. */
+    static Bitmap tick(Context c, boolean done, float sDp) {
+        float s = sDp * c.getResources().getDisplayMetrics().density, line = s / 13;
+        Bitmap bm = blank(c, (int) s, (int) s);
+        Canvas cv = new Canvas(bm);
+        if (done) { cv.drawColor(RED); check(cv, s); return bm; }
+        Paint p = paint(0xFF85858A);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(line);
+        cv.drawRect(line / 2, line / 2, s - line / 2, s - line / 2, p);
+        return bm;
+    }
+
+    /** One person's week as a thin line with a dot where it stands, on the scale everybody in it shares. White: the layout gives it its
+     *  colour, so it's right in light and dark. As a file, so it's small on its way and grows to the notification's width. */
+    static Icon line(Context c, Points.Row r, java.util.List<Points.Row> all) {
+        int days = 2, low = Integer.MAX_VALUE, high = 1;
+        for (Points.Row x : all) { days = Math.max(days, x.days.length); for (int v : x.days) { low = Math.min(low, v); high = Math.max(high, v); } }
+        float w = 320, h = 58, dot = 3.2f, k = 3;
+        Bitmap bm = Bitmap.createBitmap((int) (w * k), (int) (h * k), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.scale(k, k);
+        Paint p = paint(WHITE);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r.me ? 2.4f : 1.8f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND);
+        Path t = new Path();
+        float x = 0, y = 0;
+        for (int i = 0; i < r.days.length; i++) {
+            x = dot + (w - 2 * dot) * i / (days - 1);
+            y = h - dot - (h - 2 * dot) * (r.days[i] - low) / Math.max(1, high - low);
+            if (i == 0) t.moveTo(x, y); else t.lineTo(x, y);
+        }
+        if (r.days.length > 0) { cv.drawPath(t, p); p.setStyle(Paint.Style.FILL); cv.drawCircle(x, y, dot, p); }
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        bm.compress(Bitmap.CompressFormat.PNG, 100, out);
+        bm.recycle();
+        return Icon.createWithData(out.toByteArray(), 0, out.size());
     }
 
     /** The push-up counter's mark, as in the app: a stack of red with the best on top. */

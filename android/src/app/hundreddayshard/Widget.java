@@ -207,7 +207,7 @@ public class Widget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_pbest, n > 0 ? n + " today" : best > 0 ? "Best " + best : "");
             v.setOnClickPendingIntent(R.id.w_push, open(c, 8, "log/pushups"));
         }
-        Tick.list(c, v, rows, push ? lines - 1 : lines, k, true, true);
+        Tick.list(c, v, rows, push ? lines - 1 : lines, k);
         v.setOnClickPendingIntent(R.id.w_root, open(c, 1, "today"));
         return v;
     }
