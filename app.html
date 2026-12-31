@@ -2204,7 +2204,7 @@ body.no-top .top { display: none; }
 .bo-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 48px; padding: 2px 0 11px; border-bottom: 1px solid var(--ink); }
 .bo-h h1 { min-width: 0; font: 500 min(16px, 4.6vw / var(--tz))/1.1 var(--font-body); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bo-h h1 b { font: 800 min(30px, 8.8vw / var(--tz))/1.12 var(--font-display); color: var(--ink); letter-spacing: -0.005em; margin-right: 4px; }
 .bo-left { flex: none; font-size: min(16px, 4.6vw / var(--tz)); font-weight: 600; color: var(--dim); white-space: nowrap; } .bo-left.lb-clk { font: 800 min(26px, 8vw / var(--tz))/1 var(--font-display); font-variant-numeric: lining-nums tabular-nums; color: var(--ink); } .bo-left.lb-clk.hour { font-size: min(38px, 11vw / var(--tz)); }
-.bo-left[hidden], .bo-all[hidden] { display: none; } .bo-all { flex: none; align-self: center; height: 40px; margin: -8px 0 -6px; padding: 0 12px; border: 1px solid var(--w5); background: none; color: var(--ink); font-size: min(15px, 4.2vw / var(--tz)); font-weight: 650; white-space: nowrap; } .bo-all:active { background: var(--ink); color: var(--wall); }
+.bo-h:has(.bo-nl) h1 span { display: none; } .bo-nl { flex: none; font-size: min(15px, 4.2vw / var(--tz)); font-weight: 600; color: var(--dim); white-space: nowrap; } .bo-left[hidden], .bo-nl[hidden], .bo-all[hidden] { display: none; } .bo-all { flex: none; align-self: center; height: 40px; margin: -8px 0 -6px; padding: 0 12px; border: 1px solid var(--w5); background: none; color: var(--ink); font-size: min(15px, 4.2vw / var(--tz)); font-weight: 650; white-space: nowrap; } .bo-all:active { background: var(--ink); color: var(--wall); }
 /* Everybody's score: columns that trade places */
 .bo-sc { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-bottom: 1px solid var(--hair); }
 .bo-sc > * { position: relative; min-width: 0; padding: 12px 0 11px; border: 0; background: none; color: var(--ink); text-align: center; transition: transform 460ms cubic-bezier(0.3, 0.9, 0.25, 1); }
@@ -8213,6 +8213,11 @@ window.SND = (function () {
     return o ? goalPage(o) : goalList();
   }
   function goalBack() { const y = goalY; if (gd) { const id = gd.id; gd = null; confirmDelete = null; if (id && goalOn) { render(true); window.scrollTo(0, 0); return; } } goalOn = ""; render(true); window.scrollTo(0, y); }
+  function goalSetPlay() {
+    const c = main.querySelector(".gl-one svg"), b = main.querySelector(".gl-one .s-hero b"), l = main.querySelector(".gl-one .gl-l"); feel("into"); if (reduceMotion || !c || !b || !c.animate) { feel("ok"); return; }
+    c.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 560, easing: "cubic-bezier(0.45, 0.05, 0.3, 1)" });
+    b.animate([{ opacity: 0, transform: "translateY(-14px) scale(1.06)" }, { opacity: 1, transform: "none" }], { duration: 230, delay: 440, easing: "cubic-bezier(0.3, 0, 0.2, 1)", fill: "backwards" }); if (l) l.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 640, fill: "backwards" }); setTimeout(() => feel("drop"), 600);
+  }
   function goalAct(a, el) {
     const top = () => { render(true); window.scrollTo(0, 0); }, g = el.dataset.g;
     if (a === "gl-who") { beside(main, ".gl-tabs", () => { goalWho = el.dataset.v; goalOn = ""; top(); }); if (goalWho !== "me") lbSend(false, true); }
@@ -8226,7 +8231,7 @@ window.SND = (function () {
     else if (a === "gd-ex") { gd = gdFill({ id: gd.id, by: gd.by, mon: gd.mon, name: gd.name, k: gd.k, ex: el.dataset.ex }); top(); }
     else if (a === "gd-mon") { const t = todayISO(), [y, m] = (gd.mon || (gd.by || addDays(t, 30)).slice(0, 7)).split("-").map(Number), d = new Date(y, m - 1 + +el.dataset.v, 1); gd.mon = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); render(true); }
     else if (a === "gd-day") { const d = el.dataset.d; gd.mon = d.slice(0, 7); gd.by = gd.by === d ? "" : d; feel(gd.by ? "mark" : "undo"); render(true); const p = gd.by && main.querySelector(".gl-ds .gl-ring path"); if (p && p.animate && !reduceMotion) p.animate([{ strokeDasharray: "1", strokeDashoffset: "1" }, { strokeDasharray: "1", strokeDashoffset: "0" }], { duration: 260, easing: "cubic-bezier(0.5, 0, 0.3, 1)" }); }
-    else if (a === "gd-save") { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gdSave(); if (gd) return; feel("ok"); top(); if (editingGoal) { const e = document.getElementById("step-in-" + editingGoal); if (e) { e.scrollIntoView({ block: "center" }); e.focus(); } } }
+    else if (a === "gd-save") { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); gdSave(); if (gd) return; top(); if (goalOn && !editingGoal) goalSetPlay(); else feel("ok"); if (editingGoal) { const e = document.getElementById("step-in-" + editingGoal); if (e) { e.scrollIntoView({ block: "center" }); e.focus(); } } }
     else if (a === "gd-del") { if (confirmDelete !== gd.id) { confirmDelete = gd.id; render(true); return; } const x = findGoal(gd.id), i = state.goals.list.indexOf(x); state.goals.list = state.goals.list.filter((y) => y !== x); gd = null; goalOn = ""; confirmDelete = openGoal = editingGoal = null; save("goals"); top(); toast("Goal deleted", () => { state.goals.list.splice(Math.min(i, state.goals.list.length), 0, x); save("goals"); render(true); }); }
   }
   document.addEventListener("input", (ev) => { const f = ev.target.dataset && ev.target.dataset.gd; if (!f || !gd) return; let v = ev.target.value; if (["r", "min", "sec"].includes(f)) v = v.replace(/\D/g, ""); if (f === "w") v = v.replace(/[^\d.,]/g, ""); if (v !== ev.target.value) ev.target.value = v; gd[f] = v; if (f === "q") { const l = document.getElementById("gd-list"); if (l) l.innerHTML = gdPick(); return; } ev.target.style.setProperty("--c", Math.max(1, v.length)); gdPaint(); });
@@ -10121,7 +10126,7 @@ window.SND = (function () {
   function renderRace() {
     if (!duo) return lbIntro();
     const N = (boN = boardNow()), W = N.W, l = N.l, n = l.length, news = newPts(W.week), wins = l.slice().sort((a, b) => !!a.me - !!b.me).flatMap((p) => p.wins.map((w) => ({ p, w }))).sort((a, b) => (a.w.d < b.w.d ? 1 : a.w.d > b.w.d ? -1 : 0)), cut = raceMore ? wins : wins.slice(0, 4);
-    return '<section class="bo" style="--n:' + n + '"><header class="bo-h"><h1><b>Week ' + W.no + "</b> <span>points</span></h1>" + (N.night ? '<span class="lb-clk num bo-left"></span>' : '<span class="bo-left">' + (W.today < 6 ? 6 - W.today + (W.today === 5 ? " day" : " days") + " left" : "Ends tonight") + "</span>") + '<button class="bo-all" data-action="lb-all" aria-label="Whole week" hidden>Week</button></header>' +
+    return '<section class="bo" style="--n:' + n + '"><header class="bo-h"><h1><b>Week ' + W.no + "</b> <span>points</span></h1>" + (N.night ? '<span class="bo-nl"><span class="lb-clk num bo-left"></span> left</span>' : '<span class="bo-left">' + (W.today < 6 ? 6 - W.today + (W.today === 5 ? " day" : " days") + " left" : "Ends tonight") + "</span>") + '<button class="bo-all" data-action="lb-all" aria-label="Whole week" hidden>Week</button></header>' +
       '<div class="bo-sc">' + l.map((p, i) => '<button data-action="lb-who" data-p="' + p.kid + '" data-i="' + i + '"' + (p.me ? ' class="me"' : "") + '><span class="bo-in"><b>' + esc(p.name) + '</b><em class="num"></em><small class="num"></small></span></button>').join("") + "</div>" +
       linksAll().filter((L) => !L.them).map((L) => '<p class="lb-note">' + (L.wait ? "Waiting for the other phone. Open the app on it." : esc(L.name || "Them") + "'s week shows up once their app is open.") + "</p>").join("") + bigNote(W) +
       '<button class="bo-say" data-action="lb-beat" aria-live="polite"><span></span></button>' +
@@ -10348,7 +10353,7 @@ window.SND = (function () {
   }
   function boMarks(B) { // which row is picked, and the way back
     const all = main.querySelector(".bo-all"), t = main.querySelector(".bo-t"); if (!all) return; B.html.dl = null; main.querySelectorAll(".bo-r[data-k]").forEach((e) => e.setAttribute("aria-pressed", String(+e.dataset.k === B.kind))); t.classList.toggle("one", B.kind >= 0);
-    all.hidden = B.kind < 0 && B.day < 0; main.querySelector(".bo-left").hidden = !all.hidden;
+    all.hidden = B.kind < 0 && B.day < 0; (main.querySelector(".bo-nl") || main.querySelector(".bo-left")).hidden = !all.hidden;
   }
   // Under the chart: what each of you did on the day that's looked at
   function boDid(B) {
@@ -10727,7 +10732,7 @@ window.SND = (function () {
     if (M && M.say.till > Date.now()) return say(M.say);
     if (last) return say(last);
     if (!m.lt || !n) return ["", m.y];
-    return gone > 15 * 60000 || (M && Date.now() - M.got > 45000) ? ["", n + (n === 1 ? " set" : " sets")] : ["Rest", mateClock(gone)]; // no word from them, or none from the server: only what's certain
+    return gone > 15 * 60000 || (!M && !sheet.hidden && sheet.querySelector("#wl-rest")) || (M && Date.now() - M.got > 45000) ? ["", n + (n === 1 ? " set" : " sets")] : ["Rest", mateClock(gone)]; // no word from them, or none from the server: only what's certain
   }
 
   // ---------- the bar over every page ----------
@@ -11587,6 +11592,7 @@ window.SND = (function () {
   function rowOpen(ses) {
     let d0 = 1000, w0 = false;
     try { d0 = +localStorage.getItem("hundred-days-hard.rowD") || 1000; w0 = localStorage.getItem("hundred-days-hard.rowW") === "1"; } catch (e) { /* private mode */ }
+    if (ses && ses.m > 0) d0 = ROW_DISTS.reduce((a, d) => (Math.abs(d - ses.m) < Math.abs(a - ses.m) ? d : a), ROW_DISTS[0]); // the nearest one to what the watch saw
     const other = !ROW_DISTS.includes(d0);
     rw = { m: other ? 0 : d0, other, mBuf: other ? String(d0) : "", mm: "", ss: "", hh: "", f: "mm", water: ses ? !!ses.water : w0, day: ses ? ses.d : todayISO(), early: false, pick: false, ses: ses || null };
     sheetMode = "row";
@@ -14440,7 +14446,7 @@ window.SND = (function () {
       if (np.t === "kcal") { npOpen({ t: "protein" }); return; }
       if (np.t === "weight" && np.buf == null && !peekDay(viewDate).weight) { const p = lastWeightBefore(viewDate); if (p) np.buf = String(p.weight); } // OK on last time's number: the same today
       if (np.t === "weight" && np.buf) { // far from last time: more likely a slip than a day's change
-        const v = parseFloat(np.buf), p = lastWeightBefore(viewDate); if (v > 0 && p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1 && np.ask !== v) { np.ask = v; const e = document.getElementById("weight-box"); if (e) { e.classList.add("ask"); if (e.animate && !reduceMotion) e.lastElementChild.previousElementSibling.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); } feel("no"); toast(v + " " + S().unit + "? Tap OK again"); return; }
+        const v = parseFloat(np.buf), p = lastWeightBefore(viewDate); if (v > 0 && p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1 && np.ask !== v) { np.ask = v; const e = document.getElementById("weight-box"); if (e) { e.classList.add("ask"); if (e.animate && !reduceMotion) e.lastElementChild.previousElementSibling.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); } feel("no"); toast(v + " " + S().unit + "? Tap OK again"); return; } if (np.ask) hideToast();
       }
       npClose(); return;
     }
@@ -15530,7 +15536,7 @@ window.SND = (function () {
     rep.best = trackBest(rep, best); if (canKind(kind)) repReady(); else repType();
     repGrow(btn, true);
   }
-  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
+  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.td = ""; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   let readyT = 0;
   function repReady() {
     if (!rep) return; { const x = rep; clearTimeout(readyT); readyT = setTimeout(() => { if (rep === x && x.ph === "ready" && !x.from) repAwake(false); }, 5 * 60000); } // forgotten on its page: the screen may go dark after 5 minutes, and that closes it
@@ -15721,7 +15727,7 @@ window.SND = (function () {
     const v = repShow(repNow()), sv = o.querySelector('[data-action="rep-save"]');
     o.querySelectorAll(".rep-n").forEach((x) => { x.textContent = v; x.className = "rep-n num w" + v.length; }); o.classList.toggle("gold", !rep.party && rep.ph !== "ready" && isBest());
     o.querySelector(".rep-st").outerHTML = repStack(); o.querySelector(".rep-mark").innerHTML = repMark(); o.querySelectorAll(".rep-won").forEach((x) => (x.innerHTML = repWon())); repInk(); { const p = o.querySelector(".p-tabs"); if (p) p.innerHTML = pLines(true); }
-    if (sv) { sv.textContent = "Save " + repTxt(rep); sv.disabled = !rep.n; }
+    if (sv) { sv.textContent = sv.closest(".rep-pad") ? "Save" : "Save " + repTxt(rep); sv.disabled = !rep.n; }
   }
   // ---- past your best: every rep plays a celebration of its own (window.FX, a script of its own above this one), over the
   // room. The page's number is hidden meanwhile and comes back as it ends; the next rep cuts it off. Without WebGL or
@@ -15941,7 +15947,8 @@ window.SND = (function () {
     const b = document.querySelector("#rep .rep-bst b"); if (!b || rep.ph !== "ready" || rep.from) return; const at = b.getBoundingClientRect(); feel("grab"); rep.ed = ""; repDraw(); bestFly(at, "#rep .rep-n");
     const pad = document.querySelector("#rep .rep-pad"); if (pad && pad.animate && !reduceMotion) pad.animate([{ opacity: 0, transform: "translateY(22px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
-  function bestKey(k) { if (!rep || rep.ed == null) return; rep.ed = k === "del" ? rep.ed.slice(0, -1) : (rep.ed + k).replace(/^0+/, "").slice(0, 3); const n = document.querySelector("#rep .rep-n"), v = rep.ed || String(rep.best), set = document.querySelector('#rep [data-action="rep-best"][data-v="set"]'); n.textContent = v; n.className = "rep-n num w" + v.length + (rep.ed ? "" : " dim"); set.disabled = !rep.ed; }
+  function typedKey(k) { rep.td = k === "del" ? (rep.td || "").slice(0, -1) : ((rep.td || "") + k).replace(/^0+/, "").slice(0, rep.hold ? 4 : 3); repShowOff(); rep.n = Math.min(+rep.td || 0, rep.hold ? 3599 : 999); repNums(); }
+  function bestKey(k) { if (rep && rep.typed && rep.ph === "done") { typedKey(k); return; } if (!rep || rep.ed == null) return; rep.ed = k === "del" ? rep.ed.slice(0, -1) : (rep.ed + k).replace(/^0+/, "").slice(0, 3); const n = document.querySelector("#rep .rep-n"), v = rep.ed || String(rep.best), set = document.querySelector('#rep [data-action="rep-best"][data-v="set"]'); n.textContent = v; n.className = "rep-n num w" + v.length + (rep.ed ? "" : " dim"); set.disabled = !rep.ed; }
   function bestEnd(how) { // "set" what's typed, "real" your own again, or as it was
     if (!rep || rep.ed == null || (how === "set" && !rep.ed)) return; const x = rep, n = how === "set" ? +x.ed : how === "real" ? x.real : 0, at = document.querySelector("#rep .rep-n").getBoundingClientRect(); x.ed = null; x.t0 = Date.now();
     if (n) { x.best = n; trackSet(x, n); x.beat = isBest(); fxNext(String(n + 1)); feel("drop"); } repDraw(); bestFly(at, "#rep .rep-bst b");
@@ -16001,7 +16008,10 @@ window.SND = (function () {
       foot = rep.hf ? HF_BAR : rep.kind === "jump" ? "" : rep.mv ? '<button class="rep-k' + (rep.kind === "push" ? "" : " lg") + '" data-action="rep-done">Done</button>' : H ? '<button class="rep-k" data-action="rep-done">Stop</button>' : rep.flat < 0 && rep.n ? '<button class="rep-k" data-action="rep-done">Done</button>' : ""; // a phone that can't tell it's been picked up
     } else {
       stack = repStack(); mark = repMark(); main = big(repNow());
-      foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Use timer" : "Count instead") : H || rep.kind === "jump" ? "Start over" : "Keep counting") + "</button>");
+      if (rep.typed && rep.kind !== "jump") { // a pad to type it on; until something's typed it's what you did last
+        const key = (k, t, l) => '<button class="rep-k dk" data-action="rep-key" data-k="' + k + '"' + (l ? ' aria-label="' + l + '"' : "") + ">" + (t || k) + "</button>";
+        foot = '<div class="rep-pad" role="group" aria-label="Number pad">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => key(k)).join("") + key("del", NP_DEL, "Delete") + key(0) + '<button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save</button></div>" + (canKind(rep.kind) ? '<button class="rep-no" data-action="rep-go">' + (H ? "Use timer" : "Count instead") + "</button>" : "");
+      } else foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Use timer" : "Count instead") : H || rep.kind === "jump" ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
     o.querySelector(".rep-top").innerHTML = "<span>" + (rep.test ? testTop() : rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>" + (rep.hf ? hfName() : "Set " + rep.set) + "</small>")) + "</span>" + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
@@ -18102,7 +18112,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "rw-pick": if (rw) { rw.pick = !rw.pick; drawRow(); } break;
       case "row-log": {
         const d = el.dataset.d, st = +el.dataset.start || 0, x = rowsAll().find((e) => !e.typed && e.d === d && (+e.start || 0) === st);
-        rowOpen(x ? { d, start: st || null, water: x.water } : { d, start: st || null, water: false });
+        rowOpen(x ? { d, start: st || null, water: x.water, m: x.m } : { d, start: st || null, water: false });
         break;
       }
       case "rw-where": if (rw) { rw.water = el.dataset.v === "1"; drawRow(); } break;
