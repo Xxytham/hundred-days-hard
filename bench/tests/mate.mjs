@@ -63,7 +63,7 @@ S.together = async () => {
   ok("both train: the bar is on both phones", await wait(b, () => !document.querySelector("#mate").hidden && /Alex/.test(document.querySelector("#mate").innerText), null, 14000)); await snap(a, "2-both");
   await tick(b, 2); ok("their sets are here within seconds", await wait(a, () => (document.querySelector("#mate canvas")._b.sides[1] || []).length >= 3, null, 8000), await plates(a));
   // Then the rest, counting by itself
-  ok("then the rest runs", await wait(a, () => /Rest \d+:\d\d Dad Rest \d+:\d\d/.test(document.querySelector("#mate").innerText.replace(/\s+/g, " ")), null, 9000), await text(a, "#mate"));
+  ok("then their rest runs; yours is in the log already", await wait(a, () => /^1 set Dad Rest \d+:\d\d/.test(document.querySelector("#mate").innerText.replace(/\s+/g, " ")), null, 9000), await text(a, "#mate"));
   // Search, with the bar still there
   await act(a, '[data-action="wl-menu"]'); await act(a, '[data-action="wl-add-open"]'); await nap(a, 200); await a.page.fill("#wl5-add-in", "pre").catch(() => {}); await nap(a, 200); await snap(a, "3-search"); const f = await a.page.evaluate(() => { const i = document.querySelector("#wl5-add-in"), r = i && i.getBoundingClientRect(); return r ? [r.top, document.querySelector("#mate").getBoundingClientRect().bottom, document.querySelectorAll(".wl5-sg").length] : null; }); ok("the search is under the bar, with its matches", f && f[0] >= f[1] && f[2] > 1, f); await a.page.evaluate(() => { document.activeElement.blur(); window.__appBack(); }); await nap(a, 200);
   // A new best of theirs: in the bar, nothing full screen

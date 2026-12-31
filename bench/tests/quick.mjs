@@ -32,7 +32,7 @@ await Promise.all(which.map(async (k) => {
       await p.evaluate(() => { __s.flat = 0; }); await p.waitForTimeout(2300); await shot("done"); w = await wide(); ok(k + " nothing past the edge when done", !w.length, w);
       await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
     } else {
-      ok(k + " touch for each, or type it", /Start[\s\S]*Type it in/.test(await txt()), await txt()); await p.click('[data-action="rep-type"]'); await p.waitForTimeout(250); ok(k + " the number, from the last best", /Save 8 reps/.test(await txt()), await txt()); await p.click('[data-action="rep-step"][data-d="1"]'); await p.waitForTimeout(150); await shot("typed"); await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
+      ok(k + " touch for each, or type it", /Start[\s\S]*Type it in/.test(await txt()), await txt()); await p.click('[data-action="rep-type"]'); await p.waitForTimeout(250); ok(k + " the number, from the last best", /^Push-ups\s+8\s[\s\S]*Save/.test(await txt()), await txt()); await p.click('[data-action="rep-key"][data-k="9"]'); await p.waitForTimeout(150); await shot("typed"); await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
     }
     await shot("saved"); const q = await quick(); ok(k + " one set kept", q.length === 1 && q[0].n === 9 && !!q[0].auto === !x.web, q);
     ok(k + " no workout made", k === "mon" || !(await today()).workout);
@@ -40,10 +40,9 @@ await Promise.all(which.map(async (k) => {
     await p.waitForTimeout(1500); const s1 = await score(); if (k === "mon") ok("a new best on the fly is worth 5", +s1 === +s0 + 5, [s0, s1]); else ok(k + " the week's two bests are used up", s1 === s0, [s0, s1]);
     // a second one, from the shortcut, typed, closed, then Undo
     await p.evaluate(() => window.__shortcut("pushups")); await p.waitForTimeout(400); const ty = await p.$('[data-action="rep-type"]'); if (ty) await ty.click(); await p.waitForTimeout(200);
-    ok(k + " starts from the last set", /Save 9 reps/.test(await txt()), await txt()); await shot("type");
-    await p.dispatchEvent('[data-action="rep-step"][data-d="-1"]', "pointerdown"); await p.waitForTimeout(900); await p.dispatchEvent("#rep", "pointerup"); await p.waitForTimeout(100);
-    const held = await txt(); ok(k + " holding − repeats", !/Save [89] reps/.test(held), held);
-    await p.click('[data-action="rep-step"][data-d="1"]'); await p.waitForTimeout(100); await p.click('[data-action="rep-close"]'); await p.waitForTimeout(500); ok(k + " closed", !(await p.$("#rep")));
+    ok(k + " starts from the last set", /^Push-ups\s+9\s[\s\S]*Save/.test(await txt()), await txt()); await shot("type");
+    for (const x of ["1", "2", "del", "4"]) await p.click('[data-action="rep-key"][data-k="' + x + '"]'); await p.waitForTimeout(150); ok(k + " typed: 14", /\s14\s+New best\s+\+5\s/.test(await txt()), await txt());
+    await p.click('[data-action="rep-close"]'); await p.waitForTimeout(500); ok(k + " closed", !(await p.$("#rep")));
     await undo(); await p.waitForTimeout(400); ok(k + " Undo keeps it", (await quick()).length === 2, await quick());
     await p.click('.tab[data-tab="history"]'); await p.waitForTimeout(600); await shot("hist"); await p.click('.hg[data-k="pushups"]'); await p.waitForTimeout(500); await shot("page");
     ok(k + " two sets listed", (await p.$$(".row-t.pu")).length === 2); w = await wide(); ok(k + " nothing past the edge on its page", !w.length, w);
