@@ -1937,6 +1937,8 @@ html.big .wl-rest span { display: none; }
 .pl-n:has(small) { padding: 11px 0 12px; } .pl-n small { display: block; margin-top: 3px; font-size: 15px; font-weight: 500; color: var(--dim); }
 .ss { display: flex; margin: 2px 0 18px; } .ss-b { flex: 1 1 0; min-width: 0; min-height: 64px; padding: 11px 12px 12px; display: grid; align-content: space-between; gap: 9px; border: 0; background: var(--w1); color: var(--ink); text-align: left; font: inherit; } .ss-b.on { background: var(--k); color: var(--kt); }
 .ss-b b { font-size: 17px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; } .ss-b span { display: flex; gap: 4px; align-self: end; } .ss-b span i { flex: 1; height: 4px; background: var(--w2); } .ss-b.on span i { background: var(--k3); } .ss-b span i.on, .ss-b.on span i.on { background: var(--red); } .ss-j { flex: none; align-self: center; width: 22px; height: 2px; background: var(--ink); }
+.cd-ks { margin-top: 18px; } .cd-ks .rm-d button { font-size: min(17px, 4.7vw / var(--tz, 1)); } .cd-fs { display: grid; align-items: end; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 22px; } .cd-f { min-width: 0; padding: 0 0 8px; border: 0; border-bottom: 2px solid var(--hair); background: none; color: var(--dim); text-align: left; font: inherit; } .cd-f.on { border-color: var(--blue); }
+.cd-f small { display: block; font-size: 15px; } .cd-f span { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; font-size: 17px; } .cd-f b { font: 900 min(50px, 15vw / var(--tz, 1))/1 var(--font-display); font-variant-numeric: lining-nums; color: var(--ink); } .cd-f.no b { color: var(--dim); opacity: 0.45; } .cd-few { margin: 14px 0 0; font-size: 16px; color: var(--dim); } .cd-del { width: 100%; margin-top: 20px; } .wl5-key.all { grid-column: span 3; }
 .sw-b { margin-left: -12px; } .sw-b svg { fill: none; stroke: currentColor; stroke-width: 2.2; } .sw-h { margin: 18px 0 4px; font-size: 16px; color: var(--dim); } .sw-l button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 62px; padding: 9px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font: inherit; } .sw-l button:first-child { border-top: 0; } .sw-l button:active { background: var(--press); } .sw-l b { display: block; font-size: 18px; font-weight: 650; line-height: 1.2; } .sw-l small { display: block; margin-top: 3px; font-size: 15px; color: var(--dim); } .sw-l i { flex: none; font-style: normal; font-size: 15px; color: var(--dim); } .sw-l .sw-o b { color: var(--dim); }
 .sw-k svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; } .pl-sw { flex: none; width: 44px; min-height: 44px; margin-right: -10px; display: grid; place-items: center; border: 0; background: none; color: var(--dim); } .pl-sw svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 .wl5-sg { min-height: 50px; border: 0; border-top: 1px solid var(--w3); background: none; padding: 0 2px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); }
@@ -4600,6 +4602,9 @@ window.SND = (function () {
     // Rowing times you typed (v1.6): keep only whole ones
     if (Array.isArray(day.rows)) { day.rows = day.rows.filter((r) => r && +r.m > 0 && +r.sec > 0).map((r) => Object.assign({ id: String(r.id || Math.random().toString(36).slice(2, 10)), m: +r.m, sec: +r.sec }, r.water ? { water: true } : {}, r.iv ? { iv: true } : {}, r.src ? { src: String(r.src) } : {}, r.c2 ? { c2: String(r.c2) } : {}, r.ses ? { ses: +r.ses } : {})); if (!day.rows.length) delete day.rows; }
     else delete day.rows;
+    // Cardio written down by hand (v1.33): what, minutes, how hard (1 to 3), miles if known
+    if (Array.isArray(day.cardio)) { day.cardio = day.cardio.filter((c) => c && +c.min > 0).map((c) => Object.assign({ id: String(c.id || Math.random().toString(36).slice(2, 10)), k: /^(run|walk|bike|swim|ell|other)$/.test(c.k) ? c.k : "other", min: Math.min(600, Math.round(+c.min)) || 1, hard: +c.hard === 1 || +c.hard === 3 ? +c.hard : 2 }, +c.m > 0 ? { m: Math.min(500, +c.m) } : {}, +c.at > 0 ? { at: +c.at } : {})); if (!day.cardio.length) delete day.cardio; }
+    else delete day.cardio;
     // Push-up sets logged on the fly, outside a workout (v1.9)
     day.pushups = (Array.isArray(day.pushups) ? day.pushups : []).filter((x) => x && +x.n > 0).map((x) => Object.assign({ id: String(x.id || Math.random().toString(36).slice(2, 10)), n: Math.round(+x.n), at: +x.at || 0 }, x.auto ? { auto: true } : {}));
     if (!day.pushups.length) delete day.pushups;
@@ -4807,7 +4812,7 @@ window.SND = (function () {
   const workoutsTarget = (st) => Math.max(1, Math.round(+(st || S()).workoutsTarget) || 1);
   function workoutParts(day, st) {
     const ses = ((day && day.health && day.health.sessions) || []).filter((x) => x.min >= 10);
-    const strength = ses.filter((x) => x.strength), cardio = ses.filter((x) => !x.strength && walkCounts(x)).concat(typedRows(day));
+    const strength = ses.filter((x) => x.strength), cardio = ses.filter((x) => !x.strength && walkCounts(x)).concat(typedRows(day), handCardio(day));
     const app = partsOn(day, true).length, t = workoutsTarget(st);
     const count = t === 1 ? Math.min(1, app + cardio.length) : Math.min(t, app + Math.min(cardio.length, t - 1)); // a second lift counts like cardio does
     return { count, ses, strength, cardio, app };
@@ -4818,7 +4823,7 @@ window.SND = (function () {
   function workoutNames(day, st) {
     const p = workoutParts(day, st), names = [], t = workoutsTarget(st);
     partsOn(day, true).forEach((w, i) => names.push(dayNm(w.type) + (p.strength[i] ? " " + p.strength[i].min + " min" : "")));
-    p.cardio.forEach((x) => names.push(x.name + " " + (x.walk ? (Math.round(walkMiles(x) * 10) / 10) + " mi" : x.min + " min")));
+    p.cardio.forEach((x) => names.push(x.name + " " + (x.walk && !(x.typed && x.miles == null) ? (Math.round(walkMiles(x) * 10) / 10) + " mi" : x.min + " min")));
     if (t > 1 && p.count < t) {
       const cardioLeft = Math.max(0, t - Math.max(1, p.app) - p.cardio.length); // once something's lifted, another lift would do as well: "1 of 2" beside it says it
       const need = (p.app ? [] : [liftNames()]).concat(cardioLeft ? [cardioLeft > 1 ? cardioLeft + " cardio" : "cardio"] : []);
@@ -4829,7 +4834,6 @@ window.SND = (function () {
   }
   const workoutRule = () => {
     const t = workoutsTarget();
-    if (!bridge) return t === 1 ? "One lift." : "One lift. Tick it yourself after cardio."; // no watch to say so
     return (t === 1 ? "One lift or one cardio." : "One lift and " + (t === 2 ? "one" : t - 1) + " cardio, or another lift.") + " A mile walk counts." + (restDays().length ? " On rest days, cardio is enough." : "");
   };
   const METRICS = {
@@ -4852,7 +4856,7 @@ window.SND = (function () {
   }
   function setWeight(day, w) { day.weight = w || null; if (w) day.weightUnit = S().unit; else delete day.weightUnit; }
   function setUnit(u) { const s = S(); if (u !== s.unit && !s.weighUnit) s.weighUnit = s.unit; s.unit = u; }
-  const isLogged = (day) => !!day && (day.kcal != null || day.protein != null || !!day.workout || !!day.weight || [day.pushups, day.moves, day.rows].some((l) => Array.isArray(l) && l.length > 0) || Object.values(day.habits || {}).some(Boolean));
+  const isLogged = (day) => !!day && (day.kcal != null || day.protein != null || !!day.workout || !!day.weight || [day.pushups, day.moves, day.rows, day.cardio].some((l) => Array.isArray(l) && l.length > 0) || Object.values(day.habits || {}).some(Boolean));
   const hasAnyData = () => Object.values(state.days).some(isLogged) || state.goals.updatedAt > 0;
   const docBody = (id) => (id === "settings" ? state.settings : id === "goals" ? state.goals : state.days[id]);
 
@@ -5129,7 +5133,7 @@ window.SND = (function () {
   }
 
   // Something you did or typed that day, not just what the watch sent
-  const byHand = (d) => !!d && (!!d.workout || (d.kcal != null && d.kcalSrc !== "health") || [d.pushups, d.moves, d.rows].some((l) => Array.isArray(l) && l.length > 0) || Object.keys(d.habits || {}).some((k) => d.habits[k] && !(d.autoTicks || {})[k] && !METRICS[k] && k !== "protein"));
+  const byHand = (d) => !!d && (!!d.workout || (d.kcal != null && d.kcalSrc !== "health") || [d.pushups, d.moves, d.rows, d.cardio].some((l) => Array.isArray(l) && l.length > 0) || Object.keys(d.habits || {}).some((k) => d.habits[k] && !(d.autoTicks || {})[k] && !METRICS[k] && k !== "protein"));
   // A backup's day over one that only the watch has filled in here: a phone set up and synced before its backup was found
   // has every day already, newer than the backup's, with nothing you did in it. The watch's numbers here stay.
   function overWatch(mine, d) {
@@ -5156,7 +5160,7 @@ window.SND = (function () {
   const canon = (v) => JSON.stringify(v == null ? null : v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().filter((y) => x[y] != null).map((y) => [y, x[y]])) : x));
   const same = (a, b) => canon(a) === canon(b), twin = (x) => JSON.parse(JSON.stringify(x));
   const bare = (d) => { if (!d) return null; const o = { ...d }; delete o.health; delete o.updatedAt; return o; };
-  const setsDone = (w) => w.exercises.reduce((n, e) => n + e.setList.filter(isDone).length, 0), LISTS = ["pushups", "moves", "rows"], FOOD = ["kcal", "protein", "kcalSrc"], WEIGHED = ["weight", "weightUnit"];
+  const setsDone = (w) => w.exercises.reduce((n, e) => n + e.setList.filter(isDone).length, 0), LISTS = ["pushups", "moves", "rows", "cardio"], FOOD = ["kcal", "protein", "kcalSrc"], WEIGHED = ["weight", "weightUnit"];
   const byAt = (d) => new Map(partsOn(d).map((w) => [partAt(w), w])), byId = (l) => new Map((l || []).map((q) => [q.id, q]));
   const ownKeys = new Set(["health", "updatedAt", "workout", "also", "habits", "autoTicks"].concat(LISTS, FOOD, WEIGHED));
   const pick = (d, k) => k.map((x) => (d[x] == null ? null : d[x])), give = (d, x, k) => k.forEach((y) => { if (x[y] == null && y !== "kcal" && y !== "protein" && y !== "kcalSrc" && y !== "weight") delete d[y]; else d[y] = x[y] == null ? null : x[y]; });
@@ -6863,7 +6867,7 @@ window.SND = (function () {
     if (w) return { ...o, k: o.k + " stop", t: esc(w.t), s: esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s || ""), low: true, b: (w.b && w.who !== "cancelled" ? [["open-stop", esc(w.b)], w.also ? ["open-blocker", "Auto Blocker", 1] : ["get-update", "Try again", 1]] : [["get-update", "Try again"]].concat(w.b ? [["open-stop", "Auto Blocker", 1]] : [])) };
     if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" || upd.back ? "Installing " + what : "Tap Update on Android's prompt", s: st === "installing" || upd.back ? "The app closes. Open it again" : "" };
     if (st === "failed") return { ...o, t: "Couldn't download it just now", b: [["get-update", "Try again"]] };
-    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: updInfo.page ? "Goes in when you leave the app" : updInfo.ready ? "Installs once you lock your phone" : "Updates by itself", b: [["get-update", "Update now"]], low: long, x: true };
+    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: updInfo.page ? "Goes in when you leave the app" : "Goes in with one tap" /* an install may ask, so it's never promised to go in by itself */, b: [["get-update", "Update now"]], low: long, x: true };
     return { ...o, t: what + " <span>is ready</span>", s: esc(updateAbout), b: [["get-update", "Update"]], low: long };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
@@ -9090,11 +9094,13 @@ window.SND = (function () {
   // minutes working (from half your highest rate) and, of those, hard ones (from 70%, both as the heart associations count them).
   const heartTop = () => { const a = meAgeNow(); return a >= 10 && a <= 100 ? 208 - 0.7 * a : 186; };
   const liftMins = (w) => { const m = w.startedAt && w.savedAt ? (w.savedAt - w.startedAt) / 60000 : 0; return m > 0 && m <= 300 ? m : 0; };
+  const HARD_AS = [1, 0.75, 1, 1.35], HARD = ["", "Easy", "Steady", "Hard"];
   function dayWork(d) {
     const x = state.days[d]; if (!x) return null; const P = workoutParts(x, { workoutsTarget: 1 }), lifts = partsOn(x, true).filter((w) => w.exercises.length), ses = P.strength.concat(P.cardio.filter((q) => !lifts.length || !q.walk)); if (!lifts.length && !ses.length) return null;
     const o = { lift: lifts.length > 0, kind: lifts.length ? lifts.map((w) => w.type).sort().join() : ses.slice().sort((a, b) => b.min - a.min)[0].name, min: 0, kg: lifts.reduce((a, w) => a + movedW(w.exercises), 0), work: 0, hard: 0, seen: 0, left: null, sets: lifts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e).filter((q) => q.kind !== "warm").length, 0), 0) };
     const rated = lifts.flatMap((w) => w.exercises.flatMap((e) => (isIso(e.name) ? [] : workSets(e).filter((q) => q.kind !== "warm" && (q.rir != null || q.kind === "fail"))))); if (rated.length > 2) o.left = rated.reduce((a, q) => a + (q.kind === "fail" ? 0 : Math.min(4, q.rir)), 0) / rated.length; // reps left, as the breakdown says it
     o.min = Math.max(lifts.reduce((a, w) => a + liftMins(w), 0), P.strength.reduce((a, q) => a + q.min, 0)) + ses.reduce((a, q) => a + (q.strength ? 0 : q.min), 0); // the watch and the log time the same lifts. A walk that day has nothing to do with them
+    o.load = ses.reduce((a, q) => a + (q.hard ? q.min * (HARD_AS[q.hard] - 1) : 0), o.min); o.felt = Math.max(0, ...ses.map((q) => q.hard || 0)); // written down by hand: how hard it was makes the minutes worth less or more
     const top = heartTop(), over = (b, at) => Math.max(0, Math.min(1, (b + 10 - at) / 10)); // of the ten beats from b, how much is over it
     ses.forEach((q) => { const b = q.bpm && typeof q.bpm === "object" ? q.bpm : {}; Object.keys(b).forEach((k) => { const m = Math.max(0, Math.min(300, +b[k] || 0)); o.seen += m; o.work += m * over(+k, top * 0.5); o.hard += m * over(+k, top * 0.7); }); });
     return o;
@@ -9116,7 +9122,7 @@ window.SND = (function () {
       return { p: pts(long(f(x), u ? u.of(f) : EFF_NEW)), by: "heart", rows: [["Heart rate up", Math.round(x.work), w((q) => q.work), "min"], ["Heart rate high", Math.round(x.hard), w((q) => q.hard), "min"]] };
     }
     const r = [], rows = [], by = (f) => usualWork(d, x, f), timed = (q) => q.min >= EFF_MIN || !q.lift; // a few minutes, with all that was lifted: written down afterwards, so the time says nothing
-    if (x.min > 0 && timed(x)) { const u = by((q) => (timed(q) ? q.min : 0)), v = u ? u.of((q) => q.min) : null; r.push(long(x.min, v == null ? EFF_NEW : v)); rows.push(["Time", Math.round(x.min), v == null ? null : Math.round(v), "min"]); }
+    if (x.min > 0 && timed(x)) { const u = by((q) => (timed(q) ? q.load : 0)), v = u ? u.of((q) => q.min) : null; r.push(long(x.load, u ? u.of((q) => q.load) : EFF_NEW)); rows.push(["Time", Math.round(x.min), v == null ? null : Math.round(v), "min"]); if (x.felt) rows.push(["How hard", HARD[x.felt], null, ""]); }
     if (x.kg > 0) { const u = by((q) => q.kg), v = u ? u.of((q) => q.kg) : null; if (v) r.push(cap(x.kg / v)); rows.push(["Weight moved", Math.round(x.kg), v == null ? null : Math.round(v), S().unit]); }
     if (x.left != null) { const u = by((q) => (q.left == null ? 0 : 5 - q.left)), v = u ? 5 - u.of((q) => 5 - q.left) : null; if (v != null) r.push(cap((8 - x.left) / (8 - v))); rows.push(["Reps left", Math.round(x.left * 10) / 10, v == null ? null : Math.round(v * 10) / 10, ""]); } // two fewer left than usual is about a third harder
     if (!r.length && x.sets > 0) { const u = by((q) => q.sets), v = u ? u.of((q) => q.sets) : null; if (v) r.push(cap(x.sets / v)); rows.push(["Sets", x.sets, v == null ? null : Math.round(v), ""]); } // without a weight, and written down afterwards: as many sets as usual
@@ -11889,6 +11895,50 @@ window.SND = (function () {
     return (day && Array.isArray(day.rows) ? day.rows : []).filter((r) => +r.sec >= 600).map((r) => ({ name: "Rowing", min: Math.round(r.sec / 60), typed: true }));
   }
 
+  // ---------- cardio by hand (v1.33) ----------
+  // For a day, or a person, without a watch. It counts like the watch's: for the workout task from 10 minutes, a walk from a mile
+  // (20 minutes, if no distance is given), and for the points by its time and how hard it was
+  function cardioKinds() { return { run: ["Run", "Running"], walk: ["Walk", "Walking"], bike: ["Bike", "Biking"], swim: ["Swim", "Swimming"], ell: ["Elliptical", "Elliptical"], other: ["Other", "Cardio"] }; } // a function: handCardio() runs while the days are read in. The second name is the watch's
+  const CARDIO = cardioKinds();
+  function handCardio(day) {
+    const l = day && Array.isArray(day.cardio) ? day.cardio : []; if (!l.length) return []; const ses = (day.health && day.health.sessions) || [], K = cardioKinds();
+    return l.map((c) => ({ name: (K[c.k] || K.other)[1], min: c.min, hard: c.hard, typed: true, id: c.id, miles: c.m || null, ...(c.k === "walk" ? { walk: true, steps: c.min * 100 } : {}) })).filter((c) => c.min >= 10 && walkCounts(c) && !ses.some((x) => x.name === c.name && Math.abs(x.min - c.min) <= Math.max(5, c.min / 4))); // the watch had the same one
+  }
+  let cd = null; // { id: the one being changed, d, k, min, m: as typed, hard, f: "min" or "m", as: not typed over yet }
+  const cdLast = (k) => { const ds = Object.keys(state.days).sort(); for (let i = ds.length - 1, n = 0; i >= 0 && n < 120; i--, n++) { const l = state.days[ds[i]].cardio, c = Array.isArray(l) && l.slice().reverse().find((x) => !k || x.k === k); if (c) return c; } return null; };
+  function cardioOpen(id) {
+    const c = id && (peekDay(viewDate).cardio || []).find((x) => x.id === id), was = c || cdLast();
+    cd = { id: c ? c.id : "", d: viewDate, k: was ? was.k : "run", min: was ? String(was.min) : "", m: c && c.m ? String(c.m) : "", hard: was ? was.hard : 2, f: "min", as: true };
+    trayGo(false); sheetMode = "cardio"; sheet.classList.add("tall", "world", "light"); sheet.hidden = backdrop.hidden = false; cardioDraw(); sheet.scrollTop = 0;
+  }
+  function cardioDraw() {
+    const key = (k, inner, cls, lab) => '<button class="wl5-key' + (cls ? " " + cls : "") + '" data-action="cd-key" data-k="' + k + '"' + (lab ? ' aria-label="' + lab + '"' : "") + ">" + (inner || k) + "</button>", pick = (l, on, act) => '<div class="rm-d" role="group">' + l.map(([k, n]) => '<button data-action="' + act + '" data-k="' + k + '" aria-pressed="' + (String(k) === String(on)) + '">' + n + "</button>").join("") + "</div>";
+    const field = (f, name, unit) => '<button class="cd-f' + (cd.f === f ? " on" : "") + (cd[f] ? "" : " no") + '" data-action="cd-field" data-k="' + f + '"><small>' + name + '</small><span><b class="num">' + (cd[f] || "0") + "</b>" + unit + "</span></button>", n = +cd.min, few = n > 0 && !handCardio({ cardio: [{ ...cd, min: n, m: +cd.m || 0 }] }).length;
+    sheet.innerHTML = '<div class="sheet-inner ws wl cd"><div class="ws-head wl-head"><div class="wl-ttl"><h2>Cardio</h2>' + (cd.d === todayISO() ? "" : '<span class="meta">' + esc(fmtDate(cd.d, { weekday: "long", month: "long", day: "numeric" })) + "</span>") + "</div>" + WS_X + "</div>" +
+      '<div class="cd-ks">' + pick(Object.keys(CARDIO).map((k) => [k, CARDIO[k][0]]), cd.k, "cd-kind") + "</div>" +
+      '<div class="cd-fs">' + field("min", "Time", "min") + field("m", "Distance, optional", "mi") + "</div>" + '<p class="rm-l">How hard</p>' + pick([1, 2, 3].map((i) => [i, HARD[i]]), cd.hard, "cd-hard") +
+      (few ? '<p class="cd-few">Counts from ' + (cd.k === "walk" ? "a mile, or 20 minutes" : "10 minutes") + "</p>" : "") + (cd.id ? '<button class="wl-key tone cd-del" data-action="cd-del">Delete</button>' : "") +
+      '<div class="sheet-foot wl-foot"><div class="wl5-pad"><div class="wl5-keys">' + [1, 2, 3].map((x) => key(x)).join("") + key("del", NP_DEL, "fn", "Delete digit") + [4, 5, 6].map((x) => key(x)).join("") + key("next", cd.f === "min" ? "Distance" : "Time", "fn sw") + [7, 8, 9].map((x) => key(x)).join("") +
+      '<button class="wl5-key log" data-action="cd-save">' + WL_IC.check + "Save</button>" + (cd.f === "m" ? key(".", ".", "", "Point") + key(0, "0", "wide") : key(0, "0", "all")) + "</div></div></div></div>";
+  }
+  function cdKey(k) {
+    if (k === "next") { cd.f = cd.f === "min" ? "m" : "min"; cd.as = true; cardioDraw(); return; }
+    let v = cd.as && k !== "del" ? "" : cd[cd.f]; cd.as = false;
+    if (k === "del") v = v.slice(0, -1); else if (k === ".") { if (!v.includes(".")) v = (v || "0") + "."; } else { const t = (v === "0" ? "" : v) + k; if (cd.f === "min" ? +t <= 600 : +t <= 500 && !/\.\d{3}/.test(t)) v = t; }
+    cd[cd.f] = v; cardioDraw();
+  }
+  function cdSave() {
+    const min = Math.round(+cd.min), m = Math.round((+cd.m || 0) * 100) / 100, d = cd.d, day = getDay(d); if (!(min > 0)) { cd.f = "min"; cardioDraw(); toast("How many minutes?"); return; }
+    const c = { id: cd.id || uid(), k: cd.k, min, hard: cd.hard, ...(m > 0 ? { m } : {}), at: Date.now() }, i = (day.cardio || []).findIndex((x) => x.id === c.id), was = i >= 0 ? day.cardio[i] : null; if (was && was.at) c.at = was.at;
+    day.cardio = was ? day.cardio.map((x) => (x === was ? c : x)) : (day.cardio || []).concat([c]); autoMetricHabits(day, d); save(d); buzz("confirm"); cd = null; closeSheet(); render(true);
+    toast(CARDIO[c.k][1] + ", " + min + " min" + (was ? "" : " saved"), was ? null : () => cdDrop(d, c.id));
+  }
+  function cdDrop(d, id) { const day = getDay(d), c = (day.cardio || []).find((x) => x.id === id); if (!c) return null; day.cardio = day.cardio.filter((x) => x !== c); if (!day.cardio.length) delete day.cardio; autoMetricHabits(day, d); save(d); render(true); return c; }
+  function cdDel() {
+    const d = cd.d, c = cdDrop(d, cd.id); cd = null; closeSheet(); render(true); if (!c) return; buzz("tick");
+    toast(CARDIO[c.k][1] + " deleted", () => { const day = getDay(d); day.cardio = (day.cardio || []).concat([c]); autoMetricHabits(day, d); save(d); render(true); });
+  }
+
   // ---------- The TNTyler: everything eaten since day 1, in perspective (v0.31) ----------
   // A food calorie (kcal) is 4.184 kJ: the energy of 1 g of TNT (that's how a ton of TNT is defined) and what warms 1 L of
   // water by 1 °C. A kettle is 1.7 L brought from 15 °C tap water to the boil (85 kcal a liter, 144.5 a kettle), a bathtub
@@ -13357,7 +13407,7 @@ window.SND = (function () {
       (n || P.goals ? '<button class="btn wide" data-action="rb-add">' + (add || (n && !P.newer) ? "Add what's missing" : "Take newer " + (n ? n === 1 ? "day" : "days" : "goals")) + "</button>" : "") +
       '<button class="btn wide secondary" data-action="rb-back">Go back to ' + esc(date) + "</button>" + (lose ? '<p class="rb-lose num">Going back ' + lose + "</p>" : "") + '<button class="btn wide rb-no" data-action="rb-no">Cancel</button></div>';
   }
-  const handOf = (d) => JSON.stringify([d.workout || 0, d.also || 0, Object.keys(d.habits || {}).filter((k) => d.habits[k]).sort(), d.weight || 0, d.kcalSrc === "manual" ? d.kcal : 0, d.pushups || 0, d.moves || 0, d.rows || 0]); // what you did or typed that day
+  const handOf = (d) => JSON.stringify([d.workout || 0, d.also || 0, Object.keys(d.habits || {}).filter((k) => d.habits[k]).sort(), d.weight || 0, d.kcalSrc === "manual" ? d.kcal : 0, d.pushups || 0, d.moves || 0, d.rows || 0, d.cardio || 0]); // what you did or typed that day
   // Under the switch: what Android will ask, or how the last copy went
   const driveSays = (d) => { const t = !d || !d.on ? "Android asks where once. Pick Drive." : d.err ? "Not saved since " + fmtWhen(d.err) + ". Switch it off and on, then pick Drive" : !d.far ? "That's on this phone. Switch it off and on, then pick Drive" : d.at ? "Saved in " + (d.where || "the place you picked") + " " + fmtWhen(d.at) : "Saving"; return '<p class="bk-d num' + (d && d.on && (d.err || !d.far) ? " warn" : "") + '">' + esc(t) + "</p>"; };
   window.__keepPicked = (ok) => { if (!ok) toast("Can't save there"); else { if (hasAnyData()) backupNow(); } if (view === "settings") render(true); };
@@ -14005,6 +14055,7 @@ window.SND = (function () {
     const nm = (x) => (x.type === "other" ? "Workout" : dayNm(x.type)), parts = prac ? [] : partsOn(peekDay(viewDate), true);
     if (w && !w.saved) h += row("now-lift", nm(w), w.exercises.filter(exFinished).length + " of " + w.exercises.length, "go");
     parts.forEach((x) => { h += w.saved ? row("now-lift", nm(x), "Done", "", "", partAt(x)) : '<div class="tr-row"><b>' + nm(x) + "</b><small>Done</small></div>"; });
+    if (!prac) (peekDay(viewDate).cardio || []).forEach((c) => { h += row("cardio-open", CARDIO[c.k][1], c.min + " min", "", "", c.id); });
     if (!w && plan === "rest" && !prac) {
       const nx = plannedFor(addDays(viewDate, 1)), wt = tasksFor(viewDate).some((x) => x.id === "workout");
       h += note("Rest day." + (wt ? " A mile walk or any cardio counts." : "") + (nx && nx !== "rest" ? " Tomorrow is " + dayNm(nx) + "." : ""));
@@ -14012,7 +14063,7 @@ window.SND = (function () {
     if (!w || w.saved) dayTypes().filter((t) => !parts.some((x) => x.type === t.id)).forEach((t) => { const last = lastSession(t.id, viewDate), mine = plan === t.id && !prac, go = !prac && now && !w && (last || readyDay(t.id)) && (plan ? mine : t.id === next); h += (go ? '<div class="tr-go">' : "") + row(prac ? "practice-start" : "start-workout", t.name, prac ? "Practice" : mine ? (now ? "Today" : "That day's plan") : last ? agoTxt(last.date) : "First time", mine ? "due" : "", t.id) + (go ? '<button class="tr-st" data-action="start-now" data-type="' + t.id + '" aria-label="Start ' + esc(t.name) + '">Start</button></div>' : ""); });
     const fresh = !prac && !savedSessions().length, rm = '<button class="tr-row fab-row" data-action="ready-open"><b>Ready-made</b><small>' + (fresh && !S().ready ? "New to lifting?" : "") + "</small></button>";
     if (fresh && !S().ready && now && S().code !== "Ryans") h = h.replace('<button class="tr-row"', rm + '<button class="tr-row"');
-    if (rowOn() && !prac) h += row("row-open", "Rowing", "", "fab-row");
+    if (rowOn() && !prac) h += row("row-open", "Rowing", "", "fab-row"); if (!prac) h += row("cardio-open", "Cardio", "", "fab-row");
     if (now && !prac && S().code !== "Ryans" && !(fresh && !S().ready)) h += rm;
     return '<div class="tr-in' + (splitKey() === "full" ? " sm" : "") + '">' + h + "</div>"; // "Full body A" and a Start beside it
   }
@@ -14176,7 +14227,7 @@ window.SND = (function () {
   // What it was worth on the Leaderboard, and why (v1.31): effort and growth, each against your own usual or last time. In the breakdown,
   // and on a page of its own from your week (lbWork())
   function pointsHTML(date, week) {
-    const { e, g } = worthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (k ? fmt(v) + " " + k : n1(v));
+    const { e, g } = worthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (typeof v === "string" ? v : k ? fmt(v) + " " + k : n1(v));
     const part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + '</em> of 15</span></div><i aria-hidden="true"><u style="width:' + ((p / 15) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
     const rows = e.rows.map(([t, v, u, k]) => "<li><span>" + t + '</span><b class="num">' + val(v, k) + '</b><small class="num">' + (u == null ? "" : "usually " + (k ? fmt(u) : n1(u))) + "</small></li>").join(""), late = date === todayISO() && e.by === "log" && heartSeen(date);
     const f = g.far, say = !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + (!g.up && g.same === g.n ? g.n + (g.n === 1 ? " lift" : " lifts") + " level with last time" : g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "")) + (g.few ? ". Full 15 needs 3 lifts" : "");
@@ -17522,7 +17573,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     };
   }
   function drawWorkout() {
-    if (sheetMode === "breakdown" || sheetMode === "row" || sheetMode === "board" || sheetMode === "ready") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
+    if (sheetMode === "breakdown" || sheetMode === "row" || sheetMode === "board" || sheetMode === "ready" || sheetMode === "cardio") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
     if (sheetMode === "plan") { if (planD) drawPlan(); return; } if (swapD) { if (findEx(swapD.id)) { swapDraw(); return; } swapD = null; }
     sheetDeferred = false;
     const w = peekDay(viewDate).workout;
@@ -18473,6 +18524,13 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         break;
       }
       case "row-open": trayGo(false); rowOpen(); break;
+      case "cardio-open": cardioOpen(el.dataset.at); break;
+      case "cd-kind": { const k = el.dataset.k, was = !cd.id && cd.as && cd.f === "min" && cdLast(k); cd.k = k; if (was) { cd.min = String(was.min); cd.hard = was.hard; } cardioDraw(); break; }
+      case "cd-hard": cd.hard = +el.dataset.k; cardioDraw(); break;
+      case "cd-field": cd.f = el.dataset.k; cd.as = true; cardioDraw(); break;
+      case "cd-key": cdKey(el.dataset.k); break;
+      case "cd-save": cdSave(); break;
+      case "cd-del": cdDel(); break;
       case "row-view": beside(main, ".row-dists", () => { rowView = el.dataset.k; render(true); }); break;
       case "row-all": rowAll = !rowAll; render(true); break;
       case "rw-key": rwKey(el.dataset.k); break;
