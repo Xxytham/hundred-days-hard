@@ -104,6 +104,7 @@ saved ../saved.mjs
 keep1 ../keep.mjs counted,tabs,test,settings,full
 keep2 ../keep.mjs monday,late,copy
 words words.mjs
+swallow swallow.mjs
 hands1 hands.mjs three,slow,late,early
 hands2 hands.mjs hand,away,lock,extra
 hands3 hands.mjs weight,fresh,best,small,calm,web
