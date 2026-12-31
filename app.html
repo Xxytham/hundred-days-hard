@@ -5190,7 +5190,7 @@ window.SND = (function () {
       const x = all[d], local = state.days[d]; if (!isLogged(x) && (local || !x.health)) return; // only what the watch saw: when there's nothing here for that day
       const watch = byHand(x) && isLogged(local) && !byHand(local); if (watch) overWatch(local, x);
       if (!local || !isLogged(local) || watch) { o.days[d] = x; return; }
-      const later = (x.updatedAt || 0) > (local.updatedAt || 0), y = later ? dayPlus(x, local) : dayPlus(local, x); if (!same(bare(y), bare(readDay(twin(local))))) o.days[d] = y;
+      const later = (x.updatedAt || 0) > (local.updatedAt || 0), y = later ? dayPlus(x, local) : dayPlus(local, x); if (!same(bare(y), bare(readDay(twin(local))))) { o.days[d] = y; if (later) o.newer = true; }
     });
     return o;
   }
@@ -5253,12 +5253,12 @@ window.SND = (function () {
     rb = { b, at: Date.now() }; if (!sheet.hidden) closeSheet(); setGo("backup"); slideIn(1);
   }
   function rbAdd(b, P) {
-    const n = Object.keys(P.days).length + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list), quiet = P.empty && !undoList().length; if (!quiet && !rbKeep("")) return;
+    const k = Object.keys(P.days).length, n = k + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list), quiet = P.empty && !undoList().length; if (!quiet && !rbKeep("")) return;
     if (P.settings) { state.settings = P.settings; save("settings", { keepStamp: true }); }
     if (P.goals) { state.goals = P.goals; save("goals", { keepStamp: true }); }
     Object.keys(P.days).forEach((d) => { state.days[d] = P.days[d]; save(d, { keepStamp: true }); });
     if (n) { S().setupDone = true; save("settings"); setupStep = 0; }
-    const more = rbWords(rbCount(state.days, state.goals.list).map((x, i) => x - had[i])), say = !n ? "" : more ? more + " back" : n + (n === 1 ? " newer day" : " newer days") + " back";
+    const more = rbWords(rbCount(state.days, state.goals.list).map((x, i) => x - had[i])), say = !n ? "" : more ? more + " back" : !k ? "Newer goals" : k + (P.newer ? (k === 1 ? " newer day" : " newer days") + " back" : (k === 1 ? " day" : " days") + " filled in");
     if (P.empty) { if (!quiet) rbTold(cap1(say)); view = "today"; render(true); toast(n ? "Restored " + (more || "your backup") : "Nothing in this backup"); return; }
     rbTold(cap1(say)); setGo("backup"); slideIn(-1);
   }
@@ -13286,8 +13286,8 @@ window.SND = (function () {
     const add = rbWords(more), gone = mine.filter((d) => !(all[d] && isLogged(all[d]))).length, old = mine.filter((d) => all[d] && isLogged(all[d]) && (state.days[d].updatedAt || 0) > (all[d].updatedAt || 0) && byHand(state.days[d]) && handOf(state.days[d]) !== handOf(all[d])).length;
     const row = (t, i) => '<tr><th scope="row">' + t + '</th><td class="num">' + fmt(file[i]) + '</td><td class="num">' + fmt(here[i]) + "</td></tr>", lose = listOf([gone && "takes out " + gone + (gone === 1 ? " day" : " days"), old && "changes " + old + (gone ? "" : old === 1 ? " day" : " days")].filter(Boolean));
     return '<div class="set-one rb" id="st-backup"><table class="rb-t"><thead><tr><td></td><th scope="col">This file<small>' + esc(date) + '</small></th><th scope="col">Here<small>Now</small></th></tr></thead><tbody>' + row("Days", 0) + row("Workouts", 1) + row("Weigh-ins", 2) + row("Goals", 3) + "</tbody></table>" +
-      '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (n === 1 ? " day is" : " days are") + " newer in this file" : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + ((n || P.goals) && P.settings && !P.sameSet ? ". Tasks and targets too" : "") + "</p>" +
-      (n || P.goals ? '<button class="btn wide" data-action="rb-add">' + (add ? "Add what's missing" : "Take newer " + (n ? n === 1 ? "day" : "days" : "goals")) + "</button>" : "") +
+      '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (P.newer ? (n === 1 ? " day is" : " days are") + " newer in this file" : (n === 1 ? " day has" : " days have") + " more in this file") : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + ((n || P.goals) && P.settings && !P.sameSet ? ". Tasks and targets too" : "") + "</p>" +
+      (n || P.goals ? '<button class="btn wide" data-action="rb-add">' + (add || (n && !P.newer) ? "Add what's missing" : "Take newer " + (n ? n === 1 ? "day" : "days" : "goals")) + "</button>" : "") +
       '<button class="btn wide secondary" data-action="rb-back">Go back to ' + esc(date) + "</button>" + (lose ? '<p class="rb-lose num">Going back ' + lose + "</p>" : "") + '<button class="btn wide rb-no" data-action="rb-no">Cancel</button></div>';
   }
   const handOf = (d) => JSON.stringify([d.workout || 0, d.also || 0, Object.keys(d.habits || {}).filter((k) => d.habits[k]).sort(), d.weight || 0, d.kcalSrc === "manual" ? d.kcal : 0, d.pushups || 0, d.moves || 0, d.rows || 0]); // what you did or typed that day
