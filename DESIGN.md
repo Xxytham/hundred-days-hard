@@ -28,6 +28,7 @@ There are only three kinds of surface:
 | **Square** | `--sq` | One square of the hundred | Empty squares in the hundred and the heatmaps, task boxes, number-pad keys, unfilled bar tracks. |
 
 The day sheet sits on the **block**: a stack of hairline page edges whose height stands for the days left (about 13 px at day 34 of 100, down to a single edge on the last day).
+**Fire on the red edge (v1.32).** While the day's on, the red of the block burns, quietly: heat creeps along the pages to where the red ends, a warm tip there, the lowest of flames over its top. Mostly red, orange only at the tip and in what runs, near white only for a moment; the pages stay lines. It grows with the days in a row, and the whole edge burns once the day is crossed off. It's the one thing that never stops moving, so it stays small: nothing else gets fire of its own.
 
 No other containers. No cards, no rounded panels, no shadows except the faint one under the block.
 

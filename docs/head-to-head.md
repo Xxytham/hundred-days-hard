@@ -2,6 +2,8 @@
 
 Read `LEADERBOARD.md` too: it holds the owner's rules. "Since v1.31" is the newest, then v1.26, then v1.22, then v1.21, v1.20, v1.13. What's written below about "the other one" holds for each of the two.
 
+**v1.32:** a finished workout lands on a small copy of the week's chart in the breakdown (`docs/workouts.md`). The box says what kind of workout each day had (`wk`), for the notifications of somebody passing you or finishing one (`docs/android.md`, `Points.java`). From v1.26 to v1.31 the scores jumped to their new places instead of gliding there, because a comment in the middle of a line had swallowed the code behind it; `bench/tests/swallow.mjs` looks for that in the whole script now. Monday's result tapped to its end keeps its keys working under a finger. In Settings it's called Leaderboard too.
+
 ## Since v1.31: a workout is up to 30 points, a perfect week 300
 The owner: "make it so each workout gives the user points, maybe depending on how long, how high hr, or something that measures effort and growth especially. I also think the points should max out at whatever bowling maxes at", then "apply these changes to the leaderboard to our preexisting head to head to head". Drawn first: `design/mockups/points/points.html`. `node bench/tests/points.mjs` checks it.
 

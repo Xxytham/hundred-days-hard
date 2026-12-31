@@ -2,6 +2,17 @@
 
 The first of the three places: the day sheet, the week, the list, ticking, crossing off, the number pad. The training sheet's newest form is in `counter.md`.
 
+## Since v1.32 (newest)
+- **The red edge burns** (`BURN`, `.eg-f`, a small WebGL shader; the owner: "a subtle continuous flame/streak effect to that red bar under the day"): heat runs along the pages to where the red ends, licks a little over the top there, and more so the more days in a row are crossed off (`streakInfo().cur`); the whole edge once the day is. Only today, only where some of it is red. 30 pictures a second at most, none when it's scrolled away, under a sheet, on another page or with less movement; without WebGL the plain red of v1.29. One canvas, moved into the new page with every drawing. `bench/tests/burn.mjs`.
+- **On a past day only the box ticks** (`nowRows()`): the workout opens its breakdown, steps and sleep their history, as today. A tap there used to untick the task, and the cross and the points went with it.
+- **A workout going at midnight stays** (`lateDay()`, `LATE_FOR` = 3 hours since the last set): the log stays open, that day stays on Now, and the day turns once it's finished or left. Closed by the phone in the middle of a workout, the app opens on the log again (`logBack()`, `hundred-days-hard.logOpen`).
+- **Number boxes start afresh** (`numBox()`): in setup and Settings a tap clears the box and the old number waits behind it; one that can't be is answered with what can. A row in Settings with one number in it opens with the keyboard up.
+- **A weigh-in more than 10% off the last one is asked again** (`np.ask`), and a fourth digit goes behind the point: 2094 is 209.4.
+- **A quick second tap isn't for what the first one opened** (`tapWas`, `uiKey()`; 330 ms, the same spot, not the bottom bar).
+- **Storage full stays on Now** (`roomOut`) until something could be saved again. Goals reached are only said away from Now, where the rows say it.
+- The keyboard: `fitTyping()` looks after boxes on a page too (`fitPage()`), with the bottom bar away while you type (`body.kb`). `bench/tests/keys.mjs` types in every one.
+- `bench/tests/finds.mjs` has a check for each of these and the rest of what going through the whole app turned up.
+
 ## Nothing jumps (v1.22)
 - **`glide(els, y0, ms)`** (above the coach in `app.html`): measure with `topOf()` before a redraw, redraw, then the rows run from where they were to where they are now. `coachTurn(draw)` is that for everything the coach redraws: the list under it glides, new lines come out from above it (never through it), and if you're reading further down nothing moves. `stTurn(draw)` is the same for a row in Settings, `beside()` for parts of a page (`history.md`). Use them instead of a bare `render()` for anything that makes room.
 - **The note's room is kept while it's written** (`coachRoom()`, localStorage `hundred-days-hard.coachRoom` = "width|height" of the last one, measured once per note by `coachRoomKeep()`), so usually nothing moves at all.

@@ -2,6 +2,8 @@
 
 Every page of History. **Goals since v1.21 come first; then "Since v1.13", which wins over anything older below it** (charts, cells, explanations).
 
+**v1.32:** a goal that's set is drawn: the way there from the left, then its day lands (`goalSetPlay()`). On the next goal, "in 215 days" stands with the date it means. In Compare the level you're at is there again (a class named `here` was hidden by the glow of something new, `body > .here` now). A tile with nothing lately says so.
+
 ## Goals since v1.21 (The Forecast)
 A goal is a number, and a day if you want one. The day you'll get there is worked out from what's logged, and nothing is ticked. Drawings: `design/mockups/forecast/`.
 
