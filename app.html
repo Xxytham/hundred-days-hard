@@ -148,7 +148,7 @@ h2 { font-family: var(--font-display); font-weight: 800; font-size: 24px; line-h
 .tray-wrap.open .tray-scrim { opacity: 1; pointer-events: auto; transition-duration: 240ms; }
 .tray { position: fixed; z-index: 18; left: 0; right: 0; bottom: calc(var(--nav-h) + var(--sab)); max-height: calc(100vh - var(--nav-h) - var(--sab) - var(--st) - 60px); overflow-y: auto; overscroll-behavior: contain; background: var(--wall); border-top: 1px solid var(--ink); transform: translateY(calc(100% + 2px)); visibility: hidden; transition: transform 180ms cubic-bezier(0.4, 0, 0.8, 0.6), visibility 0s linear 180ms; }
 .tray-wrap.open .tray { transform: none; visibility: visible; transition: transform 340ms cubic-bezier(0.2, 0.85, 0.2, 1), visibility 0s; }
-body.kb .tray-wrap, body.np-on .tray-wrap { display: none; }
+body.kb .tray-wrap, body.np-on .tray-wrap, body.kb .nav { display: none; }
 .tr-in { max-width: 560px; margin: 0 auto; padding: 6px max(20px, var(--sar)) 8px max(20px, var(--sal)); }
 .tr-row { width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 16px; text-align: left; } .tr-in > .tr-row:first-child { border-top: 0; }
 .tr-row b { min-width: 0; font-family: var(--font-display); font-size: min(32px, 9vw / var(--tz)); font-weight: 800; line-height: 1.05; letter-spacing: -0.01em; transition: transform 120ms ease; } .tr-row:active b { transform: translateX(6px); }
@@ -8997,6 +8997,7 @@ window.SND = (function () {
   // Three people find each other's party from anywhere by one door. Each has a part of it that only this phone can work out, and
   // gives it to the other two in their boxes; all three parts together are the door. With two it's worked out from their key
   const partyShare = () => toHex(hashOf(...linksAll().map((D) => D.key).sort().map(from64), "party part")).slice(0, 32);
+  const partyFar = () => { const l = lbOn() ? linksAll().filter((D) => !D.wait) : []; return l.length > 1 && !l.every((D) => D.them && D.them.g) ? l.slice(0, 1) : l; }; // who can be in it from anywhere: both, once each has said its part of the door
   function partyDoor() {
     const l = linksAll().filter((D) => !D.wait), g = l.length > 1 && l.every((D) => D.them && D.them.g) ? [partyShare()].concat(l.map((D) => D.them.g)).sort() : null;
     return !l.length ? "" : toHex(g ? hashOf(g.join(), "party") : hashOf(from64(l[0].key), "party")).slice(0, 64);
@@ -13106,8 +13107,8 @@ window.SND = (function () {
   let kbWidth = 0, kbFull = 0, fitT = null;
   const viewH = () => (window.visualViewport ? visualViewport.height : innerHeight);
   function fitTyping() {
-    const a = document.activeElement;
-    if (sheet.hidden || !a || a.tagName !== "INPUT" || !sheet.contains(a) || findBox() === a) return; // a search is at the top already
+    const a = document.activeElement; if (sheet.hidden) { fitPage(a); return; }
+    if (!a || a.tagName !== "INPUT" || !sheet.contains(a) || findBox() === a) return; // a search is at the top already
     const card = a.closest(".ex") || a, vv = window.visualViewport, sr = sheet.getBoundingClientRect();
     const top = Math.max(sr.top, vv ? vv.offsetTop : 0) + 12, bot = Math.min(sr.bottom, vv ? vv.offsetTop + vv.height : innerHeight) - 12;
     const r = card.getBoundingClientRect(), f = a.getBoundingClientRect();
@@ -13115,6 +13116,15 @@ window.SND = (function () {
     d = Math.max(Math.min(d, f.top - top), f.bottom - bot); // the box you're typing in always stays in view
     if (Math.abs(d) > 2) sheet.scrollTo({ top: sheet.scrollTop + d, behavior: reduceMotion ? "auto" : "smooth" });
   }
+  // On a page (Settings, setup, goals): the box you're in, with the button beside it, stands above the keyboard. The browser does that by
+  // itself only sometimes, never for the button, and not when the page is drawn again under your hands (a task added). The bottom bar is
+  // out of the way meanwhile (body.kb)
+  function fitPage(a) {
+    if (!a || a.tagName !== "INPUT" || !main.contains(a) || !document.body.classList.contains("kb")) return; const vv = window.visualViewport, top = Math.max(vv ? vv.offsetTop : 0, stickyTo()) + 12, foot = main.querySelector(".setup-actions"), bot = (vv ? vv.offsetTop + vv.height : innerHeight) - (foot ? foot.offsetHeight : 0) - 14, f = a.getBoundingClientRect(), r = (a.closest("form, .st-body, .su-r") || a).getBoundingClientRect(), whole = r.height < bot - top ? r : f;
+    const d = whole.bottom > bot ? Math.min(whole.bottom - bot, f.top - top) : f.top < top ? f.top - top : 0; if (Math.abs(d) < 2) return;
+    const short = window.scrollY + d + innerHeight - document.documentElement.scrollHeight; if (short > 0) main.style.paddingBottom = parseFloat(getComputedStyle(main).paddingBottom) + short + "px"; window.scrollTo({ top: window.scrollY + d, behavior: "auto" });
+  }
+  const stickyTo = () => { const h = main.querySelector(".set-top, .hp-top, header"); return h && getComputedStyle(h).position === "sticky" ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }; // a heading that stays at the top
   // Searching for an exercise (the plan's box and the log's): for as long as you're in the box, or something is typed in
   // it, it sits at the top with the matches right under it. Nothing has to scroll above the keyboard: on a phone the
   // browser's own scroll to the caret cut that short, and the matches stayed under the keys (v1.18).
@@ -13133,6 +13143,7 @@ window.SND = (function () {
     kbFull = Math.max(kbFull, h);
     const a = document.activeElement, typing = !!a && a.tagName === "INPUT" && kbFull - h > 120;
     if (sheet.classList.contains("typing") && !typing) sheetJump = Date.now(); // the keyboard just closed
+    if (document.body.classList.contains("kb") && !typing) main.style.paddingBottom = "";
     document.body.classList.toggle("kb", typing);
     sheet.classList.toggle("typing", typing && sheet.contains(a));
     fitTyping();
@@ -16072,7 +16083,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // On everyone's own phone they're connected (the default), or this one goes round and the names are typed in
   function pWhoHTML() {
     const N = party.who.length, own = party.own && !party.net, x0 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', me = party.who.find((x) => x.me);
-    const list = own ? (me ? '<div class="pw-p" style="' + pVars(me.c) + '"><button data-action="party-add" data-i="' + party.who.indexOf(me) + '"><b>' + esc(me.n) + "</b></button></div>" : "") + '<div class="pw-how"><p><b>Everyone taps Connect.</b></p><p>Same Wi&#8209;Fi.' + (lbOn() && !duo.wait ? " " + themName() + " can be anywhere." : "") + "</p></div>"
+    const list = own ? (me ? '<div class="pw-p" style="' + pVars(me.c) + '"><button data-action="party-add" data-i="' + party.who.indexOf(me) + '"><b>' + esc(me.n) + "</b></button></div>" : "") + '<div class="pw-how"><p><b>Everyone taps Connect.</b></p><p>Same Wi&#8209;Fi.' + (partyFar().length ? " " + listOf(partyFar().map((D) => themName(D))) + " can be anywhere." : "") + "</p></div>"
       : party.who.map((x, i) => '<div class="pw-p" style="' + pVars(x.c) + '"><button data-action="party-add" data-i="' + i + '"' + (party.net ? " disabled" : "") + "><b>" + esc(x.n) + "</b></button>" + (N > 1 && !party.net ? '<button class="pw-x" data-action="party-del" data-i="' + i + '" aria-label="Take ' + esc(x.n) + ' out">' + x0 + "</button>" : "") + "</div>").join("") + (N < PMAX && !party.net ? '<button class="pw-add" data-action="party-add" data-i="-1">' + "<b>" + (N < 2 ? "Who else?" : "Add") + "</b>" + WL_IC.plus + "</button>" : "");
     return pTop("Party") + '<div class="pw">' + (boardCan() && !party.net ? '<div class="pw-r two" role="group" aria-label="How">' + [["1", "Every phone"], ["", "One phone"]].map(([v, t]) => '<button data-action="party-own" data-v="' + v + '" aria-pressed="' + (!!party.own === !!v) + '">' + t + "</button>").join("") + "</div>" : "") +
       '<div class="pw-k" role="group" aria-label="What">' + countShown().map((k) => '<button data-action="party-k" data-k="' + k + '" aria-pressed="' + (party.k === k) + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b></button>").join("") + "</div>" +
@@ -17968,20 +17979,20 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (!g || !text) return;
       g.steps.push({ id: uid(), text, done: false, doneDay: null });
       save("goals"); render(true);
-      document.getElementById("step-in-" + g.id).focus();
+      document.getElementById("step-in-" + g.id).focus(); fitTyping();
     } else if (f.id === "su-task-form") {
       const name = val("su-task-new");
       if (!name) return;
       const t = { id: uid(), name };
       draft.custom.push(t); draft.tasks.push(t.id);
       render(true);
-      document.getElementById("su-task-new").focus();
+      document.getElementById("su-task-new").focus(); fitTyping();
     } else if (f.id === "habit-form") {
       const name = val("new-habit");
       if (!name) return;
       addTask(uid(), name); // counts from today
       save("settings"); render(true);
-      document.getElementById("new-habit").focus();
+      document.getElementById("new-habit").focus(); fitTyping();
     }
   });
 
