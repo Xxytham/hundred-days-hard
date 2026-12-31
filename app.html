@@ -1930,6 +1930,8 @@ html.big .wl-rest span { display: none; }
 .rw-go[aria-disabled="true"] { opacity: 0.4; }
 .wl5-sugg, .wl5-add .wl5-sugg { display: flex; flex-direction: column; gap: 0; }
 .wl5-sugg:empty, .wl5-add .wl5-sugg:empty { display: none; }
+.sw-b { margin-left: -12px; } .sw-b svg { fill: none; stroke: currentColor; stroke-width: 2.2; } .sw-h { margin: 18px 0 4px; font-size: 16px; color: var(--dim); } .sw-l button { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 62px; padding: 9px 0; border: 0; border-top: 1px solid var(--hair); background: none; color: var(--ink); text-align: left; font: inherit; } .sw-l button:first-child { border-top: 0; } .sw-l button:active { background: var(--press); } .sw-l b { display: block; font-size: 18px; font-weight: 650; line-height: 1.2; } .sw-l small { display: block; margin-top: 3px; font-size: 15px; color: var(--dim); } .sw-l i { flex: none; font-style: normal; font-size: 15px; color: var(--dim); } .sw-l .sw-o b { color: var(--dim); }
+.sw-k svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; } .pl-sw { flex: none; width: 44px; min-height: 44px; margin-right: -10px; display: grid; place-items: center; border: 0; background: none; color: var(--dim); } .pl-sw svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 .wl5-sg { min-height: 50px; border: 0; border-top: 1px solid var(--w3); background: none; padding: 0 2px; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--ink); }
 .wl5-sg:first-child { border-top: 0; }
 .wl5-sg.new svg { width: 18px; height: 18px; flex: none; stroke-width: 2.4; }
@@ -13404,7 +13406,7 @@ window.SND = (function () {
     if (!l.length) { dropPart(d); toast("Empty workout removed"); }
     autoMetricHabits(d, d0); save(d0); setTimeout(() => render(), 0);
   }
-  function closeSheet() { renderUnderNow(); if (bdEnd) bdEnd(); wkStop(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); if (lateWas && lateWas !== lateDay()) setTimeout(dayCheck, fullOn(lateWas) ? 2600 : 0); /* a workout that ran past midnight is over: today, once its own day has been crossed off */ setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
+  function closeSheet() { swapD = null; renderUnderNow(); if (bdEnd) bdEnd(); wkStop(); if (np && np.t === "set") npCommit(); tidySaved(); sheetMode = ""; wShownKey = null; wSlide = 0; wMenu = false; wMoved = null; wExMenu = wMoveMenu = wBarMenu = null; barSeen.clear(); barOn.clear(); winHad.clear(); zeroAsked.clear(); bestSeen = {}; wFinishAsk = false; wAdding = false; wGroup = null; if (rep) repClose(true); if (np && np.t === "set") { npCommit(); np = null; } wExtra = []; sheet.hidden = backdrop.hidden = true; sheet.innerHTML = ""; sheet.classList.remove("tall", "typing", "finding", "world", "light", "bd-intro", "lbx", "lb-in", "lb-dark"); sheet.classList.add("paper"); if (endT) { endStop(); weekSeen(); } lb.page = ""; if (pr) pairEnd(); if (tr && tr.ph !== "back") threeStop(); lb.stack = []; lb.draft = null; if (planD && (planD.touched || planD.adds.length || Object.keys(planD.targets).length)) planKept[planD.type] = { date: planD.date, picks: planD.picks, adds: planD.adds, targets: planD.targets, at: Date.now() }; planD = null; afterSheet(); if (lateWas && lateWas !== lateDay()) setTimeout(dayCheck, fullOn(lateWas) ? 2600 : 0); /* a workout that ran past midnight is over: today, once its own day has been crossed off */ setTimeout(drawStrip, 300); if (practice && !practiceHold) practiceEnd(); }
 
   // ---------- keyboard ----------
   // When the keyboard opens, the installed app's page gets shorter (on iPhone, the visual viewport does). While you
@@ -14392,7 +14394,7 @@ window.SND = (function () {
     const kept = inOrder(w).filter((e) => exState(e) !== "plan");
     if (!kept.length) return null;
     const before = !practice && isLatest(w.type, date) && GROUPS[w.type] ? planFor(w.type, date) : null; // older days (and practice) never change the plan
-    kept.forEach((e) => { e.setList = doneSets(e).map((x) => keepSet(x, { w: x.w, r: x.r })); delete e.last; delete e.bump; delete e.filled; syncEx(e); });
+    kept.forEach((e) => { e.setList = doneSets(e).map((x) => keepSet(x, { w: x.w, r: x.r })); delete e.last; delete e.bump; delete e.filled; delete e.want; delete e.up; syncEx(e); });
     w.exercises = kept;
     const first = !w.saved;
     w.saved = true; if (first || !w.savedAt) w.savedAt = Date.now(); // changing it later doesn't make it longer
@@ -14808,13 +14810,19 @@ window.SND = (function () {
   let planD = null; // { type, date, groups: [g], gi, picks: {key: true}, adds: [{name, group}], targets: {key: "8–10"}, tgOpen: key }
   function planCands(type, g) {
     const own = groupsFor(type), base = (planD && planD.type === type ? planD.plan || (planD.plan = planFor(type)) : planFor(type)).concat(planD ? planD.adds : []); // worked out once per visit
-    const seen = new Set();
-    return base.filter((x) => (g === OTHER ? !own.includes(x.group) : x.group === g) && !seen.has(exKey(x.name)) && seen.add(exKey(x.name)));
+    const seen = new Set(), l = base.filter((x) => (g === OTHER ? !own.includes(x.group) : x.group === g) && !seen.has(exKey(x.name)) && seen.add(exKey(x.name)));
+    Object.entries((planD && planD.type === type && planD.swaps) || {}).forEach(([k, was]) => { const i = l.findIndex((x) => exKey(x.name) === k), j = l.findIndex((x) => exKey(x.name) === was); if (i >= 0 && j >= 0) l.splice(l.findIndex((x) => exKey(x.name) === was), 0, ...l.splice(i, 1)); }); // swapped: in the other's place
+    return l;
+  }
+  // What was done last time, by name; one that stood in for another (a taken machine) gives its place back, unless it did two times running
+  function lastNames(type, before) {
+    const last = lastSession(type, before), prev = last && lastSession(type, last.date), seen = new Set(); if (!last) return null;
+    return last.workout.exercises.map((e) => (e.for && !(prev && prev.workout.exercises.some((x) => x.for === e.for && exKey(x.name) === exKey(e.name))) ? e.for : e.name)).filter((n) => !seen.has(exKey(n)) && seen.add(exKey(n)));
   }
   function openPlan(type) {
-    const own = groupsFor(type), last = lastSession(type, viewDate), all = planFor(type);
+    const own = groupsFor(type), last = lastNames(type, viewDate), all = planFor(type);
     const picks = {};
-    (last ? last.workout.exercises : all).forEach((e) => (picks[exKey(e.name)] = true));
+    (last || all.map((e) => e.name)).forEach((n) => (picks[exKey(n)] = true));
     planD = { type, date: viewDate, gi: 0, picks, adds: [], targets: {}, tgOpen: null, groups: [], more: {}, fromLast: !!last };
     const k = planKept[type]; delete planKept[type]; if (k && k.date === viewDate && Date.now() - k.at < 6 * 3600000) Object.assign(planD, { picks: k.picks, adds: k.adds, targets: k.targets, touched: true }); // left with Back a moment ago: what you'd picked is still picked
     planD.groups = own.concat(all.some((x) => !own.includes(x.group)) ? [OTHER] : []);
@@ -14835,6 +14843,7 @@ window.SND = (function () {
     return planD.groups.flatMap((g) => planCands(planD.type, g).filter((x) => planD.picks[exKey(x.name)]).map((x) => ({ ...x, group: g === OTHER ? x.group : g })));
   }
   function drawPlan() {
+    if (swapD) { swapDraw(); return; }
     const P = planD, g = P.groups[P.gi], list = planCands(P.type, g), last = P.gi === P.groups.length - 1, n = planPicked().length;
     const tg = (x) => (P.targets[exKey(x.name)] != null ? P.targets[exKey(x.name)] : repTarget(x.name));
     const rows = list.map((x) => {
@@ -14874,7 +14883,7 @@ window.SND = (function () {
       const page = own.includes(grp) ? grp : OTHER;
       if (page !== g) went = groupWord(page);
     }
-    planD.picks[k] = true; buzz("confirm");
+    if (planD.forK && planD.forK !== k) delete planD.picks[planD.forK]; planD.forK = null; planD.picks[k] = true; buzz("confirm");
     if (document.activeElement) document.activeElement.blur();
     drawPlan();
     if (went) toast(name + " went under " + went);
@@ -14885,7 +14894,7 @@ window.SND = (function () {
     const row = (x) => {
       const k = exKey(x.name), on = !!P.picks[k], t = tg(x), iso = isIso(x.name);
       return '<div class="pl-row' + (on ? " on" : "") + '"><button class="pl-pick" data-action="plan-pick" data-k="' + esc(k) + '" aria-pressed="' + on + '"><span class="pl-box">' + (on ? CHECK : "") + '</span><span class="pl-n">' + esc(x.name) + "</span></button>" +
-        (on ? '<button class="pl-tg' + (t ? "" : " none") + '" data-action="plan-tg" data-k="' + esc(k) + '" aria-label="Rep target for ' + esc(x.name) + '">' + (t ? esc(t) : "+ Target") + "</button>" : "") + "</div>" +
+        (on ? '<button class="pl-tg' + (t ? "" : " none") + '" data-action="plan-tg" data-k="' + esc(k) + '" aria-label="Rep target for ' + esc(x.name) + '">' + (t ? esc(t) : "+ Target") + '</button><button class="pl-sw" data-action="plan-swap" data-k="' + esc(k) + '" data-n="' + esc(x.name) + '" aria-label="Swap ' + esc(x.name) + '">' + SWAP_IC + "</button>" : "") + "</div>" +
         (P.tgOpen === k && on ? '<div class="pl-tgs">' + (iso ? TARGETS_ISO : TARGETS).concat([""]).map((v) => '<button data-action="plan-tg-v" data-k="' + esc(k) + '" data-v="' + v + '" aria-pressed="' + (t === v) + '">' + (v || "None") + "</button>").join("") + "</div>" : "");
     };
     const shown = hide ? list.slice(0, list.length - hide) : list, rest = hide ? list.slice(list.length - hide) : [];
@@ -14904,7 +14913,7 @@ window.SND = (function () {
     const d = getDay(P.date);
     if (d.workout && !d.workout.saved) { planD = null; sheetMode = ""; openWorkout(); return; } // one's going already
     if (d.workout) (d.also = d.also || []).push(d.workout);
-    d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), exercises: picked.map((x) => newEx(x.name, P.type, x.group)) };
+    d.workout = { type: P.type, saved: false, savedAt: null, startedAt: Date.now(), exercises: picked.map((x) => { const e = newEx(x.name, P.type, x.group), f = (P.swaps || {})[exKey(x.name)], y = f && planCands(P.type, x.group).find((z) => exKey(z.name) === f); if (y) e.for = y.name; return e; }) };
     save(P.date);
     // New exercises join the plan now, so one you don't get to today is still there next time
     if (!practice && isLatest(P.type, P.date) && GROUPS[P.type]) {
@@ -14919,7 +14928,9 @@ window.SND = (function () {
 
   // ---------- one exercise at a time ----------
   let wFocus = null;
-  const plannedSets = (e) => (Array.isArray(e.last) ? e.last.length || 3 : 1); // one you've never done starts with three
+  const plannedSets = (e) => e.want || (Array.isArray(e.last) ? e.last.length || 3 : 1); // one you've never done starts with three; want: as many as the plan or the lift it stands in for has
+  // The rep goal goes along with a swap, if the other one has none of its own
+  function keepAim(out, ne) { const t = targetOf(out.name); if (!t || practice || repTarget(ne.name) || isIso(ne.name) !== isIso(out.name)) return; S().repTargets = { ...(S().repTargets || {}), [exKey(ne.name)]: t }; if ((S().stepUp || {})[exKey(out.name)]) S().stepUp = { ...S().stepUp, [exKey(ne.name)]: 1 }; save("settings"); }
   const RIR = [0, 1, 2, 3, 4], KINDS = [["", "Normal"], ["warm", "Warm-up"], ["fail", "Failure"], ["part", "Partial"]];
   const kindWord = (k) => (KINDS.find((x) => x[0] === (k || "")) || KINDS[0])[1];
   const rirTxt = (x) => (x.kind === "fail" ? "to failure" : x.rir != null ? (x.rir >= 4 ? "4+ left" : x.rir + " left") : x.kind === "part" ? "partial" : "");
@@ -15513,9 +15524,62 @@ window.SND = (function () {
     if (kg == null && gg == null && here == null) aiSortExercise(ne, w.type); // neither your history, the name nor the group on screen says where it goes
     if (moved) toast(ne.name + " went under " + (sheetLabel(own.includes(g) ? g : OTHER, w.type) || typeName(w.type)));
   }
+  // ---------- the same muscles, with something else (v1.33) ----------
+  // Lifts that train the same thing the same way, each with what it takes, so a taken machine costs one tap. A family is found by
+  // name, the first that fits; the order in it is the order they're offered in
+  const KIN = [
+    [/face pull|rear delt|reverse (fly|pec)|pull.?apart/, [["Face pull", "Cable"], ["Reverse pec deck", "Machine"], ["Rear delt fly", "Dumbbells"], ["Band pull-apart", "Band"]]],
+    [/calf|calves/, [["Calf raise", "Machine"], ["Seated calf raise", "Machine"], ["Leg press calf raise", "Machine"], ["Dumbbell calf raise", "Dumbbells"], ["Single-leg calf raise", "Just a step"]]],
+    [/leg extension|sissy|wall sit/, [["Leg extension", "Machine"], ["Split squat", "Dumbbells"], ["Goblet squat", "Dumbbell"], ["Step-up", "Just a bench"], ["Wall sit", "Just a wall"]]],
+    [/leg curl|hamstring|nordic/, [["Seated leg curl", "Machine"], ["Lying leg curl", "Machine"], ["Romanian deadlift", "Barbell"], ["Dumbbell Romanian deadlift", "Dumbbells"], ["Cable pull-through", "Cable"], ["Sliding leg curl", "Just a towel"]]],
+    [/hip thrust|glute/, [["Hip thrust", "Barbell"], ["Machine hip thrust", "Machine"], ["Cable pull-through", "Cable"], ["Dumbbell Romanian deadlift", "Dumbbells"], ["Glute bridge", "Just the floor"]]],
+    [/romanian|\brdl\b|deadlift|good morning|hyperext|back extension|pull.?through/, [["Romanian deadlift", "Barbell"], ["Dumbbell Romanian deadlift", "Dumbbells"], ["Back extension", "Bench"], ["Cable pull-through", "Cable"], ["Hip thrust", "Barbell"], ["Deadlift", "Barbell"]]],
+    [/squat|leg press|hack|lunge|step.?up/, [["Leg press", "Machine"], ["Hack squat", "Machine"], ["Smith squat", "Smith machine"], ["Goblet squat", "Dumbbell"], ["Split squat", "Dumbbells"], ["Squat", "Barbell"], ["Step-up", "Just a bench"]]],
+    [/lateral raise|side raise|upright row/, [["Dumbbell lateral raise", "Dumbbells"], ["Cable lateral raise", "Cable"], ["Machine lateral raise", "Machine"], ["Band lateral raise", "Band"]]],
+    [/shoulder press|overhead press|\bohp\b|military|arnold|\bpike\b/, [["Dumbbell shoulder press", "Dumbbells"], ["Machine shoulder press", "Machine"], ["Overhead press", "Barbell"], ["Smith shoulder press", "Smith machine"], ["Cable shoulder press", "Cable"], ["Pike push-ups", "Just the floor"]]],
+    [/tricep|push.?down|skull|\bdips?\b|close.?grip (push|bench|press)|french press/, [["Tricep pushdown", "Cable"], ["Overhead tricep extension", "Dumbbell"], ["Machine tricep extension", "Machine"], ["Skull crusher", "Barbell"], ["Dips", "Dip bars"], ["Close-grip push-ups", "Just the floor"]]],
+    [/incline.*(press|bench)|bench.*incline|feet.?up push/, [["Incline dumbbell press", "Dumbbells"], ["Incline machine press", "Machine"], ["Smith incline press", "Smith machine"], ["Incline bench press", "Barbell"], ["Low cable fly", "Cable"], ["Feet-up push-ups", "Just a bench"]]],
+    [/\bfly\b|\bflye|pec deck|crossover/, [["Machine chest fly", "Machine"], ["Cable fly", "Cable"], ["Dumbbell fly", "Dumbbells"], ["Dumbbell bench press", "Dumbbells"], ["Push-ups", "Just the floor"]]],
+    [/bench|chest press|push.?ups?\b/, [["Machine chest press", "Machine"], ["Dumbbell bench press", "Dumbbells"], ["Bench press", "Barbell"], ["Smith bench press", "Smith machine"], ["Cable chest press", "Cable"], ["Push-ups", "Just the floor"]]],
+    [/pull.?downs?\b|pull.?ups?\b|chin.?ups?\b|\blats?\b/, [["Lat pulldown", "Cable"], ["Machine pulldown", "Machine"], ["Assisted pull-ups", "Machine"], ["Pull-ups", "Just a bar"], ["One-arm dumbbell row", "Dumbbell"], ["Straight-arm pulldown", "Cable"]]],
+    [/shrug/, [["Dumbbell shrug", "Dumbbells"], ["Barbell shrug", "Barbell"], ["Cable shrug", "Cable"], ["Machine shrug", "Machine"]]],
+    [/\brows?\b/, [["Seated cable row", "Cable"], ["Machine row", "Machine"], ["Chest-supported row", "Dumbbells"], ["One-arm dumbbell row", "Dumbbell"], ["Barbell row", "Barbell"], ["Inverted row", "Just a bar"]]],
+    [/wrist|forearm|reverse curl|dead hang|farmer/, [["Wrist curl", "Dumbbells"], ["Reverse curl", "Barbell"], ["Farmer's carry", "Dumbbells"], ["Dead hang", "Just a bar"]]],
+    [/curl|bicep|preacher/, [["Dumbbell curl", "Dumbbells"], ["Cable curl", "Cable"], ["Preacher curl", "Machine"], ["Barbell curl", "Barbell"], ["Hammer curl", "Dumbbells"], ["Band curl", "Band"]]],
+    [/crunch|\babs?\b|sit.?ups?\b|(leg|knee) raise|plank|dead bug|roll.?out|ab wheel|toes to bar|twist/, [["Cable crunch", "Cable"], ["Machine crunch", "Machine"], ["Hanging leg raise", "Just a bar"], ["Plank", "Just the floor"], ["Crunch", "Just the floor"], ["Dead bug", "Just the floor"]]],
+  ];
+  const kinOf = (name) => KIN.find(([re]) => re.test(exKey(name))) || null;
+  const gearOf = (n) => { const k = exKey(n), x = KIN.flatMap(([, l]) => l).find(([m]) => exKey(m) === k); return x ? x[1] : /smith/.test(k) ? "Smith machine" : /cable|push.?down|pull.?down/.test(k) ? "Cable" : /machine|pec deck/.test(k) ? "Machine" : /dumbbell|\bdb\b/.test(k) ? "Dumbbells" : /barbell/.test(k) ? "Barbell" : /band/.test(k) ? "Band" : ""; };
+  // What could stand in for it: your own lifts of the family first, by when you did them last, then the others
+  function standIns(name, not) {
+    const fam = kinOf(name), had = new Set([exKey(name)].concat(not.map(exKey))), own = exCatalog(peekDay(viewDate).workout || { type: "", exercises: [] }).filter((o) => o.last && (fam ? kinOf(o.name) === fam : o.group === guessAny(name))).sort((a, b) => b.last.localeCompare(a.last));
+    return own.map((o) => [o.name, gearOf(o.name)]).concat(fam ? fam[1] : knownLifts().filter((o) => o.group === guessAny(name)).map((o) => [o.name, gearOf(o.name)])).filter(([n]) => !had.has(exKey(n)) && had.add(exKey(n))).slice(0, 8);
+  }
+  let swapD = null; // { id } a lift of the log, or { k, name } one of the plan; y: how far down it was
+  function swapOpen(o) { swapD = { ...o, y: sheet.scrollTop }; wExMenu = null; if (np && np.t === "set") { npCommit(); np = null; } swapDraw(); sheet.scrollTop = 0; partIn([...sheet.querySelectorAll(".sw-l, .sw-h")], 1); }
+  function swapDraw() {
+    const w = peekDay(viewDate).workout, e = swapD.id ? findEx(swapD.id) : null, name = e ? e.name : swapD.name; if (!name) { swapD = null; return; }
+    const not = e ? w.exercises.map((x) => x.name) : planPicked().map((x) => x.name), l = standIns(name, not), was = (n) => { const x = prevExercise(n), s = x ? workSets(x.e) : []; return s.length ? "Last " + setTxt(s[0], x.e) : ""; };
+    sheet.innerHTML = '<div class="sheet-inner ws wl sw"><div class="ws-head wl-head"><button class="wl-ic sw-b" data-action="swap-x" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button><div class="wl-ttl"><h2>Instead of ' + esc(lowLift(name)) + "</h2></div></div>" + '<p class="sw-h">Same muscles, same sets</p>' +
+      '<div class="sw-l">' + l.map(([n, g]) => { const t = was(n); return '<button data-action="swap-to" data-n="' + esc(n) + '"><span><b>' + esc(n) + "</b>" + (t ? "<small>" + esc(t) + "</small>" : "") + "</span><i>" + esc(g) + "</i></button>"; }).join("") + '<button class="sw-o" data-action="swap-find"><span><b>Something else</b></span></button></div></div>';
+  }
+  function swapDone() { const d = swapD, y = d.y; swapD = null; if (sheetMode === "plan") drawPlan(); else drawWorkout(); sheet.scrollTop = y; }
+  function swapTo(n) {
+    const d = swapD; if (!d) return; if (d.id) { wAdding = d.id; swapD = null; wlAddName(n); return; }
+    const gone = planD.plan && planD.plan.concat(planD.adds).find((x) => exKey(x.name) === d.k), t = planD.targets[d.k] != null ? planD.targets[d.k] : repTarget(d.name), k = exKey(n); delete planD.picks[d.k]; planD.touched = true;
+    if (!planCands(planD.type, planD.groups[planD.gi]).some((x) => exKey(x.name) === k) && !planD.adds.some((x) => exKey(x.name) === k)) planD.adds.push({ name: n, group: gone ? gone.group : guessAny(n) || "" }); planD.picks[k] = true; if (t && !repTarget(n)) planD.targets[k] = t;
+    (planD.swaps = planD.swaps || {})[k] = d.k; buzz("confirm"); swapDone();
+  }
+
   // The machine's taken: another exercise in this one's place, for today, like Skip today. Next time's picks are what was done, as always
   function swapEx(w, out, ne) {
     const d0 = viewDate, own = groupsFor(w.type), put = (ww, a, b) => { ww.exercises = ww.exercises.filter((x) => x !== b); const i = ww.exercises.indexOf(a); if (i < 0) return; ww.exercises.splice(i, 1, b); };
+    if (exKey(ne.name) !== exKey(out.for || out.name)) ne.for = out.for || out.name; // for today: next time it's the first one's turn again (lastNames())
+    if (doneSets(out).length) { // started already: what's done stays, and the sets still to do go to the other one
+      const l0 = out.setList.slice(), left = l0.filter((x) => !isDone(x) && x.kind !== "warm").length || 1; out.setList = l0.filter(isDone); out.filled = true; syncEx(out); ne.want = left; w.exercises.splice(w.exercises.indexOf(out) + 1, 0, ne); keepAim(out, ne); if (np && np.id === out.id) np = null; wFocus = ne.id; wGroup = own.includes(ne.group) ? ne.group : OTHER; buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
+      toast("On to " + lowLift(ne.name), () => { const ww = partLike(d0, w), n2 = ww && ww.exercises.find((x) => x.id === ne.id); if (!n2 || doneSets(n2).length) return; ww.exercises = ww.exercises.filter((x) => x !== n2); const o2 = ww.exercises.find((x) => x.id === out.id); if (o2) { o2.setList = l0; syncEx(o2); wFocus = o2.id; wGroup = own.includes(o2.group) ? o2.group : OTHER; } save(d0); render(); if (!sheet.hidden) drawWorkout(); }); return;
+    }
+    if (out.want) ne.want = out.want; else if (!(ne.last || []).length && (out.last || []).length) ne.want = out.last.filter((x) => x.kind !== "warm").length; if (out.ss) ne.ss = out.ss; keepAim(out, ne);
     put(w, out, ne); if (np && np.id === out.id) np = null; wFocus = ne.id; wGroup = own.includes(ne.group) ? ne.group : OTHER;
     buzz("confirm"); save(viewDate); renderUnder(); drawWorkout();
     toast(out.name + " swapped", () => { const ww = partLike(d0, w), n2 = ww && ww.exercises.find((x) => x.id === ne.id); if (!n2 || doneSets(n2).length) return; put(ww, n2, out); if (wFocus === ne.id) { wFocus = out.id; wGroup = own.includes(out.group) ? out.group : OTHER; } if (np && np.id === ne.id) np = null; save(d0); render(); if (!sheet.hidden) drawWorkout(); });
@@ -17198,7 +17262,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (wExMenu !== x.id) return "";
       if (wMoveMenu === x.id) return '<div class="wl5-menu" role="menu"><span class="wl5-mh">Move to</span>' + groupsFor(w.type).filter((y) => y !== x.group).map((y) => '<button data-action="wl-move" data-id="' + x.id + '" data-g="' + esc(y) + '" role="menuitem">' + esc(groupLabel(y, w.type) || typeName(w.type)) + "</button>").join("") + "</div>";
       const inW = !!findEx(x.id);
-      return '<div class="wl5-menu" role="menu">' + (inW && !doneSets(x).length ? '<button data-action="wl-swap" data-id="' + x.id + '" role="menuitem">Swap</button>' : "") + '<button data-action="wl-skip" data-id="' + x.id + '" role="menuitem">' + (exState(x) === "done" ? "Remove from today" : "Skip today") + '</button><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
+      return '<div class="wl5-menu" role="menu">' + (inW && !exFinished(x) && x.id !== wFocus ? '<button data-action="wl-swap" data-id="' + x.id + '" role="menuitem">Swap</button>' : "") + '<button data-action="wl-skip" data-id="' + x.id + '" role="menuitem">' + (exState(x) === "done" ? "Remove from today" : "Skip today") + '</button><button data-action="ex-rename" data-id="' + x.id + '" role="menuitem">Rename</button>' +
         (groupsFor(w.type).some((y) => y !== x.group) && groupsFor(w.type).length > 1 ? '<button data-action="wl-movemenu" data-id="' + x.id + '" role="menuitem">Change group</button>' : "") +
         (x.id === wFocus && !isCable(x.name) && !isAssisted(x.name) && !isIso(x.name) && !isBodyMove(x.name) ? '<button data-action="wl-bar" data-id="' + x.id + '" role="menuitem">Bar</button>' : "") + (x.id === wFocus && inW && ensureSets(x).length > 1 ? '<button data-action="wl-unset" data-id="' + x.id + '" role="menuitem">Remove set ' + (curIdx(x) + 1) + "</button>" : "") + "</div>";
     };
@@ -17249,7 +17313,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       const seg = isCable(e.name) ? '<span class="seg sm wl5-seg" role="group" aria-label="Cable weight unit"><button data-action="ex-unit" data-id="' + e.id + '" data-u="lb" aria-pressed="' + (e.unit === "lb") + '">lb</button><button data-action="ex-unit" data-id="' + e.id + '" data-u="kg" aria-pressed="' + (e.unit === "kg") + '">kg</button></span>' : "";
       // Every set done: nothing more to offer, and ⋯ sits by the name when there's nothing beside it
       const over = nextIdx < 0 && doneN > 0, named = !(renaming === e.id || (renameAsk && renameAsk.id === e.id)), tools = dots(e) + exMenu(e) + (barOf(e) == null ? barMenu(e) : "");
-      const offers = (over || w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
+      const offers = (over || w.saved ? "" : '<button class="wl5-chip sw-k" data-action="wl-swap" data-id="' + e.id + '">' + SWAP_IC + "Swap</button>") + (over || w.saved || l.some((y) => y.kind === "warm") ? "" : '<button class="wl5-chip" data-action="wl-warm" data-id="' + e.id + '">' + WL_IC.plus + "Warm-up</button>") +
         (hv && !over ? '<button class="wl5-chip" data-action="try-heavier" data-id="' + e.id + '">' + esc(hv.text.replace(/\?$/, "")) + "</button>" : "") + seg, bare = !typing && !offers && named;
       const head = !named ? editRow(e) :
         '<div class="wl5-eh"><div class="wl5-en"><h3 class="wl5-t">' + esc(e.name) + "</h3><span>" + (nextIdx < 0 ? (doneN ? doneN + (doneN === 1 ? " set" : " sets") + " done" : "") : l[nextIdx].kind === "warm" ? "Warm-up" : "Set " + (l.slice(0, nextIdx + 1).filter((y) => y.kind !== "warm").length) + " of " + work.length) + "</span></div>" +
@@ -17335,7 +17399,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   function drawWorkout() {
     if (sheetMode === "breakdown" || sheetMode === "row" || sheetMode === "board") return; // the breakdown (or the add-a-row sheet) is up; a late redraw mustn't swap the workout in
-    if (sheetMode === "plan") { if (planD) drawPlan(); return; }
+    if (sheetMode === "plan") { if (planD) drawPlan(); return; } if (swapD) { if (findEx(swapD.id)) { swapDraw(); return; } swapD = null; }
     sheetDeferred = false;
     const w = peekDay(viewDate).workout;
     if (!w) { closeSheet(); return; }
@@ -17431,6 +17495,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // ---------- reorder, rename, remove ----------
   let renaming = null, renameAsk = null, wLast = null;
   const GRIP = '<svg viewBox="0 0 10 18"><circle cx="2" cy="2" r="1.6"/><circle cx="8" cy="2" r="1.6"/><circle cx="2" cy="9" r="1.6"/><circle cx="8" cy="9" r="1.6"/><circle cx="2" cy="16" r="1.6"/><circle cx="8" cy="16" r="1.6"/></svg>';
+  const SWAP_IC = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const PENCIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
   function editRow(e) {
     if (renameAsk && renameAsk.id === e.id) {
@@ -17946,7 +18011,14 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       }
       case "wl-add-pick": wlAddName(el.dataset.n); break;
       case "pl-add-pick": plAddName(el.dataset.n); break;
-      case "wl-add-open": case "wl-swap": wAdding = a === "wl-swap" ? el.dataset.id : true; wAddQ = ""; wEdit = wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); addFocus(); break;
+      case "wl-swap": swapOpen({ id: el.dataset.id }); break;
+      case "plan-swap": if (planD) swapOpen({ k: el.dataset.k, name: el.dataset.n }); break;
+      case "swap-x": swapDone(); break;
+      case "swap-to": swapTo(el.dataset.n); break;
+      case "swap-find": { // the search, with the keyboard
+        const d = swapD; swapD = null; if (d && d.k) { planD.forK = d.k; drawPlan(); const i = document.getElementById("pl-new"); if (i) i.focus(); break; } if (!d) break; wAdding = d.id; wAddQ = ""; wEdit = wMenu = false; drawWorkout(); addFocus(); break;
+      }
+      case "wl-add-open": wAdding = true; wAddQ = ""; wEdit = wMenu = false; wExMenu = null; if (np && np.t === "set") np = null; drawWorkout(); addFocus(); break;
       case "find-x": { // clears what's typed; on an empty box, leaves the search
         const i = findBox(); if (!i) break;
         if (i.value) { i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.focus(); } else { i.blur(); if (wAdding) { wAdding = false; drawWorkout(); } }
@@ -18547,6 +18619,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const cm = document.querySelector(".coach-card.menu-open");
     if (cm) { cm.classList.remove("menu-open"); return true; }
     if (sheetMode === "board") { lbBack(); return true; }
+    if (swapD && !sheet.hidden) { swapDone(); return true; }
     if (!sheet.hidden && !sheetMode && (wFinishAsk || wExMenu || wBarMenu || wMenu || wAdding)) { wFinishAsk = wMenu = wAdding = false; wExMenu = wMoveMenu = wBarMenu = null; drawWorkout(); return true; }
     if (!sheet.hidden && !sheetMode && (renaming || renameAsk || wEdit)) { if (renaming || renameAsk) renaming = renameAsk = null; else wEdit = false; drawWorkout(); return true; }
     if (sheetMode === "plan" && sheet.classList.contains("finding")) { const i = findBox(); i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); finding(true); return true; } // out of the search, not the plan
