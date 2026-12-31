@@ -6260,7 +6260,7 @@ window.SND = (function () {
   function tickHand(id) { checkQuick = true; tickPop = lastTick = id; const d = getDay(viewDate); feel(d.habits[id] ? "undo" : "mark"); d.habits = { ...d.habits, [id]: !d.habits[id] }; d.autoTicks = { ...d.autoTicks, [id]: false }; save(viewDate); keepTask(id, () => render(true)); }
   // One of the strip, held: ticked by hand (the watch was off). The tap it ends with does nothing
   let auHold = 0, auHeld = 0;
-  main.addEventListener("pointerdown", (ev) => { const b = ev.isPrimary && ev.target.closest(".au-c:not(.no)"); clearTimeout(auHold); if (b) auHold = setTimeout(() => { if (!b.isConnected) return; auHeld = Date.now(); tickHand(b.dataset.id); }, 550); }, { passive: true });
+  main.addEventListener("pointerdown", (ev) => { const b = ev.isPrimary && ev.target.closest(".au-c:not(.no)"), id = b && b.dataset.id; clearTimeout(auHold); if (b) auHold = setTimeout(() => { if (!main.querySelector('.au-c[data-id="' + id + '"]')) return; /* the page may have been drawn again under the finger */ auHeld = Date.now(); tickHand(id); }, 550); }, { passive: true });
   ["pointerup", "pointercancel", "pointermove"].forEach((k) => main.addEventListener(k, (ev) => { if (k !== "pointermove" || Math.abs(ev.movementY) > 3) clearTimeout(auHold); if (k === "pointerup" && auHeld) setTimeout(() => { auHeld = 0; }, 60); }, { passive: true }));
   main.addEventListener("click", (ev) => { if (auHeld && ev.target.closest(".au")) { ev.stopPropagation(); ev.preventDefault(); } auHeld = 0; }, true);
   main.addEventListener("contextmenu", (ev) => { if (ev.target.closest(".au")) ev.preventDefault(); });

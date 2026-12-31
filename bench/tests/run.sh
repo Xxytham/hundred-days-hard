@@ -8,6 +8,7 @@
 #   days  every number the day sheet can show fits
 #   tabs  the bottom tabs bring a place back as it was left      data   a day lived in two versions saves the same
 #   find  finding an exercise with the keyboard up, automatic tasks put back, what counts as not shared
+#   gym    swapping by equipment, the ready-made workouts, supersets, cardio by hand (v1.33)      auto   sleep, steps and protein as a strip, tasks dragged into order, cheering a workout
 #   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd, turn   the note on Now, notifications' settings, updates and Auto Blocker, a new version without an install
@@ -106,6 +107,10 @@ party5 ../party.mjs calls
 saved ../saved.mjs
 keep1 ../keep.mjs counted,tabs,test,settings,full
 keep2 ../keep.mjs monday,late,copy
+gym1 gym.mjs swap,pair
+gym2 gym.mjs ready
+gym3 gym.mjs cardio
+auto auto.mjs
 words words.mjs
 swallow swallow.mjs
 hands1 hands.mjs three,slow,late,early
