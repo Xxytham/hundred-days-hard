@@ -6833,6 +6833,7 @@ window.SND = (function () {
         row("notifs", "goals", "Targets", "Steps" + (foodOn() ? ", protein, calories" : "") + ", sleep and finished days.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
         row("evening", "evening", "Evening reminder", "What's left, about 3 hours before bed.", { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false }),
         bridge && bridge.live ? row("livenote", "live", "Workout", "Log sets from your lock screen.", { action: "live-notif", v: s.liveNotif !== false ? "0" : "1", on: s.liveNotif !== false }) : "",
+        lbOn() && bridge && bridge.cheersGiven ? row("boardnote", "board", "Leaderboard", "Someone passes you or finishes a workout, and Sunday evening. Checked about once an hour, never at night.") : "",
         duo ? row("cheernote", "cheers", "Cheers", "From " + themNames() + ". Checked about once an hour.") : "",
         row("upnote", "updates", "Updates", ""),
       ], last ? "Last background check: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
@@ -8847,7 +8848,7 @@ window.SND = (function () {
     const con = (c) => (c && Object.keys(CONTESTS).includes(c.k) ? { k: c.k, v: int(c.v, 1e5), a: !!c.a } : null), past = {}, sc = {}, cheers = {};
     Object.keys(obj(T.past)).filter(date).slice(-10).forEach((k) => { const x = obj(T.past[k]); past[k] = { d: days(x.d), w: wins(x.w), c: con(x.c) }; });
     Object.keys(obj(T.sc)).filter(date).forEach((k) => (sc[k] = int(T.sc[k], 300))); Object.keys(obj(T.cheers)).slice(0, 200).forEach((k) => (cheers[k] = num(T.cheers[k], 1e14)));
-    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, party: num(T.party, 1e14), pt: int(T.pt, 9), from: date(T.from || ""), big: date(T.big || ""), goals: cleanGoals(T.goals), pd: /^[0-9a-f]{64}$/.test(T.pd) ? T.pd : "", g: /^[0-9a-f]{32}$/.test(T.g) ? T.g : "" };
+    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wk: [0, 1, 2, 3, 4, 5, 6].map((i) => String((Array.isArray(T.wk) ? T.wk : [])[i] || "").replace(/[<>\n\r\t]/g, " ").trim().slice(0, 24)), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, party: num(T.party, 1e14), pt: int(T.pt, 9), from: date(T.from || ""), big: date(T.big || ""), goals: cleanGoals(T.goals), pd: /^[0-9a-f]{64}$/.test(T.pd) ? T.pd : "", g: /^[0-9a-f]{32}$/.test(T.g) ? T.g : "" };
   }
   const duoDoor = (d) => { const k = from64(d.key); return { id: toHex(hashOf(k, "id")).slice(0, 32), key: toHex(hashOf(k, "door")).slice(0, 64) }; };
   const linkIds = new Map(), linkId = (L) => { if (!linkIds.has(L.key)) linkIds.set(L.key, duoDoor(L).id.slice(0, 12)); return linkIds.get(L.key); }, linkBy = (id) => linksAll().find((l) => linkId(l) === id) || duo; // which of the two, for a button or for what's kept beside them
@@ -9140,7 +9141,7 @@ window.SND = (function () {
   }
   // What one of them gets. pt: what this app knows: 2 = the points of v1.20, 3 = a third person (v1.22), 4 = the points of v1.31
   function duoBox(D, m) {
-    return { v: 1, pt: 4, ...(D.from ? { from: D.from } : {}), ...(D.big ? { big: D.big } : {}), s: D.s, name: D.me, week: m.week, days: m.days, wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers, goals: goalShare(), ...(link && link.door && link.ph === "look" ? { party: Math.floor(lbNow() / 60000) * 60000, pd: link.door } : {}), ...(duo2 ? { g: partyShare() } : {}) };
+    return { v: 1, pt: 4, ...(D.from ? { from: D.from } : {}), ...(D.big ? { big: D.big } : {}), s: D.s, name: D.me, week: m.week, days: m.days, wk: m.days.map((d, i) => (d[2] > 0 ? workName(addDays(m.week, i)).slice(0, 24) : "")), wins: shared(m.wins), contest: m.contest, past: D.mine.past, sc: D.mine.sc, cheers: D.mine.cheers, goals: goalShare(), ...(link && link.door && link.ph === "look" ? { party: Math.floor(lbNow() / 60000) * 60000, pd: link.door } : {}), ...(duo2 ? { g: partyShare() } : {}) };
   }
   // Three people find each other's party from anywhere by one door. Each has a part of it that only this phone can work out, and
   // gives it to the other two in their boxes; all three parts together are the door. With two it's worked out from their key
@@ -10417,7 +10418,7 @@ window.SND = (function () {
   // As one beat each: "Dad cheered your squat", or "Dad cheered 3 times". What they cheered may be gone (a set put right): then there's nothing to tell, and it's seen
   function cheerBeats() {
     const l = cheerList(); if (!l.length) return []; const my = boN ? boN.l[0].wins : [], last = addDays(lbWeek().week, -7), old = ((boN ? boN.l : people())[0].past[last] || {}).w || [], find = (id) => my.find((w) => winId(lbWeek().week, w) === id) || old.find((w) => winId(last, w) === id) || goalWon(id);
-    const what = (id) => { const w = find(id), n = w && lowLift(String(w.n)); return !w ? (/\|week$/.test(id) ? "your week" : "") : w.k === "goal" ? (w.b ? "your weight goal" : "your " + n + " goal") : w.k === "best" ? "your " + n : w.k === "row" ? "your " + fmt(+w.n) + " m row" : w.k === "run" ? "your " + w.v + " days in a row" : "your weight"; };
+    const what = (id) => { const w = find(id), n = w && lowLift(String(w.n)); return !w ? (/\|week$/.test(id) ? "your week" : /\|work\|\d{4}-\d\d-\d\d$/.test(id) && trained(peekDay(id.slice(-10))) ? "your " + workName(id.slice(-10)) : "") : w.k === "goal" ? (w.b ? "your weight goal" : "your " + n + " goal") : w.k === "best" ? "your " + n : w.k === "row" ? "your " + fmt(+w.n) + " m row" : w.k === "run" ? "your " + w.v + " days in a row" : "your weight"; };
     return links().map((L) => { const all = l.filter((x) => x.L === L), c = all.map((x) => ({ ...x, t: what(x.id) })).filter((x) => x.t); if (!c.length) { if (boN) cheerSeen(all); return null; } const x = c[c.length - 1]; return { kid: linkId(L), by: L.name || "Them", id: x.id, at: x.at, to: all[all.length - 1].at, n: Math.min(3, c.length), say: (L.name || "They") + " cheered " + (c.length > 1 ? c.length + " times" : x.t) }; }).filter(Boolean);
   }
   const cheersTold = (l) => cheerSeen(l.map((c) => ({ L: links().find((L) => linkId(L) === c.kid), at: c.to || c.at })).filter((x) => x.L));
@@ -10920,9 +10921,14 @@ window.SND = (function () {
   window.addEventListener("resize", () => { mate.drawn = mate.key = ""; if (mate.on) mateDraw(); if (mate.page === "both") mateFill(); });
   // For the phone while the app is away (Live.java): sets logged on the lock screen go across from there, and cheers come in
   // A list, one for each of the others
+  // Cheers given under a notification while the app was away (Cheer.java): into what they get, before that's handed over again
+  function cheersFrom() {
+    if (!bridge.cheersGiven || !duo) return; let t = "", l = []; try { t = bridge.cheersGiven() || ""; l = JSON.parse(t || "[]"); } catch (e) { return; } if (!Array.isArray(l) || !l.length) return;
+    let any = false; l.forEach((c) => { const L = c && links().find((x) => duoDoor(x).id === c.id); if (L && typeof c.k === "string" && c.k.length < 80 && !L.mine.cheers[c.k]) { L.mine.cheers[c.k] = +c.at || lbNow(); any = true; } }); if (any) duoKeep(); try { bridge.cheersTaken(t); } catch (e) { /* they come again */ } if (any) lbSoon();
+  }
   function duoNative() {
-    if (!bridge || !bridge.duo) return; const l = lbOn() ? links() : [], W = l.length ? myWeek() : null; // the box goes on with the app closed, today's part kept up to date (Duo.news())
-    try { bridge.duo(l.length ? JSON.stringify(l.map((L) => ({ url: BOARD_URL, ...duoDoor(L), s: L.s, lock: toHex(lockKey(from64(L.key))), name: String(L.name || "Them").slice(0, 20), seen: cheerSaw(L), ...(L.them && !practice ? { box: { ...duoBox(L, W), n: L.n || 0 }, skew: lb.skew || 0 } : {}) }))) : ""); } catch (e) { /* an older app */ }
+    if (!bridge || !bridge.duo) return; cheersFrom(); const l = lbOn() ? links() : [], W = l.length ? myWeek() : null; // the box goes on with the app closed, today's part kept up to date (Duo.news())
+    try { bridge.duo(l.length ? JSON.stringify(l.map((L) => ({ url: BOARD_URL, ...duoDoor(L), s: L.s, lock: toHex(lockKey(from64(L.key))), name: String(L.name || "Them").slice(0, 20), seen: cheerSaw(L), ...(L.them && !practice ? { box: { ...duoBox(L, W), n: L.n || 0 }, skew: lb.skew || 0, them: { n: L.them.n || 0, at: L.them.at, week: L.them.week, days: L.them.days, pt: L.them.pt, wk: L.them.wk || [], ...(L.them.big ? { big: L.them.big } : {}) }, ...(bridge.cheersGiven ? { cheer: 1 } : {}) } : {}) }))) : ""); } catch (e) { /* an older app */ }
   }
   // Your workout once, and for each of the others what's theirs alone: which side you are, and the cheers
   const mateNative = () => { const l = mateAll(); return l.length ? { mine: mate.me ? { v: 1, ...mate.me } : null, to: Object.fromEntries(l.map((M) => [duoDoor(M.L).id, { s: M.L.s, seen: M.seen, ...(M.ch ? { ch: M.ch } : {}) }])) } : null; };
@@ -13173,7 +13179,7 @@ window.SND = (function () {
   // Which page a row is on (a link to a row opens its page with that row open). These three pages are one row, already open.
   const SET_ALONE = ["share", "backup", "updates"];
   function setPageOf(k) {
-    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "livenote", "cheernote", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
+    return !k ? null : SET_ALONE.includes(k) ? k : /^task-/.test(k) ? "tasks" : ["notifs", "evening", "livenote", "boardnote", "cheernote", "upnote"].includes(k) ? "notes" : ["cal", "protein", "steps", "sleep", "workouts"].includes(k) ? "targets" : ["code", "me", "board", "len", "length", "day", "round", "countdown", "about", "name"].includes(k) ? "you" : "tracking";
   }
   let setFrom = "", setDay = ""; // the place Settings was opened from, and the day
   function setGo(page, row) {
@@ -18200,6 +18206,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "alerts-show":
         if (alertsWhy() === "off") { alertsFix(); break; }
         if (el.dataset.k === "live") { const kg = S().unit === "kg", e = { id: "", name: "Bench press", unit: kg ? "kg" : "lb", setList: [{ w: kg ? 85 : 185, r: 8 }], last: [] }; bridge.liveShow(JSON.stringify({ id: 1, name: "Push day", at: Date.now() - 48000, till: Date.now() + 300000, sets: [{ t: liveTxt(e.setList[0], e), s: "Bench press, set 3 of 4", p: "a" }], pics: { a: barShot(e, e.setList[0].w) } })); break; }
+        if (el.dataset.k === "board") { bridge.alertsShow("board", "", (duo && duo.name) || "", ""); toast("Swipe down to see it"); break; }
         if (el.dataset.k === "cheers") { bridge.alertsShow("cheers", "", (duo && duo.name) || "", "Bench press"); toast("Swipe down to see it"); break; }
         bridge.alertsShow(el.dataset.k, update || bridge.appVersion(), update ? updateName : mineName, update ? updateAbout : mineAbout);
         toast("Swipe down to see it"); break;
