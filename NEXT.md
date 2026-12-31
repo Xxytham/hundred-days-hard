@@ -4,6 +4,9 @@ v1.32 (code 147), Close Race, is out (2026-12-31); v1.31, Perfect Week, the day 
 
 ## Waiting
 
+- **v1.33 is being planned** (the owner, 2026-12-31, after v1.32 came out; no go yet). Their words, whole:
+  - (With a picture of Settings, Daily tasks: seven tasks on, two of them automatic, and two automatic ones to add, all looking alike.) "Let's focus on 2. and 3. I'd like if we could find a way for this list to not be so overwhelming sometimes. I only have 5 or 6 real tasks, and i want to add more, but the auto ones look just like real tasks even though they will cross themselves off and it turns into too many things. I like cheering from the leaderboard page, supersets, ready made workouts for people who are new to the gym, but they have to be great for growth and allow for hot swapping to a different one when the equipment isn't there for a specific one. Last thing, it still says the app updates when you lock the phone, but i haven't seen it so it, and it makes no sense, it should update before I even open the app, and also, interestingly enough, the method of making the scan go away via screen pop up, then closing the app, then hitting update and Android's update prompt only this time is working consistently"
+  - 2 and 3 were: cardio by hand for whoever has no watch, and cheering a workout right on the Leaderboard; supersets, and dragging daily tasks into order.
 - **v1.32 on real phones** (only they can show it, so ask when they've used it):
   - **It changes the Android side, so it goes in with one install and the scan** on all three. Pages alone go in by themselves again after it.
   - **Save to Drive every day:** does Android's window have Drive in its list, does the switch then say "Saved in Drive today at ...", and still the next day? Never tried with the real Drive. If it says "Not saved since", the message is honest and Send copy still works.
