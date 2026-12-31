@@ -79,6 +79,8 @@ Sentence case everywhere. No tracked capitals, no eyebrows above headings. Nothi
 ## Layout and grouping
 
 - **Rows on a rule.** Content sits on the wall in rows separated by `--hair` rules, the name on the left and what's left or how much on the right.
+- **What ticks itself isn't a row** (v1.33): a strip of up to three, name, number, thin bar, blue till it's there, then red. Rows are what you do. A thing with a figure to read goes in a strip, a thing to do in a row.
+- **Two things joined** (a superset, v1.33) are two boxes with a line between them, the one it's about lit.
 - 14 px side gutter inside the screen (16 px safe-area minimum on the page).
 - Every screen has one thing that's clearly biggest (see "One hero" above). If two things tie, shrink one.
 - The scores of the week are printed on the day sheet's binding, and scroll with it: everybody's name and number, the leader first and in ink; with two, "3 days left" is between them, and a clock in the last 48 hours. Points come up in the name's place, in red, beside the number that's counting: nothing is ever laid over the date or a row.

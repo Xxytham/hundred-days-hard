@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.33 · Ready to Lift: workouts made for you, supersets, cardio by hand
+- Added ready-made workouts <!-- Pick your days a week. Weights go up by themselves | ready -->
+- Added Swap to every lift <!-- Machine taken? Same muscles with something else, for today -->
+- Added supersets <!-- ⋯ on a lift, then Superset. Rest comes after the second one -->
+- Added cardio by hand <!-- Time and how hard it was. Counts for the workout task and points | cardio -->
+- Moved sleep, steps and protein into one strip under calories <!-- They still tick themselves and still count. Hold one to tick it by hand | strip -->
+- Added drag and drop to daily tasks <!-- And a switch for each one that ticks itself | tasks -->
+- Added Cheer for a finished workout to the Leaderboard <!-- Under the chart, and in This week | scores -->
+- Fixed the update note: installing takes one tap
+
 ## v1.32 · Close Race: hear it when someone passes you
 - Added notifications when someone passes you or finishes a workout <!-- And on Sunday evening, before the week ends | scores -->
 - Replaced notification pictures with plain text
