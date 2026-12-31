@@ -4,9 +4,9 @@ v1.33.1 (code 149), the keyboard's Next and Done, is out (2026-12-31), after v1.
 
 ## Waiting
 
-- **The iPhone web app is still v1.33.** GitHub's deploy step failed for v1.33.1 (2026-12-31: it couldn't find what it had just uploaded), so its `web` job has to run again. The next release brings it along too. Android and the artifact are on v1.33.1.
+- **The iPhone web app is still v1.33:** GitHub's deploy step failed for v1.33.1 and is running again (2026-12-31). Android and the artifact are on v1.33.1.
 - **v1.33 on real phones** (only they can show it, so ask when they've used it):
-  - **Did it go in without the scan?** It changes only the page, so on phones with v1.32 it should: after leaving the app, or in a second by a tap. The owner had never seen one do that (2026-12-31: "I dont remember an update that hasn't popped up the scan screen"); on the simulated phone the real v1.31 did. If it still asked, that comes before everything else.
+  - Updates that change only the page go in without the scan and without a restart, on the owner's phone too (2026-12-31: "the app hasn't even needed to restart, that is truly amazing"). One that changes the Android side still installs, and may still ask.
   - Next and Done on Samsung's keyboard (v1.33.1): does the key say the right one in every box, and do it? Tried in a browser, typing the way a phone does, and Android's own code says it hands the key over.
   - The strip on Now: calm enough, and is holding one to tick it by hand found? Do the ready-made workouts and their weights feel right at a real gym, does Swap offer what's really there, does the jump in a superset come at the right moment?
 - **The points for home workouts (v1.33):** do they keep everybody close, week after week? Up to 20, 30 with a new best; three sets make one. Asked for by the owner for someone who trains less at a gym.
