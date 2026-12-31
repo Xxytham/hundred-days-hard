@@ -5,7 +5,7 @@ const data = (days) => (d) => { Object.values(d.days).forEach((x) => { x.habits 
 const run = async (nm, x, f) => {
   const o = await L.open(b, s.url, { days: 34, frozen: at, runs: true, theme: "onyx", edit: data({ 21: "abcdefg", 22: "abcdefg", 23: "abc" }), ...x, more: { "hundred-days-hard.seenHistory": "1", "hundred-days-hard.seenTray": "1" } }), p = o.page;
   await o.ctx.addInitScript(() => { const o = WebGLRenderingContext.prototype.drawArrays; window.__n = 0; WebGLRenderingContext.prototype.drawArrays = function () { if (this.canvas.className === "eg-f") __n++; return o.apply(this, arguments); }; });
-  await p.goto(s.url); await p.waitForTimeout(1300);
+  await p.goto(s.url); await p.waitForTimeout(2200);
   const q = { p, w: (ms) => p.waitForTimeout(ms), rate: () => p.evaluate(async () => { const a = __n, t = performance.now(); await new Promise((r) => setTimeout(r, 700)); return Math.round((__n - a) / (performance.now() - t) * 1000); }), on: () => p.$$eval(".eg-f", (l) => l.length), click: (k) => p.evaluate((k) => { const e = [...document.querySelectorAll(k)].find((x) => x.getClientRects().length); e.click(); }, k) };
   try { await f(q); } catch (e) { ok(nm + " ran", false, String(e).slice(0, 300)); } ok(nm + ": no errors", !o.errors.length, o.errors[0]); await o.close();
 }, going = (r) => r >= 12 && r <= 34;

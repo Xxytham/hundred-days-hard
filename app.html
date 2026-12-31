@@ -938,7 +938,7 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 /* The pages' edge fills with red from the left, a part for each of the day's tasks (v1.29). u: its front, brighter, and it flares as it moves */
 .stack { position: relative; } .eg { position: absolute; inset: 0; overflow: hidden; --red: #D4202C; --eg-u: #98101B; } :root[data-onyx] .eg { --red: #E8323F; --eg-u: #FF9A8E; } .eg b { position: absolute; inset: 0; transform: translateX(calc((var(--p) - 1) * 100%)); background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--red) 68%, var(--sheet)) 0 1px, var(--red) 1px 2px); }
 /* v1.32: today's edge burns, quietly, along the pages (BURN draws it over the red and a little past it) */
-.eg.lit { overflow: visible; clip-path: inset(-12px -1px 0 0); z-index: 2; } .eg.lit b { background: none; } .eg.lit u { visibility: hidden; } .eg-f { position: absolute; right: -16px; top: -12px; width: calc(100% + 16px); height: calc(100% + 12px); pointer-events: none; }
+.eg.lit { overflow: visible; clip-path: inset(-12px -1px 0 0); z-index: 2; } .eg.lit:not(.kindle) b { background: none; } .eg.lit:not(.kindle) u { visibility: hidden; } .eg-f { position: absolute; right: -16px; top: -12px; width: calc(100% + 16px); height: calc(100% + 12px); pointer-events: none; }
 .eg u { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; transform-origin: 100% 50%; background: linear-gradient(to right, transparent, var(--eg-u)); opacity: 0.8; } .eg.full u { opacity: 0; }
 .stack-shadow { height: 8px; background: linear-gradient(var(--press), transparent); }
 /* The hundred: one square per day */
@@ -7772,7 +7772,7 @@ window.SND = (function () {
       // just past it: the pages it's about to reach, warm
       "float gl=exp(-max(-x-end,0.)/5.5)*(1.-in_)*step(0.,y)*step(-15.,x)*nf*(.34+.4*v.x)*fl;o+=vec4(vec3(.95,.3,.12)*gl,gl*mix(.35,1.,v.y));",
       "gl_FragColor=o;}"].join("\n");
-    let cv, g, un, eye, el = null, at = 0, raf = 0, wait = 0, last = 0, seen = false, flare = 0, bad = false, all = 0;
+    let cv, g, un, eye, el = null, at = 0, raf = 0, wait = 0, last = 0, seen = false, flare = 0, bad = false, all = 0, soon = 0;
     const make = () => {
       cv = document.createElement("canvas"); cv.className = "eg-f"; cv.setAttribute("aria-hidden", "true");
       g = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!g) return false;
@@ -7782,9 +7782,10 @@ window.SND = (function () {
       un = {}; ["r", "u", "v"].forEach((k) => un[k] = g.getUniformLocation(pr, k));
       cv.addEventListener("webglcontextlost", () => { out(); cv = null; }); return true;
     };
-    const out = () => { if (raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(wait); if (eye) { eye.disconnect(); eye = null; } if (el) el.classList.remove("lit"); if (cv) cv.remove(); el = null; seen = false; };
+    const out = () => { if (raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(wait); if (eye) { eye.disconnect(); eye = null; } if (el) el.classList.remove("lit", "kindle"); if (cv) cv.remove(); el = null; seen = false; };
     const draw = (now) => {
-      raf = 0; if (!el || !el.isConnected || !seen || document.hidden) return; const c = covered(); if (c) go(); else raf = requestAnimationFrame(draw); if (last && c) return; if (now - last < 30) return;
+      raf = 0; if (!el || !el.isConnected || !seen || document.hidden) return; const c = covered(); if (c) { go(); if (last) return; } else { clearTimeout(wait); wait = setTimeout(() => { if (el && seen && !raf) raf = requestAnimationFrame(draw); }, 28); } // asked for one at a time: a screen of 120 a second isn't woken for each
+     
       const dt = Math.min(0.1, (now - last) / 1000), full = +el.style.getPropertyValue("--p") >= 1 ? 1 : 0; last = now; at += dt; flare *= Math.exp(-dt * 3.2); all += (full - all) * Math.min(1, dt * 2.6); if (Math.abs(full - all) < 0.004) all = full;
       g.uniform4f(un.u, at, cv.__d, cv.__k, all); g.uniform3f(un.v, flare, cv.__l, cv.__h); g.drawArrays(g.TRIANGLES, 0, 3);
     };
@@ -7794,12 +7795,12 @@ window.SND = (function () {
     document.addEventListener("visibilitychange", go);
     return {
       // the edge as it is now, from runEdge(); on: it's today and some of it is red
-      at(e, on, days) {
-        if (!e || !on || reduceMotion || bad) { out(); return; } if (el === e) { go(); return; } const was = el; out();
+      at(e, on, days, late) {
+        clearTimeout(soon); if (!e || !on || reduceMotion || bad) { out(); return; } if (!cv && !late && performance.now() < 2500) { soon = setTimeout(() => idle(() => { if (e.isConnected && !el) BURN.at(e, on, days, true); }), 500); return; } /* opening the app doesn't wait for it: it catches once the page is up */ if (el === e) { go(); return; } const was = el; out();
         if (!cv && !make()) { bad = true; cv = null; return; }
         el = e; e.firstChild.appendChild(cv); const d = Math.min(3, window.devicePixelRatio || 1), w = e.offsetWidth + 16, h = e.offsetHeight + 12; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
         g.viewport(0, 0, cv.width, cv.height); g.uniform2f(un.r, cv.width, cv.height); cv.__d = d; cv.__h = h - 12; cv.__k = 1 - Math.exp(-(days || 0) / 9); cv.__l = document.documentElement.hasAttribute("data-onyx") ? 0 : 1; if (!was) all = +e.style.getPropertyValue("--p") >= 1 ? 1 : 0;
-        e.classList.add("lit"); if (!window.IntersectionObserver) { seen = true; go(); return; }
+        e.classList.add("lit"); if (late) { e.classList.add("kindle"); const a = cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: "ease-out" }), done = () => e.classList.remove("kindle"); a.onfinish = a.oncancel = done; } if (!window.IntersectionObserver) { seen = true; go(); return; }
         seen = true; last = 0; draw(performance.now()); // the first picture with the page, so it never blinks
         eye = new IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; go(); }); eye.observe(e);
       },
@@ -13283,7 +13284,7 @@ window.SND = (function () {
   // The file beside what's here: how much of each, and what adding or going back would do
   function restoreRow() {
     const P = rbPlan(rb.b), all = rbDays(rb.b), here = rbCount(state.days, state.goals.list), file = rbCount(all, rb.b.goals && Array.isArray(rb.b.goals.list) ? normGoals(rb.b.goals).list : []), after = rbCount({ ...state.days, ...P.days }, P.goals ? P.goals.list : state.goals.list), more = after.map((x, i) => x - here[i]), n = Object.keys(P.days).length, date = rbDate(), mine = Object.keys(state.days).filter((d) => d !== PRACTICE_DATE && isLogged(state.days[d]));
-    const add = rbWords(more), gone = mine.filter((d) => !(all[d] && isLogged(all[d]))).length, old = mine.filter((d) => all[d] && isLogged(all[d]) && (state.days[d].updatedAt || 0) > (all[d].updatedAt || 0) && byHand(state.days[d]) && handOf(state.days[d]) !== handOf(all[d])).length;
+    const add = rbWords(more), gone = mine.filter((d) => !(all[d] && isLogged(all[d]))).length, old = mine.filter((d) => all[d] && isLogged(all[d]) && (state.days[d].updatedAt || 0) >= (all[d].updatedAt || 0) && byHand(state.days[d]) && handOf(state.days[d]) !== handOf(all[d])).length;
     const row = (t, i) => '<tr><th scope="row">' + t + '</th><td class="num">' + fmt(file[i]) + '</td><td class="num">' + fmt(here[i]) + "</td></tr>", lose = listOf([gone && "takes out " + gone + (gone === 1 ? " day" : " days"), old && "changes " + old + (gone ? "" : old === 1 ? " day" : " days")].filter(Boolean));
     return '<div class="set-one rb" id="st-backup"><table class="rb-t"><thead><tr><td></td><th scope="col">This file<small>' + esc(date) + '</small></th><th scope="col">Here<small>Now</small></th></tr></thead><tbody>' + row("Days", 0) + row("Workouts", 1) + row("Weigh-ins", 2) + row("Goals", 3) + "</tbody></table>" +
       '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (P.newer ? (n === 1 ? " day is" : " days are") + " newer in this file" : (n === 1 ? " day has" : " days have") + " more in this file") : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + ((n || P.goals) && P.settings && !P.sameSet ? ". Tasks and targets too" : "") + "</p>" +

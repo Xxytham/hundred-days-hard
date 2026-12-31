@@ -1,7 +1,7 @@
 // Code swallowed by a comment: a // in the middle of a line that the rest of the line's code ended up in. (From v1.26 to v1.31 the scores
 // jumped to their places instead of gliding because of one.) node bench/tests/swallow.mjs
 import fs from "node:fs"; const s = fs.readFileSync(new URL("../../app.html", import.meta.url), "utf8"), i = s.lastIndexOf("<script>"), js = s.slice(i + 8), n = js.length, bad = []; let line = s.slice(0, i).split("\n").length, k = 0, prev = "";
-const CODE = /else \{|; (if|for|while) \(|; (const|let) [\w{[]|; return |=> |\w\.\w+\([^)]*\)[;,]|[a-z]\.\w+ = |, [a-z]\w* = [a-z]\w*\.\w/;
+const CODE = /else \{| if \([^)]*\) \{|; (if|for|while) \(|; (const|let) [\w{[]|; return |=> |\w\.\w+\([^)]*\)[;,]|[a-z]\.\w+ = |, [a-z]\w* = [a-z]\w*\.\w/;
 while (k < n) {
   const c = js[k];
   if (c === "\n") { line++; k++; continue; }
