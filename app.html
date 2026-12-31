@@ -5449,6 +5449,7 @@ window.SND = (function () {
       if (!m) return;
       const v = m.value(day, st), met = v != null && v >= m.target(st), on = !!(day.habits && day.habits[t.id]);
       const auto = !!(day.autoTicks && day.autoTicks[t.id]);
+      if (met && !on && t.id === "workout" && date < addDays(todayISO(), -1)) { const p = workoutParts(day, st); if (p.home && !p.app && !p.cardio.length) return; } // sets at home from before they were a workout don't change days gone by
       if (met && !on) { day.habits = { ...day.habits, [t.id]: true }; day.autoTicks = { ...day.autoTicks, [t.id]: true }; changed = true; }
       else if (!met && on && auto) { day.habits = { ...day.habits, [t.id]: false }; day.autoTicks = { ...day.autoTicks, [t.id]: false }; changed = true; }
     });

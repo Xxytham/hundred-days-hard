@@ -35,6 +35,11 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 
 **v1.21, the owner's words:** "I think we should be able to see each other's goals, doing a head to head should mean most things like that are shared, for now no need to worry about toggling on and off". So: goals cross by themselves, read only, and a reached one is a win to cheer. A body weight goal shows what's left to go, never a weight, because that's what both were promised. One line more under the scores: "Likely final score", where both are heading.
 
+**v1.33, the owner's words:** "Lets balance the points so my dad can push himself but not fall behind and lose motivation, so he can do a workout like pushups and still be rewarded for it, maybe more for beating pb? The thing is he won't be going to the gym 6x a week like I will." So:
+- **Three sets at home are a workout** (push-ups, squats, sit-ups or planks, with the counters): two thirds of a gym one, up to 20, against your own usual and your own last time. **With a best set beaten that day all of it counts, up to 30**, and the new best is 10 more, as before.
+- **New bests from every counter**, not only push-ups. Four a week, as before.
+- What already kept six gym days from running away: only the best 4 workouts of a week count. A perfect week stays 300.
+
 **v1.31, the owner's words:** "make it so each workout gives the user points, maybe depending on how long, how high hr, or something that measures effort and growth especially. I also think the points should max out at whatever bowling maxes at", "apply these changes to the leaderboard to our preexisting head to head to head", "one of us won't have a watch". So:
 - **A perfect week is 300**, like a perfect game: tasks 70, workouts 120, food 70, new bests 40. It replaces v1.20's 135 below.
 - **A workout is up to 30: 15 for effort, 15 for growth**, only ever against your own usual and your own last time, so anybody can win against anybody. The best 4 of a week count, so nobody trains hurt for a fifth.
