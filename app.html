@@ -6847,8 +6847,8 @@ window.SND = (function () {
   // On to the thing itself, which lights up for a moment
   function uvAt(k) {
     const P = PLACES[k]; if (!P) return; uvClose(() => { P.go(); setTimeout(() => {
-      const el = [...document.querySelectorAll(P.el)].find((x) => x.getClientRects().length); if (!el) return; let b = el.getBoundingClientRect(); if (b.bottom > innerHeight - 90 || b.top < 60) { window.scrollBy(0, b.top + b.height / 2 - innerHeight / 2); b = el.getBoundingClientRect(); }
-      const h = document.createElement("div"); h.className = "here"; h.style.cssText = "left:" + (b.left - 8) + "px;top:" + (b.top - 6) + "px;width:" + (b.width + 16) + "px;height:" + (b.height + 12) + "px"; document.body.appendChild(h); const off = () => h.remove(); window.addEventListener("scroll", off, { once: true }); if (!h.animate) { off(); return; }
+      const el = [...document.querySelectorAll(P.el)].find((x) => x.getClientRects().length); if (!el) return; if (el.closest(".tray")) el.scrollIntoView({ block: "nearest" }); let b = el.getBoundingClientRect(); if (el.closest(".tray")) { /* the training sheet scrolls by itself */ } else if (b.bottom > innerHeight - 90 || b.top < 60) { window.scrollBy(0, b.top + b.height / 2 - innerHeight / 2); b = el.getBoundingClientRect(); }
+      const h = document.createElement("div"); h.className = "here"; h.style.cssText = "left:" + (b.left - 8) + "px;top:" + (b.top - 6) + "px;width:" + (b.width + 16) + "px;height:" + (b.height + 12) + "px"; document.body.appendChild(h); const off = () => h.remove(); setTimeout(() => window.addEventListener("scroll", off, { once: true }), 80); /* not the scroll that brought it here */ if (!h.animate) { off(); return; }
       h.animate([{ opacity: 0 }, { opacity: 0.16, offset: 0.14 }, { opacity: 0.16, offset: 0.55 }, { opacity: 0 }], { duration: 1500, easing: "ease-in-out" }).onfinish = off;
     }, 260); });
   }
