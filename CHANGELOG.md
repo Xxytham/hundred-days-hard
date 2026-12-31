@@ -12,7 +12,7 @@
 - Added Edit to a finished workout
 - Fixed keyboard covering what you type
 - Fixed workouts cut off at midnight
-- Fixed about 60 smaller things
+- Fixed about 75 smaller things
 
 ## v1.31 · Perfect Week: points for effort and growth
 - Replaced workout points with effort and growth <!-- Up to 30 each, once everyone has updated | scores -->
