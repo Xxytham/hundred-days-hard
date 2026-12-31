@@ -84,6 +84,7 @@ points1 points.mjs sums
 points2 points.mjs agree
 points3 points.mjs shown,pages
 edge edge.mjs
+burn burn.mjs
 mate1 mate.mjs together
 mate2 mate.mjs rules
 mate3 mate.mjs trouble

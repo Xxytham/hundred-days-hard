@@ -928,6 +928,8 @@ html.sheet-open .toast, body.np-on .toast { bottom: auto; top: calc(var(--st) + 
 .stack { height: var(--h); margin: 0 1px; background: repeating-linear-gradient(to bottom, var(--sheet) 0 1px, var(--sheet-edge) 1px 2px); }
 /* The pages' edge fills with red from the left, a part for each of the day's tasks (v1.29). u: its front, brighter, and it flares as it moves */
 .stack { position: relative; } .eg { position: absolute; inset: 0; overflow: hidden; --red: #D4202C; --eg-u: #98101B; } :root[data-onyx] .eg { --red: #E8323F; --eg-u: #FF9A8E; } .eg b { position: absolute; inset: 0; transform: translateX(calc((var(--p) - 1) * 100%)); background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--red) 68%, var(--sheet)) 0 1px, var(--red) 1px 2px); }
+/* v1.32: today's edge burns, quietly, along the pages (BURN draws it over the red and a little past it) */
+.eg.lit { overflow: visible; clip-path: inset(-12px -1px 0 0); z-index: 2; } .eg.lit b { background: none; } .eg.lit u { visibility: hidden; } .burn { position: absolute; right: -16px; top: -12px; width: calc(100% + 16px); height: calc(100% + 12px); pointer-events: none; }
 .eg u { position: absolute; right: 0; top: 0; bottom: 0; width: 26px; transform-origin: 100% 50%; background: linear-gradient(to right, transparent, var(--eg-u)); opacity: 0.8; } .eg.full u { opacity: 0; }
 .stack-shadow { height: 8px; background: linear-gradient(var(--press), transparent); }
 /* The hundred: one square per day */
@@ -7580,14 +7582,71 @@ window.SND = (function () {
     b.animate([{ transform: x(o.from) }, { transform: x(o.to) }], { duration: o.ms, easing: o.ms < EDGE ? "cubic-bezier(0.5, 0, 0.7, 0.6)" : "cubic-bezier(0.2, 0.85, 0.2, 1)" }).currentTime = at;
     u.animate([{ opacity: 0.8, transform: "none" }, { opacity: 1, transform: "scaleX(3.4)", offset: 0.22 }, { opacity: o.to >= 1 ? 0 : 0.8, transform: "none" }], { duration: 1000, easing: "ease-out" }).currentTime = at;
   }
-  function edgeGo(el, d, to, ms) { const from = edgeSeen[d]; edgeSeen[d] = to; if (reduceMotion || !el.animate) { el.style.setProperty("--p", to); el.classList.toggle("full", to >= 1); return; } edgePlay(el, edgeOn = { d, from, to, t0: performance.now(), ms: ms || EDGE }, 0); }
+  function edgeGo(el, d, to, ms) { const from = edgeSeen[d]; edgeSeen[d] = to; if (reduceMotion || !el.animate) { el.style.setProperty("--p", to); el.classList.toggle("full", to >= 1); return; } edgePlay(el, edgeOn = { d, from, to, t0: performance.now(), ms: ms || EDGE }, 0); edgeBurn(el, d); if (to > from) BURN.flare(); }
+  const edgeBurn = (el, d) => { const st = d === todayISO() && edgeSeen[d] > 0 && streakInfo(); BURN.at(el, !!st, st ? st.cur : 0); };
   function runEdge() { // after Now is drawn
-    if (edgeEye) { edgeEye.disconnect(); edgeEye = null; } const el = view === "today" && main.querySelector("#day-sheet .eg"); if (!el) return;
-    const d = viewDate, to = +el.dataset.p, go = () => { if (el.isConnected && redHold !== d && edgeSeen[d] !== to) edgeGo(el, d, to); }; if (edgeSeen[d] == null) edgeSeen[d] = to;
+    if (edgeEye) { edgeEye.disconnect(); edgeEye = null; } const el = view === "today" && main.querySelector("#day-sheet .eg"); if (!el) { BURN.at(null); return; }
+    const d = viewDate, to = +el.dataset.p, go = () => { if (el.isConnected && redHold !== d && edgeSeen[d] !== to) edgeGo(el, d, to); }; if (edgeSeen[d] == null) edgeSeen[d] = to; edgeBurn(el, d);
     if (edgeSeen[d] === to) { const at = edgeOn ? performance.now() - edgeOn.t0 : 1e9; if (edgeOn && edgeOn.d === d && edgeOn.to === to && at < edgeOn.ms && !reduceMotion && el.animate) edgePlay(el, edgeOn, at); return; }
     if (redHold === d) return; // the last one: runRed() runs it full
     if (!window.IntersectionObserver) { go(); return; } edgeEye = new IntersectionObserver((l) => { if (!l.some((e) => e.isIntersecting)) return; edgeEye.disconnect(); setTimeout(go, reduceMotion ? 0 : 130); }, { threshold: 0.9 }); edgeEye.observe(el);
   }
+  // The red edge burns while the day is on (v1.32, the owner: "a subtle continuous flame/streak effect"): heat runs along the pages
+  // to where the red ends and licks a little over their top there. More days in a row, more fire; the whole edge once the day is
+  // crossed off. Only today, only where some of it is red, and only while it's on the screen: 30 pictures a second, else none.
+  const BURN = (() => {
+    const VS = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
+    const FS = ["precision highp float;uniform vec2 r;uniform vec4 u;uniform vec3 v;", // u: time, dpr, strength, all of it; v: a tick just now, light paper, height of the pages
+      "float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}",
+      "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}",
+      "vec3 heat(float t){return mix(mix(vec3(.36,.02,.05),vec3(.85,.13,.16),smoothstep(0.,.42,t)),mix(vec3(1.,.42,.12),vec3(1.,.86,.55),smoothstep(.78,1.15,t)),smoothstep(.42,.86,t));}",
+      "void main(){float d=u.y,t=u.x,k=u.z,al=u.w;vec2 p=gl_FragCoord.xy/d;float W=r.x/d-16.,H=v.z,x=W-p.x,y=H-p.y;", // x: how far behind where the red ends; y: down from the top of the pages
+      "float pg=floor(y/2.),q=h(vec2(pg,7.)),nf=1.-al;",
+      "float end=(n(vec2(pg*.7,t*1.7))-.5)*5.*nf-1.5*nf;", // each page burns to its own length, and that shivers
+      "float s=n(vec2((x+t*(34.+26.*q))/46.,pg*.55+t*.21)),s2=n(vec2((x+t*(70.+40.*q))/19.,pg*.9-t*.37)),run=pow(s,3.)*.7+pow(s*s2,1.7)*1.1;",
+      "float tip=exp(-max(x+end,0.)/(15.+16.*k+30.*v.x))*nf,fl=.72+.28*n(vec2(t*5.2,pg*.6));",
+      "float hot=.27+run*(.3+.34*k+.2*al)+tip*fl*(.5+.18*k+.5*v.x)+v.x*.12;hot*=mix(1.,.9,smoothstep(0.,H,y));",
+      "float line=mix(.7,1.,step(.5,fract(y/2.)));", // the pages stay pages
+      "float in_=smoothstep(-.6,.6,x+end)*step(0.,y);vec3 c=heat(hot)*mix(line,1.,smoothstep(.8,1.2,hot));vec4 o=vec4(c,1.)*in_;",
+      // over the top: small tongues, where it burns
+      "float up=-y,wh=nf*exp(-abs(x-3.)/(10.+12.*k))+al*(.3+.35*k)*smoothstep(.45,.8,n(vec2(x/38.+t*.5,t*.35))),tq=n(vec2(x/5.5+t*2.6,up*.16-t*3.1))*.65+n(vec2(x/2.6+t*3.4,up*.3-t*5.))*.35;",
+      "float tall=(3.+5.*k+4.*v.x)*wh*tq*2.,fa=smoothstep(0.,1.,(tall-up)/max(tall,.8))*step(0.,up)*smoothstep(-2.,3.,x+al*9.)*min(1.,wh*2.2);",
+      "vec3 fc=mix(vec3(.9,.16,.08),vec3(1.,.66,.28),fa*fa);o+=vec4(fc,1.)*fa*(.8-.1*v.y)*(1.-o.a);",
+      // just past it: the pages it's about to reach, warm
+      "float gl=exp(-max(-x-end,0.)/5.5)*(1.-in_)*step(0.,y)*step(-15.,x)*nf*(.34+.4*v.x)*fl;o+=vec4(vec3(.95,.3,.12)*gl,gl*mix(.35,1.,v.y));",
+      "gl_FragColor=o;}"].join("\n");
+    let cv, g, un, eye, el = null, at = 0, raf = 0, wait = 0, last = 0, seen = false, flare = 0, bad = false, all = 0;
+    const make = () => {
+      cv = document.createElement("canvas"); cv.className = "burn"; cv.setAttribute("aria-hidden", "true");
+      g = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!g) return false;
+      const sh = (k, s) => { const x = g.createShader(k); g.shaderSource(x, s); g.compileShader(x); return x; }, pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VS)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FS)); g.linkProgram(pr);
+      if (!g.getProgramParameter(pr, g.LINK_STATUS)) return false;
+      g.useProgram(pr); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(pr, 0, "a"); g.vertexAttribPointer(g.getAttribLocation(pr, "a"), 2, g.FLOAT, false, 0, 0);
+      un = {}; ["r", "u", "v"].forEach((k) => un[k] = g.getUniformLocation(pr, k));
+      cv.addEventListener("webglcontextlost", () => { out(); cv = null; }); return true;
+    };
+    const out = () => { if (raf) cancelAnimationFrame(raf); raf = 0; if (eye) { eye.disconnect(); eye = null; } if (el) el.classList.remove("lit"); if (cv) cv.remove(); el = null; seen = false; };
+    const draw = (now) => {
+      raf = 0; if (!el || !el.isConnected || !seen || document.hidden) return; if (last && (!sheet.hidden || trayOpen() || under())) { clearTimeout(wait); wait = setTimeout(go, 400); return; } raf = requestAnimationFrame(draw); if (now - last < 30) return; // covered: it stands still
+      const dt = Math.min(0.1, (now - last) / 1000), full = +el.style.getPropertyValue("--p") >= 1 ? 1 : 0; last = now; at += dt; flare *= Math.exp(-dt * 3.2); all += (full - all) * Math.min(1, dt * 2.6); if (Math.abs(full - all) < 0.004) all = full;
+      g.uniform4f(un.u, at, cv.__d, cv.__k, all); g.uniform3f(un.v, flare, cv.__l, cv.__h); g.drawArrays(g.TRIANGLES, 0, 3);
+    };
+    const go = () => { if (el && seen && !raf && !document.hidden) { last = performance.now() - 33; raf = requestAnimationFrame(draw); } };
+    document.addEventListener("visibilitychange", go);
+    return {
+      // the edge as it is now, from runEdge(); on: it's today and some of it is red
+      at(e, on, days) {
+        if (!e || !on || reduceMotion || bad) { out(); return; } if (el === e) { go(); return; } const was = el; out();
+        if (!cv && !make()) { bad = true; cv = null; return; }
+        el = e; e.firstChild.appendChild(cv); const d = Math.min(3, window.devicePixelRatio || 1), w = e.offsetWidth + 16, h = e.offsetHeight + 12; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+        g.viewport(0, 0, cv.width, cv.height); g.uniform2f(un.r, cv.width, cv.height); cv.__d = d; cv.__h = h - 12; cv.__k = 1 - Math.exp(-(days || 0) / 9); cv.__l = document.documentElement.hasAttribute("data-onyx") ? 0 : 1; if (!was) all = +e.style.getPropertyValue("--p") >= 1 ? 1 : 0;
+        e.classList.add("lit"); if (!window.IntersectionObserver) { seen = true; go(); return; }
+        seen = true; last = 0; draw(performance.now()); // the first picture with the page, so it never blinks
+        eye = new IntersectionObserver((l) => { seen = l[l.length - 1].isIntersecting; go(); }); eye.observe(e);
+      },
+      flare() { flare = 1; }, out,
+    };
+  })();
   // The marker landing: a small press, the stroke, a spring back, then the burst.
   function crossNow(d) {
     const block = d.querySelector(".block") || d;
