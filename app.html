@@ -5226,6 +5226,7 @@ window.SND = (function () {
       const hv = { ...(day.health || {}) };
       let hc = false;
       ["steps", "sleepMin", "bodyFat", "restHr", "hrv", "vo2", "sleepHr", "spo2", "bmr", "deepMin", "remMin", "lightMin", "burned", "active", "sleepStart", "sleepEnd"].forEach((k) => { if (h[k] != null && h[k] !== hv[k]) { hv[k] = h[k]; hc = true; } });
+      if (h.sessions && hv.sessions) { const had = new Map(hv.sessions.filter((x) => x.bpm).map((x) => [x.start, x])); h.sessions.forEach((x) => { const o = !x.bpm && had.get(x.start); if (o) Object.assign(x, { bpm: o.bpm }, x.hr == null && o.hr != null ? { hr: o.hr, hrMax: o.hrMax } : {}); }); } // the phone reads the heart only for the newest ones: what it said before stays, or your usual would change by itself
       if (h.sessions && JSON.stringify(h.sessions) !== JSON.stringify(hv.sessions || [])) { hv.sessions = h.sessions; hc = true; }
       if (h.meals && JSON.stringify(h.meals) !== JSON.stringify(hv.meals || [])) { hv.meals = h.meals; hc = true; } // today's and yesterday's food entries, for the coach
       if (h.nutr && JSON.stringify(h.nutr) !== JSON.stringify(hv.nutr || {})) { hv.nutr = h.nutr; hc = true; } // fiber, sodium, vitamins…
@@ -8815,12 +8816,12 @@ window.SND = (function () {
   // What a day's workouts were: the kind of day, minutes, weight moved, and what the heart did in them where the watch kept it:
   // minutes working (from half your highest rate) and, of those, hard ones (from 70%, both as the heart associations count them).
   const heartTop = () => { const a = meAgeNow(); return a >= 10 && a <= 100 ? 208 - 0.7 * a : 186; };
-  const liftMins = (w) => { const m = w.startedAt && w.savedAt ? (w.savedAt - w.startedAt) / 60000 : 0; return m >= 3 && m <= 300 ? m : 0; };
+  const liftMins = (w) => { const m = w.startedAt && w.savedAt ? (w.savedAt - w.startedAt) / 60000 : 0; return m > 0 && m <= 300 ? m : 0; };
   function dayWork(d) {
-    const x = state.days[d]; if (!x) return null; const P = workoutParts(x, { workoutsTarget: 1 }), lifts = partsOn(x, true).filter((w) => w.exercises.length), ses = P.strength.concat(P.cardio); if (!lifts.length && !ses.length) return null;
+    const x = state.days[d]; if (!x) return null; const P = workoutParts(x, { workoutsTarget: 1 }), lifts = partsOn(x, true).filter((w) => w.exercises.length), ses = P.strength.concat(P.cardio.filter((q) => !lifts.length || !q.walk)); if (!lifts.length && !ses.length) return null;
     const o = { lift: lifts.length > 0, kind: lifts.length ? lifts.map((w) => w.type).sort().join() : ses.slice().sort((a, b) => b.min - a.min)[0].name, min: 0, kg: lifts.reduce((a, w) => a + movedW(w.exercises), 0), work: 0, hard: 0, seen: 0, left: null };
     const rated = lifts.flatMap((w) => w.exercises.flatMap((e) => (isIso(e.name) ? [] : workSets(e).filter((q) => q.kind !== "warm" && (q.rir != null || q.kind === "fail"))))); if (rated.length > 2) o.left = rated.reduce((a, q) => a + (q.kind === "fail" ? 0 : Math.min(4, q.rir)), 0) / rated.length; // reps left, as the breakdown says it
-    o.min = Math.max(lifts.reduce((a, w) => a + liftMins(w), 0), P.strength.reduce((a, q) => a + q.min, 0)) + P.cardio.reduce((a, q) => a + q.min, 0); // the watch and the log time the same lifts
+    o.min = Math.max(lifts.reduce((a, w) => a + liftMins(w), 0), P.strength.reduce((a, q) => a + q.min, 0)) + ses.reduce((a, q) => a + (q.strength ? 0 : q.min), 0); // the watch and the log time the same lifts. A walk that day has nothing to do with them
     const top = heartTop(), over = (b, at) => Math.max(0, Math.min(1, (b + 10 - at) / 10)); // of the ten beats from b, how much is over it
     ses.forEach((q) => { const b = q.bpm && typeof q.bpm === "object" ? q.bpm : {}; Object.keys(b).forEach((k) => { const m = Math.max(0, Math.min(300, +b[k] || 0)); o.seen += m; o.work += m * over(+k, top * 0.5); o.hard += m * over(+k, top * 0.7); }); });
     return o;
@@ -8841,14 +8842,15 @@ window.SND = (function () {
       const f = (q) => (saw(q) ? q.work + q.hard : 0), u = usualWork(d, x, f), w = (g) => (u ? Math.round(u.of(g)) : null);
       return { p: pts(long(f(x), u ? u.of(f) : EFF_NEW)), by: "heart", rows: [["Heart rate up", Math.round(x.work), w((q) => q.work), "min"], ["Heart rate high", Math.round(x.hard), w((q) => q.hard), "min"]] };
     }
-    const r = [], rows = [], by = (f) => usualWork(d, x, f);
-    if (x.min > 0) { const u = by((q) => q.min), v = u ? u.of((q) => q.min) : null; r.push(long(x.min, v == null ? EFF_NEW : v)); rows.push(["Time", Math.round(x.min), v == null ? null : Math.round(v), "min"]); }
+    const r = [], rows = [], by = (f) => usualWork(d, x, f), timed = (q) => q.min >= EFF_MIN || !(q.kg > 0 || q.left != null); // a few minutes, with all that was lifted: written down afterwards, so the time says nothing
+    if (x.min > 0 && timed(x)) { const u = by((q) => (timed(q) ? q.min : 0)), v = u ? u.of((q) => q.min) : null; r.push(long(x.min, v == null ? EFF_NEW : v)); rows.push(["Time", Math.round(x.min), v == null ? null : Math.round(v), "min"]); }
     if (x.kg > 0) { const u = by((q) => q.kg), v = u ? u.of((q) => q.kg) : null; if (v) r.push(cap(x.kg / v)); rows.push(["Weight moved", Math.round(x.kg), v == null ? null : Math.round(v), S().unit]); }
     if (x.left != null) { const u = by((q) => (q.left == null ? 0 : 5 - q.left)), v = u ? 5 - u.of((q) => 5 - q.left) : null; if (v != null) r.push(cap((8 - x.left) / (8 - v))); rows.push(["Reps left", Math.round(x.left * 10) / 10, v == null ? null : Math.round(v * 10) / 10, ""]); } // two fewer left than usual is about a third harder
     return { p: r.length ? pts(r.reduce((a, b) => a + b, 0) / r.length) : 8, by: "log", rows };
   }
-  // Growth: each lift against the last time you did it, more is all of its share, the same (or a first time) half. A run or a walk the
-  // same way, by how far, or how long. Two in a day: the better one
+  // Growth: each lift against the last time you did it, more is all of its share, the same (or a first time) half; all 15 only from three
+  // lifts on, so one set isn't worth a workout. Two in a day: the better one. On a day without lifts, a run or a walk against your usual
+  // (the middle of the last five by that name), by how far, or how long
   function growthOf(d, ds, body) {
     const day = state.days[d], bw = body(d), out = [];
     partsOn(day, true).forEach((w) => {
@@ -8858,19 +8860,19 @@ window.SND = (function () {
         for (; i >= 0 && !was; i--) if (ds[i] < d) { const x = liftsOn(ds[i]).exercises.find((y) => exKey(y.name) === key); if (x && doneSets(x).length) was = x; }
         const a = sessionBest(e, bw), b = was && sessionBest(was, bw), k = !was ? "first" : a.score > b.score * 1.005 ? "up" : a.score >= b.score * 0.995 ? "same" : "down"; o[k]++; o.l.push([e.name, set(a, e) + ((e.unit || u) !== u && a.rawW > 0 ? " " + e.unit : ""), was ? set(b, was) : "", k]); // at one body weight, so getting lighter costs nothing
       });
-      const n = o.up + o.same + o.down; if (n || o.first) out.push({ ...o, n: n || o.first, p: n ? Math.round((15 * (o.up + o.same / 2)) / n) : 8 });
+      const n = o.up + o.same + o.down; if (n || o.first) out.push({ ...o, n: n || o.first, few: n + o.first < 3, p: Math.round((n ? (15 * (o.up + o.same / 2)) / n : 8) * Math.min(1, (n + o.first) / 3)) });
     });
-    const P = workoutParts(day, { workoutsTarget: 1 }), far = (x) => (x.m > 0 ? x.m : x.miles > 0 ? x.miles : 0);
-    P.cardio.concat(P.app ? [] : P.strength).forEach((x) => {
-      let was = null; for (let i = 1; i <= 90 && !was; i++) { const q = state.days[addDays(d, -i)]; if (q) { const Q = workoutParts(q, { workoutsTarget: 1 }); was = Q.cardio.concat(Q.app ? [] : Q.strength).filter((y) => y.name === x.name && !far(y) === !far(x)).sort((a, b) => b.min - a.min)[0]; } }
-      const v = far(x) || x.min, b = was ? far(was) || was.min : 0, up = was && v > b * 1.02, same = was && !up && v >= b * 0.95; out.push({ up: +!!up, same: +!!same, down: +!!(was && !up && !same), first: +!was, n: 1, p: up ? 15 : same || !was ? 8 : 0, what: x.name, far: far(x) ? { v, was: was ? b : 0, u: x.m > 0 ? "m" : "mi" } : { v, was: was ? b : 0, u: "min" } });
+    const P = workoutParts(day, { workoutsTarget: 1 }), far = (x) => (x.m > 0 ? x.m : x.miles > 0 ? x.miles : 0), of = (x) => far(x) || x.min;
+    if (!out.length) P.cardio.concat(P.strength).forEach((x) => {
+      const l = []; for (let i = 1; i <= 90 && l.length < 5; i++) { const q = state.days[addDays(d, -i)]; if (!q) continue; const Q = workoutParts(q, { workoutsTarget: 1 }), y = Q.cardio.concat(Q.app ? [] : Q.strength).filter((z) => z.name === x.name && !far(z) === !far(x)).sort((a, b) => of(b) - of(a))[0]; if (y) l.push(of(y)); }
+      const v = of(x), was = l.length ? midOf(l) : 0, up = was && v > was * 1.03, same = was && !up && v >= was * 0.95; out.push({ up: +!!up, same: +!!same, down: +!!(was && !up && !same), first: +!was, n: 1, p: up ? 15 : same || !was ? 8 : 0, what: x.name, far: { v, was, u: !far(x) ? "min" : x.m > 0 ? "m" : "mi" } });
     });
     return out.sort((a, b) => b.p - a.p)[0] || { p: 0, n: 0 };
   }
   // The points of v1.20 start on a Monday, the same one on both phones (duo.from, agreed in lbSend()). A day counted by them
   // has two numbers more, [..., food, lifts]; without them it's counted the way it was. Those of v1.31 (weeks up to 300) go by
   // duo.big the same way, with two more again, [..., effort, growth], as long as everybody's app knows them. So a week always knows its own rules.
-  const newPts = (week) => !duo || (!!duo.from && week >= duo.from), ptOf = (D) => +(D.them ? D.them.pt : D.pt) || 0;
+  const ptOf = (D) => +(D.them ? D.them.pt : D.pt) || 0, newPts = (week) => bigPts(week) || (!!duo.from && week >= duo.from);
   const bigPts = (week) => !duo || (!!duo.big && week >= duo.big && linksAll().every((D) => ptOf(D) >= 4)), byRules = (week, d) => (bigPts(week) ? d : (d || []).map((x) => x.slice(0, newPts(week) ? 6 : 4)));
   // A week of yours: each day as [tasks done, tasks, workouts, new bests, food, lifts, effort, growth], and what went well. A day counts the tasks you
   // have that day, so a new one counts from the day it's added (v1.27, the owner: "you can still get points for new daily tasks added
@@ -8979,13 +8981,13 @@ window.SND = (function () {
     });
     got.filter((x) => x.r.gone).forEach((x) => duoOver(x.D, (x.D.name || "Them") + (duo2 ? " left" : " left the head to head")));
     if (!duo) return { ok: true, gone: true };
-    if (!lb.fail && bigAgree()) { duoKeep(); closeWeeks(); }
+    const agreed = got.every((x) => x.r.ok) && bigAgree(); if (agreed) { duoKeep(); closeWeeks(); } // only with everybody's newest numbers in
     if (boxed) duoNative(); // what the phone goes on from with the app closed is always the last one sent
     const ok = got.some((x) => x.r.ok);
     drawStrip(); lbDraw(true); if (view === "race") { if (sheet.hidden) render(); } else idle(raceWarm); partyNoted();
     if (ok) setTimeout(lbMaybe, 50); if (got.some((x) => x.news)) pushWidget(); // their points are on the home screen too
     if (ok && linksAll().some((D) => !D.them) && view === "race" && Date.now() - (lb.joined || 0) < 180000) lbSoon(1500); // just paired: their week is on its way
-    if (lb.again) { lb.again = false; lbSoon(); }
+    if (lb.again) { lb.again = false; lbSoon(agreed ? 200 : 0); } // which Monday it is: before anybody closes the app
     return { ok };
   }
   // What one of them gets. pt: what this app knows: 2 = the points of v1.20, 3 = a third person (v1.22), 4 = the points of v1.31
@@ -9012,12 +9014,12 @@ window.SND = (function () {
   }
   // Everybody's app knows the points of v1.31 (pt 4): this week counts by them, from its Monday (the owner, 2026-12-31: "apply these changes
   // to our preexisting head to head"). On a Sunday it's from the next one, so nobody loses a week in its last hours. As above, the earlier
-  // Monday counts when two phones heard on either side of a midnight. Somebody who joined later has no say in it (set), and no week is counted again for what's long over.
+  // Monday counts when two phones heard on either side of a midnight. Last week only if they counted it by them. Somebody who joined later has no say in it (set).
   function bigAgree() {
     const l = linksAll(); if (!l.length) return false; const W = lbWeek(), mon = (x) => /^\d{4}-\d\d-\d\d$/.test(x || "") && parseISO(x).getDay() === 1, own = l.map((D) => D.big).filter(mon).sort()[0] || "";
-    const said = l.filter((D) => !D.set || !own).map((D) => (D.them || {}).big).filter((x) => mon(x) && x <= addDays(W.week, 7)).map((x) => (x < addDays(W.week, -7) ? W.week : x)).sort()[0] || "";
+    const said = l.filter((D) => !D.set || !own || l.every((x) => x.set)).map((D) => ({ T: D.them || {}, x: (D.them || {}).big })).filter(({ x }) => mon(x) && x <= addDays(W.week, 7)).map(({ T, x }) => (x >= W.week || (x === addDays(W.week, -7) && (T.week === x || (((T.past || {})[x] || {}).d || [[]])[0].length > 6)) ? x : W.week)).sort()[0] || "";
     const big = own && said ? (said < own ? said : own) : own || said || (l.every((D) => ptOf(D) >= 4) ? (W.today === 6 ? addDays(W.week, 7) : W.week) : ""); if (!big || l.every((D) => D.big === big)) return false;
-    if (!own) localSet(NEWPTS_KEY, "show"); // the scores turn into others: shown once (boNew())
+    if (!own) { localSet(NEWPTS_KEY, "show"); scSeen = null; try { localStorage.removeItem(SC_KEY); } catch (e) { /* ignore */ } } // the scores turn into others: shown once (newRun()), and not as points you've just got (scoreRun())
     l.forEach((D) => { if (D.big === big) return; D.big = big; lb.again = true; Object.keys(D.mine.past).filter((k) => k >= big && addDays(k, 6) >= D.since).forEach((k) => { delete D.mine.past[k]; delete D.mine.sc[k]; }); }); return true;
   }
   const NEWPTS_KEY = "hundred-days-hard.newPoints";
@@ -9669,12 +9671,13 @@ window.SND = (function () {
     if (lit === 1 && !scale && !B.tw.length && !B.sp.length) { const { X, floor } = boPlaces(B); lampPaint(B, X, floor); } else boPaint(B); // only the dust still moves: nothing else is drawn again
     if (B.tw.length || B.sp.length || scale || lit) boRun(B);
   }
-  // How high the chart goes: a perfect week, 300 (v1.31), so a line says how far along it is; for one kind of points, and at the end of a
-  // week, the highest thing on it, with room above. And lines at round numbers across it
-  const boBig = (B) => !B.end && !B.plain && B.kind < 0 && !!B.N && bigPts(B.N.W.week) && !B.old;
+  // How high the chart goes: a perfect week, 300 (v1.31), so a line says how far along it is. As long as nobody's heading for 120 (the
+  // first days of two who have only just started), for one kind of points, and at the end of a week: the highest thing on it, with room
+  // above, or all of it would lie on the floor. And lines at round numbers across it
+  const boTop = (B) => { let top = 0; B.l.forEach((p) => { if (p.a > 0.02) top = Math.max(top, boVal(B, p, p.T), B.finA > 0.5 && p.fin != null ? p.fin : 0); }); return top; };
+  const boBig = (B) => !B.end && !B.plain && B.kind < 0 && !!B.N && bigPts(B.N.W.week) && !B.old && (!!B.nw || boTop(B) >= 120 || B.l.some((p) => p.fin >= 120));
   function boScale(B, dt) {
-    let top = 0; B.l.forEach((p) => { if (p.a > 0.02) top = Math.max(top, boVal(B, p, p.T), B.finA > 0.5 && p.fin != null ? p.fin : 0); });
-    const low = B.end ? 30 : [12, 12, 8, 8, 8][B.kind < 0 ? 0 : 1 + BO_KINDS.findIndex((k) => k[1] === B.kind)], big = boBig(B), to = big ? BIG : Math.max(low, top * 1.07), step = big ? 100 : [2, 5, 10, 20, 25, 50].find((s) => to / s <= 3.2) || 50;
+    const top = boTop(B), low = B.end ? 30 : [12, 12, 8, 8, 8][B.kind < 0 ? 0 : 1 + BO_KINDS.findIndex((k) => k[1] === B.kind)], big = boBig(B), to = big ? BIG : Math.max(low, top * 1.07), step = big ? 100 : [2, 5, 10, 20, 25, 50].find((s) => to / s <= 3.2) || 50;
     if (step !== B.step) { B.stepWas = B.step; B.step = step; B.stepA = B.stepWas && dt ? 0 : 1; }
     if (B.fix != null) { B.mx = B.fix; B.stepA = Math.min(1, B.stepA + dt / 220); return true; }
     if (!dt || !B.mx || reduceMotion) { B.mx = to; B.stepA = 1; return false; }
@@ -9877,7 +9880,7 @@ window.SND = (function () {
     if (!M.pl || M.pl.sig !== sig) {
       const seg = B.PW / 14, C = l.map((e, i) => {
         const x0 = stand(e, M.on), k = Math.max(-6, Math.min(6, (ly(e.p, x0 + seg - 0.5) - ly(e.p, x0 - seg + 0.5)) / (2 * seg - 1))), c = 1 / Math.sqrt(1 + k * k), q = k * c, L = [];
-        for (const sd of [-1, 1]) for (const f of [1, 2.2, 3.4]) for (const dt of [0, -0.14, 0.14, -0.28, 0.28, 0.42, -0.42, -0.6]) {
+        for (const sd of [-1, 1]) for (const f of [1, 2.2, 3.4, 2.5, 4, 5.5]) for (const dt of f === 2.5 || f > 3.5 ? [0, -0.28, 0.28] : [0, -0.14, 0.14, -0.28, 0.28, 0.42, -0.42, -0.6]) { // the last three: a stack over lines that are all but one, as on a Monday
           const d = (h * 0.5 + 3.5) * f, xm = x0 + dt * 2 * seg, x = xm - q * sd * d, y = ly(e.p, x0) + k * (xm - x0) + c * sd * d; let bad = Math.abs(dt) * 26 + (f - 1) * 32 + (sd === (i === n - 1 && n > 1 ? 1 : -1) ? 0 : 5);
           const hw = e.w / 2, hh = h * 0.5, ex = hw * c + hh * Math.abs(q), ey = hw * Math.abs(q) + hh * c; if (x - ex < 1 || x + ex > right || y + ey > floor + 1 || y - ey < top - 26 * z) bad += 400;
           for (const o2 of l) if (o2.p.a > 0.02) { let near = 1e9; for (let a = -4; a <= 4; a++) { const px = x + (hw * a / 4) * c, py = y + (hw * a / 4) * q; if (o2 !== e && px > X(o2.p.t) + 3 && !likely(o2.p)) continue; near = Math.min(near, Math.abs(ly(o2.p, px) - py) * (o2 === e ? c : 1 / Math.sqrt(1 + Math.pow((ly(o2.p, px + 1) - ly(o2.p, px - 1)) / 2, 2)))); } if (near < hh * (o2 === e ? 0.55 : 0.8)) bad += o2 === e ? 22 : 30; else if (o2 !== e && near < d - 0.5) bad += 9; }
@@ -9909,8 +9912,8 @@ window.SND = (function () {
       const co = 1 / Math.sqrt(1 + N.k * N.k); e.at = N.y + N.bx * N.k * co; e.cx = stand(e, M.x) + N.x + N.bx * co; e.x0 = e.cx; e.y0 = e.at; e.dt = dt; });
     // On the way none lies over another: they make room, across their own direction, as far as they're beside each other
     const over1 = (e) => e.p.nl.st !== 1 || B.T - e.p.nl.t1 >= e.p.nl.T;
-    if (M.nm) for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = l[i], b = l[j], q = apart(a, b, a.cx, a.at, a.p.nl.k, b.cx, b.at, b.p.nl.k), key = a.p.kid + "|" + b.p.kid; if (M.sw[key]) { if (q.v * M.pl.sd[key] >= least || (over1(a) && over1(b))) delete M.sw[key]; else { const f = Math.max(0, Math.min(1, (least + 5 - Math.abs(q.v)) / 9)), m = Math.max(0, 4 - q.u) * f * 0.5 * q.s; a.cx -= m * q.c; a.at -= m * q.q; b.cx += m * q.c; b.at += m * q.q; } continue; } const f = Math.max(0, Math.min(1, (4 - q.u) / 14)), need = (least - Math.abs(q.v)) * f; if (need > 0) { const sg = M.pl.sd[key] || (q.v < 0 ? -1 : 1), m = ((sg * q.v < 0 ? (least + Math.abs(q.v)) * f : need) / 2) * sg; a.at -= m * q.c; b.at += m * q.c; a.cx += m * q.q; b.cx -= m * q.q; } }
-    l.forEach((e) => { const N = e.p.nl, k = M.nm ? 1 - Math.exp(-e.dt / 0.045) : 1; N.px = (N.px || 0) + (e.cx - e.x0 - (N.px || 0)) * k; N.py = (N.py || 0) + (e.at - e.y0 - (N.py || 0)) * k; if (Math.abs(N.px) + Math.abs(N.py) > 0.2) M.nm = true; else N.px = N.py = 0; e.cx = e.x0 + N.px; e.at = e.y0 + N.py; }); // never all at once
+    if (M.nm) for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = l[i], b = l[j], q = apart(a, b, a.cx, a.at, a.p.nl.k, b.cx, b.at, b.p.nl.k), key = a.p.kid + "|" + b.p.kid; if (M.sw[key]) { if (q.v * M.pl.sd[key] >= least || (over1(a) && over1(b))) delete M.sw[key]; else { a.p.nl.so = b.p.nl.so = B.T; const f = Math.max(0, Math.min(1, (least + 5 - Math.abs(q.v)) / 9)), m = Math.max(0, 4 - q.u) * f * 0.5 * q.s; a.cx -= m * q.c; a.at -= m * q.q; b.cx += m * q.c; b.at += m * q.q; } continue; } const f = Math.max(0, Math.min(1, (4 - q.u) / 14)), need = (least - Math.abs(q.v)) * f; if (need > 0) { const sg = M.pl.sd[key] || (q.v < 0 ? -1 : 1), m = ((sg * q.v < 0 ? (least + Math.abs(q.v)) * f : need) / 2) * sg; a.at -= m * q.c; b.at += m * q.c; a.cx += m * q.q; b.cx -= m * q.q; } }
+    l.forEach((e) => { const N = e.p.nl, k = M.nm ? 1 - Math.exp(-e.dt / (B.T - (N.so || -1e9) < 300 ? 0.13 : 0.045)) : 1; /* gone round each other: back in line without a jerk */ N.px = (N.px || 0) + (e.cx - e.x0 - (N.px || 0)) * k; N.py = (N.py || 0) + (e.at - e.y0 - (N.py || 0)) * k; if (Math.abs(N.px) + Math.abs(N.py) > 0.2) M.nm = true; else N.px = N.py = 0; e.cx = e.x0 + N.px; e.at = e.y0 + N.py; }); // never all at once
     const lo = Math.max(0, ...l.map((e) => e.w / 2 / Math.sqrt(1 + e.p.nl.k * e.p.nl.k) + 2 - e.cx)), hi = Math.max(0, ...l.map((e) => e.cx + e.w / 2 / Math.sqrt(1 + e.p.nl.k * e.p.nl.k) - right)); l.forEach((e) => { e.on = e.cx - e.p.nl.bx; e.cx += lo - hi; e.p.nl.cx = e.cx; e.p.nl.cy = e.at; }); // all of them a little to the side where one would leave the chart
     l.forEach((e) => {
       const p = e.p, lit = Math.min(1, M.a) * Math.max(0, Math.min(1, (1 - Math.abs((e.on / B.PW) * 7 - M.x - 0.5)) / 0.3)), a = p.a * (al + (1 - al) * lit) * (p.na == null ? 1 : p.na); g.save(); g.translate(e.cx, e.at); g.rotate(Math.atan(p.nl.k)); if (p.nl.s !== 1) g.scale(p.nl.s, p.nl.s); g.textAlign = "center"; g.lineJoin = "round";
@@ -9965,7 +9968,7 @@ window.SND = (function () {
   // you're on another page it's made ready in a quiet moment (raceWarm()). The numbers in it aren't part of that HTML: boDom()
   // writes them, from the same state the chart is drawn from.
   // Until everybody's app knows the points of v1.31
-  function bigNote(W) { if (bigPts(W.week) || !linksAll().every((L) => L.them)) return ""; const l = linksAll().filter((L) => ptOf(L) < 4).map((L) => themName(L)); return '<p class="lb-note">' + (l.length ? "New points start once " + listOf(l) + (l.length > 1 ? " update" : " updates") : "New points start Monday") + "</p>"; }
+  function bigNote(W) { if (bigPts(W.week) || !linksAll().every((L) => L.them)) return ""; const l = linksAll().filter((L) => ptOf(L) < 4).map((L) => themName(L)); if (!l.length && !(duo.big > W.week)) return ""; return '<p class="lb-note">' + (l.length ? "New points start once " + listOf(l) + (l.length > 1 ? " update" : " updates") : "New points start Monday") + "</p>"; }
   let raceKept = null, raceWide = 0, raceMore = false, raceAt = 0, bo = null, boN = null, boT = 0;
   const raceW = () => raceWide || (raceWide = main.clientWidth), raceKey = (html) => [html, raceW(), innerHeight, window.devicePixelRatio, iron().key].join("|"), idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 400));
   const boInk = (B) => (B.kind < 0 ? "points" : BO_KINDS.find((k) => k[1] === B.kind)[2]), cells = (n, cls) => Array.from({ length: n }, () => "<em" + (cls ? ' class="' + cls + '"' : "") + "></em>").join("");
@@ -10010,8 +10013,9 @@ window.SND = (function () {
     const B = bo, had = B.l; B.N = N; B.today = N.W.today; B.far = N.far; const fresh = B.cv !== cv; if (fresh) { if (B.cv && (B.scrub != null || B.back != null)) boStop(B); B.cv = cv; B.html = {}; B.did = null; boTouch(B, cv); boMarks(B); }
     B.l = N.l.map((p, i) => { const w = had.find((x) => x.kid === p.kid); return Object.assign(w || { kid: p.kid, a: 1, r: 0, b: p.bits, t: p.T }, { name: p.name, me: !!p.me, i: i - 1, T: p.T, fin: p.fin, p }); });
     if (B.fitKey !== raceKept.key || B.cv !== B.fitCv) { B.fitCv = cv; B.fitKey = raceKept.key; boFit(B, boRoom()); } if (fresh && B.day >= 0) { lampRest(B); boDid(B); }
-    if (B.run && B.run.neu && B.l.every((p) => B.nw.has(p))) { B.l.forEach((p) => (B.nw.get(p).now = p.p.bits)); boPaint(B); return; } // the new points are being shown
-    if (newDue(B)) { if (B.run) { newOff(B); boStop(B); B.run = null; } newSet(B); newWait(B); return; }
+    if (B.run && B.run.neu && B.l.every((p) => B.nw.has(p))) { B.l.forEach((p) => (B.nw.get(p).now = p.p.bits)); if (!B.run.e.isConnected) { cv.parentNode.append(B.run.e); newRow(B, B.run.row); boTelling("on"); } boPaint(B); return; } // the new points are being shown: on, on whatever page this is now
+    if (B.run && B.run.neu) { newOff(B); boStop(B); B.run = null; } // somebody's first numbers have come
+    if (newDue(B)) { if (B.run) { boStop(B); B.run = null; } newSet(B); newWait(B); return; }
     if (B.run && !B.run.again && B.l.length === Object.keys(B.plan.b).length && B.l.every((p) => B.plan.b[p.kid])) { boPaint(B); return; } // it carries on, and looks again when it's over
     if (B.run) { if (B.run.stamp) B.run.stamp.remove(); boStop(B); B.run = null; } // somebody's first numbers have come: again from what's been told, with them
     const seen = (B.seen = boardSeen(N)), P = (B.plan = boardPlan(N, seen, cheerBeats()));
@@ -10092,8 +10096,8 @@ window.SND = (function () {
 
   // ---------- the new points, shown once (v1.31; the owner: "make an animation that plays one time when they open the leaderboard and shows
   // them what changed ... then remove it") ----------
-  // TAKE THIS OUT: bench/tests/newpts.mjs fails from NEW_TILL on, and nobody sees it from then either. With it go newDue(), newSet(), newOff(),
-  // newRun(), B.old, B.fix, B.nl, NEWPTS_KEY and .bo-new.
+  // TAKE THIS OUT: bench/tests/points.mjs fails from NEW_TILL on, and nobody sees it from then either. With it go newDue(), newSet(), newOff(),
+  // newRow(), newRun(), newWait(), newEnd(), B.old, B.fix, B.nl, NEWPTS_KEY and .bo-new.
   // Everybody's real week, first by the points it had. Then the chart grows to 300, and what each thing is worth now goes through the lines
   // day by day, workouts, food, new bests, with what it was and what it is written large beside them. A tap goes to the end; the line over
   // the chart plays it again. B.old = still by the old points, B.fix = how high the chart is meanwhile,
@@ -10106,16 +10110,17 @@ window.SND = (function () {
   function newBits(B) { // a wave from Monday to Sunday, for each kind by itself
     const f = (k, d) => { const x = Math.max(0, Math.min(1, (k * 9.5 - d) / 3)); return x * x * (3 - 2 * x); }; B.l.forEach((p) => { const q = B.nw.get(p); if (q) p.b = q.was.map((b, d) => b.map((v, j) => v + (q.now[d][j] - v) * f(B.nk[j], d))); });
   }
-  function newOff(B) { B.old = false; B.fix = null; B.nw = null; B.each = null; clearTimeout(B.newT); B.nl = 0; const e = main.querySelector(".bo-new"), t = main.querySelector(".bo-t"); if (e) e.remove(); if (t) { t.classList.remove("nw"); t.querySelectorAll(".on").forEach((x) => x.classList.remove("on")); } }
+  function newOff(B) { B.old = false; B.fix = null; B.nw = null; B.each = null; clearTimeout(B.newT); B.nl = 0; const pg = (B.cv && B.cv.closest(".bo")) || main; pg.querySelectorAll(".bo-new").forEach((e) => e.remove()); newRow(B, -2); } // the page itself: it may not be on the screen any more
+  const newRow = (B, j) => { const t = B.cv && B.cv.closest(".bo") && B.cv.closest(".bo").querySelector(".bo-t"); if (!t) return; t.classList.toggle("nw", j >= 0); t.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("on", +x.dataset.k === j)); }; // which row it's about
   function newWait(B) { clearTimeout(boT); boT = setTimeout(() => { if (view !== "race" || bo !== B || B.run || !B.nw) return; if (boLive() && boFresh() && boFree(B)) newRun(B); else newWait(B); }, 120); }
-  function newEnd(B, cut) { newOff(B); boStop(B); B.run = null; localSet(NEWPTS_KEY, ""); boN = boardNow(); boSettle(B, boN); const seen = (B.seen = boardSeen(boN)); if (!seen.old) seen.w = boN.l.flatMap((q) => q.wins.map((w) => winTag(boN.W.week, w))); seen.old = true; seen.p = boShot(B); seen.say = { t: NEW_SAY, k: "new" }; seen.was = null; seenKeep(seen); B.kept = ""; boSay(B, NEW_SAY, !cut, cut); if (cut) feel("ok"); boPaint(B); B.rest = null; raceDraw(); }
+  function newEnd(B, cut) { newOff(B); boStop(B); B.run = null; localSet(NEWPTS_KEY, ""); boN = boardNow(); boSettle(B, boN); const seen = (B.seen = boardSeen(boN)); if (!seen.old) seen.w = boN.l.flatMap((q) => q.wins.map((w) => winTag(boN.W.week, w))); seen.old = true; seen.p = boShot(B); seen.say = { t: NEW_SAY, k: "new" }; seen.was = null; seenKeep(seen); B.kept = ""; B.mx = 0; boSay(B, NEW_SAY, !cut, cut); if (cut) feel("ok"); boPaint(B); B.rest = null; raceDraw(); }
   function newRun(B) {
-    const R = (B.run = { i: -1, neu: true, from: {} }), ch = B.cv.parentNode, t = main.querySelector(".bo-t"), e = document.createElement("div"), later = (ms, f) => { if (reduceMotion) B.newT = setTimeout(() => { if (B.run === R) f(); }, ms); else boWait(B, ms, () => { if (B.run === R) f(); }); }; if (B.kind >= 0 || B.day >= 0) boPick(B, -1, -1, true);
-    e.className = "bo-new"; e.style.setProperty("--f", Math.round(Math.max(44, Math.min(94, B.H * 0.26, B.W * 0.25))) + "px"); e.style.top = Math.round(boPlaces(B).top + 6) + "px"; e.innerHTML = '<em class="num"></em><div><p></p><small class="num"></small></div>'; ch.append(e); const big = e.firstChild, [what, was] = e.lastChild.children; B.l.forEach((p) => (R.from[p.kid] = Math.round(boVal(B, p, p.t)))); boTelling("on"); let last = 0;
+    const R = (B.run = { i: -1, neu: true, from: {} }), ch = B.cv.parentNode, e = (R.e = document.createElement("div")), later = (ms, f) => { if (reduceMotion) B.newT = setTimeout(() => { if (B.run !== R) return; if (!boLive()) { boGone(); return; } f(); }, ms); else boWait(B, ms, () => { if (B.run === R) f(); }); }; if (B.kind >= 0 || B.day >= 0) boPick(B, -1, -1, true);
+    e.className = "bo-new"; e.style.setProperty("--f", Math.round(Math.max(44, Math.min(94, B.H * 0.26, B.W * 0.235))) + "px"); e.style.top = Math.round(boPlaces(B).top + 6) + "px"; e.innerHTML = '<em class="num"></em><div><p></p><small class="num"></small></div>'; ch.append(e); const big = e.firstChild, [what, was] = e.lastChild.children; B.l.forEach((p) => (R.from[p.kid] = Math.round(boVal(B, p, p.t)))); boTelling("on"); let last = 0;
     B.each = () => { newBits(B); if (R.f) R.f(); };
     const beat = () => {
       const b = NEW_BEATS[++R.i]; if (!b) { over(); return; } const [j, from, to, say] = b, me = B.l.find((p) => p.me), n = { v: 0 }, ms = [1300, 1150, 950, 950][R.i], hold = [650, 850, 650, 650][R.i]; big.textContent = from; what.innerHTML = say; was.textContent = "was " + from; last = 0;
-      t.classList.toggle("nw", j >= 0); t.querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("on", +x.dataset.k === j));
+      R.row = j; newRow(B, j);
       e.style.opacity = j < 0 && !reduceMotion ? 0 : ""; if (j >= 0 && e.animate && !reduceMotion) e.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)", fill: "backwards" });
       const lands = () => { R.f = null; big.textContent = to; newBits(B); if (big.animate && !reduceMotion) big.animate([{ transform: "scale(1)" }, { transform: "scale(1.07)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 300, easing: "ease-out" }); feel("slam", { p: j < 0 ? 0.6 : 0.45 }); if (j < 0) { jolt(ch, 5); B.fix = null; } boRing(B, me); later(hold, () => { if (R.i < NEW_BEATS.length - 1 && e.animate && !reduceMotion) e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: "forwards" }).onfinish = () => { if (B.run === R) e.getAnimations().forEach((a) => a.cancel()); }; later(120, beat); }); };
       R.f = () => { // the number, and what your line does as the wave goes by
@@ -10127,7 +10132,7 @@ window.SND = (function () {
       boTween(B, n, "v", 1, ms, 260, lands, j < 0 ? ioE : linE);
     };
     const over = () => {
-      t.classList.remove("nw"); if (e.animate && !reduceMotion) e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 200, fill: "forwards" }); else e.style.opacity = 0;
+      R.row = -2; newRow(B, -2); if (e.animate && !reduceMotion) e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 200, fill: "forwards" }); else e.style.opacity = 0;
       const top = Math.max(...B.l.map((p) => boVal(B, p, p.t))), me = B.l.find((p) => p.me), lead = boVal(B, me, me.t) > top - 0.5; boLight(B, 0); if (lead) { boFlare(B, 1); feel("slam", { p: 0.9 }); jolt(main.querySelector(".bo-sc"), 6); } else feel("full"); boTween(B, B, "nl", 0, 400, 100); if (boN.far) boTween(B, B, "finA", 1, 400, 200); boSay(B, NEW_SAY, false, true); later(1400, () => newEnd(B));
     };
     later(600, beat);
@@ -10235,7 +10240,7 @@ window.SND = (function () {
     return '<div class="lbp bo">' + boHead(esc(workName(d))) + '<p class="wk-s">' + parseISO(d).toLocaleDateString(undefined, { weekday: "long" }) + (x && x.min >= 1 ? ", " + Math.round(x.min) + " min" : "") + '</p><section class="bd-pts">' + pointsHTML(d) + "</section>" + (g.l && g.l.length ? '<ul class="wk-l">' + g.l.map(([n, now, was, k]) => '<li class="' + k + '"><span>' + esc(n) + '</span><b class="num">' + esc(now) + "<small>" + (was ? (k === "same" ? "same as last time" : "was " + esc(was)) : "first time") + "</small></b></li>").join("") + "</ul>" : "") + "</div>";
   }
   const LB_PTS = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "4 for logging, 10 on target", "10", "a day"], ["Workouts", "15 for effort, 15 for growth. Best 4 a week", "30", "each"], ["New bests", "Up to 4 a week", "10", "each"]], LB_V20 = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "2 for logging, 5 on target", "5", "a day"], ["Workouts", "3 each, 5 if most lifts match last time. Up to 4 a week", "5", "each"], ["New bests", "Up to 2 a week", "5", "each"]], LB_WAS = [LB_V20[0], ["Workouts", "Up to 4 a week", "5", "each"], LB_V20[3]];
-  const LB_WORK = [["Effort", "Minutes with your heart rate up, high ones twice. Without a watch: time, weight moved, reps left. Your usual is 12", "15"], ["Growth", "Each lift against last time: up counts whole, level half. Cardio by distance or time", "15"]];
+  const LB_WORK = [["Effort", "Minutes with your heart rate up, high ones twice. Without a watch: time, weight moved, reps left. Your usual is 12", "15"], ["Growth", "Each lift against last time: up counts whole, level half, all 15 from 3 lifts on. Cardio against your usual distance or time", "15"]];
   const howHTML = (l) => '<ul class="lb-how">' + l.map(([t, s, n, u]) => "<li><span><b>" + t + "</b><small>" + s + '</small></span><span class="n"><em class="num">' + n + "</em><small>" + u + "</small></span></li>").join("") + "</ul>";
   function lbHow() {
     const W = lbWeek().week, big = bigPts(W), news = newPts(W);
@@ -13829,7 +13834,7 @@ window.SND = (function () {
     const e = effortOf(date), g = growthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (k ? fmt(v) + " " + k : n1(v));
     const part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + '</em> of 15</span></div><i aria-hidden="true"><u style="width:' + ((p / 15) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
     const rows = e.rows.map(([t, v, u, k]) => "<li><span>" + t + '</span><b class="num">' + val(v, k) + '</b><small class="num">' + (u == null ? "" : "usually " + (k ? fmt(u) : n1(u))) + "</small></li>").join(""), late = date === todayISO() && e.by === "log" && heartSeen(date);
-    const f = g.far, say = !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", was " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "");
+    const f = g.far, say = !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "") + (g.few ? ". All 15 from 3 lifts on" : "");
     return '<p class="bd-pt-n num"><em>' + (e.p + g.p) + "</em><span>of 30 points</span></p>" + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
   }
   const farTxt = (v, u) => (u === "m" ? fmt(v) : u === "mi" ? String(Math.round(v * 100) / 100) : String(Math.round(v))) + " " + u;

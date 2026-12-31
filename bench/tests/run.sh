@@ -74,6 +74,9 @@ board5 board.mjs end
 board6 board.mjs left
 board7 board.mjs light
 board8 board.mjs tasks
+bnew1 board.mjs light --new
+bnew2 board.mjs beats,once,wait --new
+bnew3 board.mjs fits --new
 best best.mjs
 points1 points.mjs sums
 points2 points.mjs agree

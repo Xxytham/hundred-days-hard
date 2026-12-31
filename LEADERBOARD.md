@@ -35,6 +35,12 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 
 **v1.21, the owner's words:** "I think we should be able to see each other's goals, doing a head to head should mean most things like that are shared, for now no need to worry about toggling on and off". So: goals cross by themselves, read only, and a reached one is a win to cheer. A body weight goal shows what's left to go, never a weight, because that's what both were promised. One line more under the scores: "Likely final score", where both are heading.
 
+**v1.31, the owner's words:** "make it so each workout gives the user points, maybe depending on how long, how high hr, or something that measures effort and growth especially. I also think the points should max out at whatever bowling maxes at", "apply these changes to the leaderboard to our preexisting head to head to head", "one of us won't have a watch". So:
+- **A perfect week is 300**, like a perfect game: tasks 70, workouts 120, food 70, new bests 40. It replaces v1.20's 135 below.
+- **A workout is up to 30: 15 for effort, 15 for growth**, only ever against your own usual and your own last time, so anybody can win against anybody. The best 4 of a week count, so nobody trains hurt for a fifth.
+- **With or without a watch, as much as your usual is 12 of 15.**
+- The week that was running moved over with it; the ones before keep their scores.
+
 **v1.22, the owner's words:** "Start tests to check if three person weekly challenge works well, and whether you can add people to your week and their points carry over", then "for now it should be specialized for 2 or 3 people so it looks more intentional". And for the screen: "it should look different, not just a squished in third bar", "more points focused instead of a design that limits us", "maybe we make it more dialed?", "make the bar that is me always a different color and a brighter red with hdr based on how much I'm winning", "make sure those beats actually happen and hit and users see them, maybe show important things that happened, like someone passed you". So:
 - **Two or three people, no more.** A third can join on any day, everyone together on the same Wi-Fi, the same number on all three phones, everyone says yes. Still no other way in.
 - Their points since Monday count at once, by the rules the two already had. Nobody's past weeks change.
@@ -76,7 +82,7 @@ Artboards: https://claude.ai/artifact/6iMxi3Bqir3FyxmhLxwcEK (the owner's privat
 - Monday to Sunday, everyone from 0. One clock for everybody, so the week closes at the same moment.
 - **Out of 100.** Each day is worth 10, by the share of that day's tasks done (5 of 6 = 8). The first 4 workouts are 5 each. The first 2 new bests are 5 each. 70 + 20 + 10.
 - (Food on top since v1.20, and a workout is 3 to 5: see above.)
-- Caps are deliberate: a fifth workout earns nothing, so nobody trains hurt for points. Ties share a place.
+- Caps are deliberate: a fifth workout earns only what it has more than the weakest of the best four, so nobody trains hurt for points. Ties share a place.
 - Everything counted works on an iPhone without a watch. Strongest stays in Stats, How you compare.
 - Guards: at least 3 tasks to join; a new task counts from the day it's added (v1.27, the owner: "make it so you can still get points for new daily tasks added during the week"; until then from Monday), one in another's place too, but a day is never out of fewer tasks than on Monday, so dropping one counts from the next Monday; a closed week can't be edited; a new best uses the old rule (over 10% needs a second session). Ticks are still on trust. Keep the watch mark on a person's page.
 

@@ -8,6 +8,8 @@
 
 The plan, the log, the breakdown, splits. **"Since v1.13" is the newest**; then round 5, which replaced round 3, which replaced the older layouts.
 
+**Points in the breakdown (v1.31):** with a head to head going by the new points, `pointsHTML()` stands after the new bests: what the workout is worth out of 30, effort and growth, and what they're made of (`docs/head-to-head.md`, Since v1.31). The number counts up and the bars fill as the page comes in. The cell that was called Effort is Reps left now, so Effort means one thing.
+
 **Two workouts in a day (v1.20):** once the first is finished, the training sheet has it as "Done" and the other day types under it (`trayHTML()`); starting one puts the first into `day.also` (`planStart()`). Not the same type twice. The breakdown has both names on top (`.bd-sw`), History and every chart count them together (`docs/data.md`). A second lift counts for a task that asks for two, like cardio does (`workoutParts()`). For the Leaderboard it's one workout a day, the better one.
 
 **Push-ups in a workout (v1.22):** Count reps does every set with the phone on the floor, rests included, and ticks each row as it ends (`docs/counter.md`). `tickSet(e, k, log, at)`: `at` = when the set was really over. Its rests are kept on the set after them (`rest`, seconds: what the timer said if it was within 12 s of that) and teach `restFor()` like any others. Worked out from the ticks, a rest that's timed would have got shorter by itself each session: a push-up takes 2 s, not the 3 it reckons with.

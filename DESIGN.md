@@ -215,6 +215,10 @@ What someone gets in two seconds: what's happened since they last looked, who's 
 
 "3 days left"; on Sunday evening it's a clock. Pairing shows one thing at a time, and the number fills the screen. Adding a third person (v1.22) is three phones: the ones that are here stand filled, the others are outlines in blue (not there yet) with what's still to be tapped on them; then the number as wide as the screen, and three names that turn from Checking to Same.
 
+The chart goes to 300, a perfect week, since v1.31: a dotted line with its number in ink, so a line says how far along the week is and not only who's ahead. Points of one workout are a big number, then two thin red bars, effort and growth, with what they're made of as plain rows: what, how much, usually.
+
+What changed about the points is shown by the points themselves (v1.31, once): the real week on the real chart, one large number at a time, what it was in small beside it, and the lines rising as the wave goes through. No page over it, no text to read first.
+
 Motion here answers news. On opening, the page goes back to how you left it and plays forward, one thing at a time: the lines run on, numbers count, places change, the phone thuds, and one line says it ("Dad passed you"). About a second each, never over six, once. Nothing new, nothing moves.
 
 ## Fewer boxes (v1.10, Titanium)

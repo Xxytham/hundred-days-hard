@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.31 · Perfect Week: points for effort and growth
+- Replaced workout points with effort and growth <!-- Up to 30 each, once everyone has updated | scores -->
+- Replaced the best possible week of 135 points with 300 <!-- Food on target and a new best are 10 each | chart -->
+- Added points to each workout <!-- Tap your score, or finish one | scores -->
+- Replaced Effort in the breakdown with Reps left
+
 ## v1.30 · Quick Updates: in without an install
 - Replaced installs with quick updates <!-- They go in when you leave the app, or with one tap | updates -->
 - Added what's new while it updates
