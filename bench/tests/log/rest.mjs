@@ -10,7 +10,7 @@ const J = [
   await skip(9); await q.p.waitForTimeout(1000); await q.tap('.wl5-row.next [data-f="w"]', 1300); await q.shot("rs3"); ok("ready", await q.p.$(".wl-rest.ready"));
   await q.tap('[data-action="np-key"][data-k="hide"]', 300); const td = await q.today(); ok("t kept", td.workout.exercises[0].setList[0].t > 1.7e9, td.workout.exercises[0].setList);
   // reload mid-rest: goes on
-  await q.p.reload(); await q.p.waitForTimeout(900); await q.tap('.nr-b[data-action="now-lift"]', 500); console.log("after reload", await q.p.innerText(".wl-rest").catch(() => "none")); await q.close(); },
+  await q.p.reload(); await q.p.waitForTimeout(1200); ok("the log's back by itself", await q.p.$("#sheet .ws.wl")); console.log("after reload", await q.p.innerText(".wl-rest").catch(() => "none")); await q.close(); },
  async () => { const q = await app(E, { theme: "light", edit: timed }); await q.start("push"); await q.p.waitForTimeout(400); await q.tap(".wl5-tick", 300); await q.p.evaluate(() => { window.__skip = 30000; }); await q.tap('.wl5-row.next [data-f="w"]', 1300); await q.shot("rs4"); await q.close(); },
  async () => { // the buzz comes by itself, once: a short rest, in real time
   const q = await app(E, { theme: "light", edit: (d) => { Object.values(d.days).forEach((x) => { const w = x.workout; if (!w) return; let t = Math.round(w.startedAt / 1000); w.exercises.forEach((e) => e.setList.forEach((s) => { t += 30 + s.r * 3; s.t = t; })); }); } });

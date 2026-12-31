@@ -115,7 +115,8 @@ The next chat knows only what's written here, so this is part of every update, n
 - Dates from an earlier round go through `dayRef()`.
 - Every tap answers in the hand (`tapFeel()` sees to that); what lands on the screen calls `feel()` as it lands. While push-ups are counted the phone neither buzzes nor makes a sound (`docs/feel.md`).
 - Nothing may be underlined to say it can be pressed: a printed key, a whole row, or an arrow in place.
-- Text on notifications only in `@color/note_ink`, `note_dim`, `note_bg`.
+- Notifications are plain: Android's own layouts, no pictures or paper; text only in `@color/note_ink`, `note_dim`, `note_red`, `note_near`, `note_far` (`docs/android.md`).
+- A `//` in the middle of a line swallows the code after it (it hid a bug for a month): `/* */` there. `bench/tests/swallow.mjs` checks.
 - The owner's phone: Onyx, 130% text, 412 px wide. Check 360 px at 150% too.
 
 ## Seeing the owner's progress

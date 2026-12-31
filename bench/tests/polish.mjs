@@ -55,7 +55,7 @@ const J = [
   () => run("weigh up", {}, async (q) => { await q.click("#weight-box", 350); await q.pad(["2", "1", "3"]); await q.ev(() => document.querySelector('#numpad [data-k="next"]').click()); await q.w(300); ok("the other way: ink", !(await q.has("#weight-box .good")) && /\+2\.3 since/.test(await q.txt("#weight-box")), await q.txt("#weight-box")); }),
   // After an exercise's last set its name never runs through the group boxes
   () => run("last set", {}, async (q) => {
-    await q.log(); await q.click('.wl5-row:not(.done) [data-action="wl-cell"][data-f="r"]', 350); await q.click(".wl5-key.log", 300); await q.click(".wl5-key.log", 400); await q.click(".wl5-row.sel [data-f=r]", 200);
+    await q.log(); await q.click('.wl5-row:not(.done) [data-action="wl-cell"][data-f="r"]', 350); await q.click(".wl5-key.log", 450); await q.click(".wl5-key.log", 450); await q.click(".wl5-row.sel [data-f=r]", 200);
     const l = await q.frames(() => { const g = document.querySelector(".wl5-groups"), t = document.querySelector(".wl5-eh"); return g && t ? [+getComputedStyle(g).opacity, g.getBoundingClientRect().bottom - t.getBoundingClientRect().top] : null; }, () => q.click(".wl5-key.log", 0), 600), over = l.filter((x) => x[1] && x[1][0] > 0.1 && x[1][1] > 4);
     ok("the name is never over the boxes", !over.length, over.slice(0, 3)); ok("they're all there after", l[l.length - 1][1][0] === 1); ok("next one's whole name", (await q.txt(".wl-btns .wl-key.ink")) === "Incline dumbbell press", await q.txt(".wl-btns .wl-key.ink")); ok("and it fits", await q.p.$eval(".wl-kt", (e) => e.scrollHeight <= e.clientHeight + 1 && e.scrollWidth <= e.clientWidth + 1)); await q.shot("");
   }),
@@ -71,11 +71,11 @@ const J = [
   // The room the sounds ring in is worked out ahead, so the marker never waits for it
   () => run("sounds", { settle: 100, init: () => { const A = window.AudioContext; window.__ac = []; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac.push(performance.now()); } }; } }, async (q) => { await q.w(5200); ok("made while nothing goes on", (await q.ev(() => window.__ac.length)) === 1); const t = await q.ev(() => { const t0 = performance.now(); window.SND.play("day"); return performance.now() - t0; }); ok("nothing left to work out", t < 25, t); ok("one is enough", (await q.ev(() => window.__ac.length)) === 1); }),
   () => run("sounds off", { settle: 5200, edit: (d) => { d.settings.sounds = false; }, init: () => { const A = window.AudioContext; window.__ac = 0; if (A) window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ac++; } }; } }, async (q) => { ok("off: not even made", (await q.ev(() => window.__ac)) === 0); }),
-  // A set logged: the frame goes on to the next weight and is gone; a key cuts it short, and what's typed counts
+  // A set logged: the frame goes on to the next set's and is gone; a key cuts it short, and what's typed counts
   () => run("logged", {}, async (q) => {
     await q.log(); await q.click('.wl5-row:not(.done) [data-action="wl-cell"][data-f="r"]', 350);
-    const l = await q.frames(() => { const f = document.querySelector(".wl5-frame"); return f ? f.getBoundingClientRect().left : 0; }, () => q.click(".wl5-key.log", 0), 500), seen = l.filter((x) => x[1]);
-    ok("the frame travels", seen.length > 3 && Math.abs(seen[0][1] - seen[seen.length - 1][1]) > 30, seen.length); ok("and is over in a moment", seen[seen.length - 1][0] - seen[0][0] < 320 && !l[l.length - 1][1]); ok("next one's weight", (await q.has('.wl5-row[data-k="1"] .wl5-c.on[data-f="w"]')) && !(await q.has(".coming")));
+    const l = await q.frames(() => { const f = document.querySelector(".wl5-frame"); return f ? f.getBoundingClientRect().top : 0; }, () => q.click(".wl5-key.log", 0), 500), seen = l.filter((x) => x[1]);
+    ok("the frame travels", seen.length > 3 && Math.abs(seen[0][1] - seen[seen.length - 1][1]) > 30, seen.length); ok("and is over in a moment", seen[seen.length - 1][0] - seen[0][0] < 320 && !l[l.length - 1][1]); ok("reps after reps", (await q.has('.wl5-row[data-k="1"] .wl5-c.on[data-f="r"]')) && !(await q.has(".coming")));
     await q.click(".wl5-key.log", 30); await q.click('[data-action="np-key"][data-k="9"]', 20); ok("a key cuts it short", !(await q.has(".wl5-frame")) && (await q.txt(".wl5-c.on")) === "9", await q.txt(".wl5-c.on"));
   }),
   // Pages side by side: the bar goes along, what's under it comes in from its side, and it's all at rest soon after

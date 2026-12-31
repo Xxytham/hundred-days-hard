@@ -7708,13 +7708,15 @@ window.SND = (function () {
       un = {}; ["r", "u", "v"].forEach((k) => un[k] = g.getUniformLocation(pr, k));
       cv.addEventListener("webglcontextlost", () => { out(); cv = null; }); return true;
     };
-    const out = () => { if (raf) cancelAnimationFrame(raf); raf = 0; if (eye) { eye.disconnect(); eye = null; } if (el) el.classList.remove("lit"); if (cv) cv.remove(); el = null; seen = false; };
+    const out = () => { if (raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(wait); if (eye) { eye.disconnect(); eye = null; } if (el) el.classList.remove("lit"); if (cv) cv.remove(); el = null; seen = false; };
     const draw = (now) => {
-      raf = 0; if (!el || !el.isConnected || !seen || document.hidden) return; if (last && (!sheet.hidden || trayOpen() || under())) { clearTimeout(wait); wait = setTimeout(go, 400); return; } raf = requestAnimationFrame(draw); if (now - last < 30) return; // covered: it stands still
+      raf = 0; if (!el || !el.isConnected || !seen || document.hidden) return; const c = covered(); if (c) go(); else raf = requestAnimationFrame(draw); if (last && c) return; if (now - last < 30) return;
       const dt = Math.min(0.1, (now - last) / 1000), full = +el.style.getPropertyValue("--p") >= 1 ? 1 : 0; last = now; at += dt; flare *= Math.exp(-dt * 3.2); all += (full - all) * Math.min(1, dt * 2.6); if (Math.abs(full - all) < 0.004) all = full;
       g.uniform4f(un.u, at, cv.__d, cv.__k, all); g.uniform3f(un.v, flare, cv.__l, cv.__h); g.drawArrays(g.TRIANGLES, 0, 3);
     };
-    const go = () => { if (el && seen && !raf && !document.hidden) { last = performance.now() - 33; raf = requestAnimationFrame(draw); } };
+    // covered by a page or a sheet: it stands still, and looks now and then whether it's gone
+    const covered = () => !sheet.hidden || trayOpen() || under();
+    const go = () => { clearTimeout(wait); if (!el || !seen || raf || document.hidden) return; if (covered()) { wait = setTimeout(go, 400); return; } last = performance.now() - 33; raf = requestAnimationFrame(draw); };
     document.addEventListener("visibilitychange", go);
     return {
       // the edge as it is now, from runEdge(); on: it's today and some of it is red
@@ -13570,7 +13572,7 @@ window.SND = (function () {
     if (!q && !w) return ""; // the plan's own list is under the box
     const own = w ? groupsFor(w.type) : [], listed = new Set(wExtra.map((x) => exKey(x.name)));
     const out = w && findEx(wAdding), of = out ? out.group : group, mine = q ? [] : exCatalog(w), had = new Set(mine.map((o) => exKey(o.name)));
-    const hits = q ? exSearch(q, w, group).slice(0, 6) // nothing typed in the log's: what you do most on such a day and isn't on the list, this group's first; to swap one, only what trains the same
+    const hits = q ? (out ? exSearch(q, w, group).filter((o) => exKey(o.name) !== exKey(out.name)).slice(0, 5) : exSearch(q, w, group).slice(0, 6)) // nothing typed in the log's: what you do most on such a day and isn't on the list, this group's first; to swap one, only what trains the same
       : mine.filter((o) => o.last && !o.inW && !listed.has(exKey(o.name)) && (out ? o.group === of : own.includes(o.group))).sort((a, b) => (b.group === group) - (a.group === group) || b.n - a.n || b.last.localeCompare(a.last)).concat(out || !mine.some((o) => o.last) ? knownLifts().filter((o) => o.group === of && !had.has(exKey(o.name))) : []).slice(0, 6), exact = hits.some((h) => exKey(h.name) === exKey(q));
     const when = (h) => (h.inW ? "Added" : h.std ? "" : !h.last ? "On your plan" : h.last === todayISO() ? "Today" : h.last === addDays(todayISO(), -1) ? "Yesterday" : fmtDate(h.last, { month: "short", day: "numeric" }));
     return hits.map((h) => '<button type="button" class="wl5-sg" data-action="' + action + '" data-n="' + esc(h.name) + '" data-keepfocus><span class="wl5-xn">' + esc(h.name) + '</span><span class="wl5-xs">' + when(h) + "</span></button>").join("") +
