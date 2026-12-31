@@ -20,6 +20,7 @@
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
 #   keys   every box you can type in stands above the keyboard, and stays there while the page is drawn again
+#   enter  the keyboard's own key in every box: on to the next one, or the keyboard goes away; a new box is tried by itself
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, trio, party, saved, keep (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
@@ -81,6 +82,7 @@ bnew2 board.mjs beats,once,wait --new
 bnew3 board.mjs fits --new
 best best.mjs
 keys keys.mjs
+enter enter.mjs
 restore restore.mjs
 finds1 finds.mjs midnight,back,boxes,past,setup,late,wrote,tapped
 finds2 finds.mjs reps,finish,first,start,weigh,twice,titles,monday

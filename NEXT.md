@@ -1,11 +1,12 @@
 # The next update
 
-v1.33 (code 148), Ready to Lift, is out (2026-12-31); v1.32, Close Race, that morning. The next one is v1.33.1, or v1.34 if it is a big one, code 149 either way.
+v1.33.1 (code 149), the keyboard's Next and Done, is out (2026-12-31), after v1.33, Ready to Lift, the same day. The next one is v1.33.2, or v1.34 if it is a big one, code 150 either way.
 
 ## Waiting
 
 - **v1.33 on real phones** (only they can show it, so ask when they've used it):
   - **Did it go in without the scan?** It changes only the page, so on phones with v1.32 it should: after leaving the app, or in a second by a tap. The owner had never seen one do that (2026-12-31: "I dont remember an update that hasn't popped up the scan screen"); on the simulated phone the real v1.31 did. If it still asked, that comes before everything else.
+  - Next and Done on Samsung's keyboard (v1.33.1): does the key say the right one in every box, and do it? Tried in a browser, typing the way a phone does, and Android's own code says it hands the key over.
   - The strip on Now: calm enough, and is holding one to tick it by hand found? Do the ready-made workouts and their weights feel right at a real gym, does Swap offer what's really there, does the jump in a superset come at the right moment?
 - **The points for home workouts (v1.33):** do they keep everybody close, week after week? Up to 20, 30 with a new best; three sets make one. Asked for by the owner for someone who trains less at a gym.
 - **Decided for them in v1.33, theirs to change.** Three sets at home tick the workout task, for who has one workout a day. Sleep, steps and protein still count as tasks for the day and the points; Workout stays a row. A swapped lift gives its place back next time, unless swapped twice running. Weights go up 10 lb on leg machines and barbells, 5 lb on the rest, only for the ready-made lifts. A superset is found under a lift's ..., and stays for next time. Cardio by hand: Easy counts three quarters, Hard a third more, a walk from a mile or 20 minutes.

@@ -14648,7 +14648,8 @@ window.SND = (function () {
   const NP_HIDE = '<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
   const NP_NEXT = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   const NP_BACK = '<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-  const npNextLabel = () => (np.t === "set" ? (np.f === "w" ? NP_NEXT + (npSetOf() && isIso(npSetOf().e.name) ? "Time" : "Reps") : NP_BACK + "Weight") : np.t === "kcal" ? NP_NEXT + "Protein" : CHECK + "OK");
+  const npNextLabel = () => (np.t === "set" ? (np.f === "w" ? NP_NEXT + (npSetOf() && isIso(npSetOf().e.name) ? "Time" : "Reps") : NP_BACK + "Weight") : np.t === "kcal" && npProtein() ? NP_NEXT + "Protein" : CHECK + "OK");
+  const npProtein = () => { const e = document.getElementById("protein-box"); return !!e && e.getClientRects().length > 0; };
   // Today's pad (the workout's lives in its remote)
   const numpadEl = document.getElementById("numpad");
   function drawNumpad() {
@@ -14693,7 +14694,7 @@ window.SND = (function () {
     if (k === "hide") { if (np.t !== "set" || np.hide) npClose(); return; }
     if (k === "next") {
       if (np.t === "set") { npOpen({ t: "set", id: np.id, f: np.f === "w" ? "r" : "w", hide: np.hide }); return; } // the pad stays: switch number
-      if (np.t === "kcal") { npOpen({ t: "protein" }); return; }
+      if (np.t === "kcal" && npProtein()) { npOpen({ t: "protein" }); return; }
       if (np.t === "weight" && np.buf == null && !peekDay(viewDate).weight) { const p = lastWeightBefore(viewDate); if (p) np.buf = String(p.weight); } // OK on last time's number: the same today
       if (np.t === "weight" && np.buf) { // far from last time: more likely a slip than a day's change
         const v = parseFloat(np.buf); if (farOff(v) && np.ask !== v) { np.ask = v; const e = document.getElementById("weight-box"); if (e) { e.classList.add("ask"); if (e.animate && !reduceMotion) e.lastElementChild.previousElementSibling.animate([{ transform: "none" }, { transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 220 }); } feel("no"); toast(v + " " + S().unit + "? Tap OK again"); return; } if (np.ask) hideToast(); np.sure = true;
@@ -18844,7 +18845,23 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (ev.key === "Escape" && ld) { window.__appBack(); return; }
     if (ev.key === "Escape" && trayOpen()) trayGo(false);
     if (ev.key === "Escape" && !sheet.hidden) { if (sheetMode === "board") lbBack(); else closeSheet(); }
-    if (ev.key === "Enter" && ev.target.id === "ex-rename-in") { ev.preventDefault(); ev.target.blur(); }
+  });
+
+  // ---------- the keyboard's own key (v1.33.1; the owner: "either close them or go to the next one then close") ----------
+  // One rule for every box: with another one after it on the page the key says Next and goes there, on the last one it says Done and
+  // puts the keyboard away. A box with an Add beside it adds, and is ready for the next one; empty, it closes too
+  const TYPED = "input:not([type=checkbox]):not([type=file]):not([type=date]), textarea";
+  function nextBox(e) {
+    if (e.form) return null; const root = e.closest("#party, #rep, #sheet, #main") || document.body, l = [...root.querySelectorAll(TYPED)].filter((x) => x === e || (!x.form && !x.readOnly && !x.disabled && x.getClientRects().length)); return l[l.indexOf(e) + 1] || null;
+  }
+  document.addEventListener("focusin", (ev) => { const e = ev.target; if (e.matches && e.matches(TYPED) && e.id !== "pa-in") e.enterKeyHint = nextBox(e) ? "next" : "done"; });
+  document.addEventListener("keydown", (ev) => {
+    const e = ev.target; if (ev.key !== "Enter" || ev.keyCode === 229 /* picking a word on a keyboard that does that; isComposing is no good here, a phone is always in the middle of a word */ || ev.defaultPrevented || !e.matches || !e.matches(TYPED) || e.tagName === "TEXTAREA") return;
+    if (e.form && e.value.trim()) return; // its Add
+    ev.preventDefault();
+    if (e.id === "gd-q" && e.value.trim()) { const b = document.querySelector("#gd-list button"); if (b) b.click(); const n = document.querySelector(".gl-boxes input"); if (n) n.focus(); else if (e.isConnected) e.blur(); return; } // the first one found, then its numbers
+    const n = nextBox(e), id = n && n.id; e.blur(); /* what was typed is taken in as it's left, and that may draw the page again */ const to = n && (n.isConnected ? n : document.getElementById(id));
+    if (to) { to.focus(); if (to.type === "text") to.select(); } else if (e.id === "wl5-add-in" && wAdding) { wAdding = false; drawWorkout(); }
   });
 
   // Android back button (used by the installed app): close a sheet, then return to Today, then exit.

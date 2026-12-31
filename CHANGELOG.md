@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.33.1
+- Fixed Next and Done on the keyboard, in every box <!-- Next goes to the next box, Done closes the keyboard -->
+
 ## v1.33 · Ready to Lift: workouts made for you, supersets, cardio by hand
 - Added ready-made workouts <!-- Pick your days a week. Your plan stays, one tap away | ready -->
 - Added Swap to every lift <!-- Machine taken? Same muscles with something else, for today -->
