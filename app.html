@@ -453,6 +453,11 @@ html.turning body > :not(.uv) { visibility: hidden; } html.turning { background:
 /* Share */
 .share { display: grid; justify-items: center; text-align: center; gap: 8px; padding-top: 14px; } .share-qr { width: min(78vw, 330px); background: #FFFFFF; } .share-qr svg { width: 100%; display: block; }
 .share h2 { margin-top: 18px; font-size: min(28px, 8vw / var(--tz)); } .share .btn-row { width: 100%; margin-top: 16px; } .share .btn { flex: 1; min-height: 52px; }
+.bk-p { margin: 0; font-size: 17px; line-height: 1.35; font-weight: 600; }
+.bk-d { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--dim); } .bk-d.warn { color: var(--ink); font-weight: 600; }
+.rb-t { width: 100%; border-collapse: collapse; font-size: min(17px, 4.8vw / var(--tz)); } .rb-t th, .rb-t td { padding: 13px 0; border-bottom: 1px solid var(--hair); text-align: right; font-weight: 500; color: var(--dim); font-variant-numeric: lining-nums tabular-nums; } .rb-t tbody th { text-align: left; color: var(--ink); font-weight: 600; } .rb-t td:nth-child(2) { color: var(--ink); font-weight: 750; } .rb-t thead th, .rb-t thead td { padding-top: 0; border-bottom-color: var(--ink); vertical-align: bottom; line-height: 1.25; } .rb-t thead th:nth-child(2) { color: var(--ink); font-weight: 750; } .rb-t th small { display: block; font-size: min(14px, 4vw / var(--tz)); font-weight: 500; color: var(--dim); } .rb-t th + th, .rb-t td + td { padding-left: 16px; }
+.rb-say { margin: 2px 0 6px; font-size: 18px; line-height: 1.35; font-weight: 650; } .rb-lose { margin: -4px 0 0; font-size: 15px; line-height: 1.35; color: var(--dim); } .set-one.rb .btn + .btn, .set-one.rb .rb-lose + .btn { margin-top: -4px; } .btn.rb-no { background: none; color: var(--ink); box-shadow: none; border: 0; }
+.rb-undo { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0 14px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hair); } .rb-undo span { min-width: 0; } .rb-undo b { font-size: 17px; line-height: 1.25; font-weight: 700; } .rb-undo small { display: block; margin-top: 2px; font-size: 14px; color: var(--dim); } .set-one .rb-undo .btn { flex: none; min-height: 48px; padding: 0 14px; font-size: 16px; }
 .set-one { display: grid; gap: 14px; padding-top: 14px; } .set-one .why { margin: 0; } .set-one .btn + .btn { margin-top: -4px; } .set-one .btn { min-height: 56px; font-size: 17px; }
 
 /* First-time setup */
@@ -4861,7 +4866,7 @@ window.SND = (function () {
   function foldIn() {
     if (stale) return;
     const r = Date.now().toString(36) + "-" + Math.round(performance.now() * 1000).toString(36);
-    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...stored(), rev: r })); } catch (e) { noRoom(); return; }
+    try { localStorage.setItem(LOCAL_KEY, JSON.stringify({ ...stored(), rev: r })); } catch (e) { if (undoDrop()) { foldIn(); return; } noRoom(); return; } // a copy from before a restore makes way
     rev = r; changed.clear();
     try { localStorage.removeItem(NEW_KEY); } catch (e) { /* the same data twice does no harm */ }
   }
@@ -5089,6 +5094,8 @@ window.SND = (function () {
     clearTimeout(backupTimer); backupDue = false;
     try { bridge.saveBackup(exportData()); lastFileBackup = Date.now(); } catch (e) { /* ignore */ }
   }
+  let driveIs = null, driveAsked = 0; // asked for with every drawing, so kept a few seconds
+  const driveNow = () => { if (Date.now() - driveAsked > 5000 || Date.now() < driveAsked) { driveAsked = Date.now(); driveIs = apkBackupInfo().drive || null; } return driveIs; };
   function apkBackupInfo() {
     try { return JSON.parse(bridge.backupInfo() || "{}"); } catch (e) { return {}; }
   }
@@ -5104,37 +5111,80 @@ window.SND = (function () {
     if (mine.weight) { d.weight = mine.weight; if (mine.weightUnit) d.weightUnit = mine.weightUnit; else delete d.weightUnit; }
     if (mine.kcal != null && (d.kcal == null || d.kcalSrc === "health")) { d.kcal = mine.kcal; d.protein = mine.protein; d.kcalSrc = mine.kcalSrc; }
   }
-  function restoreFrom(text) {
-    let b;
-    try { b = JSON.parse(text); } catch (e) { toast("Not a 100 Days Hard backup"); return; }
-    if (!b || b.app !== "100-days-hard" || typeof b.days !== "object") { toast("Not a 100 Days Hard backup"); return; }
-    let restored = 0;
+  // Restoring (v1.32). First what's in the file, beside what's here, and what would come back; then either what's missing is added
+  // (each day from whichever copy was changed last), or everything goes back to how it was in the file. Whatever was here right
+  // before is kept (UNDO_KEY, and on Android a file beside the backup), and Undo restore brings it back.
+  const UNDO_KEY = "hundred-days-hard.v1.undo";
+  let rb = null, rbUndo = null; // rb: the file being looked at, { b, at }; rbUndo: { at, say, copy }, read from UNDO_KEY when it's first needed
+  function rbRead(text) { let b = null; try { b = JSON.parse(text); } catch (e) { /* not one */ } return b && b.app === "100-days-hard" && b.days && typeof b.days === "object" && !Array.isArray(b.days) ? b : null; }
+  const rbDays = (b) => { const o = {}; Object.keys(b.days).forEach((d) => { if (!/^\d{4}-\d\d-\d\d$/.test(d) || d === PRACTICE_DATE) return; const x = readDay(b.days[d]); if (x) o[d] = x; }); return o; };
+  // How many days, workouts, weigh-ins and goals there are
+  function rbCount(days, goals) { const n = [0, 0, 0, goals.length]; Object.keys(days).forEach((d) => { const x = days[d]; if (d === PRACTICE_DATE || !isLogged(x)) return; n[0]++; n[1] += partsOn(x, true).length; if (weightOf(x)) n[2]++; }); return n; }
+  // What adding what's missing would change here: { days, goals, settings }, each only if it's something
+  function rbPlan(b) {
     // A phone with nothing logged yet (setup just done) takes the backup's settings whole; otherwise the newer ones win
-    const empty = !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d]));
-    if (b.settings && (empty || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) {
-      state.settings = readSettings(b.settings);
-      save("settings", { keepStamp: true });
+    const o = { days: {}, goals: null, settings: null, empty: !state.goals.updatedAt && !Object.keys(state.days).some((d) => d !== todayISO() && isLogged(state.days[d])) }, all = rbDays(b);
+    if (b.settings && (o.empty || !S().updatedAt || (b.settings.updatedAt || 0) > S().updatedAt)) o.settings = readSettings(b.settings);
+    if (b.goals && Array.isArray(b.goals.list)) { // the list that was changed last, and what only the other one has
+      const f = normGoals(b.goals), later = (f.updatedAt || 0) > (state.goals.updatedAt || 0), a = later ? f : state.goals, z = later ? state.goals : f, ids = new Set(a.list.map((g) => g.id)), only = z.list.filter((g) => !ids.has(g.id)); if (later || only.length) o.goals = { ...a, list: a.list.concat(only) };
     }
-    if (b.goals && Array.isArray(b.goals.list) && (b.goals.updatedAt || 0) > (state.goals.updatedAt || 0)) {
-      state.goals = normGoals(b.goals);
-      save("goals", { keepStamp: true });
-      restored++;
-    }
-    // Merge: keep whichever copy of each day was changed most recently.
-    Object.keys(b.days).forEach((d) => {
-      if (!/^\d{4}-\d\d-\d\d$/.test(d)) return;
-      const incoming = readDay(b.days[d]), local = state.days[d];
-      if (!incoming || (!isLogged(incoming) && (local || !incoming.health))) return; // only what the watch saw: when there's nothing here for that day
-      const watch = byHand(incoming) && isLogged(local) && !byHand(local); if (watch) overWatch(local, incoming);
-      if (!local || !isLogged(local) || watch || (incoming.updatedAt || 0) > (local.updatedAt || 0)) {
-        state.days[d] = incoming;
-        save(d, { keepStamp: true });
-        restored++;
-      }
+    Object.keys(all).forEach((d) => { // whichever copy of each day was changed last
+      const x = all[d], local = state.days[d]; if (!isLogged(x) && (local || !x.health)) return; // only what the watch saw: when there's nothing here for that day
+      const watch = byHand(x) && isLogged(local) && !byHand(local); if (watch) overWatch(local, x);
+      if (!local || !isLogged(local) || watch || (x.updatedAt || 0) > (local.updatedAt || 0)) o.days[d] = x;
     });
-    if (restored) { S().setupDone = true; save("settings"); setupStep = 0; }
-    render(true);
-    toast(restored ? "Restored " + restored + " item" + (restored === 1 ? "" : "s") : "Nothing new in this backup");
+    return o;
+  }
+  const rbWords = (n) => listOf([["day", 0], ["workout", 1], ["weigh-in", 2], ["goal", 3]].filter(([, i]) => n[i] > 0).map(([w, i]) => n[i] + " " + w + (n[i] === 1 ? "" : "s")));
+  const rbDate = () => { const t = Date.parse(rb.b.exportedAt), d = t ? iso(new Date(t)) : Object.keys(rb.b.days).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)).sort().pop(); return d ? fmtDate(d, { month: "short", day: "numeric", ...(d.slice(0, 4) !== todayISO().slice(0, 4) ? { year: "numeric" } : {}) }) : ""; };
+  // Everything here put aside before a restore: false if there's no room for it anywhere, and then nothing is restored
+  function rbKeep(say) {
+    const copy = exportData(); let ok = false; rbUndo = { at: Date.now(), say, copy };
+    try { if (bridge && bridge.keepBefore) ok = !!bridge.keepBefore(copy); } catch (e) { /* not in this app version */ }
+    try { localStorage.setItem(UNDO_KEY, JSON.stringify(rbUndo)); ok = true; } catch (e) { /* no room: the file, and as long as the app is open */ }
+    if (!ok && mode !== "claude") { rbUndo = null; toast("Storage full. Nothing restored"); } return ok || mode === "claude";
+  }
+  function undoRead() {
+    if (rbUndo) return rbUndo; let u = null; try { u = JSON.parse(localStorage.getItem(UNDO_KEY) || "null"); } catch (e) { /* none */ }
+    if (u && !(Date.now() - u.at < 7 * 86400000)) { undoDrop(); u = null; } return (rbUndo = u && rbRead(u.copy) ? u : null);
+  }
+  function undoDrop() { rbUndo = null; let had = false; try { had = localStorage.getItem(UNDO_KEY) != null; localStorage.removeItem(UNDO_KEY); } catch (e) { /* ignore */ } return had; }
+  // Puts these days, goals and settings here in place of what there is
+  function rbPut(days, goals, settings) {
+    const ids = new Set(Object.keys(state.days).concat(Object.keys(days))); ids.delete(PRACTICE_DATE); ids.forEach((d) => { if (days[d]) state.days[d] = days[d]; else delete state.days[d]; });
+    if (goals) state.goals = goals; if (settings) state.settings = settings; S().setupDone = true; setupStep = 0;
+    save("settings", { keepStamp: true }); save("goals", { keepStamp: true }); ids.forEach((d) => save(d, { keepStamp: true })); persistLocal();
+    try { ["", ".stats"].forEach((k) => localStorage.removeItem("hundred-days-hard.fullSync" + k)); } catch (e) { /* ignore */ } statsSyncedAt = 0; if (bridge) setTimeout(() => healthSync("today"), 400); // what the watch saw on the days in between
+  }
+  // A backup was picked: on a phone with nothing on it, it goes in at once
+  function restoreFrom(text) {
+    const b = rbRead(text); if (!b) { toast("Not a 100 Days Hard backup"); return; }
+    const P = rbPlan(b); if (P.empty || !S().setupDone) { rbAdd(b, P); return; }
+    rb = { b, at: Date.now() }; if (!sheet.hidden) closeSheet(); setGo("backup"); slideIn(1);
+  }
+  function rbAdd(b, P) {
+    const n = Object.keys(P.days).length + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list); if (!P.empty && !rbKeep("")) return;
+    if (P.settings) { state.settings = P.settings; save("settings", { keepStamp: true }); }
+    if (P.goals) { state.goals = P.goals; save("goals", { keepStamp: true }); }
+    Object.keys(P.days).forEach((d) => { state.days[d] = P.days[d]; save(d, { keepStamp: true }); });
+    if (n) { S().setupDone = true; save("settings"); setupStep = 0; }
+    const more = rbWords(rbCount(state.days, state.goals.list).map((x, i) => x - had[i])), say = !n ? "" : more ? more + " back" : n + (n === 1 ? " newer day" : " newer days") + " back";
+    if (P.empty) { undoDrop(); render(true); toast(n ? "Restored " + (more || "your backup") : "Nothing in this backup"); return; }
+    rbTold(cap1(say));
+  }
+  function rbBack() { const say = "Back to " + rbDate(), b = rb.b; if (!rbKeep(say)) return; rbPut(rbDays(b), normGoals(b.goals && Array.isArray(b.goals.list) ? b.goals : { list: [] }), b.settings ? readSettings(b.settings) : null); rbTold(say); }
+  function rbTold(say) { rb = null; if (rbUndo) { rbUndo.say = say; rbUndo.at = Date.now(); rbUndo.g = state.goals.list.map((x) => x.id); try { if (localStorage.getItem(UNDO_KEY) != null) localStorage.setItem(UNDO_KEY, JSON.stringify(rbUndo)); } catch (e) { /* only the words */ } } feel("full"); setGo("backup"); slideIn(-1); }
+  // Everything as it was right before, and with it what was logged since: a workout, a set or a tick of today isn't lost to it
+  function rbUndoGo() {
+    const u = undoRead(), b = u && rbRead(u.copy); if (!b) return; const now = state.days, out = rbDays(b);
+    Object.keys(now).forEach((d) => {
+      const x = now[d], a = out[d] && isLogged(out[d]) ? out[d] : null, since = (t) => t == null || t > u.at; if (d === PRACTICE_DATE || !((x.updatedAt || 0) > u.at)) return; if (!a) { out[d] = x; return; } // a restore leaves each day's own time on it, so a later one was changed since
+      const have = new Set(partsOn(a).map(partAt)); partsOn(x).forEach((w) => { if (partAt(w) > u.at && !have.has(partAt(w))) { if (a.workout) (a.also = a.also || []).push(a.workout); a.workout = w; } });
+      ["pushups", "moves", "rows"].forEach((k) => (x[k] || []).forEach((q) => { if (since(q.at) && !(a[k] || []).some((z) => z.id === q.id)) (a[k] = a[k] || []).push(q); }));
+      Object.keys(x.habits || {}).forEach((h) => { if (x.habits[h]) (a.habits = a.habits || {})[h] = true; }); if (!a.weight && x.weight) { a.weight = x.weight; if (x.weightUnit) a.weightUnit = x.weightUnit; } if (a.kcal == null && x.kcal != null) { a.kcal = x.kcal; a.protein = x.protein; a.kcalSrc = x.kcalSrc; } a.updatedAt = x.updatedAt;
+    });
+    const g = normGoals(b.goals), ids = new Set(g.list.map((x) => x.id).concat(u.g || [])); state.goals.list.forEach((x) => { if (!ids.has(x.id)) g.list.push(x); }); // u.g: the goals there were right after
+    rbPut(out, g, readSettings(b.settings)); undoDrop(); feel("full"); render(true); toast("Restore undone");
   }
   window.__restoreText = restoreFrom;
 
@@ -6511,7 +6561,7 @@ window.SND = (function () {
   function backupState() {
     if (mode === "claude" && sync === "ok") return { level: "ok", text: "Backed up to your Claude account" };
     if (!hasAnyData()) return null;
-    const last = S().lastExport;
+    const dr = bridge && bridge.driveKeep ? driveNow() : null, last = Math.max(S().lastExport || 0, dr && dr.on && dr.far && dr.at ? dr.at : 0); // sent by hand, or kept in Drive
     if (!last) { // never sent: give a new challenge its first week before asking (counted from day 1)
       const first = Object.keys(state.days).sort().find((d) => isLogged(state.days[d])) || todayISO(), age = Math.max(0, diffDays(first > S().startDate ? first : S().startDate, todayISO())); // from day 1, or the first day you logged
       return { level: age < 7 ? "ok" : age < 14 ? "warn" : "bad", text: "No backup copy saved off this phone yet" };
@@ -13080,7 +13130,7 @@ window.SND = (function () {
       bridge && upRow && ["updates", "Updates", update ? "Ready" : bridge ? esc(bridge.appVersion ? bridge.appVersion() : "") : "", upRow],
     ].filter(Boolean), at = pages.find(([k]) => k === setPage);
     if (!at) return '<nav class="set-home" aria-label="Settings">' + pages.map(([k, name, v]) => '<button class="tr-row" data-action="set-page" data-p="' + k + '"><b>' + name + '</b><small class="num">' + v + "</small></button>").join("") + "</nav>";
-    return '<header class="hp-top"><button class="hp-back" data-action="set-page" data-p="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + at[1] + "</h1></header>" + at[3].replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
+    return '<header class="hp-top"><button class="hp-back" data-action="' + (rb ? "rb-no" : "set-page") + '" data-p="" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>' + (rb && at[0] === "backup" ? "Restore backup" : at[1]) + "</h1></header>" + at[3].replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
   }
   // Which page a row is on (a link to a row opens its page with that row open). These three pages are one row, already open.
   const SET_ALONE = ["share", "backup", "updates"];
@@ -13090,7 +13140,7 @@ window.SND = (function () {
   let setFrom = ""; // the place Settings was opened from
   function setGo(page, row) {
     if (view !== "settings") setFrom = placeKey() || "";
-    if (page === "notes" || !page) alertsRead();
+    if (page === "notes" || !page) alertsRead(); if (page !== "backup") rb = null;
     setPage = page || null; setOpen = row || (SET_ALONE.includes(page) ? page : null); view = "settings"; render(true); window.scrollTo(0, 0);
   }
   function updateRow() {
@@ -13109,17 +13159,36 @@ window.SND = (function () {
       "<h2>Scan to get the app</h2>" +
       '<div class="btn-row">' + (bridge && bridge.shareText ? '<button class="btn" data-action="share-app">Send link</button>' : "") + '<button class="btn secondary" data-action="copy-link">Copy link</button></div></div>';
   }
+  // The file beside what's here: how much of each, and what adding or going back would do
+  function restoreRow() {
+    const P = rbPlan(rb.b), all = rbDays(rb.b), here = rbCount(state.days, state.goals.list), file = rbCount(all, rb.b.goals && Array.isArray(rb.b.goals.list) ? normGoals(rb.b.goals).list : []), after = rbCount({ ...state.days, ...P.days }, P.goals ? P.goals.list : state.goals.list), more = after.map((x, i) => x - here[i]), n = Object.keys(P.days).length, date = rbDate(), mine = Object.keys(state.days).filter((d) => d !== PRACTICE_DATE && isLogged(state.days[d]));
+    const add = rbWords(more), gone = mine.filter((d) => !(all[d] && isLogged(all[d]))).length, old = mine.filter((d) => all[d] && isLogged(all[d]) && (state.days[d].updatedAt || 0) > (all[d].updatedAt || 0) && byHand(state.days[d]) && handOf(state.days[d]) !== handOf(all[d])).length;
+    const row = (t, i) => '<tr><th scope="row">' + t + '</th><td class="num">' + fmt(file[i]) + '</td><td class="num">' + fmt(here[i]) + "</td></tr>", lose = listOf([gone && "takes out " + gone + (gone === 1 ? " day" : " days"), old && "changes " + old + (gone ? "" : old === 1 ? " day" : " days")].filter(Boolean));
+    return '<div class="set-one rb" id="st-backup"><table class="rb-t"><thead><tr><td></td><th scope="col">This file<small>' + esc(date) + '</small></th><th scope="col">Here<small>Now</small></th></tr></thead><tbody>' + row("Days", 0) + row("Workouts", 1) + row("Weigh-ins", 2) + row("Goals", 3) + "</tbody></table>" +
+      '<p class="rb-say num">' + (add ? add + (more.reduce((a, x) => a + Math.max(0, x), 0) === 1 ? " comes" : " come") + " back" : n ? n + (n === 1 ? " day is" : " days are") + " newer in this file" : P.goals ? "Goals are newer in this file" : "Nothing in it is missing here") + "</p>" +
+      (n || P.goals ? '<button class="btn wide" data-action="rb-add">' + (add ? "Add what's missing" : "Take newer " + (n ? n === 1 ? "day" : "days" : "goals")) + "</button>" : "") +
+      '<button class="btn wide secondary" data-action="rb-back">Go back to ' + esc(date) + "</button>" + (lose ? '<p class="rb-lose num">Going back ' + lose + "</p>" : "") + '<button class="btn wide rb-no" data-action="rb-no">Cancel</button></div>';
+  }
+  const handOf = (d) => JSON.stringify([d.workout || 0, d.also || 0, Object.keys(d.habits || {}).filter((k) => d.habits[k]).sort(), d.weight || 0, d.kcalSrc === "manual" ? d.kcal : 0, d.pushups || 0, d.moves || 0, d.rows || 0]); // what you did or typed that day
+  // Under the switch: what Android will ask, or how the last copy went
+  const driveSays = (d) => { const t = !d || !d.on ? "Android asks where once. Pick Drive." : d.err ? "Not saved since " + fmtWhen(d.err) + ". Switch it off and on, then pick Drive" : !d.far ? "That's on this phone. Switch it off and on, then pick Drive" : d.at ? "Saved in " + (d.where || "the place you picked") + " " + fmtWhen(d.at) : "Saving"; return '<p class="bk-d num' + (d && d.on && (d.err || !d.far) ? " warn" : "") + '">' + esc(t) + "</p>"; };
+  window.__keepPicked = (ok) => { if (!ok) toast("Can't save there"); else { if (hasAnyData()) backupNow(); } if (view === "settings") render(true); };
+  window.__keptAgain = () => { if (view === "settings" && setPage === "backup" && !rb) render(true); };
+  const undoRow = () => { const u = undoRead(); return u ? '<div class="rb-undo"><span><b>' + esc(u.say || "Restored") + "</b><small>Restored " + (Date.now() - u.at < 60000 ? "just now" : fmtWhen(u.at)) + '</small></span><button class="btn secondary" data-action="rb-undo">Undo restore</button></div>' : ""; };
   function backupRow() {
-    const ago = S().lastExport ? Math.floor((Date.now() - S().lastExport) / 86400000) : null, sent = ago == null ? "Never" : ago < 1 ? "Today" : ago === 1 ? "Yesterday" : ago + " days ago";
+    if (rb) return restoreRow();
+    const agoOf = (t) => { const n = diffDays(iso(new Date(t)), todayISO()); return n < 1 ? "Today" : n === 1 ? "Yesterday" : n + " days ago"; }, sent = S().lastExport ? agoOf(S().lastExport) : "Never", KEEP_SAFE = '<p class="bk-p">Everything in one file. Keep it somewhere safe, like Drive.</p>', undoTop = (h) => h.replace('id="st-backup">', 'id="st-backup">' + undoRow());
     const restore = '<button class="btn wide secondary" data-action="restore">Restore backup</button>', save = '<button class="btn wide" data-action="save-backup">Save backup</button>';
     if (mode === "apk") {
       const info = apkBackupInfo(), at = info.at || lastFileBackup;
-      return setHero("backup", sent, "last sent off this phone") + chFoot("bk", at ? "Saved here " + fmtWhen(at) : "Saved here after every change", "In <b>" + esc(info.path || "Download/100 Days Hard") + "</b>. Send a copy to Drive too, in case you lose your phone.") +
-        '<button class="btn wide" data-action="save-backup">Send copy</button>' + restore + "</div>";
+      const dr = info.drive || null, dAt = dr && dr.on && dr.far && dr.at ? dr.at : 0, late = dAt > (S().lastExport || 0);
+      return undoTop(setHero("backup", late ? agoOf(dAt) : sent, late ? "last copy in " + (dr.where || "the place you picked") : "last copy off this phone")) + KEEP_SAFE +
+        (bridge.driveKeep ? '<div class="st-group">' + stRow("drive", "Save to Drive every day", "", "", { sw: { action: "drive-keep", v: dr && dr.on ? "off" : "on", on: !!(dr && dr.on) } }) + "</div>" + driveSays(dr) : "") +
+        '<button class="btn wide" data-action="save-backup">Send copy</button>' + restore + chFoot("bk", at ? "Also saved on this phone " + fmtWhen(at) : "Also saved on this phone after every change", "In <b>" + esc(info.path || "Download/100 Days Hard") + "</b>") + "</div>";
     }
-    if (mode === "claude") return setHero("backup", sync === "err" ? "Not saving" : "Saved", "in your Claude account") + (sync === "err" ? stDesc("Offline. Changes sync later.") : "") + (downloads ? save : "") + restore + "</div>";
-    if (isWebApp) return setHero("backup", sent, "last saved to a file") + chFoot("bk", "Kept on this phone", "Save one now and then, in case your phone clears its storage. On iPhone: <b>Save to Files</b>.") + save + restore + "</div>";
-    return setHero("backup", "Only here", "in this browser") + stDesc("Open the app from your Claude link to keep it in your account.") + restore + "</div>";
+    if (mode === "claude") return undoTop(setHero("backup", sync === "err" ? "Not saving" : "Saved", "in your Claude account")) + (sync === "err" ? stDesc("Offline. Changes sync later.") : "") + (downloads ? save : "") + restore + "</div>";
+    if (isWebApp) return undoTop(setHero("backup", sent, "last copy off this phone")) + '<p class="bk-p">Everything in one file. Keep it somewhere safe, like Files or Drive.</p>' + save + restore + "</div>";
+    return undoTop(setHero("backup", "Only here", "in this browser")) + stDesc("Open the app from your Claude link to keep it in your account.") + restore + "</div>";
   }
 
   // ---------- exercise sheet ----------
@@ -18082,6 +18151,11 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         confirmDelete = editingGoal = null; save("goals"); render(true); toast("Goal deleted");
         break;
       case "restore": startRestore(); break;
+      case "rb-add": if (rb) rbAdd(rb.b, rbPlan(rb.b)); break;
+      case "rb-back": if (rb) rbBack(); break;
+      case "rb-no": rb = null; render(true); window.scrollTo(0, 0); slideIn(-1); break;
+      case "rb-undo": rbUndoGo(); break;
+      case "drive-keep": try { bridge.driveKeep(el.dataset.v === "on"); } catch (e) { /* not in this app version */ } if (el.dataset.v !== "on") render(true); break; // on: once a place is picked
       case "save-backup": saveBackupFile(); break;
       case "health-connect": if (bridge) bridge.healthConnect(); break;
       case "health-settings": if (bridge) bridge.healthSettings(); break;
@@ -18252,6 +18326,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       return false;
     }
     if (view === "settings" && setOpen && !SET_ALONE.includes(setPage)) { stTurn(() => { setOpen = null; render(true); }); return true; }
+    if (view === "settings" && rb) { rb = null; render(true); window.scrollTo(0, 0); slideIn(-1); return true; }
     if (view === "settings" && setPage) { setGo(null); slideIn(-1); return true; }
     if (view === "history" && histOpen === "goals" && (gd || goalOn)) { if (gd && gd.pick) { gd.pick = false; render(true); } else { goalBack(); slideIn(-1); } return true; }
     if (view === "history" && (editingGoal || openGoal || strSel)) { editingGoal = confirmDelete = openGoal = strSel = null; render(true); return true; }

@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     private static final int REQ_TEXT = 7; // a text file for the page (a rowing logbook's CSV)
     private static final int REQ_NOTIFY = 3;
     private static final int REQ_ROUTE = 8;
+    private static final int REQ_KEEP = 9; // where a copy of the backup is kept
     static volatile boolean visible = false; // goal notifications stay quiet while the app is on screen
     private static final String BACKUP_NAME = "100-days-hard-backup.json";
     static final String BACKUP_DIR = Environment.DIRECTORY_DOWNLOADS + "/100 Days Hard";
@@ -383,6 +384,7 @@ public class MainActivity extends Activity {
             io.execute(() -> {
                 synchronized (backupLock) { if (backupNext == next) backupNext = null; }
                 writeBackup(next[0]);
+                new Thread(() -> { if (Keep.again(this, next[0])) js("window.__keptAgain && window.__keptAgain()"); }).start(); // the copy in Drive takes its own time
             });
         }
     }
@@ -402,8 +404,9 @@ public class MainActivity extends Activity {
         // The question about routes closed by itself (that session is gone): the long way
         if (requestCode == REQ_ROUTE && resultCode != RESULT_OK && SystemClock.uptimeMillis() - healthAskedAt < 1000) healthHome(ROUTES_WAY);
         if (requestCode == REQ_TEXT && (resultCode != RESULT_OK || data == null || data.getData() == null)) { js("window.__pickedText && window.__pickedText(null)"); return; }
-        if ((requestCode != REQ_RESTORE && requestCode != REQ_TEXT) || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if ((requestCode != REQ_RESTORE && requestCode != REQ_TEXT && requestCode != REQ_KEEP) || resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        if (requestCode == REQ_KEEP) { js("window.__keepPicked && window.__keepPicked(" + Keep.picked(this, data) + ")"); return; }
         final String cb = requestCode == REQ_TEXT ? "window.__pickedText" : "window.__restoreText";
         io.execute(() -> {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
@@ -1035,10 +1038,26 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("at", prefs.getLong("backupAt", 0));
                 o.put("path", "Download/100 Days Hard");
+                o.put("drive", Keep.info(MainActivity.this));
                 return o.toString();
             } catch (Exception e) {
                 return "{}";
             }
+        }
+
+        /** Everything as it is, put aside right before a restore. */
+        @JavascriptInterface
+        public boolean keepBefore(String json) {
+            return Keep.before(MainActivity.this, json);
+        }
+
+        /** A copy somewhere else, kept up to date: asks where, or stops. */
+        @JavascriptInterface
+        public void driveKeep(boolean on) {
+            if (!on) { Keep.off(MainActivity.this); return; }
+            runOnUiThread(() -> {
+                try { startActivityForResult(Keep.pick(), REQ_KEEP); } catch (Exception e) { js("window.__keepPicked && window.__keepPicked(false)"); }
+            });
         }
 
         @JavascriptInterface
