@@ -4,14 +4,14 @@
 - Added touchless push-ups, squats and sit-ups <!-- Set, rest, set, rest, by themselves | reps -->
 - Added touchless sets to workouts <!-- Lay your phone on the bench. Pick it up after the set, and it's logged | touch -->
 - Replaced new best animation <!-- Your best is a ceiling now. Push through it -->
-- Replaced widget <!-- All your tasks by name, and today's workout -->
-- Replaced list in the evening reminder with one bar
+- Replaced widget layout <!-- Every task by name, and today's workout -->
+- Replaced evening reminder's list with a bar <!-- A piece for each task -->
 - Added yesterday's open tasks to Now in the morning
 - Added 2027 app icon <!-- Limited, like the New Year theme -->
 - Added New Year theme to the widget
 - Added hourly check for updates <!-- New ones are in before you open the app | updates -->
-- Added switches for Leaderboard, Cheers and Updates notifications <!-- | notes -->
-- Fixed old weeks in Past weeks <!-- They say what they went up to -->
+- Added switches for more notifications <!-- Leaderboard, Cheers and Updates | notes -->
+- Fixed Past weeks <!-- Old weeks say how many points they went up to -->
 
 ## v1.34 · New Year: a limited theme, yours if you open the app by January 3
 - Added New Year theme <!-- Limited. Open the app by January 3 and it stays yours | look -->
