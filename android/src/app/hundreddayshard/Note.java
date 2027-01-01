@@ -107,8 +107,9 @@ final class Note {
     private static final String LISTED = "eveningListed";
 
     /** The evening's reminder: how many tasks are left and which, gone at midnight. Closed it's the number and the day as one bar; opened, what's
-     *  left is under it, and what the app can't tick by itself is ticked right there, the way it is in the widget (Tick). What's ticked stays where
-     *  it is, so it can be taken back; the last one takes the reminder with it. Anywhere else a tap opens Now. */
+     *  left is under it. Nothing to tick in it (the owner's choice), unless the page says so ("nt", off): then what the app can't tick by itself is
+     *  ticked right there, the way it is in the widget (Tick), what's ticked stays where it is, so it can be taken back, and the last one takes the
+     *  reminder with it. A tap opens Now. */
     static void evening(Context c, JSONObject s, boolean quietly) {
         if (!may(c)) return;
         SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
@@ -120,7 +121,9 @@ final class Note {
         }
         if (!quietly) p.edit().putString(LISTED, ids.toString()).apply();
         String was = quietly ? p.getString(LISTED, "") : "", title = left.size() + (left.size() == 1 ? " task left" : " tasks left");
-        List<Left.Row> rows = Left.evening(s, was.startsWith(Today.today()) ? was : "");
+        boolean ticks = s.optBoolean("nt");
+        List<Left.Row> rows = Left.evening(s, ticks && was.startsWith(Today.today()) ? was : "");
+        if (!ticks) for (Left.Row r : rows) r.tick = false; // a plain square, without the rim that says it can be pressed
         send(c, null, EVENING, plain(c, "evening", title, names.toString(), null, open(c, 7, "today")).setStyle(new Notification.DecoratedCustomViewStyle())
                 .setCustomContentView(evening(c, s, title, null)).setCustomBigContentView(evening(c, s, title, rows))
                 .setOnlyAlertOnce(quietly).setTimeoutAfter(untilMidnight()).setWhen(quietly ? when(c, EVENING) : System.currentTimeMillis()));
