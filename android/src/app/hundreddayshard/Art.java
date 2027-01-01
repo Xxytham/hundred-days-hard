@@ -50,7 +50,7 @@ final class Art {
     }
 
     /** An empty picture that knows the density it's drawn for, so it shows at that size whatever the phone's display size. */
-    private static Bitmap blank(Context c, int w, int h) {
+    static Bitmap blank(Context c, int w, int h) {
         Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         bm.setDensity(c.getResources().getDisplayMetrics().densityDpi);
         return bm;

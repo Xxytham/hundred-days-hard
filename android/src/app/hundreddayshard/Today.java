@@ -72,6 +72,9 @@ final class Today {
         s.put("date", today());
         for (String k : new String[] {"kcal", "protein", "steps", "sleepMin", "sleepEnd", "tasksDone", "auto", "ticked", "otherLeft"}) s.remove(k);
         s.put("kcalSrc", "");
+        if (s.optJSONObject("pu") != null) s.getJSONObject("pu").put("n", 0);
+        JSONObject next = s.optJSONObject("wn"); // the workout the page said comes after yesterday's
+        if (next != null && (!next.has("on") || today().equals(next.optString("on")))) s.put("wo", next); else s.remove("wo");
         org.json.JSONArray t = s.optJSONArray("tasks");
         for (int i = 0; t != null && i < t.length(); i++) if (t.optJSONObject(i) != null) { t.getJSONObject(i).put("d", 0); for (String k : new String[] {"p", "t", "f"}) t.getJSONObject(i).remove(k); }
     }

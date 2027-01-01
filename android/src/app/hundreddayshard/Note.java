@@ -252,7 +252,7 @@ final class Note {
         return v;
     }
 
-    /** The evening's: the bar, a piece for each task, and opened (rows) what's left in two columns, or in one where the names are too long for that. */
+    /** The evening's: the bar, a piece for each task, and opened (rows) what's left, two on a row; a name that's too long for half of it has a row to itself. */
     private static RemoteViews evening(Context c, JSONObject s, String title, List<Left.Row> rows) {
         RemoteViews v = new RemoteViews(c.getPackageName(), rows == null ? R.layout.note_evening_low : R.layout.note_evening);
         v.setTextViewText(R.id.n_title, title);
@@ -264,27 +264,41 @@ final class Note {
         v.removeAllViews(R.id.rows);
         android.content.res.Configuration f = c.getResources().getConfiguration();
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTextSize(14 * f.fontScale);
-        float dp = c.getResources().getDisplayMetrics().density, half = (Math.min(420, f.screenWidthDp) - 80) / 2f; // what Android leaves it on a phone
-        int cut = 0, n = rows.size(), lines = Math.max(3, Math.min(7, (int) (170 / (14 * f.fontScale * 1.2f + 5))));
-        for (Left.Row r : rows) if (p.measureText(r.name) + (r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)) > half) cut++;
-        int cols = n > 1 && (n > 4 ? cut * 3 <= n : cut == 0) ? 2 : 1, show = n <= cols * lines ? n : cols * lines - 1, high = (show + (show < n ? 1 : 0) + cols - 1) / cols;
-        for (int y = 0; y < high; y++) {
+        p.setTextSize(14 * f.fontScale); // as Android writes a notification's text
+        float dp = c.getResources().getDisplayMetrics().density, half = (Math.min(420, f.screenWidthDp) - 108) / 2f - 12; // what Android leaves it on a phone, and 12 between two
+        List<Float> wide = new ArrayList<>();
+        for (Left.Row r : rows) wide.add(p.measureText(r.name) + (r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)));
+        List<int[]> lines = Left.pairs(wide, half);
+        int most = Math.max(3, Math.min(7, (int) (170 / (14 * f.fontScale * 1.2f + 5)))), shown = 0;
+        boolean all = lines.size() <= most;
+        for (int y = 0; y < (all ? lines.size() : most - 1); y++) {
+            int[] l = lines.get(y);
             RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.note_pair);
             row.removeAllViews(R.id.r_row);
-            for (int x = 0; x < cols; x++) {
-                int i = x * high + y;
-                RemoteViews one = new RemoteViews(c.getPackageName(), R.layout.note_cell);
-                Left.Row r = i < show ? rows.get(i) : null;
-                one.setTextViewText(R.id.r_name, r != null ? r.name : i == show && show < n ? n - show + " more" : "");
-                one.setTextViewText(R.id.r_togo, r != null ? r.togo : "");
-                one.setViewVisibility(R.id.r_togo, r == null || r.togo.isEmpty() ? View.GONE : View.VISIBLE);
-                if (x < cols - 1) one.setViewPadding(R.id.r_root, 0, Math.round(2 * dp), Math.round(12 * dp), Math.round(2 * dp));
+            for (int i : l) {
+                RemoteViews one = one(c, rows.get(i).name, rows.get(i).togo);
+                if (l.length > 1 && i == l[0]) one.setViewPadding(R.id.r_root, 0, Math.round(2 * dp), Math.round(12 * dp), Math.round(2 * dp));
                 row.addView(R.id.r_row, one);
+                shown++;
             }
+            if (l.length < 2 && wide.get(l[0]) <= half) row.addView(R.id.r_row, one(c, "", "")); // it keeps to its half
+            v.addView(R.id.rows, row);
+        }
+        if (!all) {
+            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.note_pair);
+            row.removeAllViews(R.id.r_row);
+            row.addView(R.id.r_row, one(c, rows.size() - shown + " more", ""));
             v.addView(R.id.rows, row);
         }
         return v;
+    }
+
+    private static RemoteViews one(Context c, String name, String togo) {
+        RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.note_cell);
+        x.setTextViewText(R.id.r_name, name);
+        x.setTextViewText(R.id.r_togo, togo);
+        x.setViewVisibility(R.id.r_togo, togo.isEmpty() ? View.GONE : View.VISIBLE);
+        return x;
     }
 
     private static final int[][] FIGURES = {{R.id.n_c0, R.id.n_v0, R.id.n_n0}, {R.id.n_c1, R.id.n_v1, R.id.n_n1}, {R.id.n_c2, R.id.n_v2, R.id.n_n2}};

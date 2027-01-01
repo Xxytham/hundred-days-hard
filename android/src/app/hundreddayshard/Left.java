@@ -108,6 +108,18 @@ final class Left {
         return out;
     }
 
+    /** What goes on each row of the evening's list: short ones two by two, in their order, one that's wider than half has the row to itself. */
+    static List<int[]> pairs(List<Float> wide, float half) {
+        List<int[]> out = new ArrayList<>();
+        int open = -1; // the row with room for one more
+        for (int i = 0; i < wide.size(); i++) {
+            if (wide.get(i) > half) out.add(new int[] {i});
+            else if (open < 0) { open = out.size(); out.add(new int[] {i}); }
+            else { out.set(open, new int[] {out.get(open)[0], i}); open = -1; }
+        }
+        return out;
+    }
+
     private static void meter(Row r, double v, double goal, String unit) {
         if (goal <= 0) return;
         r.part = (float) Math.min(1, v / goal);

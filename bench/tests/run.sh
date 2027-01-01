@@ -21,6 +21,7 @@
 #   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
 #   keys   every box you can type in stands above the keyboard, and stays there while the page is drawn again
 #   enter  the keyboard's own key in every box: on to the next one, or the keyboard goes away; a new box is tried by itself
+#   widget   what the widget lists and how it goes into every size, and the evening's bar (pictures: bench/phone/widget.sh, notes.sh)
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, trio, party, saved, keep (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1
@@ -94,6 +95,7 @@ points4 points.mjs home
 edge edge.mjs
 burn burn.mjs
 passed passed.mjs
+widget widget.mjs
 mate1 mate.mjs together
 mate2 mate.mjs rules
 mate3 mate.mjs trouble

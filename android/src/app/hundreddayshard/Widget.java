@@ -104,15 +104,15 @@ public class Widget extends AppWidgetProvider {
         return out;
     }
 
-    // For a launcher that doesn't say how large it is, and for the moment after it has been made larger: the launcher takes the nearest that fits
-    private static final int[][] STEPS = {{110, 80}, {110, 150}, {110, 230}, {225, 80}, {225, 150}, {225, 250}, {300, 80}, {300, 120}, {300, 160}, {300, 200}, {300, 270}, {300, 360}};
+    // For a launcher that doesn't say how large it is; and a few of them for the moment after it has been made larger. The launcher takes the nearest that fits
+    private static final int[][] STEPS = {{110, 80}, {110, 190}, {225, 110}, {300, 80}, {300, 160}, {300, 260}, {110, 150}, {110, 260}, {225, 160}, {225, 260}, {300, 120}, {300, 200}, {300, 360}};
 
     /** The widget at the sizes it has, and a few more. Before Android 12 there's only one. */
     static RemoteViews views(Context c, JSONObject s, List<SizeF> sizes) {
         Draw d = new Draw(c, s);
         if (Build.VERSION.SDK_INT < 31) return sizes.isEmpty() ? d.at(250, 110) : d.at(sizes.get(0).getWidth(), sizes.get(0).getHeight());
         java.util.Map<SizeF, RemoteViews> all = new java.util.HashMap<>(); // 16 at most
-        for (int[] x : STEPS) all.put(new SizeF(x[0], x[1]), d.at(x[0], x[1]));
+        for (int i = 0; i < (sizes.isEmpty() ? STEPS.length : 6); i++) all.put(new SizeF(STEPS[i][0], STEPS[i][1]), d.at(STEPS[i][0], STEPS[i][1]));
         for (SizeF x : sizes) all.put(x, d.at(x.getWidth(), x.getHeight()));
         return new RemoteViews(all);
     }
@@ -223,19 +223,19 @@ public class Widget extends AppWidgetProvider {
                 b.beside = b.two = low;
                 b.num = low ? names.size() > 2 ? 30 : NUM : down < 130 ? 40 : 42;
                 b.text = low || close == 1 ? 13 : 13 * ts;
-                b.fig = low ? 12 : close == 1 ? 13 : 15;
+                b.fig = low ? 11 : close == 1 ? 13 : 15;
                 b.race = !names.isEmpty();
                 float left = low ? day(b) : Math.max(number(b.num).getWidth() / dp, Math.max(wide(plain, says(0), b.text), wide(plain, says(1), b.text)));
-                for (int i = 0; i < names.size(); i++) left = Math.max(left, wide(plain, names.get(i), b.text) + 10 + figure(points.get(i), b.fig, i == 0).getWidth() / dp);
+                for (int i = 0; i < names.size(); i++) left = Math.max(left, wide(plain, names.get(i), b.text) + 8 + figure(points.get(i), b.fig, i == 0).getWidth() / dp);
                 left = Math.min(left, w * (low ? 0.27f : 0.33f));
-                Plan next = plan(in - left - (low ? 14 : 18), down);
+                Plan next = plan(in - left - (low ? 12 : 18), down);
                 next.worth += close * 3 + 4;
                 if (next.worth < best.worth) { best = next; head = b; side = true; wide = left; }
             }
             RemoteViews v = view(!side ? R.layout.widget : low ? R.layout.widget_low : R.layout.widget_side);
             day(v, head, best.keys);
             if (side) {
-                v.setInt(R.id.w_wide, "setMinimumWidth", px(wide));
+                v.setImageViewBitmap(R.id.w_gauge, Art.blank(c, Math.max(1, px(wide)), 1)); // nothing to see: it holds the column open, on every Android there is
                 v.setViewPadding(R.id.w_wide, 0, 0, 0, px(best.keys ? 6 : 0)); // level with what's beside it
                 race(v, head, LINES, wide);
             } else {
@@ -284,7 +284,7 @@ public class Widget extends AppWidgetProvider {
 
         private static final float KEY = 26, EACH = 36, NUM = 34, RULE = 12; // how tall a key is (it goes on into the margin), the most a row gets, the day number, the line over the list with its room
 
-        private static final class Plan { Fit f; List<Left.Row> l; boolean keys, two; float w, h; double worth; String rest; } // h: the list's own, without the keys
+        private static final class Plan { Fit f; List<Left.Row> l; boolean keys, two, bare; float w, h; double worth; String rest; } // h: the list's own, without the keys; bare: only names, the boxes still fill
 
         /** What goes into this much room: the list, with the keys under it unless that leaves a task out. */
         private Plan plan(float w, float h) {
@@ -301,13 +301,22 @@ public class Widget extends AppWidgetProvider {
             return b.worth < a.worth ? b : a;
         }
 
+        /** With the numbers, unless a name would be cut for them. */
         private Plan fill(List<Left.Row> list, float w, float h) {
+            Plan a = fill(list, w, h, false), b = a.f == null ? a : fill(list, w, h, true);
+            if (b.worth + 5 >= a.worth) return a;
+            b.worth += 5;
+            return b;
+        }
+
+        private Plan fill(List<Left.Row> list, float w, float h, boolean bare) {
             Plan p = new Plan();
+            p.bare = bare;
             p.w = w;
             p.h = h;
             p.l = list;
             if (list.isEmpty() || say() != null) { p.worth = h < 40 ? 50 : 0; return p; }
-            p.f = fit(p.l, null, w, h);
+            p.f = fit(p.l, null, w, h, bare);
             p.worth = p.f.worth;
             if (p.f.show == list.size()) return p;
             // More than fits: what the app has seen done makes room first, and the last place says how many more there are
@@ -319,12 +328,12 @@ public class Widget extends AppWidgetProvider {
             p.l = new ArrayList<>(open.subList(0, Math.min(room, open.size())));
             p.rest = left > 0 ? left + " more" : out + " done";
             double worth = p.worth;
-            p.f = fit(p.l, p.rest, w, h);
+            p.f = fit(p.l, p.rest, w, h, bare);
             p.worth = worth;
             return p;
         }
 
-        private Fit fit(List<Left.Row> l, String rest, float w, float h) {
+        private Fit fit(List<Left.Row> l, String rest, float w, float h, boolean bare) {
             float[] out = new float[l.size() + (rest == null ? 0 : 1)];
             boolean[] whole = new boolean[out.length];
             int first = 0; // what's ticked by hand; then what fills by itself
@@ -332,7 +341,7 @@ public class Widget extends AppWidgetProvider {
                 Left.Row r = l.get(i);
                 whole[i] = !r.room.isEmpty();
                 if (!r.self && first == i) first++;
-                out[i] = wide(plain, r.name, 1) + (r.room.isEmpty() ? 0 : 0.37f + Math.max(wide(plain, r.room, 1), wide(plain, r.now, 1))) - 0.5f;
+                out[i] = wide(plain, r.name, 1) + (bare || r.room.isEmpty() ? 0 : 0.37f + Math.max(wide(plain, r.room, 1), wide(plain, r.now, 1))) - 0.5f;
             }
             if (rest != null) out[l.size()] = wide(plain, rest, 1);
             return Fit.best(out, whole, rest == null ? first : 0, w, h, 14 * ts, EACH);
@@ -355,7 +364,7 @@ public class Widget extends AppWidgetProvider {
                     row.removeAllViews(R.id.r_row);
                     for (int x = 0; x < p.f.cols && y < high; x++) {
                         int i = p.f.at(x, y);
-                        row.addView(R.id.r_row, cell(i >= 0 && i < p.l.size() ? p.l.get(i) : null, i == p.l.size() ? p.rest : null, p.f, x));
+                        row.addView(R.id.r_row, cell(i >= 0 && i < p.l.size() ? p.l.get(i) : null, i == p.l.size() ? p.rest : null, p.f, x, p.bare));
                     }
                     v.addView(R.id.rows, row);
                 }
@@ -363,7 +372,7 @@ public class Widget extends AppWidgetProvider {
             keys(v, p);
         }
 
-        private RemoteViews cell(Left.Row r, String rest, Fit f, int col) {
+        private RemoteViews cell(Left.Row r, String rest, Fit f, int col, boolean bare) {
             RemoteViews x = view(R.layout.cell);
             x.setViewPadding(R.id.r_root, 0, 0, col < f.cols - 1 ? px(Fit.GAP) : 0, 0);
             if (Build.VERSION.SDK_INT >= 31) x.setViewLayoutWidth(R.id.r_root, f.wide[col] + (col < f.cols - 1 ? Fit.GAP : 0), android.util.TypedValue.COMPLEX_UNIT_DIP);
@@ -377,8 +386,8 @@ public class Widget extends AppWidgetProvider {
             if (r.id.isEmpty()) x.setViewVisibility(R.id.r_box, View.GONE);
             else x.setImageViewBitmap(R.id.r_box, pic("box" + box + r.done + r.food + r.tick + Math.round(r.part * 20), () -> Art.box(c, r, k, box)));
             text(x, R.id.r_name, r.name, f.text, r.done ? k.dim : k.ink);
-            x.setInt(R.id.r_name, "setMaxLines", f.lines);
-            x.setViewVisibility(R.id.r_now, r.now.isEmpty() ? View.GONE : View.VISIBLE);
+            if (f.lines > 1) x.setInt(R.id.r_name, "setMaxLines", f.lines);
+            x.setViewVisibility(R.id.r_now, bare || r.now.isEmpty() ? View.GONE : View.VISIBLE);
             text(x, R.id.r_now, r.now, f.text, k.dim);
             if (r == workout) x.setOnClickPendingIntent(R.id.r_root, open(c, 18, lift.open));
             if (r.tick) Tick.on(c, x, r);
@@ -506,7 +515,7 @@ public class Widget extends AppWidgetProvider {
             StringBuilder says = new StringBuilder();
             for (int i = 0; i < n; i++) {
                 float fig = figure(points.get(i), h.fig, i == 0).getWidth() / dp;
-                v.addView(R.id.w_race, one(names.get(i), points.get(i), points.get(i) >= points.get(0), h, how == LINES, how == LINES ? room - 9 - fig : Math.max(has[i], fig), i == 0 && how != BESIDE ? 0 : how == LINES ? 1.5f : h.gap));
+                v.addView(R.id.w_race, one(names.get(i), points.get(i), points.get(i) >= points.get(0), h, how == LINES, how == LINES ? room - 7 - fig : Math.max(has[i], fig), i == 0 && how != BESIDE ? 0 : how == LINES ? 1.5f : h.gap));
                 says.append(i > 0 ? ", " : "").append(names.get(i)).append(' ').append(points.get(i));
             }
             v.setContentDescription(R.id.w_race, says);
