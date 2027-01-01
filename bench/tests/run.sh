@@ -88,6 +88,8 @@ keys keys.mjs
 enter enter.mjs
 lay1 lay.mjs sense,log,odd
 lay2 lay.mjs pair,push,small
+lay3 lay.mjs not
+reps reps.mjs
 year1 year.mjs when,end,small
 year2 year.mjs theme,foil,old
 restore restore.mjs
