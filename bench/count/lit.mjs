@@ -1,0 +1,16 @@
+// How much light the real room gives (window.FX, drawn here in software), for light.mjs: node lit.mjs, about 2 minutes, writes light.json.
+// The mean of the picture, 0 to 1, as light. rest: standing still, by how far past the best, how low they are and how strained. go: every 50 ms from a counted rep on
+import fs from "node:fs"; import { checkout, serve, chromium } from "../lib.mjs";
+const c = checkout(process.env.REF || "work"), s = await serve(c.out), b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await (await b.newContext({ viewport: { width: 412, height: 860 } })).newPage(); await p.goto(s.url);
+const r = await p.evaluate(async () => {
+  const h = document.createElement("div"); h.style.cssText = "position:fixed;left:0;top:0;width:206px;height:390px;z-index:999"; document.body.appendChild(h); await document.fonts.load('900 100px "Schibsted Grotesk"', "0123456789"); const F = window.FX; F.warm(h); F.finish(); // a quarter of the size: the light's the same
+  const t = document.createElement("canvas"); t.width = 52; t.height = 98; const x = t.getContext("2d", { willReadFrequently: true }), lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  const light = (c) => { x.drawImage(c, 0, 0, 52, 98); const d = x.getImageData(0, 0, 52, 98).data; let a = 0; for (let i = 0; i < d.length; i += 4) a += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]); return +(a / (52 * 98)).toFixed(4); };
+  const out = {}; for (const how of ["normal", "calm"]) { const O = (out[how] = { rest: {}, go: {} }); for (const over of [-2, -1, 0, 1, 2, 6, 14]) for (const strain of [0, 1]) {
+    F.stop(); await new Promise((r) => setTimeout(r, 300)); let now = 0, B = { load: 0, strain: 0 }; F.hand = 0; const near = (v) => Math.max(0, Math.min(1, 1 + v / 2)), rep = (n) => F.play({ over: n, near: near(n), by: near(n) - near(n - 1), text: String(22 + n), next: String(23 + n), best: "22", calm: how === "calm", body: () => B }), run = (ms, f) => { for (const e = now + ms; now < e;) { now += 25; const c = F.tick(now); if (f) f(c); } };
+    const rest = (k) => { F.hand = now; now += 400; const q = F.tick(now); for (let i = 0; i < 12; i++) { now += 100; F.tick(now); } B.strain = B.strain ? B.strain : 0.0101; now += 25; O.rest[k] = light(F.tick(now)); if (B.strain < 0.02) B.strain = 0; }; // a hair of strain, or it wouldn't draw it again
+    rep(over - 1); run(1000); for (const l of [0, 1]) { B = { load: l, strain }; run(700); rest([over - 1, l, strain].join()); } const q = rep(over), g = []; if (!q) throw new Error(F.error); B = { load: 1, strain: 0 }; const t0 = now; run(1300, (c) => { B.load = Math.max(0, 1 - (now - t0) / 500); if ((now - t0) % 50 === 0) g.push([now - t0, light(c)]); }); O.go[over + "," + strain] = { ms: q.light, l: g }; F.hand = null;
+  } } return out;
+});
+fs.writeFileSync(new URL("light.json", import.meta.url), JSON.stringify(r)); await b.close(); s.close(); c.drop();
+for (const k of ["normal", "calm"]) { const a = Object.values(r[k].go).flatMap((g) => g.l.map((v) => v[1])).concat(Object.values(r[k].rest)); console.log(k, "light from", Math.min(...a), "to", Math.max(...a)); console.log(JSON.stringify(r[k].rest)); }
