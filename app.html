@@ -116,7 +116,7 @@
 .ly-d, .ly-lit, .ly-lit > div { position: absolute; inset: 0; } .ly-d svg, .ly-lit svg { position: absolute; left: 14px; right: 14px; top: 10px; width: calc(100% - 28px); height: calc(100% - 28px - var(--sab)); fill: #FFFFFF; } .ly-lit { overflow: hidden; background: #FFFFFF; } .ly-lit svg { fill: #000000; }
 .lay.lit { background: #FFFFFF; color: #000000; } .lay.lit .ly-n svg { fill: #000000; } .lay.lit .ly-n b, .lay.lit .ly-top small { color: #000000; }
 .ly-fix { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px auto; align-items: center; margin-bottom: 10px; background: var(--k); color: var(--kt); } .ly-fix button { min-height: 58px; border: 0; background: none; color: inherit; display: grid; place-items: center; font-size: 16px; font-weight: 700; } .ly-fix button:active { background: color-mix(in srgb, var(--kt) 12%, transparent); } .ly-fix svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
-.ly-fix span { text-align: center; min-width: 0; } .ly-fix small { display: block; font-size: 13px; font-weight: 600; opacity: 0.72; } .ly-fix b { font-size: 20px; font-weight: 800; } .ly-fix .ly-no { padding: 0 18px; border-left: 1px solid color-mix(in srgb, var(--kt) 22%, transparent); }
+.ly-fix span { text-align: center; min-width: 0; } .ly-fix small { display: block; font-size: 13px; font-weight: 600; opacity: 0.72; } .ly-fix small i { display: block; font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ly-fix b { font-size: 20px; font-weight: 800; } .ly-fix .ly-no { padding: 0 18px; border-left: 1px solid color-mix(in srgb, var(--kt) 22%, transparent); }
 
 /* Happy New Year (v1.34): the last page of the old year, crossed off and torn away by itself, and the new one under it */
 .ny { position: fixed; inset: 0; z-index: 75; overflow: hidden; background: #03050C; color: #EEF0F7; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px); touch-action: none; }
@@ -5524,6 +5524,7 @@ window.SND = (function () {
   window.__onResume = function () {
     takeLive(); // sets logged on the lock screen, before anything else looks at the workout
     if (rep && rep.ph !== "done" && bridge) try { if (rep.heard && bridge.moveStart) bridge.moveStart(); else if (rep.kind === "push" && !rep.mv && bridge.repStart) bridge.repStart(); } catch (e) { /* ignore */ } // something was over the app without hiding it (a question from Android): the sensors were let go, the page stayed
+    if (lay) { layStop(); layGo(); } else if (rep && rep.ls) try { bridge.layStart(); } catch (e) { /* ignore */ }
     if (typeof dayCheck === "function") dayCheck(); // back after midnight: yesterday's workout closes
     if (bridge && bridge.healthStatus) health = bridge.healthStatus();
     updateBack(); alertsRead();
@@ -16029,7 +16030,7 @@ window.SND = (function () {
       toast("0 " + (isIso(e.name) ? "seconds" : "reps") + ", not logged");
       if (typing) { np = null; delete curSet[e.id]; }
     } else {
-      delete x.done; if (!was) { x.t = Math.floor((at || Date.now()) / 1000); restStart(e, x, at || Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
+      layOver(x); delete x.done; if (!was) { x.t = Math.floor((at || Date.now()) / 1000); restStart(e, x, at || Date.now()); } if (!w.startedAt) w.startedAt = Date.now();
       feel(+x.w > 0 && !isBodyMove(e.name) ? "rack" : "knock"); // the bar back on its hooks
       if (!was && x.kind !== "warm" && !w.saved && !(rep && rep.hf)) hop = pairNext(w, e); if (hop === e) hop = null; if (hop) fillPlanned(hop);
       if (!l.some((y) => !isDone(y))) wFocus = e.id; // its last set: the screen stays on it, and Next comes up by the thumb (v1.8.4: moving on by itself was disorienting)
@@ -16275,12 +16276,10 @@ window.SND = (function () {
     if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
     if (!rep.raf) rep.raf = requestAnimationFrame(() => { if (!rep) return; rep.raf = 0; const b = document.querySelector("#rep .rep-nx"); if (b) { b.style.transitionDuration = rep.mx ? "60ms" : "240ms"; b.style.transform = "scaleX(" + Math.min(1, rep.mx).toFixed(3) + ")"; } });
   }
-  // A hold with the phone lying in front of you (v1.35): picked up, it's over, without a tap. One that's leaning on something never lay flat, and takes its tap
-  function holdSense() { if (rep.party || rep.test || rep.hips || !canCount) return; rep.sens = true; rep.flat = -1; rep.lain = false; try { bridge.repStart(); } catch (e) { rep.sens = false; } }
-  function holdUp(now) {
-    if (!rep.sens) return false; if (rep.flat === 1) { rep.lain = true; rep.up = 0; } if (rep.flat !== 0 || !rep.lain) return false; if (!rep.up) rep.up = rep.tilt || now; if (now - rep.up < 350) return false;
-    rep.n = Math.max(0, Math.floor((rep.up - rep.t0) / 1000) - 1); repDone(); return true; // the second it took to reach for it isn't part of it
-  }
+  // A hold with the phone lying in front of you (v1.35): picked up, it's over, without a tap. In a hand, in a pocket or leaning on something it never lay
+  // there (laySense()), and takes its tap
+  function holdSense() { if (rep.party || rep.test || rep.hips || practice || !bridge || !bridge.layStart) return; layStop(); rep.ls = laySense((down, at) => { if (!down && rep && rep.ls && rep.ph === "count") holdUp(at); }); try { bridge.layStart(); } catch (e) { rep.ls = null; } }
+  function holdUp(at) { rep.n = Math.max(0, Math.floor((at - rep.t0) / 1000) - 1); repDone(); } // the second it took to reach for it isn't part of it
   // A hold: a band a second (every 5 s past a minute, every 10 past five)
   function repTime() {
     if (!rep) return;
@@ -16290,7 +16289,6 @@ window.SND = (function () {
       if (left > 0) { if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); } return; }
       rep.ph = "count"; rep.t0 = rep.from + rep.in * 1000; rep.from = 0; feel("go"); repDraw();
     }
-    if (rep.ph === "count" && holdUp(now)) return;
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
     rep.n = n; if (n >= 3599) { repDone(); return; } // an hour: it was forgotten
@@ -16663,7 +16661,7 @@ window.SND = (function () {
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.sens) { rep.sens = false; try { bridge.repStop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.ls) { rep.ls = null; try { bridge.layStop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; if (rep.hf) { hfEnd("hand"); return; } const from = repNow() / repTo(); repQuiet(); if (rep.test) { testDone(); return; } if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; feel("done"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
@@ -16780,7 +16778,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // The next set, begun by its first push-up, on time or early
   function hfSet(at) {
     const x = rep, h = x.hf, e = hfX(x); if (!e) { repClose(true); return; } hfQuit();
-    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: trackBest(x, bestOf(e)), beat: false, up: 0, hint: false }); if (x.info) x.info = []; h.was = hfWas(e, h.k); x.last = h.was;
+    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: trackBest(x, x.qe ? Math.max(kindBest(x.kind), ...doneSets(e).map((y) => +y.r || 0)) : bestOf(e)), beat: false, up: 0, hint: false }); if (x.info) x.info = []; h.was = hfWas(e, h.k); x.last = h.was;
     if (x.sense) x.sense.play(at[0], 900); repDraw(); at.forEach(hfRep); if (x.best) setTimeout(() => { if (rep === x && x.ph === "count") fxNext(repShow(x.best + 1)); }, 300);
   }
   // Something brushed past it: back to the rest as it was, or to "Go" in the first set
@@ -16789,7 +16787,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   function hfEnd(how) {
     const x = rep, h = x.hf, e = hfX(x); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
     if (x.n === 1 && (h.from || (how === "bar" && Math.max(h.was, x.best) > 3))) { hfBackTo(); return; } // one, then nothing for so long, isn't a set; nor is one out of a rest: a hand on its way to the phone, somebody getting up
-    if (x.n < 3 && h.from && x.mv && !x.tap && x.kind !== "push" && h.last && h.last.n > 5) { hfBackTo(); return; } // (held to you, two aren't either)
+    if (x.n < 3 && how !== "hand" && h.from && x.mv && !x.tap && x.kind !== "push" && h.last && h.last.n > 5) { hfBackTo(); return; } // (held to you, two aren't either, unless you end it there)
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
     let s = ensureSets(e)[x.k]; if (x.qe) { if (!gold) { x.past = null; h.say = repGood(x, x.n); } s = hfKeep(x, x.k, x.n, at); repForget(); } else { s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
@@ -16798,8 +16796,13 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || hfRest(x)) / 10)) : restFor(e) || hfRest(x); h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
     x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (x.mv && x.kind !== "push") { x.dp = x.mx = 0; if (x.move) x.move.rest(true); } if (how === "hand" || (x.mv && x.kind !== "push")) feel("done"); /* held to you, you feel that it's over */ if (document.hidden) return;
     // A new best gets its celebration there and then, over the first seconds of the rest
-    if (gold) { const r = fxOk() ? fxDo("finale", { over: h.last.n - h.last.best, text: String(h.last.n), color: GOLD, calm: !!x.sense && x.sense.needsLight() }) : null; tone("best", r && r.ms > 3500 ? 3060 : 600); if (r) { h.show = true; if (x.sense) x.sense.play(Date.now(), r.ms); if (x.flat !== 1) fxGlare(fxHost(), r); fxShow(r, () => { h.show = false; hfDraw("in"); }); return; } }
-    hfDraw("in");
+    if (gold) { const r = fxOk() ? fxDo("finale", { over: h.last.n - h.last.best, text: String(h.last.n), color: GOLD, calm: !!x.sense && x.sense.needsLight() }) : null; tone("best", r && r.ms > 3500 ? 3060 : 600); if (r) { h.show = true; if (x.sense) x.sense.play(Date.now(), r.ms); if (x.flat !== 1) fxGlare(fxHost(), r); fxShow(r, () => { h.show = false; hfOn(); }); return; } }
+    hfOn();
+  }
+  // On to the rest; in a superset to the other lift instead, which the log shows, and the phone if it's lying there
+  function hfOn() {
+    const x = rep, w = !x.qe && peekDay(viewDate).workout, e = w && findEx(x.id), to = e && pairOf(w, e) ? pairNext(w, e) : null; if (!to || to === e) { hfDraw("in"); return; }
+    hfQuit(); repClose(true); fillPlanned(to); pairGo(to); if (!sheet.hidden && !sheetMode) drawWorkout();
   }
   function hfHide() { const x = rep, P = x.ph; if (P === "ready" || (P === "count" && !x.n && !x.hf.from)) repClose(true); else if (P === "count") hfEnd("away"); }
   // Stop, × or Back: everything's in the log already, and the rest goes on there
@@ -16826,8 +16829,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (h.bar <= 0) hfEnd("bar"); return;
     }
     if (h.show) return; const l = ensureSets(e); if (h.k >= 0 && (!l[h.k] || isDone(l[h.k]))) { h.k = hfNext(e, h.k); if (h.k < 0) x.ph = "end"; hfDraw(); return; } // logged on the lock screen meanwhile
-    if (x.ph === "end") { if (now - h.last.out > (x.laid && x.flat === 1 ? 9000 : 300000)) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); } return; }
-    const over = now - h.to, left = Math.ceil(-over / 1000); if (x.qe && h.held && over > 90000) { repClose(true); return; } // in the hand, and done with it
+    if (x.ph === "end") { if (now - h.last.out > 300000) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); } return; }
+    const over = now - h.to, left = Math.ceil(-over / 1000); if (over > 90000 && (x.qe ? h.held || (x.mv && x.kind !== "push") : x.mv && x.kind !== "push" && !x.tap && over > 180000)) { repClose(true); if (!x.qe && !sheet.hidden && !sheetMode) drawWorkout(); return; } // in the hand or a pocket, and done with it
     if (x.ph === "rest") { if (over >= 0) { x.ph = "go"; h.calm = over > 3000; if (over > 15 * 60000) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); return; } hfGo(); } else if (left !== h.sec) hfSec(left); }
     else if (over > (x.qe ? 300000 : 600000)) repClose(true); else if (over > 20000 && !h.calm) { h.calm = true; const s = document.querySelector("#rep .hf-sky"); if (s) s.classList.remove("lit"); } // nobody came: it stops shining, and waits
   }
@@ -16939,28 +16942,32 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // The owner: "make the workout and sets tracking truly touchless, no touches from when the user sets down the phone to when they pick it up". The counter does
   // that for what it can count. A lift it can't see, so here the phone being picked up says it's done: with the log open and the phone laid down, the next set
   // fills the screen, to be read from the bench, or the rest, counting down; picked up after the set, the set is logged as planned, with − and + by the thumb.
-  // Nothing is logged for a phone picked up during the rest, sooner than a set takes, or much later. A tap where it lies says the same as picking it up. Settings, Tracking: Touchless sets
-  const LAY_MIN = 12000, LAY_MAX = 10 * 60000; let lay = null, laySet = null; // laySet: the one the last pick-up logged, { e, k }
-  // Lying somewhere, or in a hand: nobody holds a phone as still as a bench does, however flat. f(t, x, y, z): ms and m/s²; says(lying, since when)
+  // Nothing is logged for a phone picked up during the rest, sooner than a set takes after that one came up, or later than three minutes: that was something
+  // else. The first of a workout takes longer, since nothing's going yet. A tap where it lies says the same as picking it up. Settings, Tracking: Touchless sets
+  const LAY_MIN = 12000, LAY_FIRST = 20000, LAY_MAX = 3 * 60000; let lay = null, laySet = null; // laySet: the one the last pick-up logged, { e, k }
+  // Lying somewhere, or in a hand: nobody holds a phone as still as a bench does, however flat. f(t, x, y, z): ms and m/s²; says(lying, since when).
+  // Picked up it turns while it moves, a lot or at least a little for longer; or it keeps moving for two seconds on end. A weight dropped beside it, a message or a call
+  // buzzing shakes it where it lies
   function laySense(says) {
-    let g = null, m = 1, b = 0, last = 0, since = 0, on = false; // g: gravity as felt, m: how much it moves, b: how much of the last half second it moved at all (a weight dropped beside it is over sooner)
+    let g = null, q = null, was = null, m = 1, b = 0, c = 0, last = 0, since = 0, on = false; // g: gravity as felt, q: the same over a second, was: how it lay, m: how much it moves, b and c: how much of the last half second, and of the last one or two, it moved at all
     return (t, x, y, z) => {
-      const dt = last ? Math.min(0.3, Math.max(0, t - last) / 1000) : 0; last = t; if (!g) { g = [x, y, z]; return; }
-      const d = Math.hypot(x - g[0], y - g[1], z - g[2]), f = (k) => 1 - Math.exp(-dt / k); [x, y, z].forEach((v, i) => { g[i] += (v - g[i]) * f(0.35); }); m += (d - m) * f(0.6); b += ((d > 0.35 ? 1 : 0) - b) * f(0.5);
-      const flat = g[2] / (Math.hypot(...g) || 1) > (on ? 0.9 : 0.955); if (on ? flat && b < 0.68 : !flat || m > 0.07) { since = 0; return; } if (!since) since = t;
-      if (t - since > (on ? (flat ? 250 : 180) : 900)) { on = !on; const at = since; since = 0; says(on, at); }
+      const dt = last ? Math.min(0.3, Math.max(0, t - last) / 1000) : 0; last = t; if (!g) { g = [x, y, z]; q = g; return; }
+      const d = Math.hypot(x - g[0], y - g[1], z - g[2]), f = (k) => 1 - Math.exp(-dt / k), to = (v, w, k) => v + (w - v) * f(k); g = g.map((v, i) => to(v, [x, y, z][i], 0.35)); q = q.map((v, i) => to(v, [x, y, z][i], 1)); m = to(m, d, 0.6); b = to(b, d > 0.35 ? 1 : 0, 0.5); c = to(c, d > 0.35 ? 1 : 0, 1.2);
+      const G = Math.hypot(...g) || 1, flat = g[2] / G > (on ? 0.9 : 0.955), like = (a) => a.reduce((t, v, i) => t + v * was[i], 0) / (Math.hypot(...a) || 1), turned = on && like(g) < 0.9945, bit = on && like(q) < 0.99926; // by 6 degrees, and by 2.2
+      if (on ? flat && !(turned && b > 0.4) && !(bit && m > 0.07) && c < 0.82 : !flat || m > 0.07) { since = 0; return; } if (!since) since = t;
+      if (t - since > (!on ? 900 : !flat ? 180 : turned || c > 0.82 ? 220 : 700)) { on = !on; const at = since; since = 0; was = on ? g.map((v) => v / G) : null; says(on, at); }
     };
   }
   const layCan = () => S().touchless !== false && !!(bridge && bridge.layStart) && !practice; // a practice run is done by hand
-  // Is the log up, with something left to do?
-  const layLog = () => { const w = !sheet.hidden && !sheetMode && !wEdit && !swapD && !rep && !gm && !uv && peekDay(viewDate).workout; return w && !w.saved && sheet.querySelector(".wl5") && !document.hidden ? w : null; };
+  // Is today's log up, with something left to do?
+  const layLog = () => { const w = viewDate === (lateDay() || todayISO()) && !sheet.hidden && !sheetMode && !wEdit && !swapD && !rep && !gm && !uv && peekDay(viewDate).workout; return w && !w.saved && sheet.querySelector(".wl5") && !document.hidden ? w : null; };
   // Listens while the log is up, and only then
   function layGo() {
     const on = !!layLog() && layCan(); if (on === !!lay) return; if (!on) { layStop(); return; }
     lay = { down: false, at: 0, touched: Date.now(), up: false, el: null }; lay.sense = laySense((v, t) => layTurn(v, t)); try { bridge.layStart(); } catch (e) { lay = null; }
   }
   function layStop() { if (!lay) return; layHide(); lay = null; try { bridge.layStop(); } catch (e) { /* ignore */ } }
-  window.__lay = (l) => { if (!lay || !Array.isArray(l)) return; const now = Date.now(), off = now - l[l.length - 4]; for (let i = 0; i + 3 < l.length; i += 4) if (lay) lay.sense(l[i] + off, l[i + 1], l[i + 2], l[i + 3]); };
+  window.__lay = (l) => { const f = () => (lay ? lay.sense : rep && rep.ls); if (!f() || !Array.isArray(l)) return; const now = Date.now(), off = now - l[l.length - 4]; for (let i = 0; i + 3 < l.length; i += 4) if (f()) f()(l[i] + off, l[i + 1], l[i + 2], l[i + 3]); };
   // The set that's next, as the lock screen has it
   const layNext = (w) => liveSets(w)[0] || null;
   function layTurn(down, t) {
@@ -16970,35 +16977,33 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   // The phone's picked up, or touched where it lies: the set it was showing is done, if there was time for one
   function layDone(t) {
-    const L = lay, was = L.up, x = L.next; layHide(); if (!was || !x || L.ph !== "set") return; const lay0 = t - L.from; if (lay0 < LAY_MIN || lay0 > LAY_MAX) return;
-    const e = findEx(x.e), l = e && ensureSets(e); if (!e || !l) return; fillPlanned(e); const k = l[x.k] && !isDone(l[x.k]) ? x.k : l.findIndex((y) => !isDone(y)); if (k < 0) return;
+    const L = lay, was = L.up, x = L.next; layHide(); if (!was || !x || L.ph !== "set") return; const lay0 = t - L.from, w = peekDay(viewDate).workout; if (!w || lay0 < (w.exercises.some((y) => doneSets(y).length) ? LAY_MIN : LAY_FIRST)) return;
+    const e = findEx(x.e); if (e && lay0 > LAY_MAX + (isIso(e.name) ? x.r * 1000 : 0)) return; const l = e && ensureSets(e); if (!e || !l) return; fillPlanned(e); const k = l[x.k] && !isDone(l[x.k]) ? x.k : l.findIndex((y) => !isDone(y)); if (k < 0) return;
     const row = l[k]; wFocus = e.id; wGroup = null; tickSet(e, k, true, t); if (!isDone(row)) return; laySet = { e: e.id, x: row }; setTimeout(layFix, 260); // a lift you've never done asks for its weight first
   }
   // Ten times a second would be too often: the log's own clock looks in on it (wlTick(), once a second), and the moment the rest is over has a timer
   function layTick() {
     layGo(); const L = lay, w = layLog(); if (!L || !w) return; const now = Date.now(), typing = (np && np.t === "set") || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (!L.up) { if (L.down && now - L.at > 600 && now - L.touched > 2600 && !typing && !wMenu && !wExMenu && !wConfirmDiscard && !sheet.querySelector(".wl5-ghost")) layShow(w); return; }
-    layDraw(w); if (L.ph === "set" && now - L.from > LAY_MAX / 2) repAwake(false); // nobody's coming: the screen may go dark
+    layDraw(w); if (L.ph === "set" && now - L.from > LAY_MAX) repAwake(false); // nobody's coming: the screen may go dark
   }
   const layRest = (w) => (wRest && resting(w) ? { at: wRest.at, need: wRest.need || (wRest.warm ? 45 : 90) } : null); // not known yet, or a warm-up's
   function layShow(w) {
-    const L = lay, x = layNext(w); if (!x) return; if (layCount(x)) return;
+    const L = lay, x = layNext(w); if (!x) return;
     const o = document.createElement("div"); o.className = "lay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Next set"); o.innerHTML = '<div class="ly-top"></div><div class="ly-room"></div>';
     o.addEventListener("click", () => { if (!lay) return; lay.touched = Date.now() + 20000; layDone(Date.now()); }); document.body.appendChild(o); L.el = o; L.up = true; L.ph = L.key = ""; repAwake(true); layDraw(w);
     if (!reduceMotion) o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
   }
-  // What the phone can count by itself it counts: the counter opens, and sees that it's lying there already
-  function layCount(x) { const e = findEx(x.e), R = layRest(peekDay(viewDate).workout); if (!e || kindOf(e) !== "push" || !canCount || (R && Date.now() < R.at + R.need * 1000) || !(x.r > 0)) return false; wFocus = e.id; repOpen(e.id, null); if (rep) rep.laid = true; return !!rep; }
   function layHide() { const L = lay; if (!L || !L.up) return; const o = L.el; L.up = false; L.el = null; clearTimeout(L.t); repAwake(false); if (reduceMotion || !o.animate) { o.remove(); return; } o.style.pointerEvents = "none"; o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" }).onfinish = () => o.remove(); }
   function layDraw(w) {
     const L = lay, x = layNext(w), now = Date.now(); if (!x) { layHide(); return; } const R = layRest(w), left = R ? Math.ceil((R.at + R.need * 1000 - now) / 1000) : 0, ph = left > 0 ? "rest" : "set", key = ph + x.e + x.k + x.w + "x" + x.r, e = findEx(x.e); if (!e) return;
     const top = L.el.querySelector(".ly-top"), room = L.el.querySelector(".ly-room"), name = esc(e.name) + "<small>" + x.s.slice(e.name.length + 2).replace(/^s/, "S").replace(/^w/, "W") + "</small>", num = (v, u) => '<div class="ly-n" style="--n:' + [...v].reduce((q, c) => q + (/[:.]/.test(c) ? 0.3 : 1), 0) + '"><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true">' + hfNum(v) + '</svg><b>' + u + "</b></div>";
     const over = ph === "set" && L.ph === "rest"; if (L.key !== key) { // what's on it changes: the rest is over, or the next one's another
-      const was = L.ph; L.key = key; L.ph = ph; L.next = x; L.sec = null; if (ph === "set") L.from = was === "" ? Math.max(L.at, R ? R.at + R.need * 1000 : 0) : now; L.el.className = "lay ly-" + ph;
+      const was = L.ph; L.key = key; L.ph = ph; L.next = x; L.sec = null; if (ph === "set") L.from = now; L.el.className = "lay ly-" + ph;
       if (ph === "set") { const w0 = x.w > 0 ? fmtW(x.w) : "", iso = isIso(e.name), r = iso ? fmtSec(x.r) : String(x.r); top.innerHTML = name; room.innerHTML = (w0 ? num(w0, e.unit + (isAssisted(e.name) ? "<br>assist" : isBodyMove(e.name) ? "<br>added" : "")) : "") + num(r, iso ? "hold" : x.r === 1 ? "rep" : "reps"); const B = x.w > 0 && barShot(e, x.w, 480); if (B) room.lastChild.insertAdjacentHTML("beforeend", '<img alt="" src="data:image/png;base64,' + B + '">'); L.el.setAttribute("aria-label", x.s + ", " + x.t); }
       else { top.innerHTML = "Rest<small>Next: " + esc(e.name) + ", " + esc(x.t) + "</small>"; room.innerHTML = '<div class="ly-d"><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="ly-lit"><div><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>'; layLevel(R); clearTimeout(L.t); L.t = setTimeout(() => { if (lay === L && L.up && layLog()) layDraw(layLog()); }, Math.max(0, R.at + R.need * 1000 - now) + 30); }
     }
-    if (over) { if (!wRest || !wRest.need) { feel("rested"); tone("rest"); } layFlash(); if (layCount(x)) { layHide(); return; } } // rested: it lights up, or the counter takes over
+    if (over) { if (!wRest || !wRest.need) { feel("rested"); tone("rest"); } layFlash(); } // rested: it lights up
     if (ph === "rest" && L.sec !== left) { L.sec = left; const t = hfNum(left > 99 ? Math.floor(left / 60) + ":" + pad2(left % 60) : String(left)); room.querySelectorAll("svg").forEach((q) => (q.innerHTML = t)); }
   }
   // The light comes up from the floor as you rest, as between sets of push-ups
@@ -17011,13 +17016,14 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // Picked up: how many it was, by the thumb, until the phone's put down again or the next one is logged
   function layFix() {
     const q = laySet, old = document.querySelector(".ly-fix"), e = q && findEx(q.e), l = e && ensureSets(e), k = l ? l.indexOf(q.x) : -1; if (old) old.remove(); if (!q || k < 0 || !isDone(q.x) || !layLog()) { laySet = null; return; }
-    const d = document.createElement("div"), iso = isIso(e.name), n = l.slice(0, k + 1).filter((y) => y.kind !== "warm").length; d.className = "ly-fix"; d.innerHTML = '<button data-action="ly-step" data-d="-1" aria-label="' + (iso ? "5 seconds less" : "One less") + '">' + WL_IC.minus + '</button><span><small>' + (q.x.kind === "warm" ? "Warm-up" : "Set " + n) + '</small><b class="num">' + (iso ? fmtSec(q.x.r) : repTxt({ n: q.x.r })) + '</b></span><button data-action="ly-step" data-d="1" aria-label="' + (iso ? "5 seconds more" : "One more") + '">' + WL_IC.plus + '</button><button class="ly-no" data-action="ly-undo">Undo</button>';
+    const d = document.createElement("div"), iso = isIso(e.name), n = l.slice(0, k + 1).filter((y) => y.kind !== "warm").length, set = q.x.kind === "warm" ? "warm-up" : "set " + n, other = String(wShownKey).split("|")[1] !== e.id; d.className = "ly-fix" + (other ? " named" : ""); d.innerHTML = '<button data-action="ly-step" data-d="-1" aria-label="' + (iso ? "5 seconds less" : "One less") + '">' + WL_IC.minus + '</button><span><small>' + (other ? "<i>" + esc(e.name) + "</i> " + set : cap1(set)) + '</small><b class="num">' + (iso ? fmtSec(q.x.r) : repTxt({ n: q.x.r })) + '</b></span><button data-action="ly-step" data-d="1" aria-label="' + (iso ? "5 seconds more" : "One more") + '">' + WL_IC.plus + '</button><button class="ly-no" data-action="ly-undo">Undo</button>';
     const f = sheet.querySelector(".wl-foot"); if (!f) return; f.insertBefore(d, f.firstChild); if (!old && !reduceMotion) d.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
   }
   function layStep(d) {
     const q = laySet, e = q && findEx(q.e); if (!e || !ensureSets(e).includes(q.x)) return; const iso = isIso(e.name); q.x.r = Math.max(1, Math.min(iso ? 3599 : 999, Math.round(+q.x.r || 0) + d * (iso ? 5 : 1))); delete q.x.auto; syncEx(e); save(viewDate); drawWorkout(); layFix();
   }
   function layUndo() { const q = laySet, e = q && findEx(q.e), k = e ? ensureSets(e).indexOf(q.x) : -1; laySet = null; if (k < 0) return; wRest = null; clearTimeout(restT); tickSet(e, k); }
+  const layOver = (x) => { if (laySet && laySet.x !== x) { laySet = null; const b = document.querySelector(".ly-fix"); if (b) b.remove(); } }; // another set was logged: that one's settled
   document.addEventListener("pointerdown", () => { if (lay) lay.touched = Math.max(lay.touched, Date.now()); }, { capture: true, passive: true });
   document.addEventListener("visibilitychange", () => { if (document.hidden) layStop(); else setTimeout(() => layGo(), 300); });
 
@@ -17686,7 +17692,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   const KEPT_KEY = "hundred-days-hard.repLeft";
   function repAside() {
     if (!rep || rep.party || rep.typed || practice) return;
-    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? {} : { id: rep.id, s: rep.k, w: viewDate }))); else repForget();
+    if (rep.n > 0) localSet(KEPT_KEY, JSON.stringify(Object.assign({ k: rep.kind, n: rep.n, c: rep.tap ? 0 : rep.count || rep.n, d: todayISO(), at: Date.now() }, rep.quick ? { q: (rep.qe && (rep.qe.setList[rep.k] || {}).id) || "" } : { id: rep.id, s: rep.k, w: viewDate }))); else repForget();
   }
   function repForget() { try { localStorage.removeItem(KEPT_KEY); } catch (e) { /* ignore */ } }
   // Closed in the middle of a set, and it's the next day now: yesterday's workout is finished, but the set belongs to it
@@ -17700,6 +17706,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (rep || pEl()) return; let x = null; try { x = JSON.parse(localStorage.getItem(KEPT_KEY)); } catch (e) { /* ignore */ } repForget();
     if (!x || !KIND[x.k] || !(x.n > 0) || !/^\d{4}-\d\d-\d\d$/.test(x.d) || !(Math.abs(Date.now() - x.at) < 2 * 36e5)) return;
     if (x.id && /^\d{4}-\d\d-\d\d$/.test(x.w) && x.w < todayISO()) { repLate(x); return; }
+    const kept = x.q && quickOf(state.days[x.d] || {}, x.k).find((y) => y.id === x.q); if (kept) { if (x.n > kept.n) { kept.n = Math.round(x.n); save(x.d); render(true); } return; } // that set is in its day, and had grown
     const K = KIND[x.k], n = Math.round(x.n), w = x.id && x.d === todayISO() ? peekDay(x.d).workout : null, ex = w && w.exercises.find((y) => y.id === x.id); if (x.id && !ex) return; // that workout is over
     if (ex) { if (!sheet.hidden) return; view = "today"; viewDate = x.d; render(true); openWorkout(); }
     const l = ex ? ensureSets(ex) : [], k = ex && l[x.s] ? x.s : -1;
