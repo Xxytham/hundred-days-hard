@@ -1676,7 +1676,7 @@ html.big .wl-rest span { display: none; }
 .rep-room { overflow: clip; flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
 /* The celebrations past your best draw here, over the room and under its buttons */
 .rep-fx { position: absolute; inset: 0; z-index: 2; overflow: clip; pointer-events: none; visibility: hidden; } .rep-fx.on { visibility: visible; } .rep-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.rep-glare { position: absolute; left: 50%; top: 46%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; opacity: 0; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: opacity; }
+.rep-glare { position: absolute; left: 50%; top: 46%; max-width: none; width: 240vw; height: 240vw; margin: -120vw 0 0 -120vw; -webkit-mask: radial-gradient(closest-side, #000, rgba(0, 0, 0, 0.35) 30%, transparent); mask: radial-gradient(closest-side, #000, rgba(0, 0, 0, 0.35) 30%, transparent); opacity: 0; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: opacity; }
 .repx.fx { background: #000000; } .repx.fx .rep-won, .repx.fx .rep-mark, .repx.fx.ph-done .rep-foot { visibility: hidden; } .repx.fx .rep-n { opacity: 0; } /* still read out */
 .rep-st { position: absolute; inset: 0; transform-origin: 50% 100%; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
 .rep-st i { flex: none; height: calc(100% / var(--of)); border-top: var(--gap, 2px) solid #121212; border-radius: 5px; background: linear-gradient(180deg, #F2525C, #DA222E 16%, #C41824 78%, #940F19) padding-box; }
@@ -3036,12 +3036,12 @@ void main() {
 @look
 vec3 sound(vec3 c) { return vec3(c.r >= 0. ? min(c.r, 64.) : 0., c.g >= 0. ? min(c.g, 64.) : 0., c.b >= 0. ? min(c.b, 64.) : 0.); } // one bad pixel must not spread
 // Last step, and the one that measures for it. Film: bright things keep their colour a while, then go white; dark stays dark
-uniform sampler2D I, J; uniform vec2 W;
+uniform sampler2D I, J; uniform vec2 W; uniform float TOP; // TOP: 1 = nothing at the top, where the light sensor is
 float lum(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0., 1.); return t * t * (3. - 2. * t); }
 const vec4 steps4 = vec4(.25, .5, 1., 2.); // the exposures it's measured at
 vec3 film(vec3 x) { x *= .8; return clamp(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.); }
-vec3 look(vec3 h, vec3 spill, vec2 u, float k) { float m = ss(.14, .2, 1. - u.y); vec2 v = u - .5; return film((sound(h) + sound(spill) * .05) * k * (1. - .8 * dot(v, v))) * m; }
+vec3 look(vec3 h, vec3 spill, vec2 u, float k) { float m = mix(1., ss(.14, .2, 1. - u.y), TOP); vec2 v = u - .5; return film((sound(h) + sound(spill) * .05) * k * (1. - .8 * dot(v, v))) * m; }
 @meter
 #use look
 out vec4 o;
@@ -3074,7 +3074,7 @@ void main() { vec2 d = X * 1.1; o = vec4((texture(I, uv).rgb * 2. + texture(I, u
 window.FX = (function () {
   "use strict";
   // The end (land): when something lands, in ms, and how hard, the same clock as its shader. The room's own blows are in kick()
-  const SC = { land: { ms: 2900, hits: [[600, 1]] } }, TK = 0.08, HOLD = 0.06; // TK: from the count to the blow (s). HOLD: how long the plate holds before it gives
+  const SC = { land: { ms: 2600, hits: [[600, 1]] } }, TK = 0.08, HOLD = 0.06; // TK: from the count to the blow (s). HOLD: how long the plate holds before it gives
   const CAP = 0.3, LEVEL = 0.1; // CAP: the most light a picture gives (its mean, 0 to 1). LEVEL: what it gives all the time on a phone that counts by light
   const PX = 500000, REST = 300, FONT = '"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif', GAP = 0.05, LS = -0.06, EM = 0.6, RES = 360, DIGITS = "1234567890:";
   const BASE = ["net", "join", "final", "meter", "down", "up"], ROOM = ["room", "bits"];
@@ -3314,7 +3314,7 @@ window.FX = (function () {
     for (let i = tg.b.length - 1; i > 0; i--) { const a = tg.b[i]; onto(tg.b[i - 1]); tex(0, a.t, x.u.I); gl.uniform2f(x.u.X, 1 / a.w, 1 / a.h); tri(); }
     gl.disable(gl.BLEND);
     // How bright the picture would come out at four exposures, so the last step can pick the one that keeps the light where it should be
-    const set = (n) => { const y = use(n, { W: [c.calm ? LEVEL : 0, CAP] }); if (!y) return null; tex(0, tg.a.t, y.u.I); tex(1, tg.b[0].t, y.u.J); return y; };
+    const set = (n) => { const y = use(n, { W: [c.calm ? LEVEL : 0, CAP], TOP: land ? 0 : 1 }); if (!y) return null; tex(0, tg.a.t, y.u.I); tex(1, tg.b[0].t, y.u.J); return y; };
     onto(tg.m); if (!set("meter")) return false; tri(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tg.m.t); gl.generateMipmap(gl.TEXTURE_2D);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); x = set("final"); if (!x) return false; tex(2, tg.m.t, x.u.M);
     gl.uniform2f(x.u.R, cv.width, cv.height); gl.uniform1f(x.u.T, V.T); gl.uniform3f(x.u.X, mid[0], mid[1], blur); tri(); drawn++;
@@ -3325,6 +3325,7 @@ window.FX = (function () {
     raf = 0; const c = cur; if (!c || lost) return; const d = now - last; last = now; let t = 0, x = 0;
     if (W) {
       let b = {}; if (c.body) { try { b = c.body(); } catch (e) { b = {}; } if (cur !== c || !W) return; if (!b) b = {}; } // it may have ended the room
+      if (c.quiet) { more(); return; } if (d > 900) late = 0; // away for a while: the picture may be gone
       const s = Math.min(0.1, Math.max(0, d) / 1000), n = Math.max(1, Math.ceil(s / 0.004)); for (let i = 0; i < n; i++) step(s / n, b); if (still() && Math.abs(W.load - (b.load || 0)) < 0.01 && Math.abs(W.dim - (b.dim == null ? 1 : b.dim)) < 0.01) { if (late++ > 2) { more(); gap = 0; return; } } else late = 0;
     } else { // its last moments run slower and slower, so it comes to rest instead of stopping dead
       const r = Math.max(0, now - c.t0), a = c.ms - REST / 2; x = box((r - a) / REST, 0, 1); t = x ? a + REST * (x - x * x / 2) : r;
@@ -3360,13 +3361,13 @@ window.FX = (function () {
       o = Object.assign({ over: 1, near: 1, by: 0, next: "", best: "", text: "" }, o); if (!gl || slow || !all(ROOM) || !make(null)) return null; if (!o.was) o.was = String(Math.max(0, (parseInt(o.text, 10) || 1) - 1)); if (!o.best) o.best = o.was;
       const same = cur && W; cur = Object.assign(same ? cur : { n: 0, at: 0 }, { color: glow(o.color), below: o.below ? glow(o.below) : RED, calm: !!o.calm, body: o.body || null, lost: o.lost || null }); if (!same) enter(o); late = 0; const k = kick(o), at = TK * 1000, calm = calmly(); FX.last = { scene: k.how, over: o.over, p: k.p };
       const hits = k.how === "tick" || k.how === "tap" ? [] : k.how === "through" ? [[at, 0.6], [at + HOLD * 1000, 1]] : [[at, k.p]];
-      if (calm) { while (W.kick) step(0.004, {}); for (let i = 0; i < 900; i++) step(0.004, {}); W.bit = null; W.old = null; cur.body = null; }
-      if (!same || !raf) { show(); } if (!draw(0)) { cur = W = null; hide(); return null; } if (!calm && !raf) more();
+      if (calm) { while (W.kick) step(0.004, {}); for (let i = 0; i < 900; i++) step(0.004, {}); W.bit = null; W.old = null; } cur.quiet = calm; // no motion: a picture for each, and nothing in between
+      if (!same || !raf) { show(); } if (!draw(0)) { cur = W = null; hide(); return null; } if (!raf) more();
       return { ms: calm ? 1000 : k.how === "through" ? 1900 : 1250, hits: calm ? [] : hits, light: k.how === "through" ? 900 : same && /^t[ai]/.test(k.how) ? 0 : 200 }; // light: for how long it gives more or less of it than before (bench/count/light.mjs)
     },
-    finale(o) { // o.wait: until it's compiled, for the tests
+    finale(o) { // floor: where its floor is, from the top (0 to 1). o.wait: until it's compiled, for the tests
       o = o || {}; if (!gl && !make(null)) return null; if (slow || (!o.wait && !all(["land"])) || !make(null)) return null; const t = String(o.text == null ? "" : o.text), pl = place(t), S = SC.land, calm = calmly(); W = null; const g = glyph(t, pl.em); if (!g) return null;
-      cur = { g: Object.assign({}, g, { x: pl.x, y: pl.y }), color: glow(o.color), named: !isNum(t), calm: !!o.calm, ms: S.ms, n: 0, at: 0, t0: 0 }; show(); cur.t0 = last; if (!draw(calm ? S.ms : 0)) { cur = null; hide(); return null; } FX.last = { scene: "land", over: o.over || 1, p: 1 }; if (calm) return { ms: 1000, hits: [] }; more(); return { ms: S.ms + REST / 2, hits: S.hits.map((h) => h.slice()) };
+      cur = { g: Object.assign({}, g, { x: pl.x, y: pl.y }), color: glow(o.color), named: !isNum(t), calm: !!o.calm, ms: S.ms, n: 0, at: 0, t0: 0 }; show(); cur.t0 = last; if (!draw(calm ? S.ms : 0)) { cur = null; hide(); return null; } FX.last = { scene: "land", over: o.over || 1, p: 1 }; if (calm) return { ms: 1000, hits: [] }; more(); return { ms: S.ms + REST / 2, hits: S.hits.map((h) => h.slice()), floor: 0.5 - ((pl.y - g.low) * cv.width) / cv.height };
     },
     stop() { // ends it, or lets go of the last picture
       cancelAnimationFrame(raf); raf = 0; if (!cur || !cv) return; cur = W = null; if (!cv.animate) { hide(); return; }
@@ -15457,15 +15458,15 @@ window.SND = (function () {
     x.fx = ((x.hf && x.flat === 1) || x.ph === "count" && (onFloor() || (x.kind === "squat" && !x.tap)) ? [] : fxFeels(r)).map(([at, f]) => setTimeout(() => { if (rep === x) feel(f); }, at)).concat(r.stay ? [] : setTimeout(() => { if (rep === x) fxEnd(then); }, r.ms));
     x.fxEnd = () => fxEnd(then); return true;
   }
-  // On a screen that can go brighter than white (HDR), the finale's hardest blow does, once. Only in your hands, never
+  // On a screen that can go brighter than white (HDR), the light along the floor does as the number lands, once. Only in your hands, never
   // while counting: that much light would be a rep to the light sensor
   function fxGlare(h, r) {
     if (!r || !r.hits || !r.hits.length || !(window.matchMedia && matchMedia("(dynamic-range: high)").matches)) return;
     const top = r.hits.reduce((a, x) => (x[1] >= a[1] ? x : a)); hdrOn(true);
     setTimeout(() => {
       if (!h.isConnected || !h.classList.contains("on")) { hdrOn(false); return; }
-      const g = document.createElement("img"); g.className = "rep-glare"; g.alt = ""; g.src = HDR_FLASH; h.appendChild(g);
-      g.animate([{ opacity: 0 }, { opacity: 0.8, offset: 0.05 }, { opacity: 0.6, offset: 0.25 }, { opacity: 0 }], { duration: 850, easing: "cubic-bezier(0.3, 0, 0.5, 1)", fill: "forwards" }).onfinish = () => { g.remove(); hdrOn(false); };
+      const g = document.createElement("img"); g.className = "rep-glare"; g.alt = ""; g.src = HDR_FLASH; if (r.floor) g.style.top = 100 * r.floor + "%"; h.appendChild(g);
+      g.animate([{ opacity: 0 }, { opacity: 0.6, offset: 0.05 }, { opacity: 0.4, offset: 0.25 }, { opacity: 0 }].map((f) => ({ ...f, transform: "scaleY(0.16)" })), { duration: 700, easing: "cubic-bezier(0.3, 0, 0.5, 1)", fill: "forwards" }).onfinish = () => { g.remove(); hdrOn(false); };
     }, Math.max(0, top[0]));
   }
   function fxCut() { if (rep && rep.fx) rep.fx.forEach(clearTimeout); if (rep) rep.fx = rep.fxEnd = null; }
