@@ -164,6 +164,21 @@ final class Art {
             if (i == 0) t.moveTo(x, y); else t.lineTo(x, y);
         }
         if (r.days.length > 0) { cv.drawPath(t, p); p.setStyle(Paint.Style.FILL); cv.drawCircle(x, y, dot, p); }
+        return icon(bm);
+    }
+
+    /** The day as one bar, a piece for each task: the pieces themselves, or (full) how much of each is done. White, as the line above. */
+    static Icon pieces(java.util.List<Float> parts, boolean full, float highDp) {
+        int n = Math.max(1, parts.size());
+        float w = 320, k = 3, gap = n > 12 ? 2 : 3, each = (w - gap * (n - 1)) / n;
+        Bitmap bm = Bitmap.createBitmap((int) (w * k), Math.round(highDp * k), Bitmap.Config.ARGB_8888);
+        Canvas cv = new Canvas(bm);
+        cv.scale(k, k);
+        for (int i = 0; i < parts.size(); i++) cv.drawRect(i * (each + gap), 0, i * (each + gap) + each * (full ? parts.get(i) : 1), highDp, paint(WHITE));
+        return icon(bm);
+    }
+
+    private static Icon icon(Bitmap bm) {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         bm.compress(Bitmap.CompressFormat.PNG, 100, out);
         bm.recycle();

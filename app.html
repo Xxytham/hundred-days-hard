@@ -5006,7 +5006,7 @@ window.SND = (function () {
     const on = (id) => !!(d.habits && d.habits[id]), tasks = tasksFor(t);
     const auto = tasks.filter((h) => !on(h.id) && (h.id === "steps" || h.id === "sleep" || (h.id === "protein" && foodOn()))).map((h) => h.id);
     const wake = sleepHabits(t).wake;
-    return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}), ...(S().evening !== false ? { eve: eveningAt(t) } : {}), seen: Date.now() };
+    return { auto, otherLeft: tasks.length - doneOn(t) - auto.length, ticked: ["steps", "sleep", "protein"].filter(on), ...(wake != null ? { wake: Math.round(wake) } : {}), ...(S().evening !== false ? { eve: eveningAt(t) } : {}), mute: [["board", S().boardNotif], ["cheers", S().cheerNotif], ["updates", S().upNotif]].filter((x) => x[1] === false).map((x) => x[0]), seen: Date.now() };
   }
   // The split just changed (the code in setup or Settings): Progress opens on the new split's first day type, the coach
   // writes afresh, and the training sheet and home-screen shortcuts follow (render() resends them).
@@ -5028,6 +5028,15 @@ window.SND = (function () {
     const l = lbOn() ? links() : []; if (!l.length) return null; const W = lbWeek().week, of = (L) => ({ t: weekOf(L), n: String(L.name || "Them").slice(0, 20) });
     return { m: lbPoints(byRules(W, myWeek().days)), ...of(l[0]), w: W, ...(l[1] ? { u: of(l[1]) } : {}) };
   }
+  // The widget's key for today's workout (wo): the one that's going, the one that's done, or whose turn it is; and the one after that, for
+  // tomorrow before the app is opened (wn; on: only that day, in a split with a week of its own)
+  function workFacts(t) {
+    const day = peekDay(t), w = day.workout, done = partsOn(day, true).pop(), next = addDays(t, 1), plan = plannedFor(t);
+    const it = (id, o) => (id && id !== "rest" ? { i: id, n: id === "other" ? "Workout" : dayNm(id), ...o } : null);
+    const turn = (at) => { const l = dayTypes(), i = l.findIndex((x) => { const s = lastSession(x.id, at); return s && diffDays(s.date, at) <= 21; }); return nextType(at) || (i < 0 ? null : l[(i + 1) % l.length].id); }; // only one of them done so far: the one after it
+    return { wo: w && !w.saved ? it(w.type, { g: 1, t: w.exercises.filter(exFinished).length + " of " + w.exercises.length }) : done ? it(done.type, { d: 1 }) : it(plan || turn(t)),
+      wn: plan ? it(plannedFor(next), { on: next }) : it(turn(next)) };
+  }
   function pushWidget() {
     setTimeout(cheerGoals, 850);
     if (!bridge || !bridge.widgetUpdate || !S().setupDone) return;
@@ -5042,7 +5051,7 @@ window.SND = (function () {
           stepsTarget: S().stepsTarget, sleepTarget: S().sleepTarget, kcal: d.kcal || 0, protein: d.protein || 0, kcalSrc: d.kcalSrc || "",
           steps: (d.health && d.health.steps) || 0, sleepMin: (d.health && d.health.sleepMin) || 0, streak: st ? st.cur : 0, crossed: crossedOff(),
           tasksDone: doneOn(t), tasksTotal: tasksFor(t).length, nextGoal: next, notify: S().goalNotifs !== false, food: foodOn(),
-          ...notifyFacts(t, d), tasks: leftFacts(t, d), race: raceFacts(),
+          ...notifyFacts(t, d), tasks: leftFacts(t, d), race: raceFacts(), ...workFacts(t),
           pu: { n: (d.pushups || []).reduce((a, x) => a + x.n, 0), b: pushBest() }, // the widget's Push-ups
           cdName: countdownOn() ? COUNTDOWN.name : "", cdDate: countdownOn() ? COUNTDOWN.date : "", // the widget's countdown
         }));
@@ -6951,9 +6960,9 @@ window.SND = (function () {
         row("notifs", "goals", "Targets", "Steps" + (foodOn() ? ", protein, calories" : "") + ", sleep and finished days.", { action: "goal-notifs", v: s.goalNotifs !== false ? "0" : "1", on: s.goalNotifs !== false }),
         row("evening", "evening", "Evening reminder", "What's left, about 3 hours before bed.", { action: "evening-notif", v: s.evening !== false ? "0" : "1", on: s.evening !== false }),
         bridge && bridge.live ? row("livenote", "live", "Workout", "Log sets from your lock screen.", { action: "live-notif", v: s.liveNotif !== false ? "0" : "1", on: s.liveNotif !== false }) : "",
-        lbOn() && bridge && bridge.cheersGiven ? row("boardnote", "board", "Leaderboard", "Someone passes you or finishes a workout, and Sunday evening. Checked about once an hour, never at night.") : "",
-        duo ? row("cheernote", "cheers", "Cheers", "From " + themNames() + ". Checked about once an hour.") : "",
-        row("upnote", "updates", "Updates", ""),
+        lbOn() && bridge && bridge.cheersGiven ? row("boardnote", "board", "Leaderboard", "Someone passes you or finishes a workout, and Sunday evening. Checked about once an hour, never at night.", { action: "board-notif", v: s.boardNotif !== false ? "0" : "1", on: s.boardNotif !== false }) : "",
+        duo ? row("cheernote", "cheers", "Cheers", "From " + themNames() + ". Checked about once an hour.", { action: "cheer-notif", v: s.cheerNotif !== false ? "0" : "1", on: s.cheerNotif !== false }) : "",
+        row("upnote", "updates", "Updates", "A new version, and when it's in.", { action: "up-notif", v: s.upNotif !== false ? "0" : "1", on: s.upNotif !== false }),
       ], last ? "Last background check: " + (iso(last) === todayISO() ? "" : "yesterday, ") + fmtTime(last) : "").replace(/^<h2 class="st-label">[^<]*<\/h2>/, "");
   }
 
@@ -14082,7 +14091,7 @@ window.SND = (function () {
     const t = todayISO();
     return '<div class="tr-cs">' + countShown().map((k) => { const n = kindSum(k, t); return '<button class="tr-c' + (n ? " on" : "") + (k === "push" ? " fab-pu" : "") + '" data-action="push-open" data-k="' + k + '">' + repPic(k, true) + "<b>" + KIND[k].name + "</b>" + (n ? '<em class="num">' + kindTxt(k, n) + '<span class="vh"> today</span></em>' : "") + "</button>"; }).join("") + '<button class="tr-c tr-pty' + (countShown().length > 4 ? " one" : "") + '" data-action="party-open"><span class="pt-b" aria-hidden="true">' + PCOL.slice(0, 5).map((c, i) => '<i style="background:' + c[0] + ";width:" + [92, 74, 58, 40, 24][i] + '%"></i>').join("") + "</span><b>" + (partyLoad() ? '<span class="vh">Party: </span>Carry on' : "Party") + "</b></button></div>";
   }
-  const nextType = () => { const f = dayTypes().find((t) => readyDay(t.id)); if (f) return f.id; /* ready-made: the days you haven't done yet, in their order */ const l = dayTypes().map((t) => [t.id, lastSession(t.id, viewDate)]).filter((x) => x[1] && diffDays(x[1].date, viewDate) <= 21).sort((a, b) => a[1].date.localeCompare(b[1].date)); return l.length > 1 ? l[0][0] : null; };
+  const nextType = (at) => { at = at || viewDate; const f = dayTypes().find((t) => readyDay(t.id)); if (f) return f.id; /* ready-made: the days you haven't done yet, in their order */ const l = dayTypes().map((t) => [t.id, lastSession(t.id, at)]).filter((x) => x[1] && diffDays(x[1].date, at) <= 21).sort((a, b) => a[1].date.localeCompare(b[1].date)); return l.length > 1 ? l[0][0] : null; };
   function trayHTML(prac) {
     const now = viewDate === todayISO(), w = prac ? null : peekDay(viewDate).workout, plan = plannedFor(viewDate), note = (t) => '<p class="tr-note">' + t + "</p>";
     const next = nextType(); // without a week of its own, the one you did longest ago
@@ -18673,6 +18682,11 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         S().liveNotif = el.dataset.v === "1" ? undefined : false; if (S().liveNotif == null) delete S().liveNotif; save("settings"); render(true);
         if (liveOn() && alertsWhy() === "off") alertsFix();
         break;
+      case "board-notif": case "cheer-notif": case "up-notif": { // the phone hears of it with the widget's numbers
+        const k = el.dataset.action.replace("-notif", "Notif"), on = el.dataset.v === "1"; if (on) delete S()[k]; else S()[k] = false; save("settings"); render(true);
+        if (on && alertsWhy() === "off") alertsFix();
+        break;
+      }
       case "goal-notifs": {
         S().goalNotifs = el.dataset.v === "1"; save("settings"); render(true);
         if (S().goalNotifs && alertsWhy() === "off") alertsFix();

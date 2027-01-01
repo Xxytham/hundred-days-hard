@@ -100,6 +100,14 @@ final class Left {
         return out;
     }
 
+    /** The day as one bar for the evening's reminder: how full each task's piece is, 0 to 1, the done ones first, then what has begun. */
+    static List<Float> pieces(JSONObject s) {
+        List<Float> out = new ArrayList<>();
+        for (Row r : all(s)) if (!r.food) out.add(r.done ? 1f : Math.max(0, Math.min(0.96f, r.part))); // one that isn't done never looks done
+        out.sort(java.util.Collections.reverseOrder());
+        return out;
+    }
+
     private static void meter(Row r, double v, double goal, String unit) {
         if (goal <= 0) return;
         r.part = (float) Math.min(1, v / goal);
