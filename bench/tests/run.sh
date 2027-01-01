@@ -12,6 +12,7 @@
 #   words  the owner's rules for words, on every screen (what's new has to pass; words.json is what was there before)
 #   moves, log, touch, acts, more   the counters, the workout log, and every button answering, in depth
 #   note, blocker, upd, turn   the note on Now, notifications' settings, updates and Auto Blocker, a new version without an install
+#   shove  past your best: the strain is the clock, the blow comes with the count, the light never does a push-up, a set and a hold all the way
 #   hands, pause   push-ups with the phone left on the floor: sets, rests, what goes wrong; and made-up people doing them, for the timing
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   end   the end of a round: every length, left halfway, skipped, Back, once only and again
@@ -135,6 +136,7 @@ hands3 hands.mjs weight,fresh,best,small,calm,web
 hands4 hands.mjs brush,warm,rests,pad,ten,midnight
 pause ../count/pause.mjs 150
 polish polish.mjs
+shove shove.mjs
 ways moves/ways.mjs
 d10 moves/d10.mjs
 stall moves/stall.mjs
