@@ -16737,7 +16737,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // take), nor is a shadow that falls on a phone that has seen every one so far, or that's nothing like as deep as theirs
   function hfHit(t, how, dip, high, ms) { // dip: how much darker it got (log), high: from how much brighter than it is with them there, ms: for how long
     const x = rep, h = x && x.hf; if (!h || x.ph === "ready") return false;
-    if (how === "move") { if (x.ph === "count") { hfRep(t, dip); return; } const p = h.maybe; h.maybe = t; if (!p || t - p > Math.max(8000, h.W)) return; h.maybe = 0; if (h.last && p - h.last.out < HF_GRACE) { hfAgain(p); hfRep(t); } else hfSet([p, t]); return; }
+    if (how === "move") { if (x.ph === "count") { hfRep(t, dip); return; } const p = h.maybe; h.maybe = p ? 0 : t; if (!p) return; if (h.last && p - h.last.out < HF_GRACE) { hfAgain(p); hfRep(t); } else hfSet([p, t]); return; } // in the rest it only says so once it has heard two alike, and then says both
     if (how !== "touch") { const d = how === "near" ? x.nearOff - x.nearAt : ms, l = h.nd.slice(-7).sort((a, b) => a - b); if (d > Math.max(how === "near" ? HF_LYING : 1.5 * HF_LYING, l.length > 2 ? 3 * l[l.length >> 1] : 0)) return false; h.nd.push(d); }
     // By the light: about as deep as theirs, and from no brighter than it is with them over the phone. Later than 3 s after
     // the last one it has to be both, whatever the phone goes by
@@ -16765,18 +16765,19 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (x.sense) x.sense.play(at[0], 900); repDraw(); at.forEach(hfRep); if (x.best) setTimeout(() => { if (rep === x && x.ph === "count") fxNext(repShow(x.best + 1)); }, 300);
   }
   // Something brushed past it: back to the rest as it was, or to "Go" in the first set
-  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { x.t0 = Date.now(); repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; hfDraw(); }
+  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { x.t0 = Date.now(); repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; if (x.mv && x.move && x.kind !== "push") x.move.rest(true); hfDraw(); }
   // ---- the set is over: the bar ran out ("bar"), a hand ("hand"), or the app was left ("away")
   function hfEnd(how) {
     const x = rep, h = x.hf, e = hfX(x); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
     if (x.n === 1 && (h.from || (how === "bar" && Math.max(h.was, x.best) > 3))) { hfBackTo(); return; } // one, then nothing for so long, isn't a set; nor is one out of a rest: a hand on its way to the phone, somebody getting up
+    if (x.n < 3 && h.from && x.mv && !x.tap && x.kind !== "push" && h.last && h.last.n > 5) { hfBackTo(); return; } // (held to you, two aren't either)
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
     let s = ensureSets(e)[x.k]; if (x.qe) { if (!gold) { x.past = null; h.say = repGood(x, x.n); } s = hfKeep(x, x.k, x.n, at); repForget(); } else { s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
     zeroAsked.add(e.id); tickSet(e, x.k, true, at); repForget(); }
     h.last = { k: x.k, n: x.n, at: x.at, best: x.best, real: x.real, was: h.was, from, out: Date.now() }; trackUp(x, x.best, x.real, x.n); if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
     h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || hfRest(x)) / 10)) : restFor(e) || hfRest(x); h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
-    x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (x.mv && x.kind !== "push") { x.move = null; x.rs = Date.now() + 2500; } if (how === "hand" || (x.mv && x.kind !== "push")) feel("done"); /* held to you, you feel that it's over */ if (document.hidden) return;
+    x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (x.mv && x.kind !== "push") { x.dp = x.mx = 0; if (x.move) x.move.rest(true); } if (how === "hand" || (x.mv && x.kind !== "push")) feel("done"); /* held to you, you feel that it's over */ if (document.hidden) return;
     // A new best gets its celebration there and then, over the first seconds of the rest
     if (gold) { const r = fxOk() ? fxDo("finale", { over: h.last.n - h.last.best, text: String(h.last.n), color: GOLD, calm: !!x.sense && x.sense.needsLight() }) : null; tone("best", r && r.ms > 3500 ? 3060 : 600); if (r) { h.show = true; if (x.sense) x.sense.play(Date.now(), r.ms); if (x.flat !== 1) fxGlare(fxHost(), r); fxShow(r, () => { h.show = false; hfDraw("in"); }); return; } }
     hfDraw("in");
@@ -16807,7 +16808,6 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     }
     if (h.show) return; const l = ensureSets(e); if (h.k >= 0 && (!l[h.k] || isDone(l[h.k]))) { h.k = hfNext(e, h.k); if (h.k < 0) x.ph = "end"; hfDraw(); return; } // logged on the lock screen meanwhile
     if (x.ph === "end") { if (now - h.last.out > (x.laid && x.flat === 1 ? 9000 : 300000)) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); } return; }
-    if (x.mv && !x.tap && !x.move && x.kind !== "push" && now > x.rs) { x.dp = x.mx = 0; x.move = hfSense(); } // it listens for the next one again, once the phone's been settled for a moment
     const over = now - h.to, left = Math.ceil(-over / 1000); if (x.qe && h.held && over > 90000) { repClose(true); return; } // in the hand, and done with it
     if (x.ph === "rest") { if (over >= 0) { x.ph = "go"; h.calm = over > 3000; if (over > 15 * 60000) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); return; } hfGo(); } else if (left !== h.sec) hfSec(left); }
     else if (over > (x.qe ? 300000 : 600000)) repClose(true); else if (over > 20000 && !h.calm) { h.calm = true; const s = document.querySelector("#rep .hf-sky"); if (s) s.classList.remove("lit"); } // nobody came: it stops shining, and waits

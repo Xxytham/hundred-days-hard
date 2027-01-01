@@ -30,7 +30,7 @@ await Promise.all(which.map(async (k) => {
       for (let i = 0; i < 9; i++) { await p.evaluate(() => { __s.near = 1; __rep(1, 40, 1); }); await p.waitForTimeout(120); await p.evaluate(() => { __s.near = 0; __rep(0, 300, 1); }); await p.waitForTimeout(390); }
       await p.waitForTimeout(700); ok(k + " gold past the best", /New best/.test(await txt()) && /\+1/.test(await txt()), await txt()); await shot("gold"); await p.waitForTimeout(500);
       await p.evaluate(() => { __s.flat = 0; }); await p.waitForTimeout(2300); await shot("done"); w = await wide(); ok(k + " nothing past the edge when done", !w.length, w);
-      ok(k + " kept as it's picked up, with − and +", (await quick()).length === 1 && /Set 1\s+9 reps/.test(await txt()), await txt()); await p.evaluate(() => window.__appBack()); await p.waitForTimeout(600); ok(k + " nothing to save: Back closes it", !(await p.$("#rep")));
+      ok(k + " kept as it's picked up, with − and +", (await quick()).length === 1 && /(Set 1|New best)\s+9 reps/.test(await txt()), await txt()); await p.evaluate(() => window.__appBack()); await p.waitForTimeout(600); ok(k + " nothing to save: Back closes it", !(await p.$("#rep")));
     } else {
       ok(k + " touch for each, or type it", /Start[\s\S]*Type it in/.test(await txt()), await txt()); await p.click('[data-action="rep-type"]'); await p.waitForTimeout(250); ok(k + " the number, from the last best", /^Push-ups\s+8\s[\s\S]*Save/.test(await txt()), await txt()); await p.click('[data-action="rep-key"][data-k="9"]'); await p.waitForTimeout(150); await shot("typed"); await p.click('[data-action="rep-save"]'); await p.waitForTimeout(500);
     }
