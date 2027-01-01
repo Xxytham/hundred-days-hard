@@ -11,7 +11,10 @@
 - Added New Year theme to the widget
 - Added hourly check for updates <!-- New ones are in before you open the app | updates -->
 - Added switches for more notifications <!-- Leaderboard, Cheers and Updates | notes -->
+- Added push-ups and the other counters to past days <!-- Tap the day, then Add workout -->
+- Fixed names on top of each other on the Leaderboard
 - Fixed Past weeks <!-- Old weeks say how many points they went up to -->
+- Fixed about 15 smaller things
 
 ## v1.34 · New Year: a limited theme, yours if you open the app by January 3
 - Added New Year theme <!-- Limited. Open the app by January 3 and it stays yours | look -->

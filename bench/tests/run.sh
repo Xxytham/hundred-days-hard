@@ -17,7 +17,7 @@
 #   feel  every tap answers in the hand, push-ups are counted in silence, the four sounds
 #   end   the end of a round: every length, left halfway, skipped, Back, once only and again
 #   polish  what was put right in v1.22, frame by frame: nothing jumps, blinks or gives a moment away; a tap hits what was pressed
-#   late  yesterday's row in the morning
+#   late, day  yesterday's row in the morning; small things a whole day in the app turned up
 #   goals, fore   goals with a number: setting them, why there's no date, the two moments, the other phone, old data; and the sums
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
@@ -98,6 +98,8 @@ restore restore.mjs
 finds1 finds.mjs midnight,back,boxes,past,setup,late,wrote,tapped
 finds2 finds.mjs half,reps,finish,first,start,weigh,twice,titles,monday
 late late.mjs
+day1 day.mjs chips,past,strip
+day2 day.mjs home,back,finish
 points1 points.mjs sums
 land points.mjs land
 points2 points.mjs agree

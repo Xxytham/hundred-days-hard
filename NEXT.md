@@ -29,6 +29,7 @@ v1.35 (code 151), Touchless, is out (2027-01-01): the Android side and the rest 
   - Joining two lifts already in the plan, not only in the log.
   - After two weeks away: carry on, or start again from day 1.
   - Bringing in an old log from another app. On an iPhone opened in plain Safari, a hint to add it to the home screen.
+  - The breakdown of a workout says some things twice, and its time and the log's can differ by a minute.
   - Does the coach's crossed-off note keep its typewriter look and plate colours, now that the notifications are plain?
 - **Take the animation about the new points out again** (the owner, 2026-12-31: "have it play for the next few days for people opening the leaderboard for the first time since updating, then remove it, set a timer"). It stops by itself on 2027-01-08 (`NEW_TILL`), a message to the home chat comes that day, and `points.mjs shown` fails from then on. What goes with it is in the note over `NEW_TILL` in `app.html`; the mark `newPoints` in `docs/data.md`; the sentence in `DESIGN.md` stays. Small, page only: a `v1.31.x`, or along with whatever's next.
 - **Decided for them in v1.31, theirs to change.** The running week moved over, not only the next one. Food and new bests went up with the workouts. A walk of a mile still counts as a workout of its own, but not on a day with lifts. All 15 for growth only from 3 lifts on. Runs and walks go against your usual, not the last one, so a short one before a long one brings nothing. Ticked by hand is 8.
