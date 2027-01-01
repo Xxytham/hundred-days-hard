@@ -1,9 +1,11 @@
 # The next update
 
-v1.35 (code 151), Touchless, is out (2027-01-01): the Android side and the rest of what the owner asked for on New Year's night. v1.34 the same night: Happy New Year and the first limited theme, page only. The next one is v1.36, code 152.
+v1.35.1 (code 152) is out (2027-01-01): a walk's miles counted once, and a walk worth up to 10 points from Monday the 4th; it changed the Android side, so one install. Before it, the same day: v1.35, Touchless (the Android side and the rest of what the owner asked for on New Year's night), and v1.34, Happy New Year and the first limited theme, page only. The next one is v1.36, code 153.
 
 ## Waiting
 
+- **Walks (v1.35.1):** do the miles say what Samsung Health says, on all three phones? Is about 7 for a usual walk right beside a push day? Past 5 miles it's all 30 at 4.5 mph, or with the heart high for half of it: decided for them, theirs to change. Without a watch only the speed (or Hard, by hand) can say a walk was hilly. Yoga, golf and dancing still go up to 30, like any cardio. From 2027-02-01 the lines around `WALK_FROM` can go, but not `mi0`.
+- **A stamp showed only the first letter of a name** in a screenshot (2027-01-01): asked whether they hid it.
 - **v1.35 on real phones** (only they can show it, so ask when they've used it). It changed the Android side, so it went in with one install and maybe the scan; pages alone go in by themselves again after it.
   - **The phone on the bench:** does it know it's lying down, and being picked up, at a real gym? Does a call shake it into logging a set? Can it be read from where they stand? It can't tell a set from a phone that only lay there for a minute: does that happen, and is Undo enough?
   - **Squats and sit-ups after a rest:** does the next set start by itself, and is it counted right (87 and 84% on made-up people)? Does anything in a rest start one? "Done" and "rested" felt through the shirt?
