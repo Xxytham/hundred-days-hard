@@ -6192,11 +6192,11 @@ window.SND = (function () {
     ready: { go: () => { PLACES.now.go(); trayGo(true); }, el: '#tray [data-action="ready-open"]' },
     cardio: { go: () => { PLACES.now.go(); trayGo(true); }, el: '#tray [data-action="cardio-open"]:not([data-at])' },
     reps: { go: () => { PLACES.now.go(); trayGo(true); }, el: "#tray .tr-cs" },
-    touch: { go: () => setGo("tracking"), el: "#st-touch" },
+    touch: { go: () => setGo("tracking"), el: "#st-touch", can: () => !!(bridge && bridge.layStart) }, // not in a browser
     notes: { go: () => setGo("notes"), el: "#main .st-group" },
   };
   const uvNote = (n, why) => {
-    const l = Array.isArray(n) ? n : [n], t = String(l[0]), m = t.match(/^(Added|Replaced|Moved|Removed|Renamed|Fixed) (.+)$/), old = !m && t.match(/^([^:.!?]{2,30}): (.+)$/), at = why && l[2] && PLACES[l[2]] && (!/^(scores|chart)$/.test(l[2]) || lbOn()) ? l[2] : "";
+    const l = Array.isArray(n) ? n : [n], t = String(l[0]), m = t.match(/^(Added|Replaced|Moved|Removed|Renamed|Fixed) (.+)$/), old = !m && t.match(/^([^:.!?]{2,30}): (.+)$/), at = why && l[2] && PLACES[l[2]] && (!/^(scores|chart)$/.test(l[2]) || lbOn()) && (!PLACES[l[2]].can || PLACES[l[2]].can()) ? l[2] : "";
     const body = "<span>" + (m ? "<b>" + m[1] + "</b> " + esc(m[2]) : old ? "<b>" + esc(old[1]) + "</b>. " + esc(cap1(old[2])) : esc(t)) + "</span>" + (why && l[1] ? "<small>" + esc(l[1]) + "</small>" : "");
     return at ? '<button class="uv-r" data-action="uv-at" data-at="' + at + '">' + body + '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M1 1l7 7-7 7"/></svg></button>' : '<div class="uv-r">' + body + "</div>";
   };
