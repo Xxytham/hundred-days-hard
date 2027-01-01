@@ -4,13 +4,15 @@ v1.33.1 (code 149), the keyboard's Next and Done, is out (2026-12-31), after v1.
 
 ## Waiting
 
-- **v1.34, New Year: being planned in the home chat (2027-01-01, just after midnight), not built until the owner says go.** In their words:
+- **v1.34, New Year: the owner said go (2027-01-01, 00:45 Eastern: "Sounds good"), and went to bed.** Built in the home chat, as two updates: v1.34 (page only: the greeting and the limited theme), then v1.35 about 6 hours later (the Android side and the rest), because phones only look at the newest release and would skip the one without a scan. Looks are mine to choose. Not solid by morning: stays out. In their words:
   - "Let's do a happy new year update, have it tell you happy new year, and make a special limited theme, the first of a few, maybe an updated app icon for the first 3 days of the new year."
   - "change the pushups pr animations to something more modern and tactile and less 'casinoey'"
   - "make the workout and sets tracking truly touchless, no touches from when the user sets down the phone to when they pick it up, allow for picking up after a set to correct reps, but don't tell them they can do it, have it be intuitive."
   - "modifying the widget to be more useful and not push its items to the borders like the app leaves margins" (their picture: the scores on top run along the very edge, and the third name is cut although there's room)
   - "make it so the tasks left notification shows the tasks in a graphic instead of a primitive list with a space between each"
   - "what else can we fix, organize my ideas, and organize yourself so you can work into the night and use up this limit and the next one if needed, and do it efficiently."
+  - About a bed of pins for the new best: "are you sure about that bed of pins direction? Imagine someone pushing close to failure, will this motivate them to keep going past their limit?" No. Instead a heavy block they shove up themselves: strain builds with how long the rep takes, so the hardest rep hits hardest, the best is a ceiling they break, and the next number is always in sight. Nothing random, no buzz or sound during the set.
+  - Told them, and not objected to: weights can't be counted, so picking the phone up after a lift logs the set as planned, ready to correct. The 2027 icon stays until the next update that installs (an app that swaps its own icon may vanish from a Samsung home screen). The theme is kept by whoever opens the app by January 3. Hourly look for updates, opening straight into a version that's here, switches for Cheers and Updates.
 - **The iPhone web app is still v1.33:** GitHub's deploy step failed for v1.33.1, twice (2026-12-31). It runs again on 2027-01-01 at 2:50 pm Eastern (a scheduled task of the home chat); a release before then brings it along. Android and the artifact are on v1.33.1.
 - **v1.33 on real phones** (only they can show it, so ask when they've used it):
   - Updates that change only the page go in without the scan and without a restart, on the owner's phone too (2026-12-31: "the app hasn't even needed to restart, that is truly amazing"). One that changes the Android side still installs, and may still ask.
