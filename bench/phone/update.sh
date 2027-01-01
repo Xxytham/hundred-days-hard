@@ -25,6 +25,8 @@ till() { for i in $(seq 1 15); do [ "$($1)" = "$2" ] && break; sleep 3; done; $1
 may() { local n=0; for i in $(seq 1 30); do case "$(a shell "appops get $APP REQUEST_INSTALL_PACKAGES" 2>&1)" in *": $1"*) n=$((n + 1)); [ $n -ge 3 ] && return 0;; *) n=0; a shell "appops set $APP REQUEST_INSTALL_PACKAGES $1" >/dev/null 2>&1;; esac; sleep 2; done; echo "BAD  the simulator won't keep \"Install unknown apps\": $1"; bad=1; }
 fresh() { a uninstall $APP >/dev/null 2>&1; a install -g $W/a.apk >/dev/null 2>&1; may ${1:-allow}; a shell "input keyevent KEYCODE_SLEEP"; }
 [ -f $W/b.apk ] || { echo "update.sh build first"; exit 1; }
+# An update is only announced by day: it's about 1 pm on that phone, whatever the time is here
+z=$((13 - 10#$(date -u +%H))); a shell "su 0 setprop persist.sys.timezone Etc/GMT$([ $z -lt 0 ] && echo +$((-z)) || echo -$z)" >/dev/null 2>&1
 ./phone.sh awake || exit 1; sys() { a shell pidof system_server | tr -d '\r'; }; was=$(sys); a shell pm list packages 2>/dev/null | grep -q "tt.t" || { echo "phone.sh apps first"; exit 1; }
 a push $W/b.apk /data/local/tmp/b.apk >/dev/null; a shell chmod 644 /data/local/tmp/b.apk; now=$(ver); V=$(cat $W/v 2>/dev/null || sed -n 's/^name=//p' $R/android/VERSION); for f in p q; do a push $W/$f.apk /data/local/tmp/$f.apk >/dev/null; a shell chmod 644 /data/local/tmp/$f.apk; done; P98="-e v 98.0 -e apk /data/local/tmp/p.apk"
 if [ "${1:-}" = page ]; then
