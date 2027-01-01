@@ -2949,13 +2949,13 @@ vec3 wall(vec3 w, vec3 v) {
 }
 vec3 slab(vec3 ro, vec3 rd, vec3 back) {
   float e = px(), t = (ro.z - SZ) / -rd.z; vec3 q = ro + rd * t, c = back; vec3 alb = vec3(.25, .25, .26);
-  if (rd.y > 0.) { float u = SL.y / rd.y, z = ro.z + rd.z * u; vec3 w = ro + rd * u; if (z < SZ && z > WZ) { float r = n2(w.xz * vec2(120., 90.)).x; c = matte(w, vec3(0., -1., 0.), rd, alb * (.6 + .5 * r), 0., mix(.25, 1., ss(WZ, SZ, z))) ; vec2 k = crack(vec2(w.x * .8, SL.y * .8 + w.z * .12), SL.z); c = c * (1. - k.x) + heat(k.y * 1.1); } }
+  if (rd.y > 0.) { float u = SL.y / rd.y, z = ro.z + rd.z * u; vec3 w = ro + rd * u; if (z < SZ && z > WZ) { float r = n2(w.xz * vec2(120., 90.)).x; c = matte(w, vec3(0., -1., 0.), rd, alb * (.6 + .5 * r), 0., mix(.25, 1., ss(WZ, SZ, z))) ; vec2 k = crack(vec2(w.x * .8, .1 + w.z * .12), SL.z); c = c * (1. - k.x) + heat(k.y * 1.1); } }
   float cv = sat(.5 + (q.y - SL.y) / e); if (cv <= 0.) return c;
   float a = fbm(q.xy * vec2(11., 9.) + 2.), t2 = n2(q.xy * 190.).x; vec3 n = vec3((t2 - .5) * .12, (n2(q.yx * 190.).x - .5) * .12, 1.); float ch = ss(SL.y + .010, SL.y + .009, q.y); n = normalize(mix(n, vec3(0., -1., .8), ch)); float g = gate(q); vec3 f;
   vec2 u = q.xy - vec2(0., SL.w); float d = db(u), DE = .03; // its number, sunk into it
   if (d < 0.) { vec3 w = ro + rd * ((ro.z - SZ + DE) / -rd.z); vec2 u2 = w.xy - vec2(0., SL.w); float d2 = db(u2), sh = ss(0., -.004, db(u2 + KL.xy / KL.z * DE)); f = d2 < 0. ? matte(w, vec3(0., 0., 1.), rd, alb * .5 * (.8 + .3 * a), g * sh, .5) : matte(w, vec3(0., d2 > 0. ? 1. : 0., .2), rd, alb, g * .5, .5); f = mix(f, matte(q, n, rd, alb * (.7 + .5 * a), g, 1.), sat(.5 + d / e)); }
   else f = matte(q, n, rd, alb * (.7 + .5 * a) * (.85 + .2 * t2), g, 1.);
-  vec2 k = crack(q.xy * .8, SL.z); f = f * (1. - k.x) + heat(k.y * 1.9); return mix(c, f, cv);
+  vec2 k = crack(vec2(q.x * .8, .1 + (q.y - SL.y) * .8), SL.z); f = f * (1. - k.x) + heat(k.y * 1.9); return mix(c, f, cv);
 }
 void main() {
   vec2 p = at(); vec3 ro = vec3(0., 0., EYE), rd = normalize(vec3(p, -EYE)), w = ro + rd * ((ro.z - WZ) / -rd.z), c = wall(w, rd);
@@ -3006,9 +3006,9 @@ vec4 stand(vec3 ro, vec3 rd) {
   return vec4(col, max(cf, cs));
 }
 void main() {
-  vec2 p = at(); vec3 ro = vec3(0., 0., EYE), rd = normalize(vec3(p, -EYE)), c = vec3(0.); float dt = T - HIT; turn = 1. - pw(1. - sat(dt / 1.9), 2.2); back1 = dt < 0. ? 0. : 1. + 1.1 * exp(-dt * 7.); lamp1 = ss(HIT + .45, HIT + 1.3, T); warm = mix(vec3(1., .985, .96), C * 1.3 + .04, F.z); LP = vec3(mix(-1.25, .3, turn), PA[0].y - F.y + HA[0].w + mix(.3, .66, turn), -1.25);
+  vec2 p = at(); vec3 ro = vec3(0., F.x + .42, EYE), rd = normalize(vec3(p.x, p.y - ro.y, -EYE)), c = vec3(0.); float dt = T - HIT; turn = 1. - pw(1. - sat(dt / 1.9), 2.2); back1 = dt < 0. ? 0. : 1. + 1.1 * exp(-dt * 7.); lamp1 = ss(HIT + .45, HIT + 1.3, T); warm = mix(vec3(1., .985, .96), C * 1.3 + .04, F.z); LP = vec3(mix(-1.25, .3, turn), PA[0].y - F.y + HA[0].w + mix(.3, .66, turn), -1.25);
   if (rd.y < 0.) {
-    float t = F.x / rd.y; vec3 w = ro + rd * t; if (t < 12.) {
+    float t = (F.x - ro.y) / rd.y; vec3 w = ro + rd * t; if (t < 12.) {
       float a = fbm(w.xz * 23.), b = n2(w.xz * 130.).x, dry = ss(.35, .65, fbm(w.xz * 3.3 + 7.)); vec3 r = vec3(rd.x, -rd.y, rd.z), v = w - PA[0].xyz, l = LP - w; float alb = (.055 + .05 * a + .03 * b) * (1. - .25 * dry), lit = 1.;
       if (w.z > -DP && back1 > 0.) { vec2 k = l.xy / -l.z, u = v.xy + k * max(w.z, 0.); float s = max(-w.z, 0.), m = 1.; for (int j = 0; j < 14; j++) { float d = da(u + k * s); m = min(m, d / (.3 + max(w.z, 0.) + s)); if (d < .001) break; s += max(d, .01) / length(k); if (s > DP) break; } lit = ss(-.002, .022, m); }
       float d2 = dot(l, l); c = heat(back1 * 30. * (l.y / sqrt(d2)) / (.5 + d2) * alb * lit) ; c += alb * vec3(.30, .295, .28) * exp(-dot(w.xz, w.xz) * 1.1) * ss(-.03, .1 + F.y * .9, max(da(vec2(v.x, -HA[0].w + .01)), 0.) + max(abs(v.z + DP * .5) - DP * .5, 0.)) ; // the one from above, and its shadow closing under it
@@ -3016,7 +3016,7 @@ void main() {
       c *= ss(12., 5., t);
     } }
   // What the blow pushes out over the floor: low, slow
-  if (dt > 0.) { float h = p.y - F.x * .96, k = (1. - exp(-dt * 2.6)), d = fbm(vec2(abs(p.x) * 3.2 - k * 1.4, h * 5. - dt * .25) + 3.); c += C * back1 * 1.1 * d * d * exp(-max(h, 0.) * (11. - 5. * k)) * ss(-.12, .02, h) * exp(-dt * 1.3); }
+  if (dt > 0.) { float h = p.y - F.x - .03, k = (1. - exp(-dt * 2.6)), d = fbm(vec2(abs(p.x) * 3.2 - k * 1.4, h * 5. - dt * .25) + 3.); c += C * back1 * 1.1 * d * d * exp(-max(h, 0.) * (11. - 5. * k)) * ss(-.12, .02, h) * exp(-dt * 1.3); }
   vec4 b = stand(ro, rd); c = mix(c, b.rgb, b.a); o = vec4(c, 1.);
 }
 @join
@@ -3237,7 +3237,7 @@ window.FX = (function () {
   const grow = (over) => Math.min(1.3, 1 - Math.exp(-(over - 1) / 8) + Math.max(0, over - 16) * 0.01), box = (v, a, b) => Math.max(a, Math.min(b, v));
   const lin = (c) => (c && c.length === 3 ? c : [0.965, 0.769, 0.11]).map((v) => { v = box(v, 0, 1); return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
   function lay(t) { // how big a number is here and how high it stands, so that half of the next one fits above it
-    const X = (cv.offsetHeight || 780) / (cv.offsetWidth || 412), top = X * 0.33 - 0.03 - GAP, em = Math.min(0.99 / long(t.replace(/\d/g, "4"), LS), (top + X / 2 - 0.34) / 3 / 0.355), h = 0.355 * em; return { em, h, y: box(top - 2 * h, -X / 2 + 0.34 + h, 0.02) };
+    const X = (cv.offsetHeight || 780) / (cv.offsetWidth || 412), top = X * 0.33 - 0.03 - GAP, em = Math.min(0.99 / long(t.replace(/\d/g, "4"), LS), (top + X / 2 - 0.34) / 3 / 0.355), h = 0.355 * em; return { em, h, y: box(top - 2 * h, -X / 2 + 0.34 + h, -0.05) };
   }
   const obj = (t) => { const l = lay(t); return { t, g: glyph(t, l.em), h: l.h, y: l.y, w: 0, off: 0, v: 0, r: 0, rv: 0 }; };
   const gapOf = (near) => 0.27 - 0.232 * box(near, 0, 1);
@@ -3296,7 +3296,7 @@ window.FX = (function () {
     if (!tg || lost) return false; gl.bindVertexArray(corner); if (!net) crackNet(); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); const w = tg.a.w, h = tg.a.h, land = !W, c = cur; let blur = 0; c.at = t;
     const V = { R: [w, h], O: [w / 2, h / 2], C: c.color, V: 3 }; onto(tg.a); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); let x = null, mid = [0.5, 0.5];
     if (land) {
-      const d = (t - 600) / 1000, g = c.g, drop1 = d < 0 ? 4.1 * d * d + 0.35 * -d : 0, e = d < 0 ? 0 : Math.exp(-d * 9); V.T = t / 1000; V.K = [0, (c.calm ? 0.5 : 1) * -0.03 * e * Math.cos(d * 62), 1 + 0.035 * e + 0.02 * Math.min(1, t / c.ms), 0]; V.HA = [g.w, g.h, g.hw, g.half, 1, 1, 1, 1, 1, 1, 1, 1]; V.PA = [g.x, g.y + drop1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; V.PB = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]; V.F = [g.y - g.low, drop1, c.named ? 0.9 : 0];
+      const d = (t - 600) / 1000, g = c.g, drop1 = d < 0 ? 4.1 * d * d + 0.35 * -d : 0, e = d < 0 ? 0 : Math.exp(-d * 9); V.T = t / 1000; V.K = [0, (c.calm ? 0.5 : 1) * -0.03 * e * Math.cos(d * 62), 1 + 0.035 * e + 0.02 * Math.min(1, t / c.ms), 0]; V.HA = [g.w, g.h, g.hw, g.half, 1, 1, 1, 1, 1, 1, 1, 1]; V.PA = [g.x, g.y + drop1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; V.PB = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]; V.F = [g.y - g.low, drop1, c.named ? 0.18 : 0];
       blur = d < 0 || c.calm ? 0 : 0.5 * Math.exp(-d * 15); mid = [0.5 + g.x, 0.5 + ((g.y - g.low) * w) / h]; V.DP = deep(g); x = use("land", V); if (!x) return false; tex(0, g.t, x.u.S0); tex(1, noise, x.u.Z); tex(2, net.t, x.u.CR); tri();
     } else {
       const a = W.cur, u = W.up, o = W.old, s = W.str, tr = s * s * 0.0045 * (0.3 + 0.7 * W.load), j = (f, p) => tr * (Math.sin(W.t * f + p) + 0.6 * Math.sin(W.t * f * 1.7 + p * 2)), ya = a.w + a.off - W.cam, ye = a.w + a.h + W.gap - W.cam, yu = W.plate ? ye + 0.04 + u.h : u.w + u.off - W.cam, top = ya + a.h, low = W.plate ? ye : yu - u.h, past = !W.plate;
@@ -3362,7 +3362,7 @@ window.FX = (function () {
       const hits = k.how === "tick" || k.how === "tap" ? [] : k.how === "through" ? [[at, 0.6], [at + HOLD * 1000, 1]] : [[at, k.p]];
       if (calm) { while (W.kick) step(0.004, {}); for (let i = 0; i < 900; i++) step(0.004, {}); W.bit = null; W.old = null; cur.body = null; }
       if (!same || !raf) { show(); } if (!draw(0)) { cur = W = null; hide(); return null; } if (!calm && !raf) more();
-      return { ms: calm ? 1000 : k.how === "through" ? 1900 : 1250, hits: calm ? [] : hits };
+      return { ms: calm ? 1000 : k.how === "through" ? 1900 : 1250, hits: calm ? [] : hits, light: k.how === "through" ? 900 : same && /^t[ai]/.test(k.how) ? 0 : 200 }; // light: for how long it gives more or less of it than before (bench/count/light.mjs)
     },
     finale(o) { // o.wait: until it's compiled, for the tests
       o = o || {}; if (!gl && !make(null)) return null; if (slow || (!o.wait && !all(["land"])) || !make(null)) return null; const t = String(o.text == null ? "" : o.text), pl = place(t), S = SC.land, calm = calmly(); W = null; const g = glyph(t, pl.em); if (!g) return null;
@@ -15482,10 +15482,11 @@ window.SND = (function () {
   function fxBody() {
     const x = rep, now = Date.now(), in1 = (v) => Math.max(0, Math.min(1, v)); if (!x || x.ph !== "count" || x.n < x.best - (x.hold ? 5 : 2)) { if (x && x.fx) fxEnd(); else window.FX.stop(); return null; }
     if (x.hold) { const v = (now - x.t0) / 1000 - x.best, a = v < 1 ? -5 : v < 5 ? 1 : 5 * Math.floor(v / 5), load = in1((v - a) / (v < 1 ? 6 : v < 5 ? 4 : 5)); return { load, strain: load * load * (0.3 + 0.7 * in1(v / 30)) }; }
-    const e = (now - (x.at[x.at.length - 1] || x.t0)) / fxUsual(x.at), strain = in1((e - 1.05) / 1.15) * in1(1 - (e - 6) / 3); let load = 0;
-    if (x.mv) load = x.tap ? 0 : in1(x.dp || 0);
-    else if (x.near || x.touch) load = 1;
+    const T = fxUsual(x.at), e = (now - (x.at[x.at.length - 1] || x.t0)) / T, strain = in1((e - 1.05) / 1.15) * in1(1 - (e - 6) / 3); let load = 0;
+    if (x.mv && !x.tap) load = in1(x.dp || 0);
+    else if (x.near || (x.touch && !x.tap)) load = 1;
     else if (x.lux >= 0 && x.sense && x.sense.usual() > 0.3) { const l = Math.log(x.lux + 2); x.top = x.top == null ? l : Math.max(l, x.top - 0.002); load = in1((x.top - l) / x.sense.usual()); }
+    else load = in1(1 - e / 0.4); // it was counted as they left the floor, and the rest of the way up is theirs: by the clock, then
     return { load, strain, dim: x.hf && x.hf.W && x.n ? in1(x.hf.bar / x.hf.W / 0.45) : 1 };
   }
   // A rep counted, from two before the best on. A hold: from five seconds before, its number every second, and a shove as you pass your best and then every 5 seconds. Jumps, and a party on everyone's own phone
@@ -15496,7 +15497,7 @@ window.SND = (function () {
     if (document.querySelector("#rep .rep-n")) repNums(); else repDraw();
     const r = fxDo("play", { over: H && by > 1 ? 1 + Math.floor(by / 5) : by, near: near(by), by: near(by) - near(by - 1), plate: J, tick: !mark, text: repShow(repNow()), was: repShow(J ? x.best : x.n - 1), next: J ? "" : repShow(H ? (by < 5 ? x.best + 5 : x.n + 5 - (by % 5)) : x.n + 1), best: repShow(x.best),
       color: x.party ? pRgb(x.c) : GOLD, below: x.party ? pRgb(x.c) : null, calm: !!x.sense && x.sense.needsLight(), big: !H && x.n % 10 === 0, body: stay ? fxBody : null }); if (!r) return false;
-    r.stay = stay; if (x.sense) x.sense.play(Date.now(), r.ms); if (x.party && by < 1) pPass(); return fxShow(r);
+    r.stay = stay; if (x.sense && r.light !== 0) x.sense.play(Date.now(), r.light || r.ms); if (x.party && by < 1) pPass(); return fxShow(r);
   }
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
   function repFinale() {
