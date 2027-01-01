@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.34 · New Year: a limited theme, yours if you open the app by January 3
+- Added New Year theme <!-- Limited. Open the app by January 3 and it stays yours | look -->
+
 ## v1.33.1
 - Fixed Next and Done on the keyboard, in every box <!-- Next goes to the next box, Done closes the keyboard -->
 

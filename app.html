@@ -3,7 +3,7 @@
    Nothing runs then, so nothing is written over what's there, and the phone opens the page again (MainActivity.empty()).
    Then the theme picked in Settings, before anything is drawn (applyTheme() keeps it) */
 (function (r) { try { var B = window.AndroidBridge; if (B && B.dataKnown && !localStorage.length && B.dataKnown()) { window.__empty = true; B.storageEmpty(); return; } } catch (e) { /* no storage at all: as before */ }
-  window.__hostTheme = r.getAttribute("data-theme"); try { var t = localStorage.getItem("hundred-days-hard.theme"); if (t) { r.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (t === "onyx") r.setAttribute("data-onyx", ""); } } catch (e) { /* follows the phone */ } try { var u = JSON.parse(localStorage.getItem("hundred-days-hard.turn") || "0"); if (u && Date.now() - u.at < 20000) { r.classList.add("turning"); r.setAttribute("data-turn", u.v); r.style.setProperty("--sat", u.sat); } } catch (e) { /* nothing going */ } try { history.scrollRestoration = "manual"; } catch (e) { /* no history */ } })(document.documentElement);</script>
+  window.__hostTheme = r.getAttribute("data-theme"); try { var t = localStorage.getItem("hundred-days-hard.theme"); if (t) { r.setAttribute("data-theme", t === "light" ? "light" : "dark"); if (t === "onyx" || t === "ny27") r.setAttribute("data-onyx", ""); if (t === "ny27") r.setAttribute("data-ed", t); } } catch (e) { /* follows the phone */ } try { var u = JSON.parse(localStorage.getItem("hundred-days-hard.turn") || "0"); if (u && Date.now() - u.at < 20000) { r.classList.add("turning"); r.setAttribute("data-turn", u.v); r.style.setProperty("--sat", u.sat); } } catch (e) { /* nothing going */ } try { history.scrollRestoration = "manual"; } catch (e) { /* no history */ } })(document.documentElement);</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#F4F4F2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,6 +83,60 @@
   --surface: #000000; --bg: #000000; --red: #E8333F; --blue: #5B87FF; --green: #22A768; --yellow: #FFD23F; --press: rgba(255, 255, 255, 0.06);
   color-scheme: dark; background: #000000;
 }
+
+/* New Year (v1.34), the first of the limited themes (EDS): Onyx underneath and midnight blue over it. What's printed big is pressed in silver
+   foil, and so are the fireworks on the sheet: fine lines, seen when the light is on them. The foil's light moves as the phone tilts (foilGo()) */
+:root { --burst: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 380 260' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath stroke-width='.7' d='M310.3 103.8Q341.1 103.4 373.8 109.4M312.7 107.0Q330.9 109.6 356.9 117.5M310.6 109.2Q338.2 116.9 369.1 131.6M310.8 112.2Q348.6 128.7 386.3 155.4M307.2 113.0Q337.0 130.5 366.9 155.5M308.3 117.6Q320.1 127.4 338.8 146.6M302.9 115.1Q320.4 133.1 339.4 157.0M304.0 121.2Q328.5 156.2 352.9 201.9M298.7 116.8Q322.3 161.8 342.6 211.8M297.2 118.2Q304.4 138.2 312.7 164.6M295.7 124.1Q303.6 167.1 311.3 220.1M293.3 121.7Q296.5 166.7 299.6 219.1M290.8 122.9Q288.7 156.3 286.4 198.6M287.8 122.4Q277.3 167.8 267.6 221.8M285.3 123.7Q271.2 165.9 257.3 218.5M282.0 123.1Q268.5 149.0 252.8 185.8M280.4 120.8Q271.6 133.6 258.0 156.8M282.3 113.9Q265.6 130.9 248.0 152.7M276.5 116.1Q262.5 127.0 242.9 146.1M275.0 113.9Q258.0 123.8 235.4 141.2M272.8 112.5Q234.6 129.3 196.4 156.7M276.7 108.5Q241.1 118.9 207.2 136.3M270.9 107.4Q251.0 110.5 223.7 119.4M278.3 104.1Q231.7 104.6 191.6 114.7M277.7 101.8Q231.2 94.5 190.7 98.3M275.1 98.9Q232.5 86.2 192.8 84.6M272.7 95.4Q255.9 88.0 231.9 81.5M275.5 94.0Q238.0 71.1 202.0 59.9M278.6 92.6Q242.2 61.7 209.0 44.9M277.3 88.2Q264.4 74.3 246.1 59.0M281.2 88.9Q255.1 52.8 230.6 29.2M282.9 87.4Q262.2 49.4 242.3 23.4M287.4 91.3Q270.2 44.0 255.6 14.8M288.5 89.0Q282.7 63.5 276.4 41.1M291.0 89.2Q287.7 43.8 284.9 13.3M293.3 87.6Q296.9 43.0 300.2 12.4M296.1 85.5Q301.0 63.4 307.0 40.9M296.9 89.3Q308.2 55.8 318.9 30.5M298.4 91.4Q320.7 47.5 339.8 20.6M300.8 91.6Q328.9 52.3 353.5 28.6M305.5 90.0Q324.8 69.9 346.7 53.2M307.2 91.3Q338.8 64.9 369.9 48.7M309.1 93.1Q333.1 77.7 360.5 66.5M310.6 96.0Q348.4 79.7 386.0 73.6M308.1 99.1Q352.3 85.8 392.4 84.2M310.4 101.5Q353.6 95.6 394.7 100.3M348.9 206.1Q367.2 206.3 385.3 211.2M348.0 208.3Q356.6 210.8 367.6 216.0M345.3 208.9Q355.3 214.4 365.5 221.8M344.2 210.2Q354.8 220.7 364.6 233.2M343.3 211.4Q350.9 223.8 358.1 238.5M341.9 214.2Q345.7 230.8 349.6 251.5M340.2 211.6Q340.9 231.4 341.4 252.4M337.4 214.6Q333.6 226.9 329.4 243.8M335.7 213.9Q330.3 224.1 323.8 238.9M333.6 212.4Q325.6 220.3 316.0 232.4M334.1 209.6Q318.0 219.6 303.3 232.8M333.5 208.0Q320.4 211.9 307.3 218.5M331.9 205.8Q323.4 205.5 312.3 206.9M332.9 204.4Q313.4 200.0 295.7 200.7M334.5 203.0Q317.0 193.2 301.6 189.1M335.0 201.2Q327.3 193.9 318.8 187.7M336.1 199.4Q326.8 183.6 318.0 172.9M337.6 198.5Q334.9 189.9 331.5 180.9M340.4 197.1Q340.7 189.0 341.2 179.5M342.6 197.6Q347.9 180.8 353.2 168.4M344.0 198.7Q352.2 183.7 360.3 173.0M346.5 199.8Q358.3 188.7 370.5 181.2M345.8 202.3Q362.4 191.9 377.3 186.9M347.2 203.8Q366.3 198.0 383.9 197.4'/%3E%3Cpath stroke-width='2' d='M373.8 109.4h0M356.9 117.5h0M369.1 131.6h0M386.3 155.4h0M366.9 155.5h0M338.8 146.6h0M339.4 157.0h0M352.9 201.9h0M342.6 211.8h0M312.7 164.6h0M311.3 220.1h0M299.6 219.1h0M286.4 198.6h0M267.6 221.8h0M257.3 218.5h0M252.8 185.8h0M258.0 156.8h0M248.0 152.7h0M242.9 146.1h0M235.4 141.2h0M196.4 156.7h0M207.2 136.3h0M223.7 119.4h0M191.6 114.7h0M190.7 98.3h0M192.8 84.6h0M231.9 81.5h0M202.0 59.9h0M209.0 44.9h0M246.1 59.0h0M230.6 29.2h0M242.3 23.4h0M255.6 14.8h0M276.4 41.1h0M284.9 13.3h0M300.2 12.4h0M307.0 40.9h0M318.9 30.5h0M339.8 20.6h0M353.5 28.6h0M346.7 53.2h0M369.9 48.7h0M360.5 66.5h0M386.0 73.6h0M392.4 84.2h0M394.7 100.3h0M385.3 211.2h0M367.6 216.0h0M365.5 221.8h0M364.6 233.2h0M358.1 238.5h0M349.6 251.5h0M341.4 252.4h0M329.4 243.8h0M323.8 238.9h0M316.0 232.4h0M303.3 232.8h0M307.3 218.5h0M312.3 206.9h0M295.7 200.7h0M301.6 189.1h0M318.8 187.7h0M318.0 172.9h0M331.5 180.9h0M341.2 179.5h0M353.2 168.4h0M360.3 173.0h0M370.5 181.2h0M377.3 186.9h0M383.9 197.4h0'/%3E%3C/svg%3E");
+  --foil: linear-gradient(112deg, #76809C 0%, #DDE3F0 9%, #FFFFFF 15%, #B9C3DB 23%, #7F8AA8 33%, #CBD3E6 41%, #F6ECF1 47%, #FFFFFF 51%, #D3E6EF 57%, #8893B0 68%, #C6CFE3 78%, #FFFFFF 86%, #98A3BF 100%); }
+:root[data-ed="ny27"], :root[data-ed="ny27"] .sheet.lbx.lb-dark {
+  --wall: #03050C; --sheet: #0A1022; --sheet-ink: #EEF0F7; --sheet-dim: #97A0B8; --sheet-edge: #222B45;
+  --note: #141B32; --mt: #0B1124; --mt-e: #222B45; --ink: #EEF0F7; --dim: #97A0B8; --hair: #182039; --sq: #131A30; --bind: #18203A;
+  --red: #F0404C; --blue: #7A9CFF; --green: #2FB87C; --yellow: #FFD95A;
+  --surface: #0A1022; --on-color: #03050C; --rev: #0B1124; --rev-ink: #EEF0F7;
+  --w0: #03050C; --w1: #10172B; --w2: #212A45; --w3: #1E2740; --w4: #28314D; --w5: #404A69; --w6: #7C86A2;
+  --k: #EEF0F7; --k2: #B7BED2; --kt: #03050C; --k3: #B7BED2;
+}
+:root[data-ed="ny27"] .paper { --red: #F0404C; --blue: #7A9CFF; --green: #2FB87C; --yellow: #FFD95A; background: var(--sheet); }
+:root[data-ed="ny27"] .sheet.world, :root[data-ed="ny27"] .sheet.world.light {
+  --wall: #03050C; --sheet: #03050C; --sheet-ink: #EEF0F7; --sheet-dim: #97A0B8; --sheet-edge: #1E2740;
+  --ink: #EEF0F7; --dim: #97A0B8; --hair: #1E2740; --muted: #97A0B8; --line: #1E2740; --sq: #10172B; --sunk: #10172B;
+  --surface: #03050C; --bg: #03050C; --red: #F0404C; --blue: #7A9CFF; --green: #2FB87C; --yellow: #FFD95A; background: #03050C;
+}
+:root[data-ed="ny27"] .tr-c, :root[data-ed="ny27"] .tt-card, :root[data-ed="ny27"] .rep-skin.dark { background: #0D1428; }
+.foil, :root[data-ed] .daybig { background: var(--foil) var(--fx, 30%) var(--fy, 40%) / 260% 220%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+:root[data-ed] .daybig > * { -webkit-text-fill-color: currentColor; }
+:root[data-ed="ny27"] .dsheet::before { content: ""; position: absolute; z-index: -1; right: 0; top: 0; width: 100%; aspect-ratio: 380 / 260; pointer-events: none; opacity: 0.5;
+  background: var(--foil) var(--fx, 30%) var(--fy, 40%) / 340% 260%; -webkit-mask: var(--burst) right top / 100% auto no-repeat; mask: var(--burst) right top / 100% auto no-repeat; }
+
+/* The phone on the bench (v1.35): the next set or the rest, to be read from where you're standing. Black and white only, as the rest between push-ups */
+.lay { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: #000000; color: #FFFFFF; padding-top: var(--st); font-family: var(--font-body); }
+.ly-top { flex: none; padding: 14px max(16px, var(--sar)) 14px max(16px, var(--sal)); font-size: min(34px, 40px / var(--tz)); font-weight: 800; line-height: 1.08; letter-spacing: -0.015em; } .ly-top small { display: block; margin-top: 5px; font-size: min(20px, 24px / var(--tz)); font-weight: 600; line-height: 1.2; letter-spacing: 0; color: #B9B9B9; }
+.ly-room { position: relative; flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; padding: 4px 14px calc(18px + var(--sab)); } .ly-rest .ly-room { padding: 0; }
+.ly-n { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; gap: 12px; } .ly-n svg { flex: none; width: min(calc(var(--n) * 27.5%), 100% - 62px * var(--tz)); height: 100%; fill: #FFFFFF; } .ly-n img { position: absolute; right: 0; top: 0; width: min(190px, 100% - var(--n) * 27.5% - 10px); aspect-ratio: 1; } .ly-n { position: relative; } .lay.lit .ly-n img { opacity: 0; } .ly-n b { flex: 1; min-width: 0; padding-bottom: 2px; font-size: min(27px, 30px / var(--tz)); font-weight: 800; line-height: 1.05; }
+.ly-d, .ly-lit, .ly-lit > div { position: absolute; inset: 0; } .ly-d svg, .ly-lit svg { position: absolute; left: 14px; right: 14px; top: 10px; width: calc(100% - 28px); height: calc(100% - 28px - var(--sab)); fill: #FFFFFF; } .ly-lit { overflow: hidden; background: #FFFFFF; } .ly-lit svg { fill: #000000; }
+.lay.lit { background: #FFFFFF; color: #000000; } .lay.lit .ly-n svg { fill: #000000; } .lay.lit .ly-n b, .lay.lit .ly-top small { color: #000000; }
+.ly-fix { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px auto; align-items: center; margin-bottom: 10px; background: var(--k); color: var(--kt); } .ly-fix button { min-height: 58px; border: 0; background: none; color: inherit; display: grid; place-items: center; font-size: 16px; font-weight: 700; } .ly-fix button:active { background: color-mix(in srgb, var(--kt) 12%, transparent); } .ly-fix svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.ly-fix span { text-align: center; min-width: 0; } .ly-fix small { display: block; font-size: 13px; font-weight: 600; opacity: 0.72; } .ly-fix b { font-size: 20px; font-weight: 800; } .ly-fix .ly-no { padding: 0 18px; border-left: 1px solid color-mix(in srgb, var(--kt) 22%, transparent); }
+
+/* Happy New Year (v1.34): the last page of the old year, crossed off and torn away by itself, and the new one under it */
+.ny { position: fixed; inset: 0; z-index: 75; overflow: hidden; background: #03050C; color: #EEF0F7; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; padding: calc(var(--sat) + 20px) 20px calc(var(--sab) + 20px); touch-action: none; }
+.ny[hidden] { display: none; }
+.ny-sky { position: absolute; top: 0; left: max(0px, 50% - 250px); width: min(100%, 500px); height: 100%; overflow: visible; } .ny-sky path { fill: none; stroke: url(#ny-f); stroke-linecap: round; stroke-width: 0.9; } .ny-sky .dt { stroke-width: 2.4; }
+.ny-sky g { opacity: 0; transform: scale(0.12); transform-box: fill-box; transform-origin: 50% 46%; } .ny-sky g.on { opacity: 1; transform: none; transition: transform 1100ms cubic-bezier(0.1, 0.8, 0.2, 1), opacity 160ms linear; } .ny.end .ny-sky g { opacity: 0.55; transition: transform 1100ms cubic-bezier(0.1, 0.8, 0.2, 1), opacity 1400ms ease; }
+.ny-cal { position: relative; align-self: center; width: min(66vw, 300px, 40vh); aspect-ratio: 1 / 1.24; }
+.ny-cal::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: -9px; height: 9px; background: repeating-linear-gradient(#2A3454 0 1px, #0D1428 1px 3px); } /* the year's days, all still there */
+.ny-bind { position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 9%; background: #18203A; }
+.ny-pg { position: absolute; left: 0; right: 0; top: 9%; bottom: 0; background: #0A1022; color: #EEF0F7; overflow: hidden; } .ny-pg.old { background: #F4F2EC; color: #141414; } .ny-pg.old[hidden] { display: none; }
+.ny-dt { position: absolute; left: 7%; right: 7%; top: 5.5%; display: flex; gap: 0.35em; font-size: calc(var(--cw) * 0.06 / var(--tz)); font-weight: 500; white-space: nowrap; color: #97A0B8; } .ny-dt b { font-weight: 800; color: #EEF0F7; } .old .ny-dt { color: #6B6B6B; } .old .ny-dt b { color: #141414; }
+.ny-y { position: absolute; left: 0; right: 0; top: 16.5%; bottom: 0; text-align: center; font: 900 calc(var(--cw) * 0.56 / var(--tz))/0.8 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: lining-nums; } .ny-y span { display: block; }
+.ny-x { position: absolute; left: 3%; top: 16%; width: 94%; height: 74%; overflow: visible; } .ny-x path { fill: none; stroke: #D4202C; stroke-width: 7; stroke-linecap: round; vector-effect: none; opacity: 0.94; stroke-dasharray: 1; stroke-dashoffset: 1; } .ny-x.on path { stroke-dashoffset: 0; transition: stroke-dashoffset 300ms cubic-bezier(0.5, 0, 0.2, 1); }
+.ny-cal canvas.tear-cv { position: fixed; }
+.ny-h { position: relative; margin: 34px 0 0; text-align: center; font: 900 min(50px, 13.2vw / var(--tz))/1.04 var(--font-display); letter-spacing: -0.02em; opacity: 0; transform: translateY(14px); }
+.ny-ft { position: relative; width: 100%; max-width: 420px; margin-top: 30px; display: grid; gap: 10px; opacity: 0; transform: translateY(14px); } .ny.end .ny-h, .ny.end .ny-ft { opacity: 1; transform: none; transition: opacity 480ms ease, transform 620ms var(--ease); } .ny.end .ny-ft { transition-delay: 380ms; } .ny:not(.end) .ny-ft { pointer-events: none; }
+.ny-ft p { margin: 0 0 6px; text-align: center; font-size: 16px; font-weight: 500; line-height: 1.35; color: #97A0B8; } .ny-ft p b { display: block; font-size: 17px; font-weight: 700; color: #EEF0F7; }
+.ny-ft button { min-height: 54px; border: 0; background: #EEF0F7; color: #03050C; font-size: 17px; font-weight: 700; } .ny-ft button + button { min-height: 48px; background: none; color: #97A0B8; font-weight: 600; } .ny-ft button:active { opacity: 0.8; }
+.ny.out { opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
+.ny.still .ny-sky g, .ny.still .ny-h, .ny.still .ny-ft { transition: none; }
 
 * { box-sizing: border-box; }
 *, *::before, *::after { font-optical-sizing: none !important; } /* Bodoni Moda's big optical sizes have hairlines that vanish on a phone (1, 5, 4); keep its sturdy cut */
@@ -1352,6 +1406,7 @@ div.st-main { cursor: default; }
 .th-pick button[aria-pressed="true"] .th-p { outline: 3px solid var(--ink); outline-offset: 3px; }
 .th-p b { position: relative; z-index: 1; width: 66%; height: 68%; padding-top: 12px; box-sizing: border-box; display: grid; place-items: center; background: var(--c); color: var(--d); border-top: 12px solid var(--e); box-shadow: 0 5px 0 -1px var(--g), 0 6px 0 0 var(--c), 0 7px 0 0 var(--g); font-family: var(--font-display); font-size: 68px; font-weight: 900; line-height: 1; letter-spacing: -0.03em; }
 .th-light, .th-auto { --a: #F4F4F2; --c: #FFFFFF; --d: #121212; --e: #1A1A1A; --g: #C9C7C1; }
+.th-ny27 { --a: #03050C; --c: #0A1022; --d: #EEF0F7; --e: #18203A; --g: #222B45; } .th-pick .th-lim { grid-column: 1 / -1; text-align: left; } .th-lim .th-p::before { content: ""; position: absolute; inset: 0 0 auto; aspect-ratio: 380 / 260; opacity: 0.55; background: var(--foil) 30% 40% / 260% 220%; -webkit-mask: var(--burst) center top / 100% auto no-repeat; mask: var(--burst) center top / 100% auto no-repeat; } .th-lim .th-p b { width: 31%; } .th-lim .th-p b i { font-style: normal; } .th-pick small { display: block; margin-top: 1px; font-size: 14px; font-weight: 500; color: var(--dim); }
 .th-dark { --a: #141518; --c: #DCD8CF; --d: #141414; --e: #050505; --g: #A9A49A; } .th-onyx { --a: #000000; --c: #0B0B0C; --d: #ECEAE5; --e: #232326; --g: #2C2C2F; }
 .th-auto { background: linear-gradient(115deg, #F4F4F2 50%, #141518 50%); } .th-auto b { background: linear-gradient(115deg, #FFFFFF 50%, #DCD8CF 50%); }
 .st-foot { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
@@ -4127,18 +4182,27 @@ window.FX = (function () {
     };
   }
 
+  // ---------- the next set ----------
+  // Between two sets the phone keeps listening. One rep alone says nothing there; two soon after each other, held alike, as far and about as quick, are the
+  // next set, and every one of them counts. E: how alike (degrees apart, times as far, times as long)
+  function pairs(on, E) {
+    let l = []; const as = (a, b) => angle(a.u, b.u) < E.l4 && Math.max(a.deep / b.deep, b.deep / a.deep) < E.l5 && Math.max(a.ms / b.ms, b.ms / a.ms) < E.l6;
+    return { clear() { l = []; }, old: (t, ms) => l.length > 0 && t - l[l.length - 1].t > 6000 + ms,
+      add(o) { const q = l[l.length - 1]; l.push(o); if (!q || !as(q, o)) return false; const k = l.filter((x) => angle(x.u, o.u) < E.l4 * 1.5); l = []; for (const x of k) on.rep(x.t, x); return true; } };
+  }
+
   // ---------- squats ----------
   // What the phone feels along the vertical, added up twice, is how high it is. Added-up errors grow quickly, so nothing is
   // trusted for long: a rep is a stretch of time that begins and ends at rest, at the same height, with a dip between.
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
-    const LONG = 620, tell = watch(on), h = []; // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
+    const LONG = 620, tell = watch(on), h = [], two = pairs(on, { l4: 14, l5: 1.7, l6: 2 }); // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
     // Its numbers, all from made-up and real recordings (docs/counter.md). The ones to turn first on a real phone: m the least depth
     // (m), ty the least share of their usual depth, e the least share of their usual time between two, s and s0 the extra depth
     // asked of very slow ones, a the lean that lets those off, n steps in 2.4 s that mean walking, L the longest rep (steps of 40 ms).
-    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9, l0: 0.6, l1: 1.6, l2: 0.5, l3: 1.5 };
     let V = 0, X = 0, Q = 0, gaps = [], was = 0, shook = 0, held = 0, owed = 0, calmA = 0, ready = null, tick = 0, line = { t: 0, v: 0, b: 0, s: 99 }, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
-    let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
+    let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0, idle = false, base = 0, like = null;
     const typ = () => (deep.length ? median(deep.slice(-5)) : 0), full = () => deep.slice(-6).sort((a, b) => b - a)[Math.min(E.fi, deep.length - 1)] || 0; // full = how deep they really go: the third deepest of the last six
     // Kalman filter for the live depth: height, speed and the sensor's offset
     function fix(H, r, z) { // one reading of state H with variance r
@@ -4159,13 +4223,20 @@ window.FX = (function () {
     // The sensor's offset: however someone moves, their speed stays within bounds, so over many seconds the added-up speed
     // only leaves its level because of the offset. Its slope over the last 24 s is the offset, more surely the longer it's seen.
     function learn() {
-      const k = h.length - 1, a = Math.max(0, k - 600), m = k - a + 1; if (m < 25) return;
+      const k = h.length - 1; let a = Math.max(0, k - 600); if (base) while (a < k && h[a].t < base) a++; const m = k - a + 1; if (m < (base ? 12 : 25)) return;
       let sv = 0, stv = 0, svv = 0; const mt = (m - 1) / 2, v0 = h[a].v;
       for (let j = a; j <= k; j++) { const v = h[j].v - v0; sv += v; stv += (j - a - mt) * v; svv += v * v; }
       const stt = m * (m * m - 1) / 12, sl = stv / stt, r = Math.max(0, svv / m - (sv / m) * (sv / m) - sl * sl * stt / m), W = m * STEP / 1000; // sl is per step
       const b = sl * 1000 / STEP, v = 12 * (r + 0.0004) / (W * W * Math.max(1, W / 1.5)) + 0.0003, p = 0.0064;
       off = b * p / (p + v); offV = p * v / (p + v);
       line = { t: h[a].t + mt * STEP, v: v0 + sv / m, b, s: E.g * E.g + E.gw / (W * W) };
+    }
+    // In the rest between two sets they walk, sit down and turn the phone, and every turn leaves an error in the added-up speed. So until the next set has
+    // begun, the long view starts over whenever they stand still.
+    function settle() {
+      const k = h.length - 1, c = h[k - 18]; if (!c) return; const T = h[k].t - c.t, sl = (h[k].v - c.v) / T; if (Math.abs(sl) > 0.0003) return;
+      for (let j = k - 17; j < k; j++) if (Math.abs(h[j].v - c.v - sl * (h[j].t - c.t)) > 0.03) return;
+      if (angle(h[k].u, c.u) < 2) base = Math.max(base, h[k].t - 900, end);
     }
     function steps() { // a bob now and then is nothing; a run of them, with no big move in it, is walking
       if (flips.length < E.n) return false;
@@ -4201,6 +4272,7 @@ window.FX = (function () {
         let top = true; for (let j = i - 2; j >= Math.max(0, i - 10) && h[j].t >= end; j -= 2) { const q = h[j], d = (q.t - s.t) / 1000; if (q.x - s.x - s.v * d - b * d * d / 2 + u * d > 0.02) { top = false; break; } }
         if (!top) continue;
         const D = Math.min(0, xe) - lo, up = hi - Math.max(0, xe);
+        if (idle && like && (D < like.D * E.l0 || D > like.D * E.l1 || T < like.T * E.l2 || T > like.T * E.l3 + 0.6)) continue;
         if (bad || D < least || up > 0.04 + D * 0.3 || path > 2 * D * 1.4 || path - 2 * D > Math.max(0.12, E.f * T)) continue; // to and fro on the way: walking, shaking
         if (vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
         const lr = Math.log(-vu / vd); if (J + E.r * lr * lr > E.j0 + E.j1 * D / T + 200 * Math.max(0, D / T - 0.15)) continue;
@@ -4231,7 +4303,7 @@ window.FX = (function () {
       while (flips.length && t - flips[0] > 2400) flips.shift();
       h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || Math.abs(a) > 17 || steps() }); if (h.length > LONG) h.shift();
       if (++tick % 5 === 0) {
-        learn(); fix([0, 0, 1], offV * 10, off);
+        if (idle && two.old(t, like ? like.T * 1000 : 2000)) again(); if (idle && !n) settle(); learn(); fix([0, 0, 1], offV * 10, off);
         // Holding still, at the top or at the bottom: no speed (only the live height uses it)
         const c = h[h.length - 16]; let far = 0; if (c) { for (let j = h.length - 15; j < h.length; j++) far = Math.max(far, Math.abs(h[j].v - c.v - off * (h[j].t - c.t) / 1000)); if (far < E.z && angle(u, c.u) < E.za) fix([0, 1, 0], 0.002, 0); }
       }
@@ -4247,12 +4319,17 @@ window.FX = (function () {
         const extra = gaps.length > 1 && t - was < median(gaps.slice(-5)) * E.e; if (!extra) { if (n) gaps.push(t - was); was = t; n++; deep.push(w.D); beat.push(w.T); }
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
-        if (!extra) on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
+        if (!extra) {
+          const o = { ms: Math.round(w.T * 1000), deep: w.D, u: e.u, t }; if (!idle) on.rep(t, o); else if (two.add(o)) idle = false;
+        }
       }
       const p = clamp(-kx / (D0 || 0.4), 0, 1); shown += (p - shown) * 0.45; on.depth(shown < 0.02 ? 0 : shown);
     }
     // Before "go" it only learns: nothing counts, and no rep can begin back then
     step.wait = (x) => { quiet = x; if (!x && h.length) { end = h[h.length - 1].t; ready = null; flips.length = 0; kx = kv = shown = 0; } };
+    // Between two sets. The next one is theirs too: as deep as the last and about as quick, and hardly anything else in a rest is
+    function again() { two.clear(); deep = like ? like.deep.slice() : []; beat = like ? like.beat.slice() : []; gaps = []; was = n = 0; }
+    step.rest = (x) => { if (x && !idle) { like = deep.length > 1 ? { deep: deep.slice(-6), beat: beat.slice(-6), D: typ(), T: median(beat.slice(-6)) } : null; again(); } idle = x; };
     return step;
   }
 
@@ -4276,18 +4353,27 @@ window.FX = (function () {
   // from lying counts, so it doesn't matter how it's held. A rep is up and at least half the way back; someone who stays
   // sitting at the top, in the rhythm of the ones before, gets it there, because many end their last one sitting.
   function situp(on) {
-    const seen = [], rests = [], flips = [], tell = watch(on); // seen: how far each rep turned
+    const seen = [], mss = [], rests = [], flips = [], tell = watch(on); // seen: how far each rep turned
+    let idle = false, like = null, still = null, tStill = 0; const two = pairs(on, { l4: 25, l5: 1.6, l6: 2.2 });
     let u = null, lie = null, top = null, axis = null, up = false, big = 0, t0 = 0, tTop = 0, low = 0, tLow = 0, paid = false, odd = null, n = 0, last = 0, shown = 0, V = 0, off = 0, sgn = 0, soft = 0, went = 0, lost = false;
     const typ = () => (seen.length ? median(seen.slice(-5)) : 0);
-    function pay(t) { n++; paid = true; last = t; seen.push(big); on.rep(t, { ms: Math.round(t - t0), deep: big }); }
-    return (t, m) => {
+    function pay(t) {
+      const o = { ms: Math.round(t - t0), deep: big, u: lie, t }; paid = true; last = t;
+      if (idle && like && (big < like.D * 0.6 || big > like.D * 1.6 || o.ms < like.T * 0.4 || o.ms > like.T * 2 + 600)) return; // in the rest: getting up, lying down again
+      n++; seen.push(big); mss.push(o.ms); if (!idle) on.rep(t, o); else if (two.add(o)) idle = false;
+    }
+    function again() { two.clear(); seen.length = mss.length = 0; if (like) { seen.push(...like.seen); mss.push(...like.mss); } n = 0; axis = odd = null; }
+    const step = (t, m) => {
       if (!m) { lie = null; up = false; return; }
+      if (idle && two.old(t, like ? like.T : 2000)) again();
       const g = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, g) - G;
       u = u ? unit([u[0] + (g[0] - u[0]) * 0.35, u[1] + (g[1] - u[1]) * 0.35, u[2] + (g[2] - u[2]) * 0.35]) : g;
       off += (a - off) * 0.008; V += (a - off) * STEP / 1000; V *= 0.98; soft += (a - off - soft) * 0.3;
       if (soft > 0.9 && sgn <= 0 || soft < -0.9 && sgn >= 0) { sgn = soft > 0 ? 1 : -1; flips.push(t); } while (flips.length && t - flips[0] > 2400) flips.shift();
       const walk = flips.length >= 8; tell(t, u, V, a, walk, false);
       if (!lie) { lie = u; tLow = t; return; }
+      // In the rest they sit up, walk off and come back, and may hold it another way: it starts from wherever they settle, unless they're halfway through one
+      if (idle && !n) { if (!still || angle(u, still) > 4) { still = u; tStill = t; } else if (t - tStill > 900 && (!up || t - t0 > (like ? like.T * 1.3 : 2000) + 1500) && angle(u, lie) > 3) { lie = u; up = paid = lost = false; top = null; low = went = 0; tLow = t; } }
       let ang = angle(u, lie); const T = typ(), rise = n > 1 ? Math.max(11, T * 0.4) : 17, least = n > 1 ? Math.max(14, T * 0.5) : 21;
       if (walk && up && !paid) lost = true; // they got up and walked off: coming back to lying isn't a rep
       if (!up) {
@@ -4306,7 +4392,7 @@ window.FX = (function () {
           if (!paid && fine && n > 1 && big > T * 0.75 && ang > big * 0.8 && t - tTop > 1000 && t - t0 > 1200 && went <= Math.max(1000, median(rests.slice(-6, -1)) * 1.3 + 300)) pay(t);
           if (ang < big * 0.5) { // on the way back
             if (!paid && fine && t - t0 > 550 && t - tTop < 15000) pay(t); else if (!paid && !same) odd = ax;
-            if (paid) { axis = axis ? unit([0, 1, 2].map((i) => axis[i] * 0.7 + ax[i] * 0.3)) : ax; odd = null; }
+            if (paid && !idle) { axis = axis ? unit([0, 1, 2].map((i) => axis[i] * 0.7 + ax[i] * 0.3)) : ax; odd = null; }
             up = false; low = angle(u, top); lie = u; tLow = t; went = 0;
           }
         }
@@ -4314,6 +4400,8 @@ window.FX = (function () {
       if (!up) went += STEP;
       const p = clamp(ang / (T || Math.max(55, big)), 0, 1); shown += ((up || ang > 4 ? p : 0) - shown) * 0.5; on.depth(shown < 0.02 ? 0 : shown);
     };
+    step.rest = (x) => { if (x && !idle) { like = seen.length > 1 ? { seen: seen.slice(-5), mss: mss.slice(-5), D: typ(), T: median(mss.slice(-5)) } : null; again(); } idle = x; };
+    return step;
   }
 
   // ---------- a plank, the phone lying on the back ----------
@@ -4418,9 +4506,9 @@ window.FX = (function () {
 
   function sense(kind, on) {
     const o = { rep: on.rep || (() => {}), depth: on.depth || (() => {}), note: on.note || (() => {}) };
-    if (kind === "situp") return even(situp(o));
+    if (kind === "situp") { const s = situp(o), feed = even(s); feed.rest = s.rest; return feed; }
     // The seconds before "go" tell it how far off this phone's sensor is today
-    const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
+    const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false); feed.rest = s.rest;
     return feed;
   }
   window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
@@ -5123,7 +5211,7 @@ window.SND = (function () {
       regroupOnce(); othersOnce(); closeOldDrafts(false);
       persistLocal();
       render();
-      setTimeout(whatsNew, 700);
+      setTimeout(whatsNew, 700); edKeep(); nySoon(900);
     }, () => { setupReady = true; setSync("err"); render(); });
   }
 
@@ -5282,7 +5370,7 @@ window.SND = (function () {
   // Puts these days, goals and settings here in place of what there is
   function rbPut(days, goals, settings) {
     const ids = new Set(Object.keys(state.days).concat(Object.keys(days))); ids.delete(PRACTICE_DATE); ids.forEach((d) => { if (days[d]) state.days[d] = days[d]; else delete state.days[d]; });
-    if (goals) state.goals = goals; if (settings) state.settings = settings; S().setupDone = true; setupStep = 0;
+    const had = edHad(); if (goals) state.goals = goals; if (settings) state.settings = settings; S().setupDone = true; setupStep = 0; edAdd(had); // a limited theme that's yours stays yours, also with a backup from before it
     save("settings", { keepStamp: true }); save("goals", { keepStamp: true }); ids.forEach((d) => save(d, { keepStamp: true })); persistLocal();
     try { ["", ".stats"].forEach((k) => localStorage.removeItem("hundred-days-hard.fullSync" + k)); } catch (e) { /* ignore */ } statsSyncedAt = 0; if (bridge) setTimeout(() => healthSync("today"), 400); // what the watch saw on the days in between
   }
@@ -5294,7 +5382,7 @@ window.SND = (function () {
   }
   function rbAdd(b, P) {
     const k = Object.keys(P.days).length, n = k + (P.goals ? 1 : 0), had = rbCount(state.days, state.goals.list), quiet = P.empty && !undoList().length; if (!quiet && !rbKeep("")) return;
-    if (P.settings) { state.settings = P.settings; save("settings", { keepStamp: true }); }
+    if (P.settings) { const had = edHad(); state.settings = P.settings; edAdd(had); save("settings", { keepStamp: true }); }
     if (P.goals) { state.goals = P.goals; save("goals", { keepStamp: true }); }
     Object.keys(P.days).forEach((d) => { state.days[d] = P.days[d]; save(d, { keepStamp: true }); });
     if (n) { S().setupDone = true; save("settings"); setupStep = 0; }
@@ -5615,6 +5703,7 @@ window.SND = (function () {
     if (view === "race") raceShow(renderRace()); else main.innerHTML = view === "today" ? renderToday() : view === "history" ? renderHistory() : renderSettings();
     if (view === "history") { stampsDraw(main); drawNew(); }
     drawStrip(); edges(); runEdge();
+    if (document.documentElement.dataset.ed) foilGo();
     if (view === "race") { if (duo) raceDraw(); else introDraw(); lbTick(); } else if (hdrIs) hdrSee();
     if (view === "today") { noteIn(); animateFood(); animateChecks(); settleRows(); runRed(); ldSoon(); }
     tickPop = "";
@@ -6813,6 +6902,7 @@ window.SND = (function () {
     now: { go: () => { view = "today"; viewDate = todayISO(); render(true); window.scrollTo(0, 0); }, el: "#day-sheet" },
     backup: { go: () => setGo("backup"), el: "#main .bk-p" },
     tasks: { go: () => setGo("tasks"), el: "#main .st-tasks" },
+    look: { go: () => setGo("look"), el: "#main .th-lim .th-p" },
     strip: { go: () => PLACES.now.go(), el: "#main .au" },
     ready: { go: () => { PLACES.now.go(); trayGo(true); }, el: '#tray [data-action="ready-open"]' },
     cardio: { go: () => { PLACES.now.go(); trayGo(true); }, el: '#tray [data-action="cardio-open"]:not([data-at])' },
@@ -7784,7 +7874,7 @@ window.SND = (function () {
     }), 240);
   }
   // A sheet closed: cross off a day that was waiting for it, and write the note for a workout just finished
-  const under = () => !!(rep || pEl() || testEl() || gm || ld || uv); // the counter, a party, the test, a goal's moment or the end of a round covers the page
+  const under = () => !!(rep || pEl() || testEl() || gm || ld || uv || ny || (lay && lay.up)); // the counter, a party, the test, a goal's moment or the end of a round covers the page
   function afterSheet() {
     if (under()) return;
     if (redLater) { const d = redLater; redLater = redHold = ""; sheetRed[d] = false; if (view === "today" && viewDate === d) setTimeout(() => render(), 40); else render(); }
@@ -10699,7 +10789,7 @@ window.SND = (function () {
   }
   const weekSeen = () => { try { localStorage.setItem("hundred-days-hard.weekSeen", addDays(lbWeek().week, -7)); } catch (e) { /* ignore */ } drawStrip(); };
   // Only with nothing else going on. If something is, the strip says the week is over until it's been seen.
-  const elsewhere = () => !!(gm || ld || uv || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
+  const elsewhere = () => !!(gm || ld || uv || ny || (lay && lay.up) || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
   function lbMaybe() { if (weekNews() && sheet.hidden && !elsewhere() && (view === "today" || view === "race") && !np && !document.hidden && !redHold && !lastDay) lbGo("replay"); }
   const andNames = (l) => andJoin(l.map((p) => (p.me ? "You" : p.name)));
   function endSays(L) { // [big, small]
@@ -13310,17 +13400,88 @@ window.SND = (function () {
   // Settings, Look and feel. Kept in settings.theme (unset = follows the phone) and copied to localStorage, so the next open
   // starts in it. Onyx is the dark theme with data-onyx on top. The Android app matches its bars and launch screen.
   const THEMES = [["", "Auto"], ["light", "Light"], ["dark", "Dark"], ["onyx", "Onyx"]];
+  // The limited ones (v1.34): opening the app on one of its days makes it yours (settings.eds: its keys), and it stays in the picker. All of them
+  // are Onyx underneath (data-onyx) with their own colours on top (data-ed). One whose key isn't known here counts as Auto
+  const EDS = [{ k: "ny27", name: "New Year", from: "2027-01-01", to: "2027-01-03" }], edOf = (k) => EDS.find((x) => x.k === k), edHad = () => (Array.isArray(S().eds) ? S().eds : []), edAdd = (l) => { const n = l.filter((k) => !edHad().includes(k)); if (n.length) S().eds = edHad().concat(n); return n.length; }, edMine = (k) => edHad().includes(k), edOpen = (x) => { const t = todayISO(); return t >= x.from && t <= x.to; };
+  function edKeep() { if (S().setupDone && edAdd(EDS.filter(edOpen).map((x) => x.k))) save("settings"); }
+  const themeNow = () => (THEMES.some((x) => x[0] && x[0] === S().theme) ? S().theme : edOf(S().theme) && edMine(S().theme) ? S().theme : "");
   let themeShown = null;
   function applyTheme() {
-    const t = THEMES.some((x) => x[0] && x[0] === S().theme) ? S().theme : "", root = document.documentElement;
+    const t = themeNow(), ed = edOf(t), root = document.documentElement;
     if (t === themeShown) return;
     themeShown = t;
     if (t) root.dataset.theme = t === "light" ? "light" : "dark"; else if (window.__hostTheme) root.dataset.theme = window.__hostTheme; else delete root.dataset.theme;
-    root.toggleAttribute("data-onyx", t === "onyx");
+    root.toggleAttribute("data-onyx", t === "onyx" || !!ed); if (ed) root.dataset.ed = t; else delete root.dataset.ed; foilGo();
     try { if (t) localStorage.setItem("hundred-days-hard.theme", t); else localStorage.removeItem("hundred-days-hard.theme"); } catch (e) { /* ignore */ }
-    try { if (bridge && bridge.setTheme) bridge.setTheme(t || "auto"); } catch (e) { /* older app */ }
+    try { if (bridge && bridge.setTheme) bridge.setTheme(ed && !bridge.editions ? "onyx" : t || "auto"); /* an app from before them knows only its own four */ } catch (e) { /* older app */ }
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = getComputedStyle(root).getPropertyValue("--wall").trim() || "#F4F4F2";
   }
+
+
+  // ---------- foil (v1.34) ----------
+  // The light on what's pressed in foil: where the phone points, a little of how far the page is scrolled (an iPhone doesn't say how it's held), and
+  // one slow sweep as the page comes up. Only Now has any, so it only runs there; nothing is drawn while nothing moves
+  let foil = null;
+  function foilMove(e) { const q = e.accelerationIncludingGravity; if (!foil || !q || q.x == null) return; const k = 1 / 9.8; foil.gx = Math.max(-1, Math.min(1, q.x * k)); foil.gy = Math.max(-1, Math.min(1, (q.y || 0) * k)); if (Math.abs(foil.gx - foil.wx) > 0.022 || Math.abs(foil.gy - foil.wy) > 0.04) { foil.wx = foil.gx; foil.wy = foil.gy; foilAsk(); } } /* a hand that holds still always trembles a little: nothing is drawn for that */
+  const foilAsk = () => { if (foil && !foil.raf) foil.raf = requestAnimationFrame(foilDraw); };
+  function foilDraw(t) {
+    const f = foil; if (!f) return; f.raf = 0; if (!foilOn()) { foilOff(); return; }
+    if (ny) { const w = f.wx > 1 ? 0 : f.wx, X = Math.max(0, Math.min(100, ny.k + (w - (ny.g0 == null && f.wx <= 1 ? (ny.g0 = w) : ny.g0 || 0)) * 70)); ny.x = ny.x == null ? X : ny.x + (X - ny.x) * 0.16; ny.foil(ny.x, true); if (Math.abs(X - ny.x) > 0.3) foilAsk(); return; } // the new year's own, from where its light came to rest
+    const e = f.el && f.el.isConnected ? f.el : (f.el = main.querySelector("#day-sheet .dsheet")); if (!e || view !== "today") return;
+    if (f.up !== e) { f.up = e; f.t0 = t; } const in0 = Math.min(1, (t - f.t0) / 1500), sweep = (1 - Math.pow(1 - in0, 3) - 1) * 70, y = Math.min(1, window.scrollY / 400), in1 = (v) => Math.max(0, Math.min(100, v)), X = in1(42 + (f.wx > 1 ? 0 : f.wx) * 58 + y * 40 + sweep), Y = in1(38 + (f.wy > 1 ? 0.5 : f.wy) * 30 - y * 20);
+    f.x = f.x == null ? X : f.x + (X - f.x) * 0.16; f.y = f.y == null ? Y : f.y + (Y - f.y) * 0.16; if (Math.abs(f.x - f.sx) > 0.25 || Math.abs(f.y - f.sy) > 0.25 || f.sx == null || f.sn !== e) { f.sx = f.x; f.sy = f.y; f.sn = e; e.style.setProperty("--fx", f.x.toFixed(1) + "%"); e.style.setProperty("--fy", f.y.toFixed(1) + "%"); }
+    if (in0 < 1 || Math.abs(X - f.x) > 0.3 || Math.abs(Y - f.y) > 0.3) foilAsk();
+  }
+  function foilOff() { if (!foil) return; window.removeEventListener("devicemotion", foilMove); window.removeEventListener("scroll", foilAsk); cancelAnimationFrame(foil.raf); foil = null; }
+  const foilOn = () => !document.hidden && !reduceMotion && (ny ? !!ny.rest : !!document.documentElement.dataset.ed && view === "today");
+  function foilGo() {
+    if (!foilOn()) { foilOff(); return; } if (foil) { foilAsk(); return; }
+    foil = { gx: 0, gy: 0.5, wx: 9, wy: 9, raf: 0 }; window.addEventListener("devicemotion", foilMove); window.addEventListener("scroll", foilAsk, { passive: true }); foilAsk();
+  }
+  document.addEventListener("visibilitychange", foilGo);
+
+  // ---------- Happy New Year (v1.34) ----------
+  // January 1 to 3, once a year on each phone, as soon as nothing else is on the screen (also when the app is open at midnight). The last page of the old
+  // year is crossed off and torn away by itself (PAPER, the app's own paper), the new year is under it, and the fireworks are drawn in foil. A tap goes to its end
+  const NY_KEY = "hundred-days-hard.newYear", nyYear = () => { const t = todayISO(); return t.slice(5) <= "01-03" ? +t.slice(0, 4) : 0; };
+  let ny = null, nyT = 0;
+  const NY_BURST = [["M326.4 149.7Q370.8 149.2 418.0 158.0M329.9 153.7Q356.3 156.9 393.9 167.4M327.1 156.4Q367.4 165.9 412.3 185.3M327.7 160.1Q383.6 180.6 439.4 215.7M322.9 161.2Q367.7 183.0 412.8 215.6M325.5 167.1Q343.8 179.4 372.9 204.2M317.5 164.1Q345.7 186.9 376.2 217.8M320.7 172.1Q362.8 217.1 404.7 277.5M312.5 166.6Q356.6 225.3 394.3 291.9M311.0 168.8Q326.5 195.3 344.2 230.7M311.1 177.3Q335.0 235.6 358.3 308.6M307.4 174.5Q326.3 236.8 343.8 309.8M304.9 176.9Q313.4 224.4 322.4 284.7M301.1 177.2Q303.8 244.3 306.3 323.7M298.7 180.0Q295.9 244.1 293.1 323.2M294.5 180.6Q287.1 222.0 278.5 280.0M291.8 178.3Q285.6 199.8 276.0 238.0M291.7 168.2Q277.4 199.5 262.4 238.0M285.4 174.4Q272.3 196.3 253.8 232.5M282.7 172.5Q265.4 195.0 242.3 230.9M279.3 172.1Q238.3 216.1 197.1 275.3M282.6 164.9Q241.9 199.7 203.1 243.7M274.5 167.4Q250.6 183.8 217.7 212.9M282.5 159.0Q222.7 189.7 171.1 230.1M280.3 156.8Q216.2 179.1 160.3 213.0M275.2 155.5Q212.5 169.3 154.1 197.1M269.7 153.4Q243.5 156.3 205.8 166.4M272.2 150.0Q208.8 150.0 148.0 165.4M274.8 146.6Q206.6 137.3 144.3 145.4M269.8 142.8Q243.2 136.4 205.3 133.7M274.8 141.0Q214.2 119.5 157.0 114.6M275.3 138.2Q219.1 111.2 165.2 100.3M283.7 139.4Q222.7 99.8 171.2 82.1M282.7 136.0Q253.4 112.3 222.3 93.8M285.3 134.4Q240.1 86.8 200.2 58.6M286.0 130.8Q248.1 78.7 213.5 45.5M286.6 126.1Q270.6 97.7 251.0 69.4M290.8 129.5Q269.9 83.1 249.8 48.4M294.0 130.5Q273.2 62.7 255.3 19.9M296.3 128.4Q284.5 59.8 274.1 15.1M298.7 121.9Q296.9 81.9 294.9 45.0M301.3 121.4Q304.1 62.2 306.8 17.9M304.5 121.1Q310.9 80.5 318.1 43.3M308.4 122.1Q325.7 65.2 342.8 23.3M309.2 127.6Q334.5 66.0 357.5 25.3M313.4 126.8Q344.9 72.4 374.8 35.5M314.3 130.5Q350.6 80.7 384.4 48.2M320.1 128.1Q363.6 80.8 406.1 51.1M324.2 130.5Q370.5 93.2 417.5 70.6M324.6 134.2Q348.8 118.6 381.3 103.8M326.8 136.8Q381.1 110.0 435.1 98.4M320.9 142.7Q381.8 121.6 436.3 116.6M329.0 142.5Q373.2 131.1 422.0 129.1M320.5 147.7Q355.3 143.7 392.1 145.3", "M418.0 158.0h0M393.9 167.4h0M412.3 185.3h0M439.4 215.7h0M412.8 215.6h0M372.9 204.2h0M376.2 217.8h0M404.7 277.5h0M394.3 291.9h0M344.2 230.7h0M358.3 308.6h0M343.8 309.8h0M322.4 284.7h0M306.3 323.7h0M293.1 323.2h0M278.5 280.0h0M276.0 238.0h0M262.4 238.0h0M253.8 232.5h0M242.3 230.9h0M197.1 275.3h0M203.1 243.7h0M217.7 212.9h0M171.1 230.1h0M160.3 213.0h0M154.1 197.1h0M205.8 166.4h0M148.0 165.4h0M144.3 145.4h0M205.3 133.7h0M157.0 114.6h0M165.2 100.3h0M171.2 82.1h0M222.3 93.8h0M200.2 58.6h0M213.5 45.5h0M251.0 69.4h0M249.8 48.4h0M255.3 19.9h0M274.1 15.1h0M294.9 45.0h0M306.8 17.9h0M318.1 43.3h0M342.8 23.3h0M357.5 25.3h0M374.8 35.5h0M384.4 48.2h0M406.1 51.1h0M417.5 70.6h0M381.3 103.8h0M435.1 98.4h0M436.3 116.6h0M422.0 129.1h0M392.1 145.3h0"], ["M113.7 235.7Q151.4 235.1 188.4 243.5M112.0 238.2Q143.4 242.4 175.1 253.3M111.0 240.8Q129.8 246.8 152.3 257.6M109.7 243.0Q139.1 257.9 167.8 279.3M109.2 245.6Q125.8 257.6 145.7 276.0M108.3 248.3Q137.7 277.6 165.5 315.4M107.3 250.8Q117.2 263.9 131.4 286.0M104.3 251.5Q112.5 266.6 123.5 290.6M100.1 248.7Q110.4 280.3 120.0 316.1M98.5 249.5Q102.4 271.1 106.7 298.1M95.5 255.0Q94.5 294.9 93.5 344.2M93.8 251.4Q87.4 295.0 81.6 344.7M91.7 250.1Q85.6 270.3 78.6 297.0M89.8 248.4Q70.3 287.6 53.1 331.5M88.7 246.5Q63.0 283.3 41.1 324.5M82.1 249.3Q63.3 267.2 41.6 293.9M83.5 245.3Q60.1 262.7 36.2 286.3M82.4 243.1Q46.5 261.6 13.5 287.7M78.8 241.9Q63.9 247.1 42.5 257.9M81.0 238.5Q59.1 242.3 34.5 250.5M82.6 235.7Q36.1 234.9 -3.9 244.5M79.4 233.3Q39.6 226.9 2.0 230.2M79.4 230.8Q64.5 226.2 43.4 222.8M78.8 226.9Q46.8 210.0 14.1 201.6M85.7 228.5Q56.5 207.3 30.1 195.1M83.4 224.1Q63.2 204.9 41.3 190.2M84.1 220.3Q61.7 190.8 38.8 170.0M86.9 219.3Q69.2 186.9 51.4 163.2M89.4 217.4Q81.2 194.3 71.4 172.2M93.8 222.2Q90.6 202.4 87.0 183.4M96.2 222.9Q96.8 190.6 97.3 166.3M98.7 220.0Q104.0 189.3 109.3 164.7M101.3 218.2Q112.6 180.5 123.7 153.2M103.1 222.0Q111.3 205.7 121.6 188.8M105.7 222.0Q117.0 205.7 131.0 189.4M107.2 224.1Q136.9 192.8 164.2 174.3M108.2 227.6Q134.0 209.9 159.3 198.7M111.1 228.2Q134.4 216.1 160.0 208.3M115.0 230.3Q153.5 218.8 191.9 217.7M111.3 233.3Q150.4 226.5 186.6 229.0", "M188.4 243.5h0M175.1 253.3h0M152.3 257.6h0M167.8 279.3h0M145.7 276.0h0M165.5 315.4h0M131.4 286.0h0M123.5 290.6h0M120.0 316.1h0M106.7 298.1h0M93.5 344.2h0M81.6 344.7h0M78.6 297.0h0M53.1 331.5h0M41.1 324.5h0M41.6 293.9h0M36.2 286.3h0M13.5 287.7h0M42.5 257.9h0M34.5 250.5h0M-3.9 244.5h0M2.0 230.2h0M43.4 222.8h0M14.1 201.6h0M30.1 195.1h0M41.3 190.2h0M38.8 170.0h0M51.4 163.2h0M71.4 172.2h0M87.0 183.4h0M97.3 166.3h0M109.3 164.7h0M123.7 153.2h0M121.6 188.8h0M131.0 189.4h0M164.2 174.3h0M159.3 198.7h0M160.0 208.3h0M191.9 217.7h0M186.6 229.0h0"], ["M345.9 430.1Q378.2 430.4 410.3 438.9M344.5 433.0Q360.0 436.1 380.0 443.5M340.0 433.7Q359.0 440.7 378.3 451.2M339.0 435.6Q361.4 449.4 382.3 467.1M338.3 437.4Q357.8 454.5 376.3 475.7M338.7 442.2Q356.4 466.7 373.9 498.5M334.7 438.8Q351.0 469.8 365.1 503.6M334.0 445.5Q339.7 467.5 346.1 497.8M331.8 445.9Q334.2 466.2 336.9 495.1M328.5 446.0Q326.6 465.8 324.3 494.2M326.9 441.8Q318.3 474.4 310.6 511.4M324.9 440.9Q314.5 462.9 304.2 489.5M321.1 441.3Q311.8 453.1 299.6 471.6M320.7 439.0Q295.3 463.5 272.1 494.2M320.6 435.9Q290.6 455.1 264.4 479.5M318.7 434.6Q301.2 441.7 281.9 453.0M316.7 432.6Q284.7 438.8 254.4 452.2M316.1 430.5Q300.0 431.0 280.0 434.8M314.6 426.6Q300.5 423.6 280.8 422.5M315.7 424.0Q286.8 411.8 258.0 407.5M317.4 422.5Q291.4 407.0 265.6 398.8M318.5 419.1Q297.6 399.3 276.0 385.9M322.4 420.4Q300.8 393.4 281.3 376.8M323.8 418.2Q307.2 386.9 292.1 366.6M325.7 415.7Q316.9 386.0 308.2 364.2M329.1 419.0Q325.9 381.0 323.1 357.0M330.9 415.4Q332.8 385.5 334.6 362.9M333.3 417.8Q342.3 385.1 350.5 362.8M335.1 419.0Q342.8 402.4 351.3 387.3M338.7 417.9Q352.3 399.2 367.2 383.8M337.5 422.8Q363.3 398.0 385.5 384.3M343.7 421.4Q361.5 410.2 382.6 402.0M343.4 425.2Q376.0 413.4 406.7 410.9M342.3 427.6Q374.9 421.0 404.9 422.5", "M410.3 438.9h0M380.0 443.5h0M378.3 451.2h0M382.3 467.1h0M376.3 475.7h0M373.9 498.5h0M365.1 503.6h0M346.1 497.8h0M336.9 495.1h0M324.3 494.2h0M310.6 511.4h0M304.2 489.5h0M299.6 471.6h0M272.1 494.2h0M264.4 479.5h0M281.9 453.0h0M254.4 452.2h0M280.0 434.8h0M280.8 422.5h0M258.0 407.5h0M265.6 398.8h0M276.0 385.9h0M281.3 376.8h0M292.1 366.6h0M308.2 364.2h0M323.1 357.0h0M334.6 362.9h0M350.5 362.8h0M351.3 387.3h0M367.2 383.8h0M385.5 384.3h0M382.6 402.0h0M406.7 410.9h0M404.9 422.5h0"]];
+  function nySoon(ms) {
+    clearTimeout(nyT); const y = nyYear(); if (!y || !S().setupDone || +localGet(NY_KEY) >= y) return;
+    nyT = setTimeout(() => { if (document.hidden || elsewhere() || ny || !sheet.hidden || np || view !== "today" || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) nySoon(1500); else nyOpen(y); }, ms);
+  }
+  function nyOpen(y, again) {
+    if (!again) localSet(NY_KEY, String(y)); const ed = EDS.find((x) => x.from.slice(0, 7) === y + "-01" && edMine(x.k)), have = ed && themeNow() === ed.k, e = document.createElement("div"), wd = (d) => fmtDate(d, { weekday: "long" }), pg = (c, yy, d) => '<div class="ny-pg ' + c + '"><span class="ny-dt"><b>' + wd(d) + "</b>" + fmtDate(d, { month: "long", day: "numeric" }) + '</span><div class="ny-y' + (c ? "" : " foil") + '"><span>' + String(yy).slice(0, 2) + "</span><span>" + String(yy).slice(2) + "</span></div>" + (c ? '<svg class="ny-x" viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="' + XPATH + '"/></svg>' : "") + "</div>";
+    e.id = "ny"; e.className = "ny"; e.setAttribute("role", "dialog"); e.setAttribute("aria-modal", "true"); e.setAttribute("aria-label", "Happy New Year " + y);
+    e.innerHTML = '<svg class="ny-sky" viewBox="0 0 412 915" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><linearGradient id="ny-f" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="412" y2="620"><stop offset="0" stop-color="#7F8AA8"/><stop offset=".22" stop-color="#FFFFFF"/><stop offset=".4" stop-color="#8893B0"/><stop offset=".58" stop-color="#F6ECF1"/><stop offset=".72" stop-color="#D3E6EF"/><stop offset="1" stop-color="#76809C"/></linearGradient></defs>' + NY_BURST.map((b) => '<g><path d="' + b[0] + '"/><path class="dt" d="' + b[1] + '"/></g>').join("") + "</svg>" +
+      '<div class="ny-cal"><div class="ny-bind"></div>' + pg("", y, y + "-01-01") + pg("old", y - 1, y - 1 + "-12-31") + '</div><h1 class="ny-h foil">Happy<br>New Year</h1><div class="ny-ft">' + (ed && !have ? "<p><b>" + ed.name + " theme</b>Limited, yours to keep</p>" + '<button data-action="ny-use" data-v="' + ed.k + '">Use theme</button><button data-action="ny-x">Not now</button>' : '<button data-action="ny-x">Done</button>') + "</div>";
+    document.body.appendChild(e); document.documentElement.classList.add("mate-open"); const cal = e.querySelector(".ny-cal"); cal.style.setProperty("--cw", cal.clientWidth + "px"); const n = ny = { e, y, t: [], at: Date.now() }, old = e.querySelector(".old"), at = (ms, f) => n.t.push(setTimeout(() => { if (ny === n) f(); }, ms));
+    n.foil = (k, tilt) => { if (!tilt) n.k = k; e.querySelectorAll(".foil").forEach((q) => { q.style.setProperty("--fx", k + "%"); q.style.setProperty("--fy", 20 + k * 0.4 + "%"); }); };
+    n.end = (quick) => { if (n.ended) return; n.ended = true; n.t.forEach(clearTimeout); if (n.c && quick) { n.c.end(); n.c = null; } old.hidden = true; if (quick) e.classList.add("still"); e.querySelectorAll(".ny-sky g").forEach((g) => g.classList.add("on")); e.classList.add("end"); if (quick) { n.shine = -1e6; n.foil(46); n.rest = true; foilGo(); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.remove("still"))); } };
+    // The page is off: the fireworks, each with its own thud, and the words
+    n.off = () => { if (n.was) return; n.was = true; const g = e.querySelectorAll(".ny-sky g"); [260, 640, 960].forEach((ms, i) => at(ms, () => { g[i].classList.add("on"); feel("slab", { p: 0.3 + i * 0.25 }); })); at(900, () => e.classList.add("end")); at(1900, () => n.end()); };
+    e.addEventListener("click", (ev) => { if (!ev.target.closest("button") && !n.ended && Date.now() - n.at > 500) n.end(true); }); e.addEventListener("touchmove", (ev) => ev.preventDefault(), { passive: false });
+    if (reduceMotion) { n.end(true); return; }
+    e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: "ease-out" }); n.foil(0); if (document.fonts && document.fonts.load) document.fonts.load('900 40px "Bodoni Moda"', "2027").catch(() => {});
+    at(900, () => { old.querySelector(".ny-x").classList.add("on"); feel("stroke"); tone("day"); }); at(1180, () => feel("cross"));
+    at(1750, () => { if (!nyTear(n, old)) { old.animate([{ transform: "none" }, { transform: "translateY(110vh) rotate(-14deg)" }], { duration: 900, easing: "cubic-bezier(0.5, 0, 0.9, 0.6)", fill: "forwards" }); feel("rip"); n.off(); } n.shine = performance.now(); nyShine(n); });
+  }
+  // The light goes over the new year as the page comes off it
+  function nyShine(n) { if (ny !== n || n.rest) return; const k = Math.min(1, (performance.now() - n.shine) / 3600); n.foil(100 * (1 - Math.pow(1 - k, 2.2))); if (k < 1) requestAnimationFrame(() => nyShine(n)); else { n.rest = true; foilGo(); } }
+  function nyTear(n, old) {
+    try {
+      const dpr = window.devicePixelRatio || 1, b = old.getBoundingClientRect(), on = (v) => Math.round(v * dpr) / dpr, r = { x: on(b.left), y: on(b.top) }; r.w = on(b.right) - r.x; r.h = on(b.bottom) - r.y; if (!window.PAPER) return false;
+      const pic = document.createElement("canvas"), g = pic.getContext("2d"); pic.width = Math.round(r.w * dpr); pic.height = Math.round(r.h * dpr); g.scale(dpr, dpr); g.fillStyle = "#F4F2EC"; g.fillRect(0, 0, r.w, r.h);
+      old.querySelectorAll(".ny-dt, .ny-y span").forEach((q) => { const w = document.createTreeWalker(q, NodeFilter.SHOW_TEXT); while (w.nextNode()) paintText(g, w.currentNode, getComputedStyle(w.currentNode.parentNode), r.x, r.y); });
+      const x = old.querySelector(".ny-x").getBoundingClientRect(); g.save(); g.translate(x.left - r.x, x.top - r.y); g.scale(x.width / 100, x.height / 100); g.globalAlpha = 0.94; g.strokeStyle = "#D4202C"; g.lineWidth = 7; g.lineCap = "round"; g.stroke(new Path2D(XPATH)); g.restore();
+      let tock = 0; const c = window.PAPER.open({ host: n.e, W: innerWidth, H: innerHeight, r, front: pic, paper: [0.957, 0.949, 0.925], black: false, sheen: [0.05, 0.05, 0.05], back: 0.97, shadow: 0.85, broke: () => { const t = Date.now(); if (t - tock > 15) { tock = t; feel("tear"); } }, caught: () => {}, free: () => { feel("rip"); n.off(); }, gone: () => { if (n.c) { n.c.end(); n.c = null; } }, done: () => { n.c = null; }, alive: () => ny === n });
+      if (!c) return false; n.c = c; old.hidden = true; const x0 = r.x + r.w - 10, y0 = r.y + r.h - 10, D = 0.95; c.grab(x0, y0); let free = 0;
+      const step = () => { if (ny !== n || n.c !== c) return; const t = c.sim.t, k = t / D, q = k * k * (3 - 2 * Math.min(1, k)); if (!c.sim.left && !free) free = t;
+        c.move(x0 - r.w * 0.62 * Math.min(1.25, q), y0 + r.h * 0.16 * Math.sin(Math.min(1, q) * 1.6) + r.h * 0.62 * Math.max(0, q - 0.3)); if (!free || t - free < 0.09) { if (t > 4) { c.end(); n.c = null; n.off(); return; } requestAnimationFrame(step); } else c.drop(); };
+      requestAnimationFrame(step); return true;
+    } catch (e) { if (n.c) { n.c.end(); n.c = null; } return false; }
+  }
+  function nyClose() { const n = ny; if (!n) return; ny = null; n.t.forEach(clearTimeout); if (n.c) n.c.end(); document.documentElement.classList.toggle("mate-open", !!mate.page); n.e.classList.add("out"); setTimeout(() => n.e.remove(), reduceMotion ? 0 : 280); foilGo(); afterSheet(); }
 
   function renderSettings() {
     const s = S(), lose = calAim() === "lose", hasHealth = bridge && health !== "unavailable", apk = mode === "apk";
@@ -13367,6 +13528,7 @@ window.SND = (function () {
     const tracking = stGroup("Tracking", [
       stRow("food", "Track food", "", "", { sw: { action: "food-mode", v: fo ? "off" : "on", on: fo } }),
       stRow("rowing", "Rowing", "", "", { sw: { action: "row-mode", v: rowOn() ? "off" : "on", on: rowOn() } }),
+      bridge && bridge.layStart && stRow("touch", "Touchless sets", "", "", { sw: { action: "touchless", v: s.touchless === false ? "on" : "off", on: s.touchless !== false } }),
       stRow("unit", "Units", "", "", { ctl: stSeg([["unit", "data-unit", "lb", "lb", s.unit === "lb"], ["unit", "data-unit", "kg", "kg", s.unit === "kg"]]) }),
       coachOk && stRow("coach", "Coach", aiState === "downloadable" ? "Needs a download" : aiState === "downloading" ? "Getting ready" : m === "min" ? "One line" : "",
         aiState === "downloadable" ? '<div class="btn-row"><button class="btn" data-action="coach-setup">Download coach</button></div>'
@@ -13383,8 +13545,8 @@ window.SND = (function () {
     const ag = meAgeNow();
     if (ag != null) meAge = ag;
     const dayNow = Math.min(dayNum(todayISO()), TOTAL());
-    const look = stGroup("Look and feel", ['<div class="th-pick" role="group" aria-label="Theme">' + THEMES.map(([k, name]) =>
-      '<button data-action="theme" data-v="' + k + '" aria-pressed="' + ((s.theme || "") === k) + '"><span class="th-p th-' + (k || "auto") + '" aria-hidden="true"><b class="num' + (dayNow > 99 ? " w3" : "") + '">' + dayNow + '</b></span>' + name + "</button>").join("") + "</div>",
+    const look = stGroup("Look and feel", ['<div class="th-pick" role="group" aria-label="Theme">' + EDS.filter((x) => edMine(x.k)).map((x) => '<button class="th-lim" data-action="theme" data-v="' + x.k + '" aria-pressed="' + (themeNow() === x.k) + '"><span class="th-p th-' + x.k + '" aria-hidden="true"><b class="num' + (dayNow > 99 ? " w3" : "") + '"><i class="foil">' + dayNow + "</i></b></span><span>" + x.name + "<small>Limited, " + x.from.slice(0, 4) + "</small></span></button>").join("") + THEMES.map(([k, name]) =>
+      '<button data-action="theme" data-v="' + k + '" aria-pressed="' + (themeNow() === k) + '"><span class="th-p th-' + (k || "auto") + '" aria-hidden="true"><b class="num' + (dayNow > 99 ? " w3" : "") + '">' + dayNow + '</b></span>' + name + "</button>").join("") + "</div>",
       (bridge ? !!bridge.feel : !!navigator.vibrate) && stRow("haptics", "Haptics", "", "", { ctl: stSeg([["off", "Off"], ["light", "Light"], ["full", "Full"]].map(([v, t]) => ["haptics", "data-v", v, t, feelHow() === v])) }),
       window.SND && stRow("sounds", "Sounds", "", "", { sw: { action: "sounds", v: s.sounds === false ? "on" : "off", on: s.sounds !== false } })]);
     const you = stGroup("Challenge", [
@@ -13406,7 +13568,7 @@ window.SND = (function () {
       ["tasks", "Daily tasks", String(tasks.length), taskList],
       ["tracking", "Tracking", "", tracking],
       apk && bridge.alerts && ["notes", "Notifications", alertsWhy() ? "Blocked" : alertsWant() ? "" : "Off", alertsPage()],
-      ["look", "Look and feel", (THEMES.find(([k]) => k === (s.theme || "")) || THEMES[0])[1], look],
+      ["look", "Look and feel", edOf(themeNow()) ? edOf(themeNow()).name : THEMES.find(([k]) => k === themeNow())[1], look],
       ["you", "Challenge", "Day " + day, you],
       ["share", "Share", "", shareRow()],
       ["backup", "Backup", backupState() && backupState().level !== "ok" ? "Due" : "", backupRow()],
@@ -15212,9 +15374,10 @@ window.SND = (function () {
   function wlTick() {
     clearInterval(wTick);
     wTick = setInterval(() => {
-      if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; return; }
+      if (sheet.hidden || !sheet.querySelector(".wl")) { clearInterval(wTick); wTick = null; layStop(); return; }
       const r = document.getElementById("wl-rest"); if (r && wRest) { const b = r.querySelector("b"); if (b) b.innerHTML = restFig(); const f = reduceMotion && wRest.need && sheet.querySelector(".wl-gauge i"); if (f) f.style.transform = "scaleX(" + Math.min(1, (Date.now() - wRest.at) / 1000 / wRest.need) + ")"; }
       const t = document.getElementById("wl-time"), w = peekDay(viewDate).workout; if (t) t.textContent = w && w.exercises.some((x) => doneSets(x).length) ? elapsedTxt(w) : "";
+      layTick();
       if (wMoved && wMoved.until <= Date.now()) { wMoved = null; const m = sheet.querySelector(".wl-moved"); if (m) m.remove(); }
     }, 1000);
   }
@@ -15507,7 +15670,7 @@ window.SND = (function () {
   let restT = 0;
   function restStart(e, x, at) {
     const w = peekDay(viewDate).workout; if (x.kind !== "warm" && pairHalf(w, e)) { wRest = null; clearTimeout(restT); return; } // straight on to the other one of the superset
-    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restAfter(w, e) };
+    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restAfter(w, e), warm: x.kind === "warm" };
     clearTimeout(restT); const left = at + wRest.need * 1000 - Date.now();
     if (wRest.need && left > 0) restT = setTimeout(restReady, left);
   }
@@ -15562,13 +15725,13 @@ window.SND = (function () {
     }
   }
   // The bar as it's loaded for a set, square, for beside the words
-  function barShot(e, w) {
+  function barShot(e, w, px) {
     const b = barOf(e); if (b == null) return "";
     try {
       const A = (rack && rack.art) || barArt(43, 3, "\"Schibsted Grotesk\""), P = BAR_PL[e.unit === "kg" ? "kg" : "lb"], cv = document.createElement("canvas"), to = document.createElement("canvas");
       let x = 0; const ps = barLoad(w, b, e.unit).map((k) => { const p = A.pl[e.unit + k] || (A.pl[e.unit + k] = barPlate(P.find((q) => q[0] === k), A.u, A.dpr, A.font)), o = { p, x }; x += p.t; return o; });
       const side = Math.max(A.u * 2 + 6, x + 34); cv.width = cv.height = Math.round(side * A.dpr); rackPaint(cv, A, side + 40, side, ps, (side - x) / 2 + 5);
-      to.width = to.height = 168; const g = to.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, 168, 168); return to.toDataURL("image/png").split(",")[1];
+      to.width = to.height = px || 168; const g = to.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(cv, 0, 0, to.width, to.width); return to.toDataURL("image/png").split(",")[1];
     } catch (err) { return ""; }
   }
   function liveLeave() {
@@ -15964,7 +16127,7 @@ window.SND = (function () {
     const was = lastSetsOf(e).filter((x) => x.kind !== "warm"), wi = l.slice(0, k < 0 ? l.length : k).filter((x) => x.kind !== "warm").length, lw = was[Math.min(wi, was.length - 1)];
     const best = bestOf(e);
     rep = { id, k, hold, kind, mv: kind === "squat" || kind === "situp" || (kind === "push" && !canCount), name: e.name, set: (k < 0 ? l.length : k) + 1, last: lw ? +lw.r || 0 : 0, best, n: 0, at: [], ph: "ready", near: false, touch: false, lux: -1, flat: -1, seen: false };
-    rep.best = trackBest(rep, best); if (kind === "push") rep.hf = hfNew(e, k); // the phone stays on the floor for all of them
+    rep.best = trackBest(rep, best); if (hfCan(kind)) rep.hf = hfNew(e, k); // the phone stays where it is for all of them
     repReady(); repGrow(btn, true);
   }
   // A set on the fly (from the training sheet, or the home-screen shortcut for push-ups): the same counter, without a
@@ -15976,16 +16139,17 @@ window.SND = (function () {
     rep.best = trackBest(rep, best); if (canKind(kind)) repReady(); else repType();
     repGrow(btn, true);
   }
-  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.td = ""; rep.ph = "done"; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
+  function repType() { if (!rep) return; repQuiet(); rep.typed = true; rep.td = ""; rep.ph = "done"; rep.hf = rep.qe = null; rep.n = rep.last || Math.min(rep.best || (rep.hold ? 30 : 10), rep.hold ? 30 : 10); repDraw(); }
   let readyT = 0;
   function repReady() {
     if (!rep) return; { const x = rep; clearTimeout(readyT); readyT = setTimeout(() => { if (rep === x && x.ph === "ready" && !x.from) repAwake(false); }, 5 * 60000); } // forgotten on its page: the screen may go dark after 5 minutes, and that closes it
     if (rep.hold || rep.typed || !rep.n) repForget();
-    if (rep.typed && (rep.mv || rep.hold)) { rep.typed = false; rep.n = 0; rep.at = []; }
+    if (rep.typed && (rep.mv || rep.hold || rep.quick)) { rep.typed = false; rep.n = 0; rep.at = []; }
+    if (rep.quick && !rep.party && !rep.n && !rep.hf && hfCan(rep.kind)) hfQuick(rep);
     if (rep.mv || (rep.hold && rep.quick)) { repQuiet(); repShowOff(); if (rep.mv && rep.kind !== "push" && bridge && bridge.moveStart) moveHear(); Object.assign(rep, { ph: "ready", from: 0, on: false, hips: false, beat: false, tries: null, cur: null, n: rep.hold || rep.kind === "jump" ? 0 : rep.n }); repDraw(); return; } // its page says how, and Start starts it
     if (rep.hold) { // 5 seconds to get set, then it runs on the clock, so it stays right if the app is left
       rep.ph = "ready"; rep.n = 0; rep.left = rep.in = 5; rep.from = Date.now(); rep.beat = false; repShowOff();
-      repAwake(true); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); feel("count"); repDraw(); return;
+      repAwake(true); holdSense(); clearInterval(rep.tick); rep.tick = setInterval(repTime, 100); feel("count"); repDraw(); return;
     }
     // The first time, the page stays up long enough to read before it starts by itself
     let known = false; try { known = !!localStorage.getItem("hundred-days-hard.repHow"); localStorage.setItem("hundred-days-hard.repHow", "1"); } catch (x) { /* ignore */ }
@@ -16019,7 +16183,7 @@ window.SND = (function () {
     const x = rep; if (!x || x.ph !== "ready" || x.on) return;
     if (x.net && !x.set) { x.on = true; if (window.MOVE && window.MOVE.ask && x.kind !== "push") Promise.resolve(window.MOVE.ask()).catch(() => 0); clearInterval(x.tick); x.tick = setInterval(() => { if (rep !== x || x.ph !== "ready" || !pnSet()) return; clearInterval(x.tick); x.set = true; x.on = false; repStart(); }, 100); pnSet(); repDraw(); return; }
     x.on = true; if (back) { Promise.resolve(window.MOVE.ask ? window.MOVE.ask() : true).catch(() => false).then((ok) => { if (rep !== x) return; if (ok) hipsOn(); else { x.on = false; repStart(); } }); return; }
-    if (x.hold) { x.left = x.in = x.net ? 3 : 5; x.from = x.net ? x.net - 3000 : Date.now(); repAwake(true); clearInterval(x.tick); x.tick = setInterval(repTime, 100); feel("count"); repDraw(); return; }
+    if (x.hold) { x.left = x.in = x.net ? 3 : 5; x.from = x.net ? x.net - 3000 : Date.now(); repAwake(true); holdSense(); clearInterval(x.tick); x.tick = setInterval(repTime, 100); feel("count"); repDraw(); return; }
     const M = x.kind === "push" ? null : window.MOVE; if (x.test) testOff(); Promise.resolve(M && M.ask ? M.ask() : true).catch(() => false).then((ok) => { if (rep !== x || x.ph !== "ready") return; if (ok || x.kind !== "jump") moveOn(); else repUnfelt(); }); // the phone said no: a tap on the screen counts each one
   }
   // A jump can only be felt, so without readings there's nothing to count: its page says what to do about it
@@ -16051,7 +16215,7 @@ window.SND = (function () {
     const g = rep.g, G = Math.hypot(gx, gy, gz) || 1, u = [gx / G, gy / G, gz / G];
     if (!g || u[0] * g[0] + u[1] * g[1] + u[2] * g[2] < 0.997 || Math.hypot(ax, ay, az) > 1.6) { rep.stir = Date.now(); rep.g = u; } // still = within 4 degrees and no push
     rep.gy = u[1]; rep.gz = u[2]; rep.felt = true;
-    if (rep.ph === "count" && rep.move && t >= rep.t0) rep.move(t, gx, gy, gz, ax, ay, az); // one from before "go" that arrives late isn't part of the set
+    if ((rep.ph === "count" || (rep.hf && rep.ph !== "ready")) && rep.move && t >= rep.t0) rep.move(t, gx, gy, gz, ax, ay, az); // one from before "go" that arrives late isn't part of the set
   }
   function moveTick() {
     const now = Date.now(); if (!rep) return;
@@ -16065,7 +16229,7 @@ window.SND = (function () {
       const left = 3 - Math.floor((now - rep.from) / 1000);
       if (left > 0) { if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); } return; }
       if (rep.kind === "jump" && !rep.felt) { repUnfelt(); return; }
-      rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : window.MOVE.sense(rep.kind, { rep: (t, x) => repHit(t, x), depth: repDepth, note: repNote });
+      rep.from = 0; rep.ph = "count"; rep.t0 = now; rep.tap = !rep.felt; if (!rep.tap) rep.move = rep.kind === "jump" ? window.MOVE.jump({ jump: repJump }) : hfSense();
       feel("go"); repDraw(); return;
     }
     if (rep.hf) { hfTick(now); return; }
@@ -16084,6 +16248,7 @@ window.SND = (function () {
   }
   function repNote(what) {
     if (!rep || rep.ph !== "count" || !rep.n || rep.lim) return; // against the clock, only the clock ends it
+    if (rep.hf && what === "still") return; // the bar knows
     if (what === "still") rep.still = Date.now(); else if (what === "away") { repWobble(); if (rep.n) repDone(); }
   }
   // Putting the phone away can look like one more: a last one just before it, much shorter or shallower than the others, goes
@@ -16100,6 +16265,12 @@ window.SND = (function () {
     if (p > 0.6 && !rep.n && rep.gy != null) rep.lean = rep.gy;
     if (!rep.raf) rep.raf = requestAnimationFrame(() => { if (!rep) return; rep.raf = 0; const b = document.querySelector("#rep .rep-nx"); if (b) { b.style.transitionDuration = rep.mx ? "60ms" : "240ms"; b.style.transform = "scaleX(" + Math.min(1, rep.mx).toFixed(3) + ")"; } });
   }
+  // A hold with the phone lying in front of you (v1.35): picked up, it's over, without a tap. One that's leaning on something never lay flat, and takes its tap
+  function holdSense() { if (rep.party || rep.test || rep.hips || !canCount) return; rep.sens = true; rep.flat = -1; rep.lain = false; try { bridge.repStart(); } catch (e) { rep.sens = false; } }
+  function holdUp(now) {
+    if (!rep.sens) return false; if (rep.flat === 1) { rep.lain = true; rep.up = 0; } if (rep.flat !== 0 || !rep.lain) return false; if (!rep.up) rep.up = rep.tilt || now; if (now - rep.up < 350) return false;
+    rep.n = Math.max(0, Math.floor((rep.up - rep.t0) / 1000) - 1); repDone(); return true; // the second it took to reach for it isn't part of it
+  }
   // A hold: a band a second (every 5 s past a minute, every 10 past five)
   function repTime() {
     if (!rep) return;
@@ -16109,6 +16280,7 @@ window.SND = (function () {
       if (left > 0) { if (left !== rep.left) { rep.left = left; feel("count"); repDraw(); } return; }
       rep.ph = "count"; rep.t0 = rep.from + rep.in * 1000; rep.from = 0; feel("go"); repDraw();
     }
+    if (rep.ph === "count" && holdUp(now)) return;
     const n = Math.floor((now - rep.t0) / 1000);
     if (rep.ph !== "count" || n === rep.n) return;
     rep.n = n; if (n >= 3599) { repDone(); return; } // an hour: it was forgotten
@@ -16417,7 +16589,7 @@ window.SND = (function () {
       // A tap while the last celebration runs skips it, and presses nothing
       o.addEventListener("click", (ev) => { if (rep && (rep.ph === "done" || (rep.hf && rep.hf.show)) && rep.fxEnd) { ev.stopPropagation(); ev.preventDefault(); rep.fxEnd(); } }, true);
       // A chest that brushes the screen mustn't press a button
-      o.addEventListener("click", (ev) => { if (rep && ((rep.ph === "count" && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) || (rep.hf && rep.ph !== "ready" && (rep.near || Date.now() - (rep.nearOff || 0) < 900)))) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+      o.addEventListener("click", (ev) => { if (rep && ((rep.ph === "count" && !rep.hold && (rep.near || Date.now() - (rep.at[rep.at.length - 1] || 0) < 350)) || (rep.hf && rep.ph !== "ready" && (rep.near || Date.now() - (rep.nearOff || 0) < 900)))) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     }
     o.className = "repx ph-" + rep.ph + (rep.ph !== "ready" && isBest() && !rep.party ? " gold" : "") + (o.classList.contains("fx") ? " fx" : "") + (rep.party ? " pty" + (rep.ph === "ready" && !rep.from ? " pass" : "") : "") + (o.classList.contains("flip") && rep.n ? " flip" : "") + (rep.hf ? " hf" : "") + (rep.ed != null ? " ed" : "");
     o.style.cssText = rep.party ? pVars(rep.c) : "";
@@ -16435,7 +16607,7 @@ window.SND = (function () {
       main = '<div class="rep-how"><h2>Where does the phone go?</h2>' + (rep.best ? "<p>Best <b>" + repShow(rep.best) + "</b></p>" : "") + "</div>";
       foot = '<div class="rep-pick">' + [["back", "hips", "On your back", "Feels your hips drop"], ["", "plank", "In front of you", "Shows the time"]].map(([w, p, n, t]) => '<button data-action="rep-start" data-w="' + w + '">' + repPic(p, true) + "<b>" + n + "</b><span>" + t + "</span></button>").join("") + '</div><button class="rep-no" data-action="rep-type">Type it in</button>';
     } else if (P === "ready" && !rep.from && (rep.mv || H)) {
-      const T = { push: ["Lay it under your nose", "Tap the screen on each rep." + (rep.hf ? " " + hfHow() : "")], squat: ["Hold it to your chest", "Stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", "Stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "3 jumps, highest counts."] }[rep.kind];
+      const T = { push: ["Lay it under your nose", "Tap the screen on each rep." + (rep.hf ? " " + hfHow() : "")], squat: ["Hold it to your chest", rep.hf ? hfHow() : "Stops when you do."], situp: rep.on ? ["Lie down", ""] : ["Phone on your chest", rep.hf ? hfHow() : "Stops when you do."], plank: ["Put it where you can see it", "Tap anywhere to stop."], jump: ["Hold it to your chest", "3 jumps, highest counts."] }[rep.kind];
       main = '<div class="rep-how">' + repPic(rep.kind) + "<h2>" + T[0] + "</h2>" + (rep.on ? "" : rep.unfelt ? "<p>" + NO_FEEL + "</p>" : bestHTML() + "<p>" + T[1] + "</p>") + "</div>";
       foot = rep.on ? "" : '<button class="rep-k" data-action="rep-start">Start</button>' + (rep.quick && !rep.n && rep.kind !== "jump" ? '<button class="rep-no" data-action="rep-type">Type it in</button>' : "");
     } else if (P === "ready" && !rep.from) {
@@ -16454,7 +16626,7 @@ window.SND = (function () {
       } else foot = '<div class="rep-two"><button class="rep-k dk" data-action="rep-step" data-d="-1" aria-label="One less">' + WL_IC.minus + '</button><button class="rep-k dk" data-action="rep-step" data-d="1" aria-label="One more">' + WL_IC.plus + '</button></div><button class="rep-k" data-action="rep-save"' + (rep.n ? "" : " disabled") + ">Save " + repTxt(rep) + "</button>" + (rep.typed && !canKind(rep.kind) ? "" : '<button class="rep-no" data-action="rep-go">' + (rep.typed ? (H ? "Use timer" : "Count instead") : H || rep.kind === "jump" ? "Start over" : "Keep counting") + "</button>");
     }
     // While a hold runs, a tap anywhere stops it
-    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.test ? testTop() : rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick ? "" : "<small>" + (rep.hf ? hfName() : "Set " + rep.set) + "</small>")) + "</span>" + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+    o.querySelector(".rep-top").innerHTML = "<span>" + (rep.test ? testTop() : rep.party ? (rep.ph === "ready" && !rep.from ? "" : esc(rep.name)) + (party.rounds > 1 ? "<small>Round " + (rep.r + 1) + "</small>" : "") : esc(rep.name) + (rep.quick && !(rep.hf && rep.ph !== "ready") ? "" : "<small>" + (rep.hf ? hfName() : "Set " + rep.set) + "</small>")) + "</span>" + '<button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     o.querySelector(".rep-in").innerHTML = '<div class="rep-room"' + (H && P === "count" ? ' data-action="rep-done"' : "") + ">" + stack + '<div class="rep-mark">' + mark + '</div><div class="rep-main">' + main + '<div class="rep-won num">' + (P === "ready" ? "" : repWon()) + "</div></div>" + (rep.party && P === "count" ? '<div class="p-tabs" aria-hidden="true">' + pLines(true) + "</div>" : "") + '<div class="rep-foot">' + foot + "</div></div>";
     if (rep.party) { repInk(); pFit(o); } if (rep.test) testRest(o); if (rep.hf && P === "count") hfBar();
     if (P === "ready" && !rep.warm && (rep.best || rep.party)) { rep.warm = true; const x = rep; setTimeout(() => { if (rep !== x) return; fxDo("warm"); if (x.kind !== "jump") setTimeout(() => { if (rep === x) fxNext(repShow(x.best + 1)); }, 200); }, reduceMotion ? 0 : 450); } // while its page is up, once it has grown open: the first ones take a phone a moment to make ready
@@ -16481,7 +16653,7 @@ window.SND = (function () {
     skin.animate(open ? [{ opacity: 1 }, { opacity: 0, offset: 0.55 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], how);
     x.onfinish = () => (open ? skin : o).remove();
   }
-  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
+  function repQuiet() { if (!rep) return; clearInterval(rep.tick); rep.touch = rep.near = false; if (rep.mv || rep.hips) { rep.move = null; rep.heard = false; try { window.MOVE.stop(); } catch (e) { /* ignore */ } } if (rep.sens) { rep.sens = false; try { bridge.repStop(); } catch (e) { /* ignore */ } } if (rep.hold || rep.mv) { repAwake(false); return; } try { bridge.repStop(); } catch (e) { /* ignore */ } }
   function repDone() {
     if (!rep) return; if (rep.hf) { hfEnd("hand"); return; } const from = repNow() / repTo(); repQuiet(); if (rep.test) { testDone(); return; } if (!rep.n) { repClose(); return; }
     if (rep.fx) fxEnd(); if (rep.party) { const x = rep; x.count = x.n; feel("done"); pMoveUp(partyDone(x)); repClose(true); return; } // the standings first: the turn shrinks into its band where that still is
@@ -16491,12 +16663,13 @@ window.SND = (function () {
   }
   // Closed without saving: it says so, and Undo saves it after all
   function repClose(quiet) {
-    const x = rep; if (!x) return; if (x.hf && !quiet && x.ph !== "ready") { hfStop(); return; } if (!x.party) repForget();
+    const x = rep; if (!x) return; if (x.hf && !quiet && x.ph !== "ready") { hfStop(); return; } if (!x.party) repForget(); const keep = !quiet && x.ph === "done" && x.n > 0 && !x.typed && !x.party && !x.test;
     repQuiet(); repShowOff(); fxCut(); try { if (window.FX && window.FX.off && !x.party) window.FX.off(); } catch (e) { /* ignore */ } rep = null;
     if (x.test) { repGrow(null, false, null, x); if (!quiet) testClose(); return; }
     if (x.party) { if (x.net) pnDrop(); repGrow(document.querySelector(quiet && x.n ? "#party .ps-p.now" : "#party .ps-n, #party .rep-k"), false, null, x); return; } // back to the standings (into their own band)
     repGrow(x.quick ? nowTab : sheet.querySelector('.iso-btn[data-id="' + x.id + '"]'), false);
-    if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
+    if (keep) repKeep(x); else if (!quiet && x.n > 0) toast(repTxt(x) + " not saved", () => repKeep(x));
+    if (x.qe && x.kept) hfBye(x);
     if (sheet.hidden) afterSheet();
   }
   function repSave() { if (!rep || !rep.n) return; const x = rep; repKeep(x); repClose(true); }
@@ -16540,20 +16713,40 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     return Math.max(8000, Math.min(20000, Math.round(3500 + 2.2 * m)));
   }
   const hfNew = (e, k) => ({ k, last: null, from: "", to: 0, len: 0, bar: 0, W: 0, slow: 1, seen: 0, dn: 0, held: false, gold: {}, nd: [], touched: 0, was: hfWas(e, k), an: [] });
+  // On the fly (v1.35) it goes on the same way, from set to set without a touch. Those sets have a list of their own (qe), only as long as the ones done:
+  // each is in the day as it ends, there's always one more to come, and nothing has to be saved
+  const hfRest = (x) => (x.kind === "situp" ? 60 : HF_REST);
+  const hfX = (x) => x.qe || findEx(x.id), hfCan = (k) => (k === "push" || k === "squat" || k === "situp") && canKind(k);
+  function hfQuick(x) {
+    const l = kindDays(x.kind).filter((o) => o.d < todayISO() && o.quick.length).pop(), free = [{ w: 0, r: 0, done: false }];
+    x.qe = { id: "", name: x.name, unit: S().unit, last: l ? l.quick.map((y) => ({ w: 0, r: y.n })) : [], setList: free }; x.k = 0; x.real0 = x.real; x.best0 = x.best; x.hf = hfNew(x.qe, 0);
+  }
+  // The set that's just ended, into its day (again, when one more push-up made it longer)
+  function hfKeep(x, k, n, at) {
+    const l = x.qe.setList, y = l[k], auto = x.tap || at == null ? {} : { auto: true }; delete y.done; y.r = n; if (at) y.t = Math.floor(at / 1000);
+    const o = y.id && quickOf(state.days[y.d] || {}, x.kind).find((q) => q.id === y.id); if (o) { o.n = n; if (!auto.auto) delete o.auto; } else { y.id = uid(); y.d = todayISO(); quickAdd(y.d, x.kind, Object.assign({ id: y.id, n, at: at || Date.now() }, auto)); }
+    save(y.d); if (l.every(isDone)) l.push({ w: 0, r: 0, done: false }); x.kept = true; return y;
+  }
+  // Away from the counter: what it came to, and Undo takes all of it out again
+  function hfBye(x) {
+    const l = x.qe.setList.filter(isDone), d = l.length && l[l.length - 1].d; if (!l.length) return; const sum = l.reduce((a, y) => a + y.r, 0), top = Math.max(...l.map((y) => y.r)); render(true); goalSet(KIND[x.kind].name, d + "|" + x.kind, 900);
+    toast(l.length > 1 ? l.length + " sets, " + kindN(x.kind, sum) : x.real0 > 0 && top > x.real0 ? "New best: " + kindN(x.kind, top) : kindN(x.kind, top) + (x.hf.say ? ". " + x.hf.say : ""), () => { l.forEach((y) => quickDel(y.d, y.id)); x.real = x.real0; trackSet(x, x.best0); });
+  }
   const hfWarm = (x) => !!x && x.kind === "warm";
   // What that set was last time: only if there was one
   function hfWas(e, k) { const l = ensureSets(e), was = lastSetsOf(e).filter((x) => !hfWarm(x)); if (hfWarm(l[k])) return 0; const x = was[l.slice(0, k < 0 ? l.length : k).filter((y) => !hfWarm(y)).length]; return x ? Math.round(+x.r || 0) : 0; }
   function hfName(at) {
-    const e = findEx(rep.id), l = e ? ensureSets(e) : [], k = at == null ? rep.k : at, x = l[k], n = l.filter((y) => !hfWarm(y)).length, w = x ? +x.w || 0 : 0;
-    return (!x ? "Set " + (n + 1) : hfWarm(x) ? "Warm-up" : "Set " + l.slice(0, k + 1).filter((y) => !hfWarm(y)).length + " of " + n) + (w > 0 ? ", +" + fmtW(w) + " " + e.unit : "");
+    const e = hfX(rep), l = e ? ensureSets(e) : [], k = at == null ? rep.k : at, x = l[k], n = l.filter((y) => !hfWarm(y)).length, w = x ? +x.w || 0 : 0;
+    return (!x ? "Set " + (n + 1) : hfWarm(x) ? "Warm-up" : "Set " + l.slice(0, k + 1).filter((y) => !hfWarm(y)).length + (rep.qe ? "" : " of " + n)) + (w > 0 ? ", +" + fmtW(w) + " " + e.unit : "");
   }
-  function hfHow() { const e = findEx(rep.id), n = e ? ensureSets(e).filter((x) => !isDone(x)).length : 0; return n > 1 ? "Leave it there for " + (n === 2 ? "both" : "all " + n) + " sets. Rest starts when you stop." : "Logged when you stop."; }
+  function hfHow() { if (rep.qe || rep.mv && rep.kind !== "push") return (rep.mv ? "" : "Leave it there. ") + "Rest starts when you stop."; const e = hfX(rep), n = e ? ensureSets(e).filter((x) => !isDone(x)).length : 0; return n > 1 ? "Leave it there for " + (n === 2 ? "both" : "all " + n) + " sets. Rest starts when you stop." : "Logged when you stop."; }
   function hfNext(e, k) { const l = ensureSets(e), i = l.findIndex((x, j) => j > k && !isDone(x)); return i >= 0 ? i : l.findIndex((x) => !isDone(x)); }
   // ---- a push-up, as the counter hears it
   // Whoever lowers themselves onto the phone and lies there isn't doing one (3 s over it, or three times as long as theirs
   // take), nor is a shadow that falls on a phone that has seen every one so far, or that's nothing like as deep as theirs
   function hfHit(t, how, dip, high, ms) { // dip: how much darker it got (log), high: from how much brighter than it is with them there, ms: for how long
     const x = rep, h = x && x.hf; if (!h || x.ph === "ready") return false;
+    if (how === "move") { if (x.ph === "count") { hfRep(t, dip); return; } const p = h.maybe; h.maybe = p ? 0 : t; if (!p) return; if (h.last && p - h.last.out < HF_GRACE) { hfAgain(p); hfRep(t); } else hfSet([p, t]); return; } // in the rest it only says so once it has heard two alike, and then says both
     if (how !== "touch") { const d = how === "near" ? x.nearOff - x.nearAt : ms, l = h.nd.slice(-7).sort((a, b) => a - b); if (d > Math.max(how === "near" ? HF_LYING : 1.5 * HF_LYING, l.length > 2 ? 3 * l[l.length >> 1] : 0)) return false; h.nd.push(d); }
     // By the light: about as deep as theirs, and from no brighter than it is with them over the phone. Later than 3 s after
     // the last one it has to be both, whatever the phone goes by
@@ -16564,35 +16757,36 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (how === "light") { const p = h.maybe; h.maybe = t; if (!p || t - p > h.W) return; h.maybe = 0; hfSet([p, t]); return; } // by its light alone a phone could still take someone for one: it takes two
     hfSet([t]);
   }
-  function hfRep(t) {
-    const x = rep, h = x.hf, n = x.n; repHit(t); if (rep !== x || x.n === n) return;
+  function hfRep(t, info) {
+    const x = rep, h = x.hf, n = x.n; repHit(t, info); if (rep !== x || x.n === n) return;
     h.W = Math.round(hfWait(x.at) * h.slow); const was = n ? Math.max(0, h.bar) : -1; h.bar = h.W; h.seen = t; h.dn = 0; h.hold = false; h.touched = x.byTouch ? h.touched + 1 : 0; hfBar(was < 0 ? 1 : was / (h.pw || h.W)); h.pw = h.W;
   }
   // One more just after the bar ran out: that was the same set, and they're somebody who stops for longer
   function hfAgain(t) {
     const x = rep, h = x.hf, L = h.last; hfQuit(); h.slow = Math.min(2, h.slow * Math.max(1.25, (t - L.at[L.at.length - 1]) / (h.W || 8000)));
-    Object.assign(x, { ph: "count", k: L.k, n: L.n, at: L.at.slice(), best: L.best, beat: L.n > L.best && L.best > 0, up: 0, hint: false }); trackUp(x, L.best, L.real, 0); h.from = L.from; h.was = L.was; delete h.gold[L.k];
+    Object.assign(x, { ph: "count", k: L.k, n: L.n, at: L.at.slice(), best: L.best, beat: L.n > L.best && L.best > 0, up: 0, hint: false }); if (x.info) x.info = []; trackUp(x, L.best, L.real, 0); h.from = L.from; h.was = L.was; delete h.gold[L.k];
     if (x.sense) x.sense.play(t, 600); repDraw(); hfRep(t);
   }
   // The next set, begun by its first push-up, on time or early
   function hfSet(at) {
-    const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } hfQuit();
-    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: trackBest(x, bestOf(e)), beat: false, up: 0, hint: false }); h.was = hfWas(e, h.k); x.last = h.was;
+    const x = rep, h = x.hf, e = hfX(x); if (!e) { repClose(true); return; } hfQuit();
+    h.from = x.ph; h.slow = 1; h.rested = h.last ? Math.round((at[0] - h.last.at[h.last.at.length - 1]) / 1000) - 2 : 0; Object.assign(x, { ph: "count", k: h.k, n: 0, at: [], best: trackBest(x, bestOf(e)), beat: false, up: 0, hint: false }); if (x.info) x.info = []; h.was = hfWas(e, h.k); x.last = h.was;
     if (x.sense) x.sense.play(at[0], 900); repDraw(); at.forEach(hfRep); if (x.best) setTimeout(() => { if (rep === x && x.ph === "count") fxNext(repShow(x.best + 1)); }, 300);
   }
   // Something brushed past it: back to the rest as it was, or to "Go" in the first set
-  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { x.t0 = Date.now(); repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; hfDraw(); }
+  function hfBackTo() { const x = rep, h = x.hf; repForget(); x.n = 0; x.at = []; x.up = 0; if (!h.from) { x.t0 = Date.now(); repDraw(); return; } x.ph = h.from === "end" ? "end" : Date.now() >= h.to ? "go" : "rest"; h.from = ""; if (x.mv && x.move && x.kind !== "push") x.move.rest(true); hfDraw(); }
   // ---- the set is over: the bar ran out ("bar"), a hand ("hand"), or the app was left ("away")
   function hfEnd(how) {
-    const x = rep, h = x.hf, e = findEx(x.id); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
+    const x = rep, h = x.hf, e = hfX(x); if (!e) { repClose(true); return; } if (!x.n) { if (h.from) hfBackTo(); else repClose(true); return; }
     if (x.n === 1 && (h.from || (how === "bar" && Math.max(h.was, x.best) > 3))) { hfBackTo(); return; } // one, then nothing for so long, isn't a set; nor is one out of a rest: a hand on its way to the phone, somebody getting up
+    if (x.n < 3 && h.from && x.mv && !x.tap && x.kind !== "push" && h.last && h.last.n > 5) { hfBackTo(); return; } // (held to you, two aren't either)
     const gold = isBest(), at = x.at[x.at.length - 1] || Date.now(), from = h.from; if (x.fx) fxEnd();
     if (x.k < 0 || !ensureSets(e)[x.k]) { ensureSets(e).push({ ...nextSet(e), done: false }); x.k = ensureSets(e).length - 1; }
-    const s = ensureSets(e)[x.k]; s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
-    zeroAsked.add(e.id); tickSet(e, x.k, true, at); repForget();
+    let s = ensureSets(e)[x.k]; if (x.qe) { if (!gold) { x.past = null; h.say = repGood(x, x.n); } s = hfKeep(x, x.k, x.n, at); repForget(); } else { s.r = x.n; if (x.tap) delete s.auto; else s.auto = x.n; if (from && h.rested > 0) s.rest = Math.abs(h.rested - h.len) < 13 ? h.len : h.rested; if (isDone(s)) s.done = false; if (np && np.t === "set") np = null; delete curSet[e.id];
+    zeroAsked.add(e.id); tickSet(e, x.k, true, at); repForget(); }
     h.last = { k: x.k, n: x.n, at: x.at, best: x.best, real: x.real, was: h.was, from, out: Date.now() }; trackUp(x, x.best, x.real, x.n); if (gold) h.gold[x.k] = 1; else delete h.gold[x.k];
-    h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || HF_REST) / 10)) : restFor(e) || HF_REST; h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
-    x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (how === "hand") feel("done"); if (document.hidden) return;
+    h.k = hfNext(e, x.k); h.len = hfWarm(s) ? Math.max(30, 5 * Math.round((restFor(e) || hfRest(x)) / 10)) : restFor(e) || hfRest(x); h.to = Math.floor(at / 1000) * 1000 + h.len * 1000; h.from = ""; h.maybe = h.T0 = 0; h.in = Date.now();
+    x.ph = h.k < 0 ? "end" : "rest"; x.n = 0; x.at = []; x.up = 0; if (x.mv && x.kind !== "push") { x.dp = x.mx = 0; if (x.move) x.move.rest(true); } if (how === "hand" || (x.mv && x.kind !== "push")) feel("done"); /* held to you, you feel that it's over */ if (document.hidden) return;
     // A new best gets its celebration there and then, over the first seconds of the rest
     if (gold) { const r = fxOk() ? fxDo("finale", { over: h.last.n - h.last.best, text: String(h.last.n), color: GOLD, calm: !!x.sense && x.sense.needsLight() }) : null; tone("best", r && r.ms > 3500 ? 3060 : 600); if (r) { h.show = true; if (x.sense) x.sense.play(Date.now(), r.ms); if (x.flat !== 1) fxGlare(fxHost(), r); fxShow(r, () => { h.show = false; hfDraw("in"); }); return; } }
     hfDraw("in");
@@ -16601,32 +16795,34 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // Stop, × or Back: everything's in the log already, and the rest goes on there
   function hfStop() {
     const x = rep, h = x.hf; if (x.ph === "count" && x.n === 1 && h.from) hfBackTo(); const rest = x.ph === "rest"; if (x.ph === "count" && x.n) { hfEnd("hand"); return; }
-    hfQuit(); repClose(true); if (rest && wRest) { wRest.need = Math.max(1, Math.round((h.to - wRest.at) / 1000)); clearTimeout(restT); restT = setTimeout(restReady, Math.max(0, h.to - Date.now())); }
+    hfQuit(); repClose(true); if (x.qe) return; if (rest && wRest) { wRest.need = Math.max(1, Math.round((h.to - wRest.at) / 1000)); clearTimeout(restT); restT = setTimeout(restReady, Math.max(0, h.to - Date.now())); }
     if (!sheet.hidden && !sheetMode) drawWorkout();
   }
   function hfMore() { const h = rep && rep.hf, now = Date.now(); if (!h || h.k < 0) return; const left = Math.max(0, h.to - now); h.to = now + left + 15000; h.len = left ? h.len + 15 : 15; if (rep.ph === "go") { rep.ph = "rest"; hfDraw(); return; } h.act = null; hfLevel(); hfSec(Math.ceil((h.to - now) / 1000)); }
   // It miscounted: − and + on the set just logged, there while the phone's in your hand
   function hfFix(d) {
-    const x = rep, h = x.hf, L = h.last, e = findEx(x.id), s = e && L && ensureSets(e)[L.k]; if (!s) return; L.n = Math.max(1, Math.min(999, L.n + d)); while (L.at.length > L.n) L.at.pop(); s.r = L.n; delete s.auto; trackUp(x, L.best, L.real, L.n); if (L.n > L.best && L.best > 0) h.gold[L.k] = 1; else delete h.gold[L.k];
-    syncEx(e); save(viewDate); document.querySelectorAll("#rep .hf-n").forEach((b) => (b.textContent = repTxt({ n: L.n }))); const o = document.getElementById("rep"); if (o) o.querySelector(".hf-bs").innerHTML = hfBlocks(e); if (x.ph === "end") hfSum(false);
+    const x = rep, h = x.hf, L = h.last, e = hfX(x), s = e && L && ensureSets(e)[L.k]; if (!s) return; L.n = Math.max(1, Math.min(999, L.n + d)); if (x.qe) hfKeep(x, L.k, L.n); while (L.at.length > L.n) L.at.pop(); s.r = L.n; delete s.auto; trackUp(x, L.best, L.real, L.n); if (L.n > L.best && L.best > 0) h.gold[L.k] = 1; else delete h.gold[L.k];
+    if (!x.qe) { syncEx(e); save(viewDate); } document.querySelectorAll("#rep .hf-n").forEach((b) => (b.textContent = repTxt({ n: L.n }))); document.querySelectorAll("#rep .hf-l").forEach((b) => (b.textContent = hfLast(L))); const o = document.getElementById("rep"); if (o) o.querySelector(".hf-bs").innerHTML = hfBlocks(e); if (x.ph === "end") hfSum(false);
   }
   const hfQuit = () => { const x = rep, h = x.hf; h.show = false; if (x.fx) fxEnd(); cancelAnimationFrame(h.raf); h.raf = 0; h.an.forEach((a) => a.cancel()); h.an = []; };
   // ---- ten times a second
   function hfTick(now) {
-    const x = rep, h = x.hf, seen = x.read && now - x.read < 3000 ? x.read : now, e = findEx(x.id); if (!e) { repClose(true); return; }
+    const x = rep, h = x.hf, seen = x.read && now - x.read < 3000 ? x.read : now, e = hfX(x); if (!e) { repClose(true); return; }
     if (x.flat === 0) { if (!x.up) x.up = x.tilt || now; if (seen - x.up > 350) { if (x.ph === "count") { repLifted(x.up); return; } hfHold(true); } } else { x.up = 0; if (x.flat === 1) hfHold(false); }
     if (x.ph === "count") {
-      if (!x.n) { h.seen = seen; if (!x.hint && !h.from && now - x.t0 > 12000 && !x.told) { x.told = x.hint = true; repDraw(); } if (now - x.t0 > 180000) repClose(true); return; }
-      const down = x.near || (!!x.sense && x.sense.down()); if (!down) h.dn = 0; else if (!h.dn) h.dn = seen;
+      if (!x.n) { h.seen = seen; if (!x.hint && !h.from && now - x.t0 > 12000 && !x.told && (!x.mv || x.tap)) { x.told = x.hint = true; repDraw(); } if (now - x.t0 > 180000) repClose(true); return; }
+      const down = x.near || (!!x.sense && x.sense.down()) || (!!x.move && x.dp > 0.2); if (!down) h.dn = 0; else if (!h.dn) h.dn = seen;
       const hold = down && seen - h.dn < HF_LYING, dt = Math.max(0, seen - h.seen); h.seen = seen; if (!hold) h.bar -= dt; if (hold !== h.hold) { h.hold = hold; hfBar(); } else if (reduceMotion) hfBar();
       if (h.bar <= 0) hfEnd("bar"); return;
     }
     if (h.show) return; const l = ensureSets(e); if (h.k >= 0 && (!l[h.k] || isDone(l[h.k]))) { h.k = hfNext(e, h.k); if (h.k < 0) x.ph = "end"; hfDraw(); return; } // logged on the lock screen meanwhile
-    if (x.ph === "end") { if (now - h.last.out > 300000) repClose(true); return; }
-    const over = now - h.to, left = Math.ceil(-over / 1000);
+    if (x.ph === "end") { if (now - h.last.out > (x.laid && x.flat === 1 ? 9000 : 300000)) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); } return; }
+    const over = now - h.to, left = Math.ceil(-over / 1000); if (x.qe && h.held && over > 90000) { repClose(true); return; } // in the hand, and done with it
     if (x.ph === "rest") { if (over >= 0) { x.ph = "go"; h.calm = over > 3000; if (over > 15 * 60000) { repClose(true); if (!sheet.hidden && !sheetMode) drawWorkout(); return; } hfGo(); } else if (left !== h.sec) hfSec(left); }
-    else if (over > 600000) repClose(true); else if (over > 20000 && !h.calm) { h.calm = true; const s = document.querySelector("#rep .hf-sky"); if (s) s.classList.remove("lit"); } // nobody came: it stops shining, and waits
+    else if (over > (x.qe ? 300000 : 600000)) repClose(true); else if (over > 20000 && !h.calm) { h.calm = true; const s = document.querySelector("#rep .hf-sky"); if (s) s.classList.remove("lit"); } // nobody came: it stops shining, and waits
   }
+  const hfLast = (L) => (rep.hf.gold[L.k] ? "New best" : hfName(L.k).replace(/( of |, ).*$/, "")); // the set just done
+  const hfSense = () => window.MOVE.sense(rep.kind, { rep: (t, i) => (rep.hf ? hfHit(t, "move", i) : repHit(t, i)), depth: repDepth, note: repNote });
   function hfHold(on) { const h = rep.hf; if (h.held === on) return; h.held = on; const o = document.getElementById("rep"); if (o) o.classList.toggle("held", on); }
   // ---- the pause bar. was: how much was left when this push-up knocked it up (0 to 1)
   function hfBar(was) {
@@ -16641,8 +16837,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // The numbers fill the screen and are painted long, as on a road, because the phone lies flat and is looked at from low
   // down: from two metres away they stand up. The light comes up from the floor, and when it's at the top you're rested
   function hfNum(t) {
-    const W = 1000, gap = 26, s = [...t].map((c) => (c === ":" ? 0.3 : 1)), u = (W - gap * (t.length - 1)) / s.reduce((a, b) => a + b, 0); let x = 0;
-    return [...t].map((c, i) => { const w = s[i] * u, at = x; x += w + gap; if (c === ":") return [600, 1240].map((y) => '<path d="M' + at.toFixed(1) + " " + y + "h" + w.toFixed(1) + 'v150h-' + w.toFixed(1) + 'z"/>').join(""); const g = ROAD[c], gw = c === "1" ? w * 0.64 : w; return '<path transform="translate(' + (at + (w - gw) / 2).toFixed(1) + " 0) scale(" + (gw / g[0]).toFixed(4) + ' 1)" d="' + g[1] + '"/>'; }).join("");
+    const W = 1000, gap = 26, s = [...t].map((c) => (c === ":" || c === "." ? 0.3 : 1)), u = (W - gap * (t.length - 1)) / s.reduce((a, b) => a + b, 0); let x = 0;
+    return [...t].map((c, i) => { const w = s[i] * u, at = x; x += w + gap; if (c === ".") return '<path d="M' + at.toFixed(1) + " 1730h" + w.toFixed(1) + 'v270h-' + w.toFixed(1) + 'z"/>'; if (c === ":") return [600, 1240].map((y) => '<path d="M' + at.toFixed(1) + " " + y + "h" + w.toFixed(1) + 'v150h-' + w.toFixed(1) + 'z"/>').join(""); const g = ROAD[c], gw = c === "1" ? w * 0.64 : w; return '<path transform="translate(' + (at + (w - gw) / 2).toFixed(1) + " 0) scale(" + (gw / g[0]).toFixed(4) + ' 1)" d="' + g[1] + '"/>'; }).join("");
   }
   const HF_D = '<svg class="hf-d" viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg>';
   function hfPut(t) { document.querySelectorAll("#rep .hf-d").forEach((s) => (s.innerHTML = hfNum(t))); }
@@ -16650,11 +16846,11 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const h = rep.hf, l = ensureSets(e), top = end && l.length < 5 ? Math.max(...l.map((x, k) => (h.gold[k] && isDone(x) ? +x.r || 0 : 0))) : 0; return l.map((x, k) => { const done = isDone(x), was = done ? 0 : hfWas(e, k); return '<i class="hf-b' + (done ? (h.gold[k] ? " best" : " on") : k === h.k ? " nx" : "") + '"><b class="num">' + (done ? x.r : was || "") + "</b>" + (k === h.k && was && l.length < 5 ? "<small>last time</small>" : top && h.gold[k] && +x.r === top ? "<small>best</small>" : "") + "</i>"; }).join("");
   }
   function hfDraw(how) {
-    const o = document.getElementById("rep"), x = rep, h = x.hf, e = findEx(x.id), P = x.ph; if (!o || !e) return; const old = how === "in" && !reduceMotion ? o.querySelector(".rep-room > .rep-st") : null, end = P === "end", L = h.last; h.sec = null; h.act = null; h.an.forEach((a) => a.cancel()); h.an = [];
+    const o = document.getElementById("rep"), x = rep, h = x.hf, e = hfX(x), P = x.ph; if (!o || !e) return; const old = how === "in" && !reduceMotion ? o.querySelector(".rep-room > .rep-st") : null, end = P === "end", L = h.last; h.sec = null; h.act = null; h.an.forEach((a) => a.cancel()); h.an = [];
     o.className = "repx hf ph-" + P + (h.held ? " held" : "") + (x.flat < 0 ? " hand" : "") + (o.classList.contains("fx") ? " fx" : ""); o.style.cssText = "";
     o.querySelector(".rep-top").innerHTML = "<span>" + (P === "rest" ? "Rest<small>Next: " + hfName(h.k).replace(/^S/, "s").replace(/^W/, "w") + "</small>" : esc(x.name) + "<small>" + (end ? hfDone(e) : hfName(h.k)) + "</small>") + '</span><button class="rep-x" data-action="rep-close" aria-label="Close the counter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
     const key = (d) => '<button class="rep-k dk" data-action="rep-step" data-d="' + d + '" aria-label="' + (d < 0 ? "One less" : "One more") + '">' + (d < 0 ? WL_IC.minus : WL_IC.plus) + "</button>";
-    const foot = '<div class="hf-ft">' + (L ? '<div class="hf-fx">' + key(-1) + '<span><small>' + hfName(L.k).replace(/( of |, ).*$/, "") + '</small><b class="num hf-n">' + repTxt({ n: L.n }) + "</b></span>" + key(1) + "</div>" : "") + (end ? '<button class="rep-k" data-action="hf-stop">Done</button>' : '<div class="rep-two"><button class="rep-k dk" data-action="hf-more">+15 s</button><button class="rep-k dk" data-action="hf-stop">Stop</button></div>') + "</div>";
+    const foot = '<div class="hf-ft">' + (L ? '<div class="hf-fx">' + key(-1) + '<span><small class="hf-l">' + hfLast(L) + '</small><b class="num hf-n">' + repTxt({ n: L.n }) + "</b></span>" + key(1) + "</div>" : "") + (end ? '<button class="rep-k" data-action="hf-stop">Done</button>' : '<div class="rep-two"><button class="rep-k dk" data-action="hf-more">+15 s</button><button class="rep-k dk" data-action="hf-stop">' + (x.qe ? "Done" : "Stop") + "</button></div>") + "</div>";
     o.querySelector(".rep-in").innerHTML = '<div class="hf-room"><div class="hf-lane"><svg class="rep-pic hf-man" aria-hidden="true"><g></g></svg><div class="hf-bs">' + hfBlocks(e, end) + '</div></div><div class="hf-sky"' + (end ? "" : ' role="timer"') + ">" + (end ? '<div class="rep-st"></div>' + HF_D + '<p class="hf-say num"></p>' : HF_D + '<div class="hf-lit"><div>' + HF_D + "</div></div>") + foot + "</div></div>";
     if (end) hfSum(how === "in"); else if (P === "go") { h.calm = Date.now() - h.to > 3000; hfGo(); } else { hfLevel(how === "in"); hfSec(Math.ceil((h.to - Date.now()) / 1000)); }
     if (how === "in") h.in = Date.now(); hfManGo();
@@ -16686,7 +16882,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   // The end: every set on top of the one before, and what they come to together
   function hfSum(play) {
-    const o = document.getElementById("rep"), h = rep.hf, e = findEx(rep.id), st = o.querySelector(".hf-sky .rep-st"), w = workSets(e), l = w.map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = w.map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
+    const o = document.getElementById("rep"), h = rep.hf, e = hfX(rep), st = o.querySelector(".hf-sky .rep-st"), w = workSets(e), l = w.map((x) => Math.round(+x.r || 0)), all = l.reduce((a, b) => a + b, 0), g = w.map((x) => !!h.gold[ensureSets(e).indexOf(x)]), top = Math.max(0, ...l.filter((v, i) => g[i])), was = lastSetsOf(e).filter((x) => !hfWarm(x)).reduce((a, x) => a + (Math.round(+x.r) || 0), 0), N = Math.min(150, all);
     st.style.cssText = "--of:" + N + ";--gap:" + (N > 45 ? 1 : 2) + "px"; st.innerHTML = all > 150 ? "<b>" + "<i></i>".repeat(150) + "</b>" : l.map((n) => '<b style="flex:' + n + '">' + "<i></i>".repeat(n) + "</b>").join("");
     o.classList.toggle("gold", top > 0); o.querySelector(".hf-say").textContent = top ? "In " + hfDone(e) : was && all > was ? all - was + " more than last time" : was === all && was ? "Same as last time" : "In " + hfDone(e); hfPut(String(all));
     if (!play || reduceMotion || !st.animate) return; let sum = 0; hfPut(""); const x = rep, bs = [...st.children];
@@ -16701,7 +16897,9 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     sit: [-110, -7, -110, -7, -105, -36, 14, 24, -52, -44, -56, -44, -15, 3], rise: [-42, -9, -110, -7, -84, -62, 32, 30, -34, -64, -38, -64, 14, 4], bent: [-64, -9, -42, -9, -88, -90, 76, 88, -38, -62, -43, -62, 18, 4],
     up: [-10, -9, 9, -9, 0, -112, 3, 6, 12, -157, 16, -154, 18, 4], hang: [-10, -9, 9, -9, 0, -112, 2, 0, 11, -145, 5, -145, 18, 4], down: [4, -9, 16, -9, -28, -56, 80, 70, 82, -5, 82, -5, 18, 4],
   };
+  const hfPose = () => (rep.kind === "squat" ? "up" : rep.kind === "situp" ? "sit" : "plank");
   function hfPlan(X0, X1) { // what they do when: [from (s), pose, from where, to where]
+    if (rep.kind !== "push") { const T = (rep.hf.to - rep.hf.in) / 1000, l = [[0, hfPose(), X0]]; if (rep.ph === "end") return l.concat([[3, "hang", X0], [6, "up", X0]]); if (rep.kind === "situp") return l.concat([[Math.max(3, T - 4), "sit", X1]]); l.push([1.2, "bent", X0], [6, "up", X0]); if (T > 20) { const far = Math.abs(X1 - X0) / 74; l.push([8, "walk", X0, X1], [8 + far, "up", X1], [12 + far, "hang", X1], [15 + far, "up", X1]); } return l.concat([[Math.max(7, T - 3), "up", X1]]); }
     const h = rep.hf, T = (h.to - h.in) / 1000, end = rep.ph === "end", T0 = h.T0 || (h.T0 = end ? 26 : T), l = [[0, "plank", X0]]; if (T < 16 && !end) return l.concat([[0.6, "flat", X0], [Math.max(1, T - 6), "plank", X1]]);
     const mid = (f, a, b) => Math.max(a, Math.min(b, f * T0)); let t = mid(0.38, 6, 38), x = X0 - 50; l.push([0.6, "flat", X0], [mid(0.13, 1.8, 13), "sit", X0], [mid(0.25, 3.6, 24), "rise", X0], [mid(0.25, 3.6, 24) + 0.9, "bent", X0], [t, "up", x]); if (end) return l.concat([[t + 3, "hang", x], [t + 5.5, "up", x]]);
     const go = (to) => { l.push([t, "walk", x, to]); t += Math.abs(to - x) / 74; x = to; l.push([t, "up", x]); }, Z = X1 + 12; t += 1.4; go(Z); let side = -1;
@@ -16714,9 +16912,9 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const X1 = h.k < 0 ? mid(h.last ? h.last.k : 0) : mid(h.k), X0 = h.last ? mid(h.last.k) : X1, step = (now) => {
       if (rep !== x || !g.isConnected) return; if (!reduceMotion) h.raf = requestAnimationFrame(step); if (now - h.mt < 24) return; const dt = h.mt ? Math.min(0.1, (now - h.mt) / 1000) : 0; h.mt = now;
       if (!h.act) h.act = hfPlan(X0, X1); let t = (Date.now() - h.in) / 1000, a = h.act[0]; for (const q of h.act) if (q[0] <= t) a = q; let name = a[1], X = a[2], k = 8, face = 1;
-      if (reduceMotion) { const L = (h.to - Date.now()) / 1000; [name, X] = x.ph === "end" ? ["up", X0] : L <= 7 ? ["plank", X1] : t < 8 ? ["flat", X0] : ["up", X1]; }
-      else if (x.ph === "go") { const w = (Date.now() - h.to) / 1600; name = "plank"; X = X1; t = w < 3 ? (1 - Math.cos(2 * Math.PI * w)) / 2 : 0; k = 30; } const walk = name === "walk"; if (walk) face = a[3] < a[2] ? -1 : 1;
-      let p = HF_POSE[walk ? "hang" : name].slice(); if (x.ph === "go" && !reduceMotion) p = p.map((v, i) => v + (HF_POSE.low[i] - v) * t);
+      if (reduceMotion) { const L = (h.to - Date.now()) / 1000; [name, X] = x.ph === "end" ? ["up", X0] : x.kind !== "push" ? [hfPose(), X1] : L <= 7 ? ["plank", X1] : t < 8 ? ["flat", X0] : ["up", X1]; }
+      else if (x.ph === "go") { const w = (Date.now() - h.to) / 1600; name = hfPose(); X = X1; t = w < 3 ? (1 - Math.cos(2 * Math.PI * w)) / 2 : 0; k = 30; } const walk = name === "walk"; if (walk) face = a[3] < a[2] ? -1 : 1;
+      let p = HF_POSE[walk ? "hang" : name].slice(); if (x.ph === "go" && !reduceMotion) p = p.map((v, i) => v + (HF_POSE[x.kind === "push" ? "low" : name][i] - v) * t);
       if (walk) { const d = (t - a[0]) * 74, c = d / 92; X = a[2] + face * Math.min(d, Math.abs(a[3] - a[2])); k = 26; [0, 1].forEach((i) => { const f = (c + i / 2) % 1, u = (f - 0.55) / 0.45; p[i * 2] = f < 0.55 ? 25 - 50 * f / 0.55 : -25 + 50 * u; p[i * 2 + 1] = f < 0.55 ? -9 : -9 - 13 * Math.sin(Math.PI * u); p[8 + i * 2] = 8 - (p[i * 2] - 4) * 0.62; }); p[5] = -110 - 2.5 * Math.cos(4 * Math.PI * c); p[6] = 5; }
       if (name === "hang") { const w = Math.sin(t * 34); p[8] += 5 * w; p[10] -= 5 * w; p[9] += 3 * Math.cos(t * 34); k = 24; } else if (name !== "plank" && !reduceMotion) { const b = Math.sin(t * (name === "bent" || name === "flat" ? 3.1 : 2.1)); p[6] += b * (name === "bent" ? 2.6 : 1.1); p[5] += b * (name === "bent" ? 1.5 : 0.6); }
       p = p.map((v, i) => (i < 12 && i % 2 === 0 && i !== 6 ? X + face * v : i === 6 || i === 7 || i === 12 ? face * v : v)); const was = h.q; h.q = was && !reduceMotion ? was.map((v, i) => v + (p[i] - v) * (1 - Math.exp(-dt * k))) : p; if (was && h.q.every((v, i) => Math.abs(v - was[i]) < 0.12) && !reduceMotion) { h.q = was; return; } g.innerHTML = hfBody(h.q, face);
@@ -16726,6 +16924,93 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const n = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1), line = (c, ...p) => '<path class="' + c + '" d="M' + p.map(n).join("L") + '"/>', r = Math.PI / 180, H = [q[4], q[5]], S = [H[0] + 98 * Math.sin(q[6] * r), H[1] - 98 * Math.cos(q[6] * r)], hd = [S[0] + 32 * Math.sin(q[7] * r), S[1] - 32 * Math.cos(q[7] * r) - 2], bone = (a, b, l) => { const d = Math.hypot(a[0] - b[0], a[1] - b[1]) / 2, k = Math.max(0, Math.min(1, (d / l - 0.84) / 0.13)); return l + (d + 0.1 - l) * k; }, leg = (F) => { const l = bone(F, H, 54); return line("lg", F, knee(F, H, l, l, face), H) + line("ft", F, [F[0] + q[12], F[1] + q[13]]); }, arm = (P) => { const l = bone(S, P, 34); return [S, knee(S, P, l, l, face), P]; }; // almost straight is straight
     return line("am", ...arm([q[10], q[11]])) + leg([q[2], q[3]]) + leg([q[0], q[1]]) + line("bd", H, S) + '<circle cx="' + hd[0].toFixed(1) + '" cy="' + hd[1].toFixed(1) + '" r="15"/>' + line("am o", ...arm([q[8], q[9]])) + line("am", ...arm([q[8], q[9]]));
   }
+
+  // ---------- the phone lies on the bench (v1.35) ----------
+  // The owner: "make the workout and sets tracking truly touchless, no touches from when the user sets down the phone to when they pick it up". The counter does
+  // that for what it can count. A lift it can't see, so here the phone being picked up says it's done: with the log open and the phone laid down, the next set
+  // fills the screen, to be read from the bench, or the rest, counting down; picked up after the set, the set is logged as planned, with − and + by the thumb.
+  // Nothing is logged for a phone picked up during the rest, sooner than a set takes, or much later. A tap where it lies says the same as picking it up. Settings, Tracking: Touchless sets
+  const LAY_MIN = 12000, LAY_MAX = 10 * 60000; let lay = null, laySet = null; // laySet: the one the last pick-up logged, { e, k }
+  // Lying somewhere, or in a hand: nobody holds a phone as still as a bench does, however flat. f(t, x, y, z): ms and m/s²; says(lying, since when)
+  function laySense(says) {
+    let g = null, m = 1, b = 0, last = 0, since = 0, on = false; // g: gravity as felt, m: how much it moves, b: how much of the last half second it moved at all (a weight dropped beside it is over sooner)
+    return (t, x, y, z) => {
+      const dt = last ? Math.min(0.3, Math.max(0, t - last) / 1000) : 0; last = t; if (!g) { g = [x, y, z]; return; }
+      const d = Math.hypot(x - g[0], y - g[1], z - g[2]), f = (k) => 1 - Math.exp(-dt / k); [x, y, z].forEach((v, i) => { g[i] += (v - g[i]) * f(0.35); }); m += (d - m) * f(0.6); b += ((d > 0.35 ? 1 : 0) - b) * f(0.5);
+      const flat = g[2] / (Math.hypot(...g) || 1) > (on ? 0.9 : 0.955); if (on ? flat && b < 0.68 : !flat || m > 0.07) { since = 0; return; } if (!since) since = t;
+      if (t - since > (on ? (flat ? 250 : 180) : 900)) { on = !on; const at = since; since = 0; says(on, at); }
+    };
+  }
+  const layCan = () => S().touchless !== false && !!(bridge && bridge.layStart) && !practice; // a practice run is done by hand
+  // Is the log up, with something left to do?
+  const layLog = () => { const w = !sheet.hidden && !sheetMode && !wEdit && !swapD && !rep && !gm && !uv && peekDay(viewDate).workout; return w && !w.saved && sheet.querySelector(".wl5") && !document.hidden ? w : null; };
+  // Listens while the log is up, and only then
+  function layGo() {
+    const on = !!layLog() && layCan(); if (on === !!lay) return; if (!on) { layStop(); return; }
+    lay = { down: false, at: 0, touched: Date.now(), up: false, el: null }; lay.sense = laySense((v, t) => layTurn(v, t)); try { bridge.layStart(); } catch (e) { lay = null; }
+  }
+  function layStop() { if (!lay) return; layHide(); lay = null; try { bridge.layStop(); } catch (e) { /* ignore */ } }
+  window.__lay = (l) => { if (!lay || !Array.isArray(l)) return; const now = Date.now(), off = now - l[l.length - 4]; for (let i = 0; i + 3 < l.length; i += 4) if (lay) lay.sense(l[i] + off, l[i + 1], l[i + 2], l[i + 3]); };
+  // The set that's next, as the lock screen has it
+  const layNext = (w) => liveSets(w)[0] || null;
+  function layTurn(down, t) {
+    const L = lay; if (!L) return; L.down = down; L.at = t;
+    if (down) { laySet = null; const b = document.querySelector(".ly-fix"); if (b) b.remove(); return; }
+    layDone(t);
+  }
+  // The phone's picked up, or touched where it lies: the set it was showing is done, if there was time for one
+  function layDone(t) {
+    const L = lay, was = L.up, x = L.next; layHide(); if (!was || !x || L.ph !== "set") return; const lay0 = t - L.from; if (lay0 < LAY_MIN || lay0 > LAY_MAX) return;
+    const e = findEx(x.e), l = e && ensureSets(e); if (!e || !l) return; fillPlanned(e); const k = l[x.k] && !isDone(l[x.k]) ? x.k : l.findIndex((y) => !isDone(y)); if (k < 0) return;
+    const row = l[k]; wFocus = e.id; wGroup = null; tickSet(e, k, true, t); if (!isDone(row)) return; laySet = { e: e.id, x: row }; setTimeout(layFix, 260); // a lift you've never done asks for its weight first
+  }
+  // Ten times a second would be too often: the log's own clock looks in on it (wlTick(), once a second), and the moment the rest is over has a timer
+  function layTick() {
+    layGo(); const L = lay, w = layLog(); if (!L || !w) return; const now = Date.now(), typing = (np && np.t === "set") || document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (!L.up) { if (L.down && now - L.at > 600 && now - L.touched > 2600 && !typing && !wMenu && !wExMenu && !wConfirmDiscard && !sheet.querySelector(".wl5-ghost")) layShow(w); return; }
+    layDraw(w); if (L.ph === "set" && now - L.from > LAY_MAX / 2) repAwake(false); // nobody's coming: the screen may go dark
+  }
+  const layRest = (w) => (wRest && resting(w) ? { at: wRest.at, need: wRest.need || (wRest.warm ? 45 : 90) } : null); // not known yet, or a warm-up's
+  function layShow(w) {
+    const L = lay, x = layNext(w); if (!x) return; if (layCount(x)) return;
+    const o = document.createElement("div"); o.className = "lay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Next set"); o.innerHTML = '<div class="ly-top"></div><div class="ly-room"></div>';
+    o.addEventListener("click", () => { if (!lay) return; lay.touched = Date.now() + 20000; layDone(Date.now()); }); document.body.appendChild(o); L.el = o; L.up = true; L.ph = L.key = ""; repAwake(true); layDraw(w);
+    if (!reduceMotion) o.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+  }
+  // What the phone can count by itself it counts: the counter opens, and sees that it's lying there already
+  function layCount(x) { const e = findEx(x.e), R = layRest(peekDay(viewDate).workout); if (!e || kindOf(e) !== "push" || !canCount || (R && Date.now() < R.at + R.need * 1000) || !(x.r > 0)) return false; wFocus = e.id; repOpen(e.id, null); if (rep) rep.laid = true; return !!rep; }
+  function layHide() { const L = lay; if (!L || !L.up) return; const o = L.el; L.up = false; L.el = null; clearTimeout(L.t); repAwake(false); if (reduceMotion || !o.animate) { o.remove(); return; } o.style.pointerEvents = "none"; o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, easing: "ease-in", fill: "forwards" }).onfinish = () => o.remove(); }
+  function layDraw(w) {
+    const L = lay, x = layNext(w), now = Date.now(); if (!x) { layHide(); return; } const R = layRest(w), left = R ? Math.ceil((R.at + R.need * 1000 - now) / 1000) : 0, ph = left > 0 ? "rest" : "set", key = ph + x.e + x.k + x.w + "x" + x.r, e = findEx(x.e); if (!e) return;
+    const top = L.el.querySelector(".ly-top"), room = L.el.querySelector(".ly-room"), name = esc(e.name) + "<small>" + x.s.slice(e.name.length + 2).replace(/^s/, "S").replace(/^w/, "W") + "</small>", num = (v, u) => '<div class="ly-n" style="--n:' + [...v].reduce((q, c) => q + (/[:.]/.test(c) ? 0.3 : 1), 0) + '"><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true">' + hfNum(v) + '</svg><b>' + u + "</b></div>";
+    const over = ph === "set" && L.ph === "rest"; if (L.key !== key) { // what's on it changes: the rest is over, or the next one's another
+      const was = L.ph; L.key = key; L.ph = ph; L.next = x; L.sec = null; if (ph === "set") L.from = was === "" ? Math.max(L.at, R ? R.at + R.need * 1000 : 0) : now; L.el.className = "lay ly-" + ph;
+      if (ph === "set") { const w0 = x.w > 0 ? fmtW(x.w) : "", iso = isIso(e.name), r = iso ? fmtSec(x.r) : String(x.r); top.innerHTML = name; room.innerHTML = (w0 ? num(w0, e.unit + (isAssisted(e.name) ? "<br>assist" : isBodyMove(e.name) ? "<br>added" : "")) : "") + num(r, iso ? "hold" : x.r === 1 ? "rep" : "reps"); const B = x.w > 0 && barShot(e, x.w, 480); if (B) room.lastChild.insertAdjacentHTML("beforeend", '<img alt="" src="data:image/png;base64,' + B + '">'); L.el.setAttribute("aria-label", x.s + ", " + x.t); }
+      else { top.innerHTML = "Rest<small>Next: " + esc(e.name) + ", " + esc(x.t) + "</small>"; room.innerHTML = '<div class="ly-d"><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="ly-lit"><div><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>'; layLevel(R); clearTimeout(L.t); L.t = setTimeout(() => { if (lay === L && L.up && layLog()) layDraw(layLog()); }, Math.max(0, R.at + R.need * 1000 - now) + 30); }
+    }
+    if (over) { if (!wRest || !wRest.need) { feel("rested"); tone("rest"); } layFlash(); if (layCount(x)) { layHide(); return; } } // rested: it lights up, or the counter takes over
+    if (ph === "rest" && L.sec !== left) { L.sec = left; const t = hfNum(left > 99 ? Math.floor(left / 60) + ":" + pad2(left % 60) : String(left)); room.querySelectorAll("svg").forEach((q) => (q.innerHTML = t)); }
+  }
+  // The light comes up from the floor as you rest, as between sets of push-ups
+  function layLevel(R) {
+    const a = lay.el.querySelector(".ly-lit"), b = a.firstChild, T = R.need * 1000, gone = Date.now() - R.at, p = Math.max(0, Math.min(1, gone / T)); a.style.transform = "translateY(" + (100 - 100 * p) + "%)"; b.style.transform = "translateY(" + (100 * p - 100) + "%)"; if (reduceMotion || !a.animate) return;
+    const o = { duration: T, delay: -gone, fill: "both" }; a.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0%)" }], o); b.animate([{ transform: "translateY(-100%)" }, { transform: "translateY(0%)" }], o);
+  }
+  // Rested: seen from the corner of an eye. The log's own timer does the sound and the hand, when it knows how long the rest is
+  function layFlash() { const o = lay && lay.el; if (!o || reduceMotion) return; [0, 260, 520, 780, 1040].forEach((ms, i) => setTimeout(() => { if (o.isConnected) o.classList.toggle("lit", i % 2 === 0 && i < 4); }, ms)); }
+  // Picked up: how many it was, by the thumb, until the phone's put down again or the next one is logged
+  function layFix() {
+    const q = laySet, old = document.querySelector(".ly-fix"), e = q && findEx(q.e), l = e && ensureSets(e), k = l ? l.indexOf(q.x) : -1; if (old) old.remove(); if (!q || k < 0 || !isDone(q.x) || !layLog()) { laySet = null; return; }
+    const d = document.createElement("div"), iso = isIso(e.name), n = l.slice(0, k + 1).filter((y) => y.kind !== "warm").length; d.className = "ly-fix"; d.innerHTML = '<button data-action="ly-step" data-d="-1" aria-label="' + (iso ? "5 seconds less" : "One less") + '">' + WL_IC.minus + '</button><span><small>' + (q.x.kind === "warm" ? "Warm-up" : "Set " + n) + '</small><b class="num">' + (iso ? fmtSec(q.x.r) : repTxt({ n: q.x.r })) + '</b></span><button data-action="ly-step" data-d="1" aria-label="' + (iso ? "5 seconds more" : "One more") + '">' + WL_IC.plus + '</button><button class="ly-no" data-action="ly-undo">Undo</button>';
+    const f = sheet.querySelector(".wl-foot"); if (!f) return; f.insertBefore(d, f.firstChild); if (!old && !reduceMotion) d.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }
+  function layStep(d) {
+    const q = laySet, e = q && findEx(q.e); if (!e || !ensureSets(e).includes(q.x)) return; const iso = isIso(e.name); q.x.r = Math.max(1, Math.min(iso ? 3599 : 999, Math.round(+q.x.r || 0) + d * (iso ? 5 : 1))); delete q.x.auto; syncEx(e); save(viewDate); drawWorkout(); layFix();
+  }
+  function layUndo() { const q = laySet, e = q && findEx(q.e), k = e ? ensureSets(e).indexOf(q.x) : -1; laySet = null; if (k < 0) return; wRest = null; clearTimeout(restT); tickSet(e, k); }
+  document.addEventListener("pointerdown", () => { if (lay) lay.touched = Math.max(lay.touched, Date.now()); }, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) layStop(); else setTimeout(() => layGo(), 300); });
+
   // ---------- Party (one phone, passed round) ----------
   // Two to eight people take turns at the same thing on this phone. A turn is the counter in the player's colour
   // (rep.party); between turns the standings are up. Nothing leaves the phone. party = { k, rounds, who: [{ n, c (its place
@@ -17384,7 +17669,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   }
   // A call in the middle: what was counted stands. In the test, half of a timed one says nothing, so that one starts over
   document.addEventListener("visibilitychange", () => { if (rep && rep.hf) { if (document.hidden) hfHide(); else { if (rep.mv) { wakeLock = null; repAwake(true); } if (/rest|go|end/.test(rep.ph)) hfDraw(); } return; } if (rep && rep.test && rep.mv && rep.ph === "ready" && !rep.on) { if (!document.hidden) repReady(); return; }
-    if (document.hidden && rep && rep.lim && !rep.out && (rep.ph === "count" || rep.on)) { testTurn(); return; } if (document.hidden && rep && !rep.hold) { if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); } else if (rep.ph !== "done") repClose(); } });
+    if (document.hidden && rep && rep.lim && !rep.out && (rep.ph === "count" || rep.on)) { testTurn(); return; } if (document.hidden && rep && !rep.hold) { const mine = () => rep && rep.ph === "done" && !rep.typed && !rep.party && !rep.test; if ((rep.ph === "count" || rep.ph === "land") && rep.n) { rep.ph = "count"; rep.cur = null; repDone(); if (mine()) repClose(); } else if (rep.ph !== "done" || mine()) repClose(); } });
   // The count is written down as it goes (each rep; a hold every 3 seconds), so a phone that closes the app in the middle, or
   // before Save, loses nothing: opened again within two hours, the finished page is back with the number and Save, once.
   // Saving, closing or starting over forgets it. Party keeps its own (party.cur), a practice run nothing.
@@ -17653,7 +17938,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (gl) wGroupsAt = gLeft;
       sheet.innerHTML = '<div class="sheet-inner ws wl wl5' + (padUp ? " pu" : "") + '"><div class="ws-head wl-head">' + gaugeHTML(w) + '<div class="wl-ttl"><h2>' + dayNm(w.type) + "</h2>" + (viewDate === todayISO() || practice ? (practice ? '<span class="meta">Practice run</span>' : "") : '<span class="meta">' + dayLabel(viewDate) + "</span>") + "</div>" +
         right + '<button class="wl-ic" data-action="wl-menu" aria-label="More" aria-expanded="' + wMenu + '">' + WL_IC.dots + "</button>" + WS_X + menu + "</div>" + (stage ? "" : G.boxes) + G.body + '<div class="sheet-foot wl-foot">' + G.foot + "</div>" + G.ask + "</div>";
-      if (!wTick) wlTick();
+      if (!wTick) wlTick(); if (laySet) queueMicrotask(layFix);
       sheet.scrollTop = closing ? 0 : scroll; // the pad's gone: the exercise from its top, with the group boxes whole
       barAttach(); queueMicrotask(toastPlace); if (glide) queueMicrotask(glide);
       if (wSlide) { // like turning a page: the exercise you leave goes out one side as the next comes in from the other
@@ -18056,6 +18341,8 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "check-update": lastUpdateCheck = 0; checkForUpdate().then(() => { if (!update) toast(updateFailed ? "Couldn't check. Try again" : "Up to date"); }); break;
       case "news": newsOpen(); break;
       case "uv-x": uvClose(); break;
+      case "ny-x": nyClose(); break;
+      case "ny-use": S().theme = el.dataset.v; save("settings"); applyTheme(); buzz("tick"); render(true); nyClose(); break;
       case "update-see": uvOpen(); break;
       case "uv-at": uvAt(el.dataset.at); break;
       case "update-go": uvOpen(); uvTurn(); break;
@@ -18507,8 +18794,10 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       case "rep-type": repType(); break;
       case "rep-key": bestKey(el.dataset.k); break;
       case "rep-best": bestEnd(el.dataset.v); break;
-      case "hf-end": if (rep && rep.hf && rep.ph === "count") hfEnd("hand"); break;
+      case "hf-end": if (rep && rep.hf && rep.ph === "count" && !(rep.mv && rep.dp > 0.25 && Date.now() - rep.dpAt < 150)) hfEnd("hand"); break; // held to the chest, a thumb can land on it mid-rep
       case "hf-more": hfMore(); break;
+      case "ly-step": buzz("tick"); layStep(+el.dataset.d); break;
+      case "ly-undo": layUndo(); break;
       case "hf-stop": hfStop(); break;
       case "rep-go": repReady(); break;
       case "test-open": testOpen(el); break;
@@ -18625,6 +18914,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         break;
       }
       case "haptics": if (el.dataset.v === "full") delete S().haptics; else S().haptics = el.dataset.v; save("settings"); render(true); feel("gold"); break;
+      case "touchless": if (el.dataset.v === "off") S().touchless = false; else delete S().touchless; save("settings"); render(true); break;
       case "sounds": if (el.dataset.v === "off") S().sounds = false; else delete S().sounds; save("settings"); if (S().sounds !== false) tone("rest"); render(true); break;
       case "food-mode": {
         const on = el.dataset.v === "on";
@@ -18881,12 +19171,14 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   // Android back button (used by the installed app): close a sheet, then return to Today, then exit.
   document.addEventListener("visibilitychange", () => { if (document.hidden && np) npCommit(); });
   window.__appBack = function () {
+    if (ny) { if (ny.ended) nyClose(); else ny.end(true); return true; } // Happy New Year: to its end, then away
     if (ld) { if (ld.end || ld.quick) ldClose(); else ldSkip(); return true; } // the end of a round: first to its end, then away
     if (uv) { uvClose(); return true; } // an update: it goes on by itself
     if (gm) { gmClose(); return true; } // a goal's moment: over everything
     if (snk) { snakeEnd(); return true; } // the hundred goes back to sleep
     if (tear) { tearEnd(); return true; } // the day sheet in your hand: back on the wall
     if (mate.page) { mateClose(); return true; } // both workouts, or the end: over everything
+    if (lay && lay.up) { lay.touched = Date.now() + 20000; layHide(); return true; } // the next set, filling the screen: the log
     if (rep) { if (rep.ed != null) bestEnd(); else if (rep.ph === "count" && rep.n) repDone(); else repClose(); return true; } // the counter: stop first, then close
     if (pEl()) { if (pAdd != null) pTake(pName()); else partyClose(); return true; }
     if (testEl()) { testClose(); return true; }
@@ -19354,7 +19646,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   let lastToday = todayISO();
   // What's still being typed belongs to the day it was typed on, and a running count finishes first (it's asked again in a minute)
   let lateWas = ""; // yesterday's workout that's still going: that day stays up till it's over
-  function dayCheck() { const t = todayISO(); const l = lateWas; if (l && l !== lateDay() && (sheet.hidden || viewDate !== l)) { lateWas = ""; closeOldDrafts(false); if (viewDate === l) { if (np) npClose(); viewDate = t; places = {}; } render(); } /* over: on to today, once its log or breakdown is closed */ if (t !== lastToday && !rep && !pEl() && !testEl()) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; lateWas = lateDay(); closeOldDrafts(true); if (viewDate === was && lateWas !== was) viewDate = t; render(); places = {}; } }
+  function dayCheck() { const t = todayISO(); const l = lateWas; if (l && l !== lateDay() && (sheet.hidden || viewDate !== l)) { lateWas = ""; closeOldDrafts(false); if (viewDate === l) { if (np) npClose(); viewDate = t; places = {}; } render(); } /* over: on to today, once its log or breakdown is closed */ if (t !== lastToday && !rep && !pEl() && !testEl()) { if (np && np.t === "set") npCommit(); else if (np) npClose(); const was = lastToday; lastToday = t; lateWas = lateDay(); closeOldDrafts(true); if (viewDate === was && lateWas !== was) viewDate = t; render(); places = {}; edKeep(); nySoon(600); } }
   setInterval(dayCheck, 60000);
 
   // Upgrade anything saved by an older version, and fold in what was left beside the whole copy last time. Not while the
@@ -19372,7 +19664,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   setTimeout(() => { lbSend(); sendLeft(); publicOff(); }, 6000); // the head to head, once the first health sync is in
   setTimeout(() => idle(raceWarm), 1600); // the leaderboard, made ready before you open it
   setTimeout(() => idle(toneWarm), 3500); // and the sounds
-  setTimeout(whatsNew, 700);
+  setTimeout(whatsNew, 700); edKeep(); nySoon(900);
   setTimeout(backAgain, 750);
   cheered = { date: todayISO(), seen: new Set(metNow(todayISO())) };
   connect().catch(() => { setupReady = true; render(); });

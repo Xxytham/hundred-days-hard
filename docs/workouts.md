@@ -1,6 +1,16 @@
 # Workouts
 
-## Since v1.33 (newest)
+## The phone on the bench (v1.35, newest)
+
+The owner: "make the workout and sets tracking truly touchless, no touches from when the user sets down the phone to when they pick it up". A phone can't see a lift, so here picking it up is what says it's done (`lay*` in `app.html`, `LaySensor.java`, `bench/tests/lay.mjs`).
+
+- **Laid down with the log open** (and nothing being typed, no menu open, 2.6 s since the last touch), the whole screen is the next set, to be read from where you stand: weight and reps in the long numbers of the rest between push-ups (`hfNum()`), the loaded bar beside them. While you rest it's the countdown, with the light coming up from the floor. What's next is the lock screen's order (`liveSets()`), supersets included.
+- **Picked up, or touched where it lies, the set it was showing is logged as planned** (`layDone()` → `tickSet()`), from the moment it was picked up; − and + for its reps and Undo are above the log's button (`layFix()`) until the phone's put down again. **Not** in the rest, not within 12 s of the set coming up (`LAY_MIN`), not after 10 minutes (`LAY_MAX`): that's somebody fetching their phone. A rest that isn't known yet counts as 90 s here. A lift that's new asks for its weight first, as always.
+- **Push-ups in the workout:** the counter opens by itself when it's their turn, sees the phone lying there, does all its sets, and hands back to the next lift 9 s after the last one (`layCount()`, `rep.laid`).
+- **Is it lying, or held flat?** `laySense()`: gravity as felt, and how much it trembles; nobody holds a phone as still as a bench does. A weight dropped next to it is over too soon to count as picked up. On made-up ones: known within 3.5 s on a bench, never in a hand or a pocket, picked up known within 1.2 s (2.5 s if it isn't tilted at all). No real bench yet.
+- It listens only while the log is up (`layGo()`, looked at once a second by `wlTick()`). Settings, Tracking: Touchless sets (`settings.touchless: false` = off). Not in a browser or on an iPhone, which can't be asked.
+
+## Since v1.33
 
 **Swap** is a key on every lift, in the plan (`.pl-sw`) and in the log (`.sw-k`): `KIN` groups lifts by what they train, each with what it takes, `standIns()` offers your own of that family first, then the others, "Something else" opens the search (`swapOpen/swapDraw/swapTo/swapEx`). Sets and the rep goal go along (`e.want`, `keepAim()`). A lift with sets done keeps those, the rest goes to the other one. For today: `e.for` says whose place it has, and `lastNames()` gives it back next time, unless it was swapped twice running, or that lift isn't on the plan. A swap of a swap still has the first one's place (`planSwap()`, `planD.swaps`, kept in `planKept` too).
 

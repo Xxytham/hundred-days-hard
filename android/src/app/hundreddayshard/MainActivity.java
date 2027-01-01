@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private RepSensor reps; // the push-up counter's sensors, while it's counting
     private MoveSensor moves; // the same for squats and sit-ups
+    private LaySensor lays; // while a workout's log is up
     private FrameLayout root;
     private float insetTop = 0, insetBottom = 0; // the status bar (and cutout) and navigation bar, in CSS pixels
 
@@ -172,6 +173,7 @@ public class MainActivity extends Activity {
                 died = true;
                 if (reps != null) reps.stop();
                 if (moves != null) moves.stop();
+                if (lays != null) lays.stop();
                 root.removeView(web);
                 web.destroy();
                 if (seen) startActivity(new Intent(MainActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
@@ -275,6 +277,7 @@ public class MainActivity extends Activity {
         visible = false;
         if (reps != null) reps.stop(); // the page puts the counter away when it's hidden
         if (moves != null) moves.stop();
+        if (lays != null) lays.stop();
     }
 
     @Override
@@ -937,6 +940,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void repStop() {
             runOnUiThread(() -> { if (reps != null) reps.stop(); });
+        }
+
+        /** A workout's log is up: is the phone lying somewhere, or in a hand (LaySensor), to window.__lay, until layStop(). */
+        @JavascriptInterface
+        public void layStart() {
+            runOnUiThread(() -> { if (lays == null) lays = new LaySensor(MainActivity.this, MainActivity.this::js); lays.start(); });
+        }
+
+        @JavascriptInterface
+        public void layStop() {
+            runOnUiThread(() -> { if (lays != null) lays.stop(); });
         }
 
         /** Squats and sit-ups: how the phone moves, to window.__move, and the screen kept on, until moveStop(). */

@@ -20,6 +20,8 @@
 #   board   the leaderboard's screen: what's new beat by beat, days, kinds and a finger, every size, the end of the week
 #   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
 #   keys   every box you can type in stands above the keyboard, and stays there while the page is drawn again
+#   year   Happy New Year (once, January 1 to 3, never over something else) and the limited themes: who gets one, and that it stays
+#   lay    the phone on the bench during a workout: what's next fills the screen, picked up it's logged, and a hand isn't a bench
 #   enter  the keyboard's own key in every box: on to the next one, or the keyboard goes away; a new box is tried by itself
 #   widget   what the widget lists and how it goes into every size, and the evening's bar (pictures: bench/phone/widget.sh, notes.sh)
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
@@ -84,6 +86,10 @@ bnew3 board.mjs fits --new
 best best.mjs
 keys keys.mjs
 enter enter.mjs
+lay1 lay.mjs sense,log,odd
+lay2 lay.mjs pair,push,small
+year1 year.mjs when,end,small
+year2 year.mjs theme,foil,old
 restore restore.mjs
 finds1 finds.mjs midnight,back,boxes,past,setup,late,wrote,tapped
 finds2 finds.mjs reps,finish,first,start,weigh,twice,titles,monday

@@ -212,6 +212,10 @@ Above it, for whoever's close, the sets as blocks you can stand on (red done, go
 
 A theme picked in Settings, Look and feel, for OLED screens. The wall is #000000, so its pixels are off. It breaks one rule of dark mode on purpose: the paper doesn't stay paper. The day sheet, the tasks and the workout room are black too, a hair lighter than the wall (#0B0B0C) with thin edges, printed in light ink. Colours keep their meanings. Light blocks are kept for the one thing to press (Next) and what's selected. The marker line is laid on plainly instead of multiplied, which would vanish into black.
 
+**Limited themes (v1.34)** are Onyx in other clothes: the calendar in an edition of its own, for a few days a year, kept by whoever was there. Each has one ground, one thing it's printed with, and one drawing, and the meanings of the colours stay (red done, blue not yet, green met, yellow best). **New Year 2027:** midnight blue, the big number pressed in silver foil, and fireworks as an engraver would do them: fine lines with a dot at the end, seen where the light is. The foil catches the light as the phone tilts, which is what makes it foil and not a gradient. Never gold, never sparkles, nothing that moves by itself.
+
+**Happy New Year** is the calendar doing what calendars do: the last page of the year crossed off, torn away, and the new one under it.
+
 ## The head to head
 
 What someone gets in two seconds: what's happened since they last looked, who's ahead and by how much, and where it's heading. All of it is on the first screen at large text: the scores, a line that says what's new, the chart, and the start of where the points come from. Slower, with a finger: any day, any kind of points, any person. Below, for whoever wants more: the week's contest, weeks won, what everybody did, to cheer.
