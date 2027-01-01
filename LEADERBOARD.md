@@ -40,6 +40,9 @@ What the research said (Apple's 7-day competitions, Duolingo's leagues, a study 
 - **New bests from every counter**, not only push-ups. Four a week, as before.
 - What already kept six gym days from running away: only the best 4 workouts of a week count. A perfect week stays 300.
 
+**v1.35.1, the owner's words:** "the walk shouldn't be a perfect workout", "past 5 miles can be up to 30, but only if really fast/hilly, and hikes should be worth up to 30 still", "any changes you make can start next week". So, from Monday 2027-01-04:
+- **A walk is up to 10**, about 7 for your usual one. Past 5 miles up to 30, by how fast it was or how long your heart rate was high. A hike is up to 30.
+
 **v1.31, the owner's words:** "make it so each workout gives the user points, maybe depending on how long, how high hr, or something that measures effort and growth especially. I also think the points should max out at whatever bowling maxes at", "apply these changes to the leaderboard to our preexisting head to head to head", "one of us won't have a watch". So:
 - **A perfect week is 300**, like a perfect game: tasks 70, workouts 120, food 70, new bests 40. It replaces v1.20's 135 below.
 - **A workout is up to 30: 15 for effort, 15 for growth**, only ever against your own usual and your own last time, so anybody can win against anybody. The best 4 of a week count, so nobody trains hurt for a fifth.

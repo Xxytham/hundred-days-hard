@@ -6,6 +6,7 @@ public class Seed extends Instrumentation {
   Bundle args; Random r = new Random(7);
   @Override public void onCreate(Bundle b) { args = b; start(); }
   static Metadata m() { return new Metadata.Builder().setRecordingMethod(1).build(); }
+  static Metadata m(Device d) { return new Metadata.Builder().setRecordingMethod(1).setDevice(d).build(); }
   @Override public void onStart() {
     int days = Integer.parseInt(args.getString("days", "30")), hrPer = Integer.parseInt(args.getString("hr", "144"));
     Bundle out = new Bundle(); List<android.health.connect.datatypes.Record> l = new ArrayList<>(); ZoneId z = ZoneId.systemDefault(); LocalDate today = LocalDate.now(); Instant now = Instant.now();
@@ -27,6 +28,10 @@ public class Seed extends Instrumentation {
       if (args.getString("just") != null) { l.clear(); l.add(new StepsRecord.Builder(m(), now.minusSeconds(900), now.minusSeconds(600), 777).build()); }
       if (args.getString("water") != null) { l.clear(); Instant a = now.minusSeconds(7200), e = a.plusSeconds(1800); List<ExerciseRoute.Location> g = new ArrayList<>(); for (int i = 0; i < 100; i++) g.add(new ExerciseRoute.Location.Builder(a.plusSeconds(i * 18), 42.35 + i * 0.0005, -71.1).build());
         l.add(new ExerciseSessionRecord.Builder(m(), a, e, ExerciseSessionType.EXERCISE_SESSION_TYPE_ROWING).setRoute(new ExerciseRoute(g)).build()); }
+      // One walk of 35 minutes, 1.5 miles: all of it by the watch, and its minutes counted by the phone too, as Samsung Health writes both
+      if (args.getString("twice") != null) { l.clear(); Instant a = now.minusSeconds(7200), e = a.plusSeconds(2100); Device w = new Device.Builder().setManufacturer("samsung").setModel("watch").setType(Device.DEVICE_TYPE_WATCH).build(), p = new Device.Builder().setManufacturer("samsung").setModel("phone").setType(Device.DEVICE_TYPE_PHONE).build();
+        l.add(new ExerciseSessionRecord.Builder(m(w), a, e, ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING).build()); l.add(new DistanceRecord.Builder(m(w), a, e, Length.fromMeters(2414)).build()); l.add(new StepsRecord.Builder(m(w), a, e, 3400).build()); l.add(new ActiveCaloriesBurnedRecord.Builder(m(w), a, e, Energy.fromCalories(170000)).build());
+        for (int i = 0; i < 35; i++) { Instant s = a.plusSeconds(i * 60); l.add(new DistanceRecord.Builder(m(p), s, s.plusSeconds(60), Length.fromMeters(62)).build()); l.add(new StepsRecord.Builder(m(p), s, s.plusSeconds(60), 90).build()); l.add(new ActiveCaloriesBurnedRecord.Builder(m(p), s, s.plusSeconds(60), Energy.fromCalories(4000)).build()); } }
       // Health Connect refuses records from the future
       HealthConnectManager h = getContext().getSystemService(HealthConnectManager.class); int bad = 0; String err = "";
       List<android.health.connect.datatypes.Record> ok = new ArrayList<>(); for (android.health.connect.datatypes.Record x : l) { Instant end = x instanceof IntervalRecord ? ((IntervalRecord) x).getEndTime() : ((InstantRecord) x).getTime(); if (end.isBefore(now)) ok.add(x); }

@@ -107,6 +107,9 @@ land points.mjs land
 points2 points.mjs agree
 points3 points.mjs shown,pages
 points4 points.mjs home
+walk1 points.mjs walk
+walk2 points.mjs walks
+once once.mjs
 edge edge.mjs
 burn burn.mjs
 passed passed.mjs

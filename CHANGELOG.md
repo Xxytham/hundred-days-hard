@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.35.1
+- Fixed walks with too many miles <!-- Miles from two sources were added together. Now one counts -->
+- Replaced 30 points for a walk with up to 10 <!-- From Monday. Past 5 miles up to 30, if fast or hilly. Hikes up to 30 | scores -->
+
 ## v1.35 · Touchless: sets without a tap
 - Added touchless push-ups, squats and sit-ups <!-- Set, rest, set, rest, by themselves | reps -->
 - Added touchless sets to workouts <!-- Lay your phone on the bench. Pick it up after the set, and it's logged | touch -->

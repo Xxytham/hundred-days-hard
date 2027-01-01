@@ -11,6 +11,7 @@ import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.BasalMetabolicRateRecord;
 import android.health.connect.datatypes.BodyFatRecord;
+import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.DistanceRecord;
 import android.health.connect.datatypes.ExerciseRoute;
 import android.health.connect.datatypes.ExerciseSessionRecord;
@@ -494,24 +495,18 @@ final class HealthReader {
                     Duration length = Duration.between(w.getStartTime(), w.getEndTime());
                     o.put("min", length.toMinutes());
                     // Calories recorded inside the session's time window (a minute of slack either side)
-                    double kcal = 0;
-                    for (ActiveCaloriesBurnedRecord r : activeLine.during(w)) kcal += r.getEnergy().getInCalories() / 1000.0;
-                    if (kcal <= 0) { kcal = 0; for (TotalCaloriesBurnedRecord r : totalLine.during(w)) kcal += r.getEnergy().getInCalories() / 1000.0; }
+                    double kcal = once(w, activeLine.during(w), r -> r.getEnergy().getInCalories() / 1000.0);
+                    if (kcal <= 0) kcal = once(w, totalLine.during(w), r -> r.getEnergy().getInCalories() / 1000.0);
                     if (kcal > 0) o.put("kcal", Math.round(kcal));
                     o.put("auto", w.getMetadata().getRecordingMethod() == Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED);
                     // Steps taken during the workout: the page counts the day's other steps as walking.
-                    long n = 0;
-                    for (StepsRecord st : stepLine.during(w)) n += st.getCount();
+                    long n = Math.round(once(w, stepLine.during(w), r -> r.getCount()));
                     if (n > 0) o.put("steps", n);
                     o.put("sec", length.getSeconds());
                     if (isRow(w)) {
-                        // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction. Each app's
-                        // distance is added up on its own and the most is kept, so two apps can't double it.
+                        // Rowing: the metres rowed, for the page's rowing times and 2,000 m prediction.
                         o.put("row", true);
-                        Map<String, Double> per = new HashMap<>();
-                        for (DistanceRecord d : distanceLine.during(w)) per.merge(String.valueOf(d.getMetadata().getDataOrigin().getPackageName()), d.getDistance().getInMeters(), Double::sum);
-                        double m = 0;
-                        for (double v : per.values()) m = Math.max(m, v);
+                        double m = once(w, distanceLine.during(w), r -> r.getDistance().getInMeters());
                         // On the water a watch often keeps only the GPS track: the distance is worked out from it
                         boolean track = false;
                         try {
@@ -534,8 +529,7 @@ final class HealthReader {
                         // Walks only count as cardio from a mile up, so send their distance (steps are the
                         // fallback when no distance was recorded).
                         o.put("walk", true);
-                        double m = 0;
-                        for (DistanceRecord d : distanceLine.during(w)) m += d.getDistance().getInMeters();
+                        double m = once(w, distanceLine.during(w), r -> r.getDistance().getInMeters());
                         if (m > 0) o.put("miles", Math.round(m / 1609.344 * 100) / 100.0);
                     }
                     workouts.computeIfAbsent(days.of(w.getStartTime()), k -> new HashMap<>()).computeIfAbsent(origin(w.getMetadata()), k -> new JSONArray()).put(o);
@@ -667,6 +661,17 @@ final class HealthReader {
             }
             return out;
         }
+    }
+
+    /** What was measured during a workout, once, however many apps and devices wrote it down. */
+    private static <T extends IntervalRecord> double once(ExerciseSessionRecord w, List<T> in, java.util.function.ToDoubleFunction<T> v) {
+        List<Once.Rec> l = new ArrayList<>();
+        for (T r : in) {
+            Device d = r.getMetadata().getDevice();
+            l.add(new Once.Rec(r.getStartTime().toEpochMilli(), r.getEndTime().toEpochMilli(), v.applyAsDouble(r), origin(r.getMetadata()),
+                d == null ? "" : d.getType() + "," + d.getManufacturer() + "," + d.getModel()));
+        }
+        return Once.of(l, w.getStartTime().toEpochMilli(), w.getEndTime().toEpochMilli(), origin(w.getMetadata()));
     }
 
     private static boolean isRow(ExerciseSessionRecord w) {

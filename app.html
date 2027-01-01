@@ -4206,7 +4206,14 @@ window.SND = (function () {
   }
   // Walks count as cardio only from 1 mile. Without a recorded distance, about 2,000 steps make a mile.
   const walkMiles = (x) => (x.miles != null ? x.miles : x.steps ? x.steps / 2000 : null);
-  const walkCounts = (x) => !x.walk || (walkMiles(x) || 0) >= 1;
+  const walkCounts = (x) => !x.walk || Math.max(walkMiles(x) || 0, +x.mi0 || 0) >= 1;
+  // Until v1.35.1 a walk two things had measured came with the miles of both. Put right, a day gone by keeps what it was ticked with
+  // (mi0), or a short walk would take its tick, its cross and its points along. Runs while a day's sessions come in
+  const WALK_FROM = "2027-01-04"; // the Monday a walk is worth up to 10 points from (walkPart())
+  function keepMiles(was, now, d) {
+    if (d >= todayISO() && d >= WALK_FROM) return; const had = new Map(was.filter((x) => x && x.walk && (x.miles > 0 || x.mi0 > 0)).map((x) => [x.start, x]));
+    now.forEach((x) => { const o = x.walk && had.get(x.start); if (!o) return; if (o.mi0 > 0) x.mi0 = o.mi0; else if (o.miles > (x.miles || 0) * 1.05 && todayISO() < addDays(WALK_FROM, 28)) x.mi0 = o.miles; });
+  }
   function workoutNames(day, st) {
     const p = workoutParts(day, st), names = [], t = workoutsTarget(st);
     partsOn(day, true).forEach((w, i) => names.push(dayNm(w.type) + (p.strength[i] ? " " + p.strength[i].min + " min" : "")));
@@ -4742,7 +4749,7 @@ window.SND = (function () {
     if (health !== "granted") return;
     if (healthBusy) { if (scope === "stats" || !healthNext) healthNext = scope; return; }
     if (scope === "stats" && !rest && Date.now() - statsSyncedAt < 15 * 60000) scope = "today";
-    healthBusy = true; healthScope = scope;
+    healthBusy = true; healthScope = scope; if (!localGet("hundred-days-hard.milesOnce")) { localSet("hundred-days-hard.milesOnce", "1"); fullAgain(); } // v1.35.1: walks from before come back with their miles counted once
     // Each level keeps its own clock.
     const t = todayISO(), key = "hundred-days-hard.fullSync" + (scope === "stats" ? ".stats" : "");
     let due = true;
@@ -4785,6 +4792,7 @@ window.SND = (function () {
       let hc = false;
       ["steps", "sleepMin", "bodyFat", "restHr", "hrv", "vo2", "sleepHr", "spo2", "bmr", "deepMin", "remMin", "lightMin", "burned", "active", "sleepStart", "sleepEnd"].forEach((k) => { if (h[k] != null && h[k] !== hv[k]) { hv[k] = h[k]; hc = true; } });
       if (h.sessions && hv.sessions) { const had = new Map(hv.sessions.filter((x) => x.bpm).map((x) => [x.start, x])); h.sessions.forEach((x) => { const o = !x.bpm && had.get(x.start); if (o) Object.assign(x, { bpm: o.bpm }, x.hr == null && o.hr != null ? { hr: o.hr, hrMax: o.hrMax } : {}); }); } // the phone reads the heart only for the newest ones: what it said before stays, or your usual would change by itself
+      if (h.sessions && hv.sessions) keepMiles(hv.sessions, h.sessions, d);
       if (h.sessions && JSON.stringify(h.sessions) !== JSON.stringify(hv.sessions || [])) { hv.sessions = h.sessions; hc = true; }
       if (h.meals && JSON.stringify(h.meals) !== JSON.stringify(hv.meals || [])) { hv.meals = h.meals; hc = true; } // today's and yesterday's food entries, for the coach
       if (h.nutr && JSON.stringify(h.nutr) !== JSON.stringify(hv.nutr || {})) { hv.nutr = h.nutr; hc = true; } // fiber, sodium, vitamins…
@@ -8512,13 +8520,14 @@ window.SND = (function () {
   const liftMins = (w) => { const m = w.startedAt && w.savedAt ? (w.savedAt - w.startedAt) / 60000 : 0; return m > 0 && m <= 300 ? m : 0; };
   const HARD_AS = [1, 0.75, 1, 1.35], HARD = ["", "Easy", "Steady", "Hard"];
   function dayWork(d) {
-    const x = state.days[d]; if (!x) return null; const P = workoutParts(x, { workoutsTarget: 1 }), lifts = partsOn(x, true).filter((w) => w.exercises.length), ses = P.strength.concat(P.cardio.filter((q) => !lifts.length || !q.walk)); if (!lifts.length && !ses.length) return null;
-    const o = { lift: lifts.length > 0, kind: lifts.length ? lifts.map((w) => w.type).sort().join() : ses.slice().sort((a, b) => b.min - a.min)[0].name, min: 0, kg: lifts.reduce((a, w) => a + movedW(w.exercises), 0), work: 0, hard: 0, seen: 0, left: null, sets: lifts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e).filter((q) => q.kind !== "warm").length, 0), 0) };
+    const x = state.days[d]; if (!x) return null; const P = workoutParts(x, { workoutsTarget: 1 }), lifts = partsOn(x, true).filter((w) => w.exercises.length), more = lifts.length || (d >= WALK_FROM && (P.strength.length || P.cardio.some((q) => !q.walk))), ses = P.strength.concat(P.cardio.filter((q) => !more || !q.walk)); if (!lifts.length && !ses.length) return null;
+    const o = { lift: lifts.length > 0, walk: !lifts.length && ses.every((q) => q.walk), kind: lifts.length ? lifts.map((w) => w.type).sort().join() : ses.slice().sort((a, b) => b.min - a.min)[0].name, min: 0, kg: lifts.reduce((a, w) => a + movedW(w.exercises), 0), work: 0, hard: 0, seen: 0, left: null, sets: lifts.reduce((a, w) => a + w.exercises.reduce((b, e) => b + workSets(e).filter((q) => q.kind !== "warm").length, 0), 0) };
     const rated = lifts.flatMap((w) => w.exercises.flatMap((e) => (isIso(e.name) ? [] : workSets(e).filter((q) => q.kind !== "warm" && (q.rir != null || q.kind === "fail"))))); if (rated.length > 2) o.left = rated.reduce((a, q) => a + (q.kind === "fail" ? 0 : Math.min(4, q.rir)), 0) / rated.length; // reps left, as the breakdown says it
     o.min = Math.max(lifts.reduce((a, w) => a + liftMins(w), 0), P.strength.reduce((a, q) => a + q.min, 0)) + ses.reduce((a, q) => a + (q.strength ? 0 : q.min), 0); // the watch and the log time the same lifts. A walk that day has nothing to do with them
     o.load = ses.reduce((a, q) => a + (q.hard ? q.min * (HARD_AS[q.hard] - 1) : 0), o.min); o.felt = Math.max(0, ...ses.map((q) => q.hard || 0)); // written down by hand: how hard it was makes the minutes worth less or more
     const top = heartTop(), over = (b, at) => Math.max(0, Math.min(1, (b + 10 - at) / 10)); // of the ten beats from b, how much is over it
     ses.forEach((q) => { const b = q.bpm && typeof q.bpm === "object" ? q.bpm : {}; Object.keys(b).forEach((k) => { const m = Math.max(0, Math.min(300, +b[k] || 0)); o.seen += m; o.work += m * over(+k, top * 0.5); o.hard += m * over(+k, top * 0.7); }); });
+    if (o.walk) { const q = ses.slice().sort((a, b) => (walkMiles(b) || 0) - (walkMiles(a) || 0))[0], b = q.bpm && typeof q.bpm === "object" ? q.bpm : {}; o.far = { mi: walkMiles(q) || 0, min: q.min, felt: q.hard || 0, hard: Object.keys(b).reduce((a, k) => a + Math.max(0, Math.min(300, +b[k] || 0)) * over(+k, top * 0.7), 0) }; } // the longest walk, for walkPart()
     return o;
   }
   // Your usual: the middle of your last six of that kind in 60 days, else of whatever you lift (or do without lifting); null = not two yet
@@ -8546,7 +8555,13 @@ window.SND = (function () {
   }
   // Written down, a workout is worth no less than the 8 of one that's only ticked
   // A home workout the same day: whichever is worth more
-  function worthOf(d, ds, body) { const h = homeWorth(d); if (h && !dayWork(d)) return h; const e = effortOf(d), g = growthOf(d, ds, body); if (e.p + g.p < 8) e.p = 8 - g.p; return h && h.e.p + h.g.p > e.p + g.p ? h : { e, g }; }
+  // A walk is worth a third, up to 10 (from WALK_FROM; the owner: "the walk shouldn't be a perfect workout"): about 7 for your usual one.
+  // "Past 5 miles can be up to 30, but only if really fast/hilly, and hikes should be worth up to 30 still": from 5 miles on it goes from a
+  // third at 3.5 mph to all of it at 4.5, or by how much of it your heart rate was high (from 70%; hills show there): a tenth of it to
+  // half of it. Written down by hand, Hard is all of it. A hike comes as one of its own, so it's never a walk
+  const WALK_LONG = 5;
+  function walkPart(x) { const on = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a))), q = x.far; if (!q || q.mi < WALK_LONG) return { part: 1 / 3 }; const mph = q.min > 0 ? q.mi / (q.min / 60) : 0; return { part: 1 / 3 + (2 / 3) * Math.max(on(mph, 3.5, 4.5), on(q.hard / Math.max(1, q.min), 0.1, 0.5), q.felt === 3 ? 1 : 0), long: true, mph }; }
+  function worthOf(d, ds, body) { const h = homeWorth(d), x = dayWork(d); if (h && !x) return h; const e = effortOf(d), g = growthOf(d, ds, body); if (e.p + g.p < 8) e.p = 8 - g.p; if (x && x.walk && d >= WALK_FROM) { const w = walkPart(x); e.p = Math.round(e.p * w.part); g.p = Math.round(g.p * w.part); g.walk = w; } return h && h.e.p + h.g.p > e.p + g.p ? h : { e, g }; }
   // ---- a home workout's points (v1.33; the owner: "so he can do a workout like pushups and still be rewarded for it, maybe more for
   // beating pb"): effort and growth like any other, against your own usual and your own last time, but worth two thirds (up to 20). A best
   // set beaten that day makes all of it count, up to 30, and it's 10 more as a new best
@@ -8579,8 +8594,8 @@ window.SND = (function () {
       });
       const n = o.up + o.same + o.down; if (n || o.first) out.push({ ...o, n: n || o.first, few: n + o.first < 3, p: Math.round((n ? (15 * (o.up + o.same / 2)) / n : 8) * Math.min(1, (n + o.first) / 3)) });
     });
-    const P = workoutParts(day, { workoutsTarget: 1 }), far = (x) => (x.m > 0 ? x.m : x.miles > 0 ? x.miles : 0), of = (x) => far(x) || x.min;
-    if (!out.length) P.cardio.concat(P.strength).forEach((x) => {
+    const P = workoutParts(day, { workoutsTarget: 1 }), far = (x) => (x.m > 0 ? x.m : d < WALK_FROM && x.mi0 > 0 ? x.mi0 : x.miles > 0 ? x.miles : 0), of = (x) => far(x) || x.min, l0 = P.cardio.concat(P.strength), more = d >= WALK_FROM && l0.some((x) => !x.walk);
+    if (!out.length) l0.filter((x) => !more || !x.walk).forEach((x) => {
       const l = []; for (let i = 1; i <= 90 && l.length < 5; i++) { const q = state.days[addDays(d, -i)]; if (!q) continue; const Q = workoutParts(q, { workoutsTarget: 1 }), y = Q.cardio.concat(Q.app ? [] : Q.strength).filter((z) => z.name === x.name && !far(z) === !far(x)).sort((a, b) => of(b) - of(a))[0]; if (y) l.push(of(y)); }
       const v = of(x), was = l.length ? midOf(l) : 0, up = was && v > was * 1.03, same = was && !up && v >= was * 0.95; out.push({ up: +!!up, same: +!!same, down: +!!(was && !up && !same), first: +!was, n: 1, p: up ? 15 : same || !was ? 8 : 0, what: x.name, far: { v, was, u: !far(x) ? "min" : x.m > 0 ? "m" : "mi" } });
     });
@@ -9614,7 +9629,7 @@ window.SND = (function () {
         const x0 = stand(e, M.on), k = Math.max(-6, Math.min(6, (ly(e.p, x0 + seg - 0.5) - ly(e.p, x0 - seg + 0.5)) / (2 * seg - 1))), c = 1 / Math.sqrt(1 + k * k), q = k * c, L = [];
         for (const sd of [-1, 1]) for (const f of [1, 2.2, 3.4, 2.5, 4, 5.5]) for (const dt of f === 2.5 || f > 3.5 ? [0, -0.28, 0.28] : [0, -0.14, 0.14, -0.28, 0.28, 0.42, -0.42, -0.6]) { // the last three: a stack over lines that are all but one, as on a Monday
           const d = (h * 0.5 + 3.5) * f, xm = x0 + dt * 2 * seg, x = xm - q * sd * d, y = ly(e.p, x0) + k * (xm - x0) + c * sd * d; let bad = Math.abs(dt) * 26 + (f - 1) * 32 + (sd === (i === n - 1 && n > 1 ? 1 : -1) ? 0 : 5);
-          const hw = e.w / 2, hh = h * 0.5, ex = hw * c + hh * Math.abs(q), ey = hw * Math.abs(q) + hh * c; if (x - ex < 1 || x + ex > right || y + ey > floor + 1 || y - ey < top - 26 * z) bad += 400;
+          const hw = e.w / 2, hh = h * 0.5, ex = hw * c + hh * Math.abs(q), ey = hw * Math.abs(q) + hh * c; if (x - ex < 1 || x + ex > right || y + ey > floor + 1 || y - ey < top - 26 * z) bad += 400; else if (y + ey > floor - 5 * z) bad += 20; /* not on the floor, if there's room over its line */
           for (const o2 of l) if (o2.p.a > 0.02) { let near = 1e9; for (let a = -4; a <= 4; a++) { const px = x + (hw * a / 4) * c, py = y + (hw * a / 4) * q; if (o2 !== e && px > X(o2.p.t) + 3 && !likely(o2.p)) continue; near = Math.min(near, Math.abs(ly(o2.p, px) - py) * (o2 === e ? c : 1 / Math.sqrt(1 + Math.pow((ly(o2.p, px + 1) - ly(o2.p, px - 1)) / 2, 2)))); } if (near < hh * (o2 === e ? 0.55 : 0.8)) bad += o2 === e ? 22 : 30; else if (o2 !== e && near < d - 0.5) bad += 9; }
           L.push({ x, y, k, sd, dx: x - x0, q, c, bad });
         }
@@ -9976,12 +9991,12 @@ window.SND = (function () {
     const x = dayWork(d), g = worthOf(d, savedSessions(), bodyFinder()).g;
     return '<div class="lbp bo">' + boHead(esc(workName(d))) + '<p class="wk-s">' + parseISO(d).toLocaleDateString(undefined, { weekday: "long" }) + (x && x.min >= 1 ? ", " + Math.round(x.min) + " min" : "") + '</p><section class="bd-pts">' + pointsHTML(d) + "</section>" + (g.l && g.l.length ? '<ul class="wk-l">' + g.l.map(([n, now, was, k]) => '<li class="' + k + '"><span>' + esc(n) + '</span><b class="num">' + esc(now) + "<small>" + (was ? (k === "same" ? "same as last time" : "was " + esc(was)) : "first time") + "</small></b></li>").join("") + "</ul>" : "") + "</div>";
   }
-  const LB_PTS = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "4 for logging, 10 on target", "10", "a day"], ["Workouts", "15 for effort, 15 for growth. Best 4 a week", "30", "each"], ["Home workouts", "3 sets of push-ups, squats, sit-ups or planks. Up to 30 with a new best", "20", "each"], ["New bests", "Up to 4 a week", "10", "each"]], LB_V20 = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "2 for logging, 5 on target", "5", "a day"], ["Workouts", "3 each, 5 if most lifts match last time. Up to 4 a week", "5", "each"], ["New bests", "Up to 2 a week", "5", "each"]], LB_WAS = [LB_V20[0], ["Workouts", "Up to 4 a week", "5", "each"], LB_V20[3]];
+  const LB_PTS = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "4 for logging, 10 on target", "10", "a day"], ["Workouts", "15 for effort, 15 for growth. Best 4 a week", "30", "each"], ["Home workouts", "3 sets of push-ups, squats, sit-ups or planks. Up to 30 with a new best", "20", "each"], ["Walks", "Hikes, and fast or hilly walks past 5 miles, up to 30", "10", "each"], ["New bests", "Up to 4 a week", "10", "each"]], LB_V20 = [["Daily tasks", "By how many you finish", "10", "a day"], ["Food", "2 for logging, 5 on target", "5", "a day"], ["Workouts", "3 each, 5 if most lifts match last time. Up to 4 a week", "5", "each"], ["New bests", "Up to 2 a week", "5", "each"]], LB_WAS = [LB_V20[0], ["Workouts", "Up to 4 a week", "5", "each"], LB_V20[3]];
   const LB_WORK = [["Effort", "Minutes with your heart rate up, high ones twice. Without a watch: time, weight moved, reps left. Your usual is 12", "15"], ["Growth", "Each lift against last time: up counts whole, level half, all 15 from 3 lifts on. Cardio against your usual distance or time", "15"]];
   const howHTML = (l) => '<ul class="lb-how">' + l.map(([t, s, n, u]) => "<li><span><b>" + t + "</b><small>" + s + '</small></span><span class="n"><em class="num">' + n + "</em><small>" + u + "</small></span></li>").join("") + "</ul>";
   function lbHow() {
     const W = lbWeek().week, big = bigPts(W), news = newPts(W);
-    return '<div class="lbp bo">' + boHead("Points") + howHTML(big ? LB_PTS : news ? LB_V20 : LB_WAS) + (big ? '<h2 class="lb-h2">One workout</h2><ul class="lb-how">' + LB_WORK.map(([t, x, n]) => "<li><span><b>" + t + "</b><small>" + x + '</small></span><span class="n"><em class="num">' + n + "</em><small>points</small></span></li>").join("") + "</ul>" : "") + '<ul class="bo-facts"><li><span>Best possible week</span><b class="num">' + (big ? BIG : news ? 135 : 100) + "</b></li><li><span>Starts</span><b>Monday</b></li><li><span>Ends</span><b>Sunday, midnight New York time</b></li><li><span>Level scores</span><b>Both win</b></li></ul></div>";
+    return '<div class="lbp bo">' + boHead("Points") + howHTML(big ? LB_PTS.map((x) => (x[0] === "Walks" && W < WALK_FROM ? ["Walks", "From Monday. " + x[1], x[2], x[3]] : x)) : news ? LB_V20 : LB_WAS) + (big ? '<h2 class="lb-h2">One workout</h2><ul class="lb-how">' + LB_WORK.map(([t, x, n]) => "<li><span><b>" + t + "</b><small>" + x + '</small></span><span class="n"><em class="num">' + n + "</em><small>points</small></span></li>").join("") + "</ul>" : "") + '<ul class="bo-facts"><li><span>Best possible week</span><b class="num">' + (big ? BIG : news ? 135 : 100) + "</b></li><li><span>Starts</span><b>Monday</b></li><li><span>Ends</span><b>Sunday, midnight New York time</b></li><li><span>Level scores</span><b>Both win</b></li></ul></div>";
   }
   // Every week so far, the newest first: the winner's score in ink, and everybody's weeks won on top
   function lbWeeks() {
@@ -13743,11 +13758,11 @@ window.SND = (function () {
   // and on a page of its own from your week (lbWork())
   function pointsHTML(date, week) {
     const { e, g } = worthOf(date, savedSessions(), bodyFinder()), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString(), val = (v, k) => (typeof v === "string" ? v : k ? fmt(v) + " " + k : n1(v));
-    const top = g.home && !g.gold.length ? 10 : 15, part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + "</em> of " + top + '</span></div><i aria-hidden="true"><u style="width:' + ((p / top) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
+    const top = g.walk && !g.walk.long ? 5 : g.home && !g.gold.length ? 10 : 15, part = (name, p, body) => '<div class="bd-pt"><div class="bd-pt-h"><b>' + name + '</b><span class="num"><em>' + p + "</em> of " + top + '</span></div><i aria-hidden="true"><u style="width:' + ((p / top) * 100).toFixed(1) + '%"></u></i>' + body + "</div>";
     const rows = e.rows.map(([t, v, u, k]) => "<li><span>" + t + '</span><b class="num">' + val(v, k) + '</b><small class="num">' + (u == null ? "" : "usually " + (k ? fmt(u) : n1(u))) + "</small></li>").join(""), late = date === todayISO() && e.by === "log" && heartSeen(date);
     const f = g.far, say = g.home ? esc([["up", " up on last time"], ["same", " level with last time"], ["down", " below last time"], ["first", " for the first time"]].filter(([k]) => g.by[k]).map(([k, t], i) => { const l = andJoin(g.by[k].map((x, j) => (i || j ? lowLift(x) : x))); return l + t; }).join(", ")) : !g.n ? "Nothing to compare" : f ? esc(g.what) + ", " + farTxt(f.v, f.u) + (f.was ? ", usually " + farTxt(f.was, f.u) : ", first time") : !(g.up + g.same + g.down) ? "First time" : (partsOn(peekDay(date), true).length > 1 ? g.what + ": " : "") + (!g.up && g.same === g.n ? g.n + (g.n === 1 ? " lift" : " lifts") + " level with last time" : g.up + " of " + g.n + (g.n === 1 ? " lift" : " lifts") + " up on last time" + (g.same ? ", " + g.same + " level" : "")) + (g.few ? ". Full 15 needs 3 lifts" : "");
     const put = weekPut(date), n = e.p + g.p, less = put && put.v < n ? '<p class="bd-pt-c">' + (put.v ? "Replaces " + put.low + " points from another day" : "Your best 4 this week are higher") + "</p>" : ""; // only the best four of a week count
-    const at = g.home ? '<p class="bd-pt-c">' + (g.gold.length ? "Up to 30, with a new best in " + esc(andJoin(g.gold.map((k) => lowLift(KIND[k].name)))) : "Up to 30 with a new best") + "</p>" : "";
+    const at = g.home ? '<p class="bd-pt-c">' + (g.gold.length ? "Up to 30, with a new best in " + esc(andJoin(g.gold.map((k) => lowLift(KIND[k].name)))) : "Up to 30 with a new best") + "</p>" : g.walk ? '<p class="bd-pt-c">' + (!g.walk.long ? "Up to 30 past 5 miles, if fast or hilly" : g.walk.part > 0.99 ? "Up to 30, past 5 miles and hard" : "All 30 takes 4.5 mph, or heart rate high for half of it") + "</p>" : "";
     return '<p class="bd-pt-n num"><em>' + n + "</em><span>of " + 2 * top + " points" + (!g.home && partsOn(peekDay(date), true).length > 1 ? ", both workouts" : "") + "</span></p>" + at + less + (week ? wkHTML() : "") + part("Effort", e.p, (rows ? "<ul>" + rows + "</ul>" : "<p>Ticked by hand</p>") + (late ? '<p class="bd-pt-w">Heart rate counts once your watch has synced</p>' : "")) + part("Growth", g.p, "<p>" + say + "</p>");
   }
   // What a day's workout brought to its week, and which one it took the place of if there were four better or worse ones already
