@@ -96,7 +96,7 @@ year1 year.mjs when,end,small
 year2 year.mjs theme,foil,old
 restore restore.mjs
 finds1 finds.mjs midnight,back,boxes,past,setup,late,wrote,tapped
-finds2 finds.mjs reps,finish,first,start,weigh,twice,titles,monday
+finds2 finds.mjs half,reps,finish,first,start,weigh,twice,titles,monday
 late late.mjs
 points1 points.mjs sums
 land points.mjs land

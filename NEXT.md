@@ -1,25 +1,22 @@
 # The next update
 
-v1.34 (code 150), New Year, is out (2027-01-01): the greeting and the first limited theme, page only. After v1.33.1 and v1.33, both 2026-12-31. The next one is v1.35, code 151, the Android side and the rest of what the owner asked for that night.
+v1.35 (code 151), Touchless, is out (2027-01-01): the Android side and the rest of what the owner asked for on New Year's night. v1.34 the same night: Happy New Year and the first limited theme, page only. The next one is v1.36, code 152.
 
 ## Waiting
 
-- **v1.34, New Year: the owner said go (2027-01-01, 00:45 Eastern: "Sounds good"), and went to bed.** Built in the home chat, as two updates: v1.34 (page only: the greeting and the limited theme), then v1.35 about 6 hours later (the Android side and the rest), because phones only look at the newest release and would skip the one without a scan. Looks are mine to choose. Not solid by morning: stays out. In their words:
-  - "Let's do a happy new year update, have it tell you happy new year, and make a special limited theme, the first of a few, maybe an updated app icon for the first 3 days of the new year."
-  - "change the pushups pr animations to something more modern and tactile and less 'casinoey'"
-  - "make the workout and sets tracking truly touchless, no touches from when the user sets down the phone to when they pick it up, allow for picking up after a set to correct reps, but don't tell them they can do it, have it be intuitive."
-  - "modifying the widget to be more useful and not push its items to the borders like the app leaves margins" (their picture: the scores on top run along the very edge, and the third name is cut although there's room)
-  - "make it so the tasks left notification shows the tasks in a graphic instead of a primitive list with a space between each"
-  - "what else can we fix, organize my ideas, and organize yourself so you can work into the night and use up this limit and the next one if needed, and do it efficiently."
-  - About a bed of pins for the new best: "are you sure about that bed of pins direction? Imagine someone pushing close to failure, will this motivate them to keep going past their limit?" No. Instead a heavy block they shove up themselves: strain builds with how long the rep takes, so the hardest rep hits hardest, the best is a ceiling they break, and the next number is always in sight. Nothing random, no buzz or sound during the set.
-  - Told them, and not objected to: weights can't be counted, so picking the phone up after a lift logs the set as planned, ready to correct. The 2027 icon stays until the next update that installs (an app that swaps its own icon may vanish from a Samsung home screen). The theme is kept by whoever opens the app by January 3. Hourly look for updates, opening straight into a version that's here, switches for Cheers and Updates.
+- **v1.35 on real phones** (only they can show it, so ask when they've used it). It changed the Android side, so it went in with one install and maybe the scan; pages alone go in by themselves again after it.
+  - **The phone on the bench:** does it know it's lying down, and being picked up, at a real gym? Does a call shake it into logging a set? Can it be read from where they stand? It can't tell a set from a phone that only lay there for a minute: does that happen, and is Undo enough?
+  - **Squats and sit-ups after a rest:** does the next set start by itself, and is it counted right (87 and 84% on made-up people)? Does anything in a rest start one? "Done" and "rested" felt through the shirt?
+  - **The new best** (the shaft): smooth on a real phone, the blows in the hand, and does it make them do one more? The phone knows nothing about how hard a rep is, only how long it takes.
+  - **The widget and the evening reminder** in One UI: margins, names, ticking in the reminder.
+  - **Silver foil** in the New Year theme: does it move right as the phone tilts?
+- **Decided for them in v1.34 and v1.35, theirs to change.** The theme is kept by whoever opened the app by January 3. The 2027 icon stays until the next update that installs (an app that swaps its own icon can vanish from a Samsung home screen). Picked up within 12 s of a set coming up, in the rest or after 3 minutes, nothing is logged. Push-ups in a workout don't open the counter by themselves. Two squats after a rest and then nothing aren't a set. Squats and sit-ups put themselves away a minute and a half after the rest. Yesterday's open tasks show till 2 pm, once.
 - **v1.33 on real phones** (only they can show it, so ask when they've used it):
   - Updates that change only the page go in without the scan and without a restart, on the owner's phone too (2026-12-31: "the app hasn't even needed to restart, that is truly amazing"). One that changes the Android side still installs, and may still ask.
   - Next and Done on Samsung's keyboard (v1.33.1): does the key say the right one in every box, and do it? Tried in a browser, typing the way a phone does, and Android's own code says it hands the key over.
   - The strip on Now: calm enough, and is holding one to tick it by hand found? Do the ready-made workouts and their weights feel right at a real gym, does Swap offer what's really there, does the jump in a superset come at the right moment?
 - **The points for home workouts (v1.33):** do they keep everybody close, week after week? Up to 20, 30 with a new best; three sets make one. Asked for by the owner for someone who trains less at a gym.
 - **Decided for them in v1.33, theirs to change.** Three sets at home tick the workout task, for who has one workout a day. Sleep, steps and protein still count as tasks for the day and the points; Workout stays a row. A swapped lift gives its place back next time, unless swapped twice running. Weights go up 10 lb on leg machines and barbells, 5 lb on the rest, only for the ready-made lifts. A superset is found under a lift's ..., and stays for next time. Cardio by hand: Easy counts three quarters, Hard a third more, a walk from a mile or 20 minutes.
-- **With the next change to the Android side** (it needs an install anyway): look for a new version every hour (`SyncJob` runs hourly already; now it's every 6), and open straight into a page that's here but not in yet (`Page.open()`), so it's in before the app is opened (the owner: "it should update before I even open the app").
 - **The scan window:** closing it untouched, closing the app and tapping Update goes through on the owner's phone every time. It's Google's check: the app never does that by itself, nor says how (`docs/updates.md`; the owner asked why, and was told). For good it would take Google Play's private testing (up to 100 people; costs money and the owner's ID, health permissions not looked into): theirs to decide, if installs keep bothering.
 - **v1.32 on real phones** (only they can show it, so ask when they've used it):
   - **It changes the Android side, so it goes in with one install and the scan** on all three. Pages alone go in by themselves again after it.
@@ -30,11 +27,9 @@ v1.34 (code 150), New Year, is out (2027-01-01): the greeting and the first limi
 - **Found while going through the whole app for v1.32, too big for that night. Ideas, none of them asked for:**
   - A full list of exercises by muscle, so the search knows more than the common ones, and a page for each: how it's done.
   - Joining two lifts already in the plan, not only in the log.
-  - After two weeks away: carry on, or start again from day 1. In the morning, one row for what yesterday still misses.
-  - Weeks from before v1.31 in Past weeks went to 135, not 300, and look like bad ones: mark them.
-  - Notifications: Cheers and Updates say On, the others have a switch. Party's "Ahead +2" is gone before it can be read. A half-typed weight goes to the lock screen as it is.
+  - After two weeks away: carry on, or start again from day 1.
   - Bringing in an old log from another app. On an iPhone opened in plain Safari, a hint to add it to the home screen.
-  - Text running under the clock on Now could fade out at the top. Does the coach's crossed-off note keep its typewriter look and plate colours, now that the notifications are plain?
+  - Does the coach's crossed-off note keep its typewriter look and plate colours, now that the notifications are plain?
 - **Take the animation about the new points out again** (the owner, 2026-12-31: "have it play for the next few days for people opening the leaderboard for the first time since updating, then remove it, set a timer"). It stops by itself on 2027-01-08 (`NEW_TILL`), a message to the home chat comes that day, and `points.mjs shown` fails from then on. What goes with it is in the note over `NEW_TILL` in `app.html`; the mark `newPoints` in `docs/data.md`; the sentence in `DESIGN.md` stays. Small, page only: a `v1.31.x`, or along with whatever's next.
 - **Decided for them in v1.31, theirs to change.** The running week moved over, not only the next one. Food and new bests went up with the workouts. A walk of a mile still counts as a workout of its own, but not on a day with lifts. All 15 for growth only from 3 lifts on. Runs and walks go against your usual, not the last one, so a short one before a long one brings nothing. Ticked by hand is 8.
 - **The new points on real phones** (v1.31). Is as much as usual really about 12 for effort, by the watch and without one? Do the two halves feel right against each other, and is a fifth workout counting only for what it has more understood? Has somebody still not updated (the Leaderboard says who)?
@@ -68,12 +63,12 @@ v1.34 (code 150), New Year, is out (2027-01-01): the greeting and the first limi
 
 Only when the owner says they're ready, and says what they want. Until then this is a list. The home chat plans and starts chats; it builds nothing itself. It can plan the next update while one is being built, but that one's chat starts only once the one before it is out. A plan made there goes along under "Settled so far", but the new chat still says what it's going to do and waits for a go of its own (the owner: "have it confirm what its going to do, so I can catch anything"). Push `NEXT.md` first: the new chat starts from what's on `main`.
 
-`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.34 ` and what it's about in one to three words ("v1.30 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
+`create_session` with `source_url` https://github.com/Xxytham/hundred-days-hard, `source_revision` and `outcome_branch` both `main`, no `environment_id` (it gets this one, with the server's key), and `effort` `xhigh` (the owner, 2026-12-28: v1.20 started in medium, "we can afford to use high or extra"); `get_session` shows whether it took. Title: `v1.36 ` and what it's about in one to three words ("v1.30 Rest timer"). Start every one from the same home chat: a chat started by a chat can only go 8 deep, and the home chat was 5th. Tell the owner its name, and archive nothing.
 
 Fill in the prompt below. The owner's words go in whole and unedited. Nothing about their health data, their email or anyone's name.
 
 ```
-You're making the next update of 100 Days Hard, v1.34.
+You're making the next update of 100 Days Hard, v1.36.
 
 WHAT THE OWNER WANTS (their words)
 <everything they said about this update, word for word>
