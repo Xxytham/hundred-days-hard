@@ -1677,7 +1677,7 @@ html.big .wl-rest span { display: none; }
 /* The celebrations past your best draw here, over the room and under its buttons */
 .rep-fx { position: absolute; inset: 0; z-index: 2; overflow: clip; pointer-events: none; visibility: hidden; } .rep-fx.on { visibility: visible; } .rep-fx canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rep-glare { position: absolute; left: 50%; top: 46%; width: 200vmax; height: 200vmax; margin: -100vmax 0 0 -100vmax; opacity: 0; mix-blend-mode: plus-lighter; dynamic-range-limit: no-limit; will-change: opacity; }
-.repx.fx { background: #000000; } .repx.fx .rep-n, .repx.fx .rep-won, .repx.fx .rep-mark, .repx.fx.ph-done .rep-foot { visibility: hidden; }
+.repx.fx { background: #000000; } .repx.fx .rep-won, .repx.fx .rep-mark, .repx.fx.ph-done .rep-foot { visibility: hidden; } .repx.fx .rep-n { opacity: 0; } /* still read out */
 .rep-st { position: absolute; inset: 0; transform-origin: 50% 100%; display: flex; flex-direction: column-reverse; border-top: 2px solid #4A4A4A; }
 .rep-st i { flex: none; height: calc(100% / var(--of)); border-top: var(--gap, 2px) solid #121212; border-radius: 5px; background: linear-gradient(180deg, #F2525C, #DA222E 16%, #C41824 78%, #940F19) padding-box; }
 .rep-st.wait i { background: linear-gradient(180deg, #3D3D3D, #2C2C2C 20%, #252525) padding-box; }
@@ -2876,7 +2876,7 @@ window.PAPER = (function () {
 uniform vec2 R, O; uniform float T, V; uniform vec3 C; uniform vec4 K; uniform sampler2D Z;
 // R the picture in pixels, O its middle. Everything is in picture widths from there, y up. T seconds, V a number of its own per set, K the camera (x, y, closer, turned).
 // C the colour of a new best as light: gold, or a player's.
-const float PI = 3.14159265, EYE = 2.3; // EYE: how far the camera is from the number's face
+const float EYE = 2.3; // EYE: how far the camera is from the number's face
 float sat(float x) { return clamp(x, 0., 1.); }
 float ss(float a, float b, float x) { float t = sat((x - a) / (b - a)); return t * t * (3. - 2. * t); }
 float sq(float x) { return x * x; } // pow() of something below 0 is anybody's guess on a phone's own chip
@@ -2911,8 +2911,7 @@ mat3 turned(vec4 a, vec4 b) { float c = cos(b.x), s = sin(b.x), d = cos(b.y), e 
 vec2 crack(vec2 p, float s) { if (s <= 0.) return vec2(0.); vec4 c = texture(CR, p * .8 + V * .137); float on = ss(c.b, c.b + .25, s), w = (.008 + .03 * s * s * c.g) * on; return vec2(on * ss(w + .014, w * .6, c.r), on * on * s * ss(w * .9 + .006, w * .2, c.r) * (.25 + 1.9 * c.g)); }
 // What a matte thing gives back: the lamp, the light between the blocks, what comes from above and from below
 vec3 matte(vec3 w, vec3 n, vec3 v, vec3 alb, float g, float deep) {
-  vec3 h = normalize(KL - v); float l = sat(dot(n, KL)), nh = sat(dot(n, h)); vec3 c = alb * (l * 1.5 + .014 + .02 * sat(n.y)) * 1. * vec3(1., .985, .96);
-  c *= vec3(mix(.02, 1., g)) ; c += g * l * .22 * pw(nh, 26.);
+  vec3 h = normalize(KL - v); float l = sat(dot(n, KL)), nh = sat(dot(n, h)); vec3 c = alb * (l * 1.5 + .014 + .02 * sat(n.y)) * vec3(1., .985, .96) * mix(.02, 1., g); c += g * l * .22 * pw(nh, 26.);
   vec2 q = vec2(G.x - w.y, -.07 - w.z); float d2 = dot(q, q) + .004, f = sat(dot(n, normalize(vec3(-w.x * .25, q))) * .85 + .15) * ss(G.z + .14, G.z - .1, abs(w.x)); c += alb * heat(G.y / (1. + 34. * d2)) * f * deep;
   q.x = B.x - w.y; d2 = dot(q, q) + .003; c += alb * heat(B.y / (1. + 26. * d2)) * sat(dot(n, normalize(vec3(-w.x * .25, q))) * .85 + .15) * deep;
   c += alb * C * G.w * sat(n.y * .8 + .12) * .5; c += alb * D * sat(.16 - n.y * .84) * deep; return c;
@@ -3075,12 +3074,12 @@ void main() { vec2 d = X * 1.1; o = vec4((texture(I, uv).rgb * 2. + texture(I, u
 window.FX = (function () {
   "use strict";
   // The end (land): when something lands, in ms, and how hard, the same clock as its shader. The room's own blows are in kick()
-  const SC = { land: { ms: 2900, hits: [[600, 1]], best: 1 } }, TK = 0.08, HOLD = 0.06; // TK: from the count to the blow (s). HOLD: how long the plate holds before it gives
+  const SC = { land: { ms: 2900, hits: [[600, 1]] } }, TK = 0.08, HOLD = 0.06; // TK: from the count to the blow (s). HOLD: how long the plate holds before it gives
   const CAP = 0.3, LEVEL = 0.1; // CAP: the most light a picture gives (its mean, 0 to 1). LEVEL: what it gives all the time on a phone that counts by light
   const PX = 500000, REST = 300, FONT = '"Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif', GAP = 0.05, LS = -0.06, EM = 0.6, RES = 360, DIGITS = "1234567890:";
   const BASE = ["net", "join", "final", "meter", "down", "up"], ROOM = ["room", "bits"];
   let gl = null, cv = null, dead = false, lost = false, src = null, progs = {}, jobs = [], jobT = 0, glyphs = [], digs = {}, cuts = [], cutT = 0, tg = null, noise = null, net = null, corner = null;
-  let W = null, cur = null, raf = 0, q = 1, gap = 0, fast = 16.7, last = 0, fade = null, slow = false, busy = null, most1 = 1, hard = 0, hand = null, late = 0, drawn = 0, lowQ = false;
+  let W = null, cur = null, raf = 0, q = 1, gap = 0, fast = 16.7, last = 0, fade = null, slow = false, busy = null, hard = 0, hand = null, late = 0, drawn = 0, sure = false;
 
   // ---------- programs ----------
   function parse() {
@@ -3168,7 +3167,7 @@ window.FX = (function () {
       gl = cv.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
       if (!gl) { dead = true; cv = null; return false; }
       const own = cv; // off() lets go of a canvas by losing its context, and is told so later: by then there may be a new one
-      cv.addEventListener("webglcontextlost", (e) => { if (own !== cv) return; e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; clearTimeout(jobT); jobT = 0; cur = W = null; hide(); });
+      cv.addEventListener("webglcontextlost", (e) => { if (own !== cv) return; e.preventDefault(); lost = true; cancelAnimationFrame(raf); raf = 0; clearTimeout(jobT); jobT = 0; gone(); });
       cv.addEventListener("webglcontextrestored", () => { if (own !== cv) return; lost = false; jobs = []; if (!init()) { dead = true; return; } queue(BASE.concat(ROOM, "land")); });
     }
     if (h && cv.parentNode !== h) { h.appendChild(cv); if (cur && !raf && tg && !lost) draw(cur.at); } // put somewhere else while it holds its last picture: drawn again there
@@ -3244,7 +3243,7 @@ window.FX = (function () {
   const gapOf = (near) => 0.27 - 0.232 * box(near, 0, 1);
   const on = (a, b) => a.w + a.h + GAP + b.h; // where b hangs above a
   function enter(o) { // as it is before this rep
-    const past = o.over > 1 && !o.plate, c = obj(o.was); W = { cur: c, up: null, old: null, plate: !past, gap: gapOf(o.near - o.by), gapV: 0, cam: -c.y, camV: 0, load: 0, str: 0, peak: 0, flash: 0, over: o.over, crack: 0, above: 0, kick: null, sh: [0, 0, 0, 0], t: 0, seed: 1 + ((parseInt(o.best, 10) || 3) % 17), bit: null, lit: null, blur: 0, back: 0, at: 0, dim: 1, still: null };
+    const past = o.over > 1 && !o.plate, c = obj(o.was); W = { cur: c, up: null, old: null, plate: !past, gap: gapOf(o.near - o.by), gapV: 0, cam: -c.y, camV: 0, load: 0, str: 0, peak: 0, flash: 0, over: o.over, crack: 0, above: 0, kick: null, sh: [0, 0, 0, 0], t: 0, seed: 1 + ((parseInt(o.best, 10) || 3) % 17), bit: null, lit: null, blur: 0, back: 0, at: 0, dim: 1 };
     W.up = obj(!past ? o.best : o.tick && o.next ? o.next : o.text); if (past) W.up.w = on(c, W.up); W.lit = edges(); if (past) W.above = light(o.over);
   }
   const light = (over) => 0.08 + 0.62 * grow(over);
@@ -3255,7 +3254,7 @@ window.FX = (function () {
     k.how = o.tick ? "tick" : o.over > 0 ? (W.plate ? "through" : "climb") : o.near >= 1 ? "touch" : "tap"; const room = W.plate ? W.gap : GAP; k.to = k.how === "tap" ? Math.min(0.035 + 0.05 * k.p, room * 0.6) : room;
     if (k.how === "tick") { swap(o.text); W.gapT = gapOf(o.near); W.cur.v += 0.16; return k; } W.kick = k; return k;
   }
-  const swap = (t) => { const c = W.cur, n = obj(t); n.w = c.w + n.y - c.y; n.off = c.off; n.v = c.v; W.cam += 0; W.cur = n; if (!W.plate) { W.up.w = on(n, W.up); } };
+  const swap = (t) => { const c = W.cur, n = obj(t); n.w = c.w + n.y - c.y; n.off = c.off; n.v = c.v; W.cur = n; if (!W.plate) { W.up.w = on(n, W.up); } };
   const hitBy = (p, y, at) => { const s = W.sh; s[1] += (1.1 + 1.6 * p) * 0.9; s[3] += (0.5 + p) * 0.5 * (W.seed % 2 ? 1 : -1); W.flash = Math.max(W.flash, y); W.at = at; };
   function blow(k) { // the block meets what's above it
     const o = k.o, c = W.cur; if (k.hit) { if (k.how === "through" && W.plate) gives(k); W.kick = null; return; } k.hit = true; c.off = k.to;
@@ -3264,7 +3263,7 @@ window.FX = (function () {
     hitBy(k.p, 0.4 + 0.6 * k.p, c.w + c.off + c.h + GAP * 0.2); next(k, W.up, on(c, W.up)); W.kick = null;
   }
   function gives(k) { // and breaks
-    const y = W.cur.w + W.cur.h + W.gap, n = obj(k.o.text); W.plate = false; W.bit = { t: 0, w: y, p: 1, n: 48 + 90, plate: 1, hw: 0.5 }; W.old = null; W.broke = 0; hitBy(1.2, 1.2, y); W.blur = 0.5; W.back = 2.6; next(k, n, y + 0.06 + n.h); W.bit.plate = 1; W.crack = 0;
+    const y = W.cur.w + W.cur.h + W.gap, n = obj(k.o.text); W.plate = false; W.bit = { t: 0, w: y, p: 1, n: 48 + 90, plate: 1, hw: 0.5 }; W.old = null; W.broke = 0; hitBy(1.2, 1.2, y); W.blur = 0.5; W.back = 2.6; next(k, n, y + 0.06 + n.h); W.crack = 0;
   }
   function next(k, n, w) { // what you hit is yours now and comes down to you; what you hit it with has done its work
     const old = W.cur, o = k.o; n.w = w; n.off = 0; n.v = 0.7 + 1.5 * k.p; n.rv = 0; old.v = -0.5 - 0.6 * k.p; old.rv = (W.seed % 2 ? 1 : -1) * (0.25 + 1.1 * k.p * k.p); old.off = k.to; W.seed++; W.old = old; W.cur = n; W.up = obj(o.next || o.text); W.up.w = on(n, W.up); W.up.none = !o.next; W.over = o.over;
@@ -3280,7 +3279,7 @@ window.FX = (function () {
     if (W.gapT != null) { W.gapV += (160 * (W.gapT - W.gap) - 19 * W.gapV) * h; W.gap += W.gapV * h; }
     const q1 = W.sh; for (let i = 0; i < 4; i += 2) { q1[i + 1] += (-3000 * q1[i] - 17 * q1[i + 1]) * h; q1[i] += q1[i + 1] * h; }
     W.flash *= Math.exp(-h * 5.5); W.blur *= Math.exp(-h * 16); W.back *= Math.exp(-h * 3.6); if (W.bit) { W.bit.t += h; if (W.bit.t > 2.2) W.bit = null; } if (W.broke != null) W.broke += h;
-    if (!W.plate) { W.above += (light(W.over) - W.above) * (1 - Math.exp(-h * 2.5)); } else if (W.gapT != null && W.crack < 0.42) W.crack += 0; const e = edges(); W.lit = W.lit.map((v, i) => v + (e[i] - v) * (1 - Math.exp(-h * 10)));
+    if (!W.plate) { W.above += (light(W.over) - W.above) * (1 - Math.exp(-h * 2.5)); } const e = edges(); W.lit = W.lit.map((v, i) => v + (e[i] - v) * (1 - Math.exp(-h * 10)));
   }
   const still = () => !W.kick && !W.bit && !W.old && W.flash < 0.004 && W.str < 0.01 && Math.abs(W.cur.v) < 0.002 && Math.abs(W.camV) < 0.002 && Math.abs(W.gapV) < 0.002 && Math.abs(W.sh[1]) < 0.01; // nothing moves: no need to draw it again
 
@@ -3330,15 +3329,15 @@ window.FX = (function () {
     } else { // its last moments run slower and slower, so it comes to rest instead of stopping dead
       const r = Math.max(0, now - c.t0), a = c.ms - REST / 2; x = box((r - a) / REST, 0, 1); t = x ? a + REST * (x - x * x / 2) : r;
     }
-    if (!draw(t)) { hide(); cur = W = null; return; }
+    if (!draw(t)) { gone(); return; }
     // Can the phone keep up? A few late frames on average, and the picture gets coarser, by as much as it's late. Hopeless even then, twice: no more of it this time
     if (hand == null && d > 2 && d < 600 && !jobs.length) { // not while it's also compiling: that says nothing about the drawing
       gap = gap ? gap * 0.6 + d * 0.4 : d; c.n++; if (c.n > 3) fast = Math.min(fast, Math.max(8, gap)); const most = Math.max(14, fast * 1.35);
-      const bad = c.n > 2 && Math.min(d, c.d || 0) > most * 2.2; c.d = d; if ((c.n > 4 && gap > most) || bad) { if (q > 0.36) { most1 = Math.min(most1, q * 0.92); lowQ = true; q = Math.max(0.36, q * Math.max(0.5, Math.min(0.85, Math.sqrt(most / (bad ? d : gap))))); gap = 0; c.n = 0; size(); } else if (gap > 110 && c.n > 6 && !c.hard) { c.hard = true; hard++; slow = hard > 1; } }
+      const bad = c.n > 2 && Math.min(d, c.d || 0) > most * 2.2; c.d = d; if ((c.n > 4 && gap > most) || bad) { if (q > 0.36) { q = Math.max(0.36, q * Math.max(0.5, Math.min(0.85, Math.sqrt(most / (bad ? d : gap))))); gap = 0; c.n = 0; size(); } else if (gap > 110 && c.n > 6 && !c.hard && !sure) { c.hard = true; hard++; slow = hard > 1; if (slow) { gone(); return; } } }
     }
     if (x < 1) more(); // then the last picture stays
   }
-  const hide = () => { if (cv) cv.style.visibility = "hidden"; };
+  const hide = () => { if (cv) cv.style.visibility = "hidden"; }, gone = () => { const f = cur && cur.lost; cur = W = null; hide(); if (f) f(); }; // it can't go on: whoever asked for it has the screen back
   const calmly = () => !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   function show() { cv.style.visibility = "visible"; cancelAnimationFrame(raf); raf = 0; if (fade) { fade.cancel(); fade = null; } last = clock(); gap = 0; }
   function place(t) { // in picture widths: the size of the page's own number, and where it is, so the end stands exactly there
@@ -3356,10 +3355,10 @@ window.FX = (function () {
     },
     next(t) { if (cv && tg && !lost && !isNum(String(t))) soon(nameKey(String(t)), name(String(t), nameKey(String(t)))); }, // a name that's coming, so its first frame isn't late
     // A rep was counted. over: how far past the best (0 level with it, less before it), near: 0 to 1, how close the plate is, by: how much closer this one brought it, text: the number now, was: before it, next: above it ("" nothing),
-    // best: what's cut into the plate, color, below: the colour of what's done, tick: only the number changes, big: a round one, body: asked before each frame, { load: how low they are (0 to 1), strain: 0 to 1, dim: the lamp }
+    // best: what's cut into the plate, color, below: the colour of what's done, tick: only the number changes, big: a round one, body: asked before each frame, { load: how low they are (0 to 1), strain: 0 to 1, dim: the lamp }, lost: called if it can't go on
     play(o) {
       o = Object.assign({ over: 1, near: 1, by: 0, next: "", best: "", text: "" }, o); if (!gl || slow || !all(ROOM) || !make(null)) return null; if (!o.was) o.was = String(Math.max(0, (parseInt(o.text, 10) || 1) - 1)); if (!o.best) o.best = o.was;
-      const same = cur && W; cur = Object.assign(same ? cur : { n: 0, at: 0 }, { color: glow(o.color), below: o.below ? glow(o.below) : RED, calm: !!o.calm, body: o.body || null }); if (!same) enter(o); late = 0; const k = kick(o), at = TK * 1000, calm = calmly(); FX.last = { scene: k.how, over: o.over, p: k.p };
+      const same = cur && W; cur = Object.assign(same ? cur : { n: 0, at: 0 }, { color: glow(o.color), below: o.below ? glow(o.below) : RED, calm: !!o.calm, body: o.body || null, lost: o.lost || null }); if (!same) enter(o); late = 0; const k = kick(o), at = TK * 1000, calm = calmly(); FX.last = { scene: k.how, over: o.over, p: k.p };
       const hits = k.how === "tick" || k.how === "tap" ? [] : k.how === "through" ? [[at, 0.6], [at + HOLD * 1000, 1]] : [[at, k.p]];
       if (calm) { while (W.kick) step(0.004, {}); for (let i = 0; i < 900; i++) step(0.004, {}); W.bit = null; W.old = null; cur.body = null; }
       if (!same || !raf) { show(); } if (!draw(0)) { cur = W = null; hide(); return null; } if (!calm && !raf) more();
@@ -3378,10 +3377,10 @@ window.FX = (function () {
       cv.remove(); if (!lost) { dropAll(); const x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
       gl = null; cv = null; lost = false; progs = {}; glyphs = []; digs = {}; cuts = []; clearTimeout(cutT); cutT = 0; tg = noise = net = corner = busy = null; hard = 0; slow = false;
     },
-    // For the tests and their pictures: one frame at a time (t: ms, on a clock of its own; null gives it back)
+    // For the tests and their pictures: one frame at a time (t: ms, on a clock of its own; null gives it back); and everything compiled now, and never given up on, however slow
     tick(t) { if (t == null) { hand = null; return null; } const was = hand; hand = t; cancelAnimationFrame(raf); raf = 0; if (was == null) last = t; if (cur) frame(t); return cv; },
     get hand() { return hand; }, set hand(t) { hand = t; last = t; },
-    finish() { BASE.concat(ROOM, "land").forEach((n) => ready(begin(n))); jobs = []; while (cuts.length) run1(cuts.shift().job); },
+    finish() { sure = true; if (!gl) return; BASE.concat(ROOM, "land").forEach((n) => ready(begin(n))); jobs = []; while (cuts.length) run1(cuts.shift().job); },
     info: () => ({ q, w: tg && tg.a.w, h: tg && tg.a.h, glyphs: glyphs.length, digits: Object.keys(digs).length, programs: Object.keys(progs).filter((k) => progs[k].ok).length, waiting: jobs.length, playing: !!raf, drawn, on: W ? "room" : cur ? "land" : "", room: W && { text: W.cur.t, y: W.cur.w + W.cur.off - W.cam, load: W.load, strain: W.str, peak: W.peak, plate: W.plate, gap: W.gap, kick: !!W.kick, flash: W.flash } }),
   };
   return FX;
@@ -15494,10 +15493,10 @@ window.SND = (function () {
   // (the others are the lines on the page), have it for a moment only, and only past the best
   function repFx() {
     const x = rep, H = x.hold, J = x.kind === "jump", stay = !x.net && !J, by = J ? Math.ceil((x.cur - x.best) / 2.54) : x.n - x.best, mark = !H || by === 0 || by === 1 || (by > 1 && by % 5 === 0), near = (v) => Math.max(0, Math.min(1, 1 + v / (H ? 5 : 2)));
-    if (!x.best || by < (stay ? (H ? -5 : -2) : 1) || (!stay && !mark) || !fxOk() || document.hidden) return false;
+    if (!x.best || by < (stay ? (H ? -5 : -2) : 1) || (!stay && !mark) || !fxOk() || document.hidden) { if (x.fx && stay) fxEnd(); return false; }
     if (document.querySelector("#rep .rep-n")) repNums(); else repDraw();
     const r = fxDo("play", { over: H && by > 1 ? 1 + Math.floor(by / 5) : by, near: near(by), by: near(by) - near(by - 1), plate: J, tick: !mark, text: repShow(repNow()), was: repShow(J ? x.best : x.n - 1), next: J ? "" : repShow(H ? (by < 5 ? x.best + 5 : x.n + 5 - (by % 5)) : x.n + 1), best: repShow(x.best),
-      color: x.party ? pRgb(x.c) : GOLD, below: x.party ? pRgb(x.c) : null, calm: !!x.sense && x.sense.needsLight(), big: !H && x.n % 10 === 0, body: stay ? fxBody : null }); if (!r) return false;
+      color: x.party ? pRgb(x.c) : GOLD, below: x.party ? pRgb(x.c) : null, calm: !!x.sense && x.sense.needsLight(), big: !H && x.n % 10 === 0, body: stay ? fxBody : null, lost: () => { if (rep === x && x.fx) fxEnd(); } }); if (!r) { if (x.fx) fxEnd(); return false; }
     r.stay = stay; if (x.sense && r.light !== 0) x.sense.play(Date.now(), r.light || r.ms); if (x.party && by < 1) pPass(); return fxShow(r);
   }
   // Picked up after a new best: the biggest one, in your hands, then the page with the number on it. A tap skips it.
