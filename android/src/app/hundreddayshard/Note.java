@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
@@ -24,7 +25,7 @@ import java.util.List;
  * The notifications (v1.32, the owner: no pictures, nothing cartoonish): what happened in bold, one line under it. Closed they're
  * Android's own layout, and opened too wherever it does the job. Three have a layout of their own, straight on the
  * notification's background: the goals' one, whose tasks can be ticked right there, the Leaderboard's, with everybody's score, and the
- * evening's, the day as one bar.
+ * evening's, the day as one bar and what's left, which can be ticked too.
  */
 final class Note {
     private Note() { }
@@ -103,14 +104,23 @@ final class Note {
         } catch (Exception ignored) { }
     }
 
-    /** The evening's reminder: how many tasks are left and which, gone at midnight. Nothing to tick in it (the owner's choice):
-     *  a tap opens Now. Closed it's the number and the day as one bar; opened, what's left is under it. */
+    private static final String LISTED = "eveningListed";
+
+    /** The evening's reminder: how many tasks are left and which, gone at midnight. Closed it's the number and the day as one bar; opened, what's
+     *  left is under it, and what the app can't tick by itself is ticked right there, the way it is in the widget (Tick). What's ticked stays where
+     *  it is, so it can be taken back; the last one takes the reminder with it. Anywhere else a tap opens Now. */
     static void evening(Context c, JSONObject s, boolean quietly) {
         if (!may(c)) return;
-        List<Left.Row> rows = Left.tasks(s);
-        StringBuilder names = new StringBuilder();
-        for (Left.Row r : rows) names.append(names.length() > 0 ? ", " : "").append(r.name).append(r.togo.isEmpty() ? "" : " " + r.togo);
-        String title = rows.size() + (rows.size() == 1 ? " task left" : " tasks left");
+        SharedPreferences p = c.getSharedPreferences("app", Context.MODE_PRIVATE);
+        StringBuilder names = new StringBuilder(), ids = new StringBuilder(Today.today()).append('|');
+        List<Left.Row> left = Left.tasks(s);
+        for (Left.Row r : left) {
+            names.append(names.length() > 0 ? ", " : "").append(r.name).append(r.togo.isEmpty() ? "" : " " + r.togo);
+            ids.append(r.id).append('|');
+        }
+        if (!quietly) p.edit().putString(LISTED, ids.toString()).apply();
+        String was = quietly ? p.getString(LISTED, "") : "", title = left.size() + (left.size() == 1 ? " task left" : " tasks left");
+        List<Left.Row> rows = Left.evening(s, was.startsWith(Today.today()) ? was : "");
         send(c, null, EVENING, plain(c, "evening", title, names.toString(), null, open(c, 7, "today")).setStyle(new Notification.DecoratedCustomViewStyle())
                 .setCustomContentView(evening(c, s, title, null)).setCustomBigContentView(evening(c, s, title, rows))
                 .setOnlyAlertOnce(quietly).setTimeoutAfter(untilMidnight()).setWhen(quietly ? when(c, EVENING) : System.currentTimeMillis()));
@@ -252,7 +262,7 @@ final class Note {
         return v;
     }
 
-    /** The evening's: the bar, a piece for each task, and opened (rows) what's left, two on a row; a name that's too long for half of it has a row to itself. */
+    /** The evening's: the bar, a piece for each task, and opened (rows) what's left, two on a row where they fit whole (Fit.two()). */
     private static RemoteViews evening(Context c, JSONObject s, String title, List<Left.Row> rows) {
         RemoteViews v = new RemoteViews(c.getPackageName(), rows == null ? R.layout.note_evening_low : R.layout.note_evening);
         v.setTextViewText(R.id.n_title, title);
@@ -262,43 +272,56 @@ final class Note {
         v.setContentDescription(R.id.n_bar, Left.done(s) + " of " + Left.total(s) + " tasks done");
         if (rows == null) return v;
         v.removeAllViews(R.id.rows);
-        android.content.res.Configuration f = c.getResources().getConfiguration();
+        android.util.DisplayMetrics m = c.getResources().getDisplayMetrics();
+        float size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14, m) / m.density; // a notification's text; Android doesn't enlarge every size alike
         android.graphics.Paint p = new android.graphics.Paint();
-        float dp = c.getResources().getDisplayMetrics().density, size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14, c.getResources().getDisplayMetrics()) / dp; // a notification's text; Android doesn't enlarge every size alike
         p.setTextSize(size);
-        float half = (Math.min(420, f.screenWidthDp) - 108) / 2f - 14; // what Android leaves it on a phone, and the gap between two
-        List<Float> wide = new ArrayList<>();
-        for (Left.Row r : rows) wide.add(p.measureText(r.name) + (r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)));
-        List<int[]> lines = Left.pairs(wide, half);
-        int most = Math.max(3, Math.min(7, (int) (185 / (size * 1.2f + 4)))), shown = 0;
-        boolean all = lines.size() <= most;
-        for (int y = 0; y < (all ? lines.size() : most - 1); y++) {
-            int[] l = lines.get(y);
-            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.note_pair);
-            row.removeAllViews(R.id.r_row);
-            for (int i : l) {
-                RemoteViews one = one(c, rows.get(i).name, rows.get(i).togo);
-                if (l.length > 1 && i == l[0]) one.setViewPadding(R.id.r_root, 0, Math.round(2 * dp), Math.round(12 * dp), Math.round(2 * dp));
-                row.addView(R.id.r_row, one);
-                shown++;
-            }
-            if (l.length < 2 && wide.get(l[0]) <= half) row.addView(R.id.r_row, one(c, "", "")); // it keeps to its half
+        p.setLetterSpacing(0.03f); // a notification's letters stand a little apart
+        float[] need = new float[rows.size()];
+        for (int i = 0; i < need.length; i++) { Left.Row r = rows.get(i); need[i] = Fit.BOX + p.measureText(r.name) + 2 + (r.done || r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)); }
+        Fit.Two two = Fit.two(need, Math.min(420, c.getResources().getConfiguration().screenWidthDp) - 112, Build.VERSION.SDK_INT < 31); // what Android leaves it on a phone
+        int most = Math.max(3, Math.min(8, (int) (190 / (Math.max(16, size * Fit.LINE) + 6)))), more = 0;
+        boolean all = two.rows.size() <= most;
+        for (int y = 0; y < two.rows.size(); y++) {
+            int[] l = two.rows.get(y);
+            if (!all && y >= most - 1) { for (int i : l) if (!rows.get(i).done) more++; continue; }
+            RemoteViews row = row(c);
+            for (int i : l) row.addView(R.id.r_row, one(c, rows.get(i), l.length > 1 && i == l[0], two.left));
             v.addView(R.id.rows, row);
         }
         if (!all) {
-            RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.note_pair);
-            row.removeAllViews(R.id.r_row);
-            row.addView(R.id.r_row, one(c, rows.size() - shown + " more", ""));
+            RemoteViews row = row(c), x = new RemoteViews(c.getPackageName(), R.layout.note_cell);
+            x.setViewVisibility(R.id.r_box, View.INVISIBLE);
+            x.setTextViewText(R.id.r_name, more > 0 ? more + " more" : "");
+            x.setViewVisibility(R.id.r_togo, View.GONE);
+            row.addView(R.id.r_row, x);
             v.addView(R.id.rows, row);
         }
         return v;
     }
 
-    private static RemoteViews one(Context c, String name, String togo) {
-        RemoteViews x = new RemoteViews(c.getPackageName(), R.layout.note_cell);
-        x.setTextViewText(R.id.r_name, name);
+    private static RemoteViews row(Context c) {
+        RemoteViews row = new RemoteViews(c.getPackageName(), R.layout.note_pair);
+        row.removeAllViews(R.id.r_row);
+        return row;
+    }
+
+    /** One of them with the widget's square in front: empty with a rim when it can be ticked, as full as it is when it fills by itself, red with a check. */
+    private static RemoteViews one(Context c, Left.Row r, boolean first, float wide) {
+        boolean fixed = first && Build.VERSION.SDK_INT >= 31;
+        RemoteViews x = new RemoteViews(c.getPackageName(), fixed ? R.layout.note_cell_first : R.layout.note_cell);
+        if (fixed) x.setViewLayoutWidth(R.id.r_root, wide + Fit.GAP, android.util.TypedValue.COMPLEX_UNIT_DIP);
+        x.setViewVisibility(R.id.r_rim, !r.done && r.tick ? View.VISIBLE : View.GONE);
+        x.setViewVisibility(R.id.r_track, !r.done && !r.tick ? View.VISIBLE : View.GONE);
+        x.setViewVisibility(R.id.r_full, !r.done && r.part > 0 ? View.VISIBLE : View.GONE);
+        if (!r.done && r.part > 0) x.setImageViewBitmap(R.id.r_full, Art.part(c, r.part, 16));
+        x.setViewVisibility(R.id.r_done, r.done ? View.VISIBLE : View.GONE);
+        x.setTextViewText(R.id.r_name, r.name);
+        if (r.done) color(c, x, R.id.r_name, R.color.note_dim);
+        String togo = r.done ? "" : r.togo;
         x.setTextViewText(R.id.r_togo, togo);
         x.setViewVisibility(R.id.r_togo, togo.isEmpty() ? View.GONE : View.VISIBLE);
+        if (r.tick) Tick.on(c, x, r);
         return x;
     }
 
@@ -317,7 +340,7 @@ final class Note {
             v.setImageViewBitmap(FIGURES[i][1], Art.figure(c, new String[] {num}, 23 * Math.min(1.35f, Math.max(1, c.getResources().getConfiguration().fontScale)), Art.WHITE)); // the layout gives it its colour, so it's right in light and dark
             v.setContentDescription(FIGURES[i][1], num);
             v.setTextViewText(FIGURES[i][2], name);
-            if (r != null && r.me) red(c, v, FIGURES[i][2]); // your line's colour
+            if (r != null && r.me) color(c, v, FIGURES[i][2], R.color.note_red); // your line's colour
         }
         boolean lines = false;
         if (x.rows != null) for (Points.Row r : x.rows) lines |= r.days.length > 1;
@@ -330,8 +353,8 @@ final class Note {
         return v;
     }
 
-    private static void red(Context c, RemoteViews v, int id) {
-        if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", R.color.note_red); else v.setTextColor(id, c.getColor(R.color.note_red));
+    private static void color(Context c, RemoteViews v, int id, int color) {
+        if (Build.VERSION.SDK_INT >= 31) v.setColor(id, "setTextColor", color); else v.setTextColor(id, c.getColor(color));
     }
 
     /** The kinds, as Android lists them. Made when the app opens, so they can be found there before the first one comes. */

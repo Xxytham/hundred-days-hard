@@ -116,6 +116,16 @@ final class Art {
         return bm;
     }
 
+    /** How full a box in a notification is, from the bottom up, as strong as the widget's. White: the layout gives it its colour. */
+    static Bitmap part(Context c, float part, float sDp) {
+        float s = sDp * c.getResources().getDisplayMetrics().density;
+        Bitmap bm = blank(c, (int) s, (int) s);
+        Paint p = paint(WHITE);
+        p.setAlpha(140);
+        new Canvas(bm).drawRect(0, s * (1 - Math.min(1, part)), s, s, p);
+        return bm;
+    }
+
     /** A workout that's done: the same red box. */
     static Bitmap done(Context c, Look k, float sDp) { Left.Row r = new Left.Row(); r.done = true; return box(c, r, k, sDp); }
 

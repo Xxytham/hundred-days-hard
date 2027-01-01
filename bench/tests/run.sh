@@ -25,7 +25,7 @@
 #   year   Happy New Year (once, January 1 to 3, never over something else) and the limited themes: who gets one, and that it stays
 #   lay    the phone on the bench during a workout: what's next fills the screen, picked up it's logged, and a hand isn't a bench
 #   enter  the keyboard's own key in every box: on to the next one, or the keyboard goes away; a new box is tried by itself
-#   widget   what the widget lists and how it goes into every size, and the evening's bar (pictures: bench/phone/widget.sh, notes.sh)
+#   widget   what the widget lists and how it goes into every size, and the evening's bar (pictures: bench/phone/widget.sh, notes.sh; ticking in the reminder: remind.sh)
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, trio, party, saved, keep (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
 cd "$(dirname "$0")"; export OUT=${OUT:-${TMPDIR:-/tmp}/hdh-tests}; mkdir -p "$OUT"; export NODE_NO_WARNINGS=1

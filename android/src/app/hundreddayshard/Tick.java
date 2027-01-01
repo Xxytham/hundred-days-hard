@@ -10,15 +10,21 @@ import android.widget.RemoteViews;
 public class Tick extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
-        String id = i.getStringExtra("id");
-        if (id == null || id.isEmpty()) return;
-        Left.tap(c, id);
+        String id = i.getStringExtra("id"), day = i.getStringExtra("day");
+        if (id == null || id.isEmpty() || id.equals(last) && android.os.SystemClock.elapsedRealtime() - at < 600) return; // tapped twice in one go is once
+        if (day == null || day.equals(Today.today())) Left.tap(c, id); // one that's still up after midnight is about the day before: nothing's ticked, and it goes
         Widget.refresh(c);
         Note.again(c);
+        last = id;
+        at = android.os.SystemClock.elapsedRealtime(); // from when it could be seen: the second of two quick taps waits until this one is through
     }
 
+    private static String last = "";
+    private static long at = 0;
+
     private static PendingIntent tap(Context c, String id) {
-        return PendingIntent.getBroadcast(c, 5, new Intent("tick:" + id, null, c, Tick.class).putExtra("id", id),
+        String day = Today.today();
+        return PendingIntent.getBroadcast(c, 5, new Intent("tick:" + day + ":" + id, null, c, Tick.class).putExtra("id", id).putExtra("day", day),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 

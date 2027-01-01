@@ -96,6 +96,39 @@ final class Fit {
         return i < show ? i : -1;
     }
 
+    /** The evening's reminder, whose letters are as large as the phone has them: two on a row where they fit whole, one that's too long for that
+     *  on a row of its own. rows: which ones, in their order as far as that goes; left: how wide the first column is. */
+    static final class Two { java.util.List<int[]> rows; float left; }
+
+    static Two two(float[] need, float w, boolean halves) {
+        Two best = null;
+        float half = (w - GAP) / 2;
+        for (int k = -1; k < need.length; k++) {
+            float l = k < 0 ? half : need[k], r = w - GAP - l;
+            if (l < half || r < BOX + 30 || halves && k >= 0) continue;
+            int n = need.length;
+            boolean[] used = new boolean[n];
+            java.util.List<int[]> rows = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) if (need[i] > l) { rows.add(new int[] {i}); used[i] = true; }
+            for (int i = 0; i < n; i++) if (need[i] > r && !used[i]) { // it only goes on the left: the next short one goes beside it
+                int by = -1;
+                for (int j = 0; j < n && by < 0; j++) if (!used[j] && need[j] <= r) by = j;
+                used[i] = true;
+                if (by >= 0) used[by] = true;
+                rows.add(by < 0 ? new int[] {i} : new int[] {i, by});
+            }
+            for (int i = 0, one = -1; i < n; i++) if (!used[i]) {
+                if (one < 0) { one = rows.size(); rows.add(new int[] {i}); } else { rows.set(one, new int[] {rows.get(one)[0], i}); one = -1; }
+            }
+            if (best != null && (rows.size() > best.rows.size() || rows.size() == best.rows.size() && l >= best.left)) continue;
+            rows.sort((a, b) -> a[0] - b[0]);
+            best = new Two();
+            best.rows = rows;
+            best.left = l;
+        }
+        return best;
+    }
+
     /** The names of people beside each other: the short ones whole, a long one is cut where they'd run into each other. */
     static float[] share(float[] need, float room) {
         float[] out = new float[need.length];

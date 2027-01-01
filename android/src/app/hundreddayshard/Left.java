@@ -108,15 +108,10 @@ final class Left {
         return out;
     }
 
-    /** What goes on each row of the evening's list: short ones two by two, in their order, one that's wider than half has the row to itself. */
-    static List<int[]> pairs(List<Float> wide, float half) {
-        List<int[]> out = new ArrayList<>();
-        int open = -1; // the row with room for one more
-        for (int i = 0; i < wide.size(); i++) {
-            if (wide.get(i) > half) out.add(new int[] {i});
-            else if (open < 0) { open = out.size(); out.add(new int[] {i}); }
-            else { out.set(open, new int[] {out.get(open)[0], i}); open = -1; }
-        }
+    /** What the evening's reminder lists: what's still to do, and what was when it came (ids) and has been ticked since, where it stands. */
+    static List<Row> evening(JSONObject s, String ids) {
+        List<Row> out = new ArrayList<>();
+        for (Row r : all(s)) if (!r.food && (!r.done || ids.contains("|" + r.id + "|"))) out.add(r);
         return out;
     }
 
