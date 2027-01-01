@@ -6,7 +6,7 @@ package app.hundreddayshard;
  * nothing moves when something is ticked. Plain sums, all in dp: bench/tests/widget.mjs runs it on a computer.
  */
 final class Fit {
-    static final float BOX = 23, GAP = 12; // a box with the room after it; between two columns
+    static final float BOX = 23, GAP = 10; // a box with the room after it; between two columns
     static final float LINE = 1.18f, SMALL = 13; // the height of a line of text; nothing in the app is smaller than this
 
     int cols = 1, rows = 1, lines = 1, show; // show: how many of them there's room for
@@ -49,9 +49,9 @@ final class Fit {
         double cut = 0;
         for (int i = 0; i < f.show; i++) {
             float has = (f.wide[f.col(i)] - BOX) * (f.lines == 2 ? 1.75f : 1), needs = wide[i] * t; // two lines never fill up quite
-            if (needs > has) cut += (whole[i] ? 2 : 0.35) + (needs - has) / needs;
+            if (needs > has) cut += (whole[i] ? 2 : 0.8) + (needs - has) / needs;
         }
-        f.worth = out * 40 + cut * 14 + Math.max(0, 27 - f.high) * 1.5 + (want - t) * 3 + (cols - 1) * 1.5 + (cols > 2 ? 4 : 0) + (f.lines == 2 && cut == 0 ? wraps(wide, f, t) * 1.5 : 0);
+        f.worth = out * 60 + cut * 14 + Math.max(0, 27 - f.high) * 1.5 + (want - t) * 3 + (cols - 1) * 1.5 + (cols > 2 ? 4 : 0) + (f.lines == 2 && cut == 0 ? wraps(wide, f, t) * 1.5 : 0);
         return f;
     }
 

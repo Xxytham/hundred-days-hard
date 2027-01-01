@@ -226,9 +226,9 @@ public class Widget extends AppWidgetProvider {
                 b.fig = low ? 11 : close == 1 ? 13 : 15;
                 b.race = !names.isEmpty();
                 float left = low ? day(b) : Math.max(number(b.num).getWidth() / dp, Math.max(wide(plain, says(0), b.text), wide(plain, says(1), b.text)));
-                for (int i = 0; i < names.size(); i++) left = Math.max(left, wide(plain, names.get(i), b.text) + 8 + figure(points.get(i), b.fig, i == 0).getWidth() / dp);
+                for (int i = 0; i < names.size(); i++) left = Math.max(left, wide(plain, names.get(i), b.text) + 7 + figure(points.get(i), b.fig, i == 0).getWidth() / dp);
                 left = Math.min(left, w * (low ? 0.27f : 0.33f));
-                Plan next = plan(in - left - (low ? 12 : 18), down);
+                Plan next = plan(in - left - (low ? 10 : 18), down);
                 next.worth += close * 3 + 4;
                 if (next.worth < best.worth) { best = next; head = b; side = true; wide = left; }
             }
@@ -304,8 +304,8 @@ public class Widget extends AppWidgetProvider {
         /** With the numbers, unless a name would be cut for them. */
         private Plan fill(List<Left.Row> list, float w, float h) {
             Plan a = fill(list, w, h, false), b = a.f == null ? a : fill(list, w, h, true);
-            if (b.worth + 5 >= a.worth) return a;
-            b.worth += 5;
+            if (b.worth + 10 >= a.worth) return a; // smaller letters before no numbers
+            b.worth += 10;
             return b;
         }
 
@@ -470,11 +470,11 @@ public class Widget extends AppWidgetProvider {
             h.race = !names.isEmpty() || streak > 1;
             for (int i = close ? 1 : 0; i < 5; i++) {
                 h.text = i == 0 ? 13 * ts : 13;
-                h.gap = i == 0 ? 18 : i == 1 ? 15 : 12;
+                h.gap = i == 0 ? 18 : i == 1 ? 15 : i < 4 ? 12 : beside ? 10 : 8;
                 h.num = beside && i > 2 ? i > 3 ? 28 : 31 : close ? 31 : NUM;
                 h.two = false;
                 h.two = beside ? i > 1 : day(h) > in;
-                h.fig = beside ? i > 2 ? 14 : close ? 15 : 17 : i > 2 ? 12 : 14;
+                h.fig = beside ? i > 3 ? 13 : i > 2 ? 14 : close ? 15 : 17 : i > 2 ? 12 : 14;
                 float need = beside ? day(h) : -h.gap;
                 for (int k = 0; k < names.size(); k++) need += h.gap + Math.max(wide(plain, names.get(k), h.text), figure(points.get(k), h.fig, k == 0).getWidth() / dp);
                 if (need <= in) break;
@@ -515,7 +515,7 @@ public class Widget extends AppWidgetProvider {
             StringBuilder says = new StringBuilder();
             for (int i = 0; i < n; i++) {
                 float fig = figure(points.get(i), h.fig, i == 0).getWidth() / dp;
-                v.addView(R.id.w_race, one(names.get(i), points.get(i), points.get(i) >= points.get(0), h, how == LINES, how == LINES ? room - 7 - fig : Math.max(has[i], fig), i == 0 && how != BESIDE ? 0 : how == LINES ? 1.5f : h.gap));
+                v.addView(R.id.w_race, one(names.get(i), points.get(i), points.get(i) >= points.get(0), h, how == LINES, how == LINES ? room - 6 - fig : Math.max(has[i], fig), i == 0 && how != BESIDE ? 0 : how == LINES ? 1.5f : h.gap));
                 says.append(i > 0 ? ", " : "").append(names.get(i)).append(' ').append(points.get(i));
             }
             v.setContentDescription(R.id.w_race, says);

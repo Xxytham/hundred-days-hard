@@ -264,12 +264,13 @@ final class Note {
         v.removeAllViews(R.id.rows);
         android.content.res.Configuration f = c.getResources().getConfiguration();
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTextSize(14 * f.fontScale); // as Android writes a notification's text
-        float dp = c.getResources().getDisplayMetrics().density, half = (Math.min(420, f.screenWidthDp) - 108) / 2f - 12; // what Android leaves it on a phone, and 12 between two
+        float dp = c.getResources().getDisplayMetrics().density, size = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 14, c.getResources().getDisplayMetrics()) / dp; // a notification's text; Android doesn't enlarge every size alike
+        p.setTextSize(size);
+        float half = (Math.min(420, f.screenWidthDp) - 108) / 2f - 14; // what Android leaves it on a phone, and the gap between two
         List<Float> wide = new ArrayList<>();
         for (Left.Row r : rows) wide.add(p.measureText(r.name) + (r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)));
         List<int[]> lines = Left.pairs(wide, half);
-        int most = Math.max(3, Math.min(7, (int) (170 / (14 * f.fontScale * 1.2f + 5)))), shown = 0;
+        int most = Math.max(3, Math.min(7, (int) (185 / (size * 1.2f + 4)))), shown = 0;
         boolean all = lines.size() <= most;
         for (int y = 0; y < (all ? lines.size() : most - 1); y++) {
             int[] l = lines.get(y);
