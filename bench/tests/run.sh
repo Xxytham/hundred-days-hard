@@ -21,6 +21,7 @@
 #   points   the points of v1.31: effort, growth, the best 4, when they start, and the animation about it (which has to go on 2027-01-08)
 #   keys   every box you can type in stands above the keyboard, and stays there while the page is drawn again
 #   year   Happy New Year (once, January 1 to 3, never over something else) and the limited themes: who gets one, and that it stays
+#   lay    the phone on the bench during a workout: what's next fills the screen, picked up it's logged, and a hand isn't a bench
 #   enter  the keyboard's own key in every box: on to the next one, or the keyboard goes away; a new box is tried by itself
 #   mate, lock   training together: two phones, the points, what goes wrong; and the phone's own lock against the page's
 #   pair, trio, party, saved, keep (in bench/)   two phones and the server, three of them, whole parties, and trying to lose data
@@ -84,6 +85,8 @@ bnew3 board.mjs fits --new
 best best.mjs
 keys keys.mjs
 enter enter.mjs
+lay1 lay.mjs sense,log,odd
+lay2 lay.mjs pair,push,small
 year1 year.mjs when,end,small
 year2 year.mjs theme,foil,old
 restore restore.mjs
