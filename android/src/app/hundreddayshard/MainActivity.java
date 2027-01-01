@@ -991,7 +991,7 @@ public class MainActivity extends Activity {
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface
         public void setTheme(String t) {
-            final String v = "light".equals(t) || "dark".equals(t) || black(t) ? t : "auto";
+            final String v = "light".equals(t) || "dark".equals(t) || black(t) ? t : t == null || t.isEmpty() || "auto".equals(t) ? "auto" : "onyx"; // a limited theme from after this app: they're all black
             if (v.equals(theme())) return;
             prefs.edit().putString("theme", v).apply();
             io.execute(() -> Widget.refresh(MainActivity.this)); // it wears the app's theme

@@ -189,7 +189,7 @@ public class Widget extends AppWidgetProvider {
 
         private static Paint face(String name) {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setTypeface("sans-serif".equals(name) ? Typeface.DEFAULT : Typeface.create(name, Typeface.NORMAL));
+            p.setTypeface(Typeface.create(name, Typeface.NORMAL)); // the one its layouts name, so it's as wide on the home screen as it was measured here, whatever font the phone uses itself
             p.setTextSize(100);
             return p;
         }
@@ -397,7 +397,7 @@ public class Widget extends AppWidgetProvider {
 
         /** What's there instead of the list, in two lines, or null. */
         private String[] say() {
-            return !setUp ? new String[] {"Open the app to start", ""} : crossed ? new String[] {"Crossed off", more} : list.isEmpty() ? new String[] {more, ""} : null;
+            return !setUp ? new String[] {"Open the app to start", ""} : crossed ? new String[] {"Crossed off", more} : list.isEmpty() ? new String[] {"Nothing left today", more.startsWith("0 ") ? "" : more} : null;
         }
 
         // ---------- the two keys ----------

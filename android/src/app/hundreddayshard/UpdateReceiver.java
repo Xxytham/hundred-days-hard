@@ -36,7 +36,7 @@ public class UpdateReceiver extends BroadcastReceiver {
             try { c.getPackageManager().getPackageInstaller().abandonSession(i.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, 0)); } catch (Exception ignored) { }
             Update.stop(c, "ask", false);
             org.json.JSONObject r = Update.known(c);
-            if (r != null && !MainActivity.visible) Note.update(c, r.optString("v"), r.optString("name"), r.optString("about"));
+            if (r != null) UpdateJob.ready(c, r);
             return;
         }
         if (!Update.prefs(c).getString("stop", "").isEmpty() && Update.stopped(c) != null) return; // said already (a session put aside answers too)

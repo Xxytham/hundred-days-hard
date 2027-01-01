@@ -335,7 +335,7 @@ final class Update {
         } catch (Exception e) {
             int n = prefs(c).getInt("puts", 0) + 1;
             prefs(c).edit().putInt("puts", n).commit();
-            if (String.valueOf(e.getMessage()).contains("ENOSPC")) stop(c, "room", true);
+            if (String.valueOf(e.getMessage()).contains("ENOSPC")) stop(c, "room", !opening); // on its way onto the screen: nothing to post over it
             else if (e instanceof Stopped || n >= PUTS) { Page.unfit(c, known(c).optString("v")); prefs(c).edit().putInt("puts", 0).commit(); next(c); } // it's installed instead
             return false;
         }

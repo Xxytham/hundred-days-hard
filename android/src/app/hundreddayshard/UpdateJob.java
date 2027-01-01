@@ -130,6 +130,11 @@ public class UpdateJob extends JobService {
         JSONObject r = Update.known(c), stop = Update.stopped(c);
         if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Page.bad(c, r.optString("v"))) return; // said already, or not worth saying
         if (stop == null && Update.auto(c) && (Update.quiet(c) || Update.ready(c) == null && Update.prefs(c).getInt("gets", 0) < Update.GETS || Update.page(c))) return; // on its way by itself
+        ready(c, r);
+    }
+
+    /** Once for a version, by day, and not with the switch off. At night the next check in the morning says it. */
+    static void ready(Context c, JSONObject r) {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         if (MainActivity.visible || !Note.wants(c, "updates") || hour < 9 || hour >= 21 || r.optString("v").equals(prefs(c).getString(TOLD, ""))) return;
         Note.update(c, r.optString("v"), r.optString("name"), r.optString("about"));

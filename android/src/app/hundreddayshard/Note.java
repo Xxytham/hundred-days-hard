@@ -281,7 +281,7 @@ final class Note {
         p.setTextSize(size);
         p.setLetterSpacing(0.03f); // a notification's letters stand a little apart
         float[] need = new float[rows.size()];
-        for (int i = 0; i < need.length; i++) { Left.Row r = rows.get(i); need[i] = Fit.BOX + p.measureText(r.name) + 2 + (r.done || r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo)); }
+        for (int i = 0; i < need.length; i++) { Left.Row r = rows.get(i); need[i] = Fit.BOX + p.measureText(r.name) * 1.05f + 2 + (r.done || r.togo.isEmpty() ? 0 : 5 + p.measureText(r.togo) * 1.05f); } // the phone's own font may be a little wider
         Fit.Two two = Fit.two(need, Math.min(420, c.getResources().getConfiguration().screenWidthDp) - 112, Build.VERSION.SDK_INT < 31); // what Android leaves it on a phone
         int most = Math.max(3, Math.min(8, (int) (190 / (Math.max(16, size * Fit.LINE) + 6)))), more = 0;
         boolean all = two.rows.size() <= most;
