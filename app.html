@@ -7693,6 +7693,14 @@ window.SND = (function () {
     return rows;
   }
   const NOWATCH_KEY = "hundred-days-hard.noWatch"; // no watch: Now doesn't ask any more (Settings, Tracking has it)
+  // Forgot to tick something last night: till the early afternoon yesterday is one tap away, if there's anything left there that only a hand can tick.
+  // Opened once, it's gone. Not for a day nobody used
+  const LATE_KEY = "hundred-days-hard.lateSeen";
+  function lateHTML() {
+    const y = addDays(todayISO(), -1), n = dayNum(y); if (n < 1 || n > TOTAL() || new Date().getHours() >= 14 || localGet(LATE_KEY) === y || !doneOn(y)) return "";
+    const d = peekDay(y), left = tasksFor(y).filter((h) => !(d.habits && d.habits[h.id])), mine = left.filter((h) => !METRICS[h.id]); if (!mine.length) return "";
+    return '<div class="nr" data-r="late"><button class="nr-w" data-action="open-day" data-date="' + y + '"><span class="habit-name">Yesterday</span><span class="habit-sub">' + left.length + (left.length === 1 ? " task" : " tasks") + " left</span></button></div>";
+  }
   function nowList(day, tasks, isToday) {
     const rows = nowRows(day, tasks, isToday), wrap = (r) => '<div class="nr" data-r="' + r.id + '">' + r.html + "</div>";
     const missing = healthMissing(), can = bridge && health !== "unavailable";
@@ -7708,7 +7716,7 @@ window.SND = (function () {
     });
     rowWas[viewDate] = Object.fromEntries(rows.map((r) => [r.id, r.done]));
     const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id === "au" ? "protein" : r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
-    return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + left.map(wrap).join("") + "</div>" +
+    return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + lateHTML() + left.map(wrap).join("") + "</div>" +
       (done.length || lift ? '<button class="nr-fold" data-action="now-done" aria-expanded="' + doneOpen + '">Done<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (doneOpen ? '<div class="nr-list nr-done">' + done.map(wrap).join("") + "</div>" : "") : "") + links + "</section>" + (doneOpen && lift ? workoutPanel(day) : "");
   }
@@ -10681,7 +10689,9 @@ window.SND = (function () {
   // Every week so far, the newest first: the winner's score in ink, and everybody's weeks won on top
   function lbWeeks() {
     const l = people(), W = weeksPast(l), n = l.length, now = lbWeek(), old = oldLinks().map((x) => ({ name: x.name || "Them", w: Object.keys(x.sc).filter((k) => (x.them || {})[k] != null).sort().reverse().map((k) => ({ no: now.no - Math.round(diffDays(k, now.week) / 7), w: k, s: [x.sc[k], x.them[k]] })) })).filter((x) => x.w.length), span = (w) => { const a = parseISO(w), b = parseISO(addDays(w, 6)); return a.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " to " + b.toLocaleDateString(undefined, a.getMonth() === b.getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" }); };
-    const wkName = (x) => (x.no > 0 ? "Week " + x.no + "<small>" + span(x.w) + "</small>" : span(x.w)); // from before week 1: only its dates
+    // Weeks from before v1.31 went up to 135 points, or 100: beside one of 300 they'd look like bad ones
+    const some = W.some((x) => bigPts(x.w)), to = (w) => (some && !bigPts(w) ? "up to " + (newPts(w) ? 135 : 100) + " points" : "");
+    const wkName = (x) => (x.no > 0 ? "Week " + x.no + "<small>" + span(x.w) + (to(x.w) ? ", " + to(x.w) : "") + "</small>" : span(x.w) + (to(x.w) ? "<small>" + to(x.w) + "</small>" : "")); // from before week 1: only its dates
     return '<div class="lbp bo" style="--n:' + n + '">' + boHead("Past weeks") + (W.length ? '<div class="bo-t"><div class="bo-r h"><span></span>' + l.map((p) => "<em" + (p.me ? ' class="hi"' : "") + ">" + esc(p.name) + "</em>").join("") + '</div><div class="bo-r sum"><span>Weeks won</span>' + l.map((p) => { const c = l.map((q) => W.filter((x) => x.won.includes(q.kid)).length), v = W.filter((x) => x.won.includes(p.kid)).length; return '<em class="num' + (v === Math.max(...c) ? " hi" : "") + '">' + v + "</em>"; }).join("") + "</div>" +
       W.slice().reverse().map((x) => '<div class="bo-r wk"><span>' + wkName(x) + "</span>" + l.map((p) => { const s = x.s.find((y) => y.p === p); return '<em class="num' + (x.won.includes(p.kid) ? " hi" : "") + '">' + (s ? s.s : "") + "</em>"; }).join("") + "</div>").join("") + "</div>" : "") +
       old.map((x) => { const won = (i) => x.w.filter((y) => y.s[i] >= y.s[1 - i]).length, two = (a, b) => [a, b].map((v, i) => '<em class="num' + (v >= [a, b][1 - i] ? " hi" : "") + '">' + v + "</em>").join(""); return '<div class="bo-t old" style="--n:2"><div class="bo-r h"><span>Weeks with ' + esc(x.name) + '</span><em class="hi">You</em><em>' + esc(x.name) + '</em></div><div class="bo-r sum"><span>Weeks won</span>' + two(won(0), won(1)) + "</div>" + x.w.map((y) => '<div class="bo-r wk"><span>' + wkName(y) + "</span>" + two(...y.s) + "</div>").join("") + "</div>"; }).join("") + "</div>";
@@ -18297,7 +18307,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         const was = viewDate, here = view === "today";
         if (here && was === el.dataset.date) break;
         if (!here) { dayFrom = "history"; histFrom = 0; }
-        viewDate = el.dataset.date; view = "today"; doneOpen = false; render(true);
+        viewDate = el.dataset.date; view = "today"; doneOpen = false; if (viewDate === addDays(todayISO(), -1)) localSet(LATE_KEY, viewDate); render(true);
         if (here) turnSheet(viewDate < was ? -1 : 1); else { window.scrollTo(0, 0); slideIn(-1); }
         break;
       }
