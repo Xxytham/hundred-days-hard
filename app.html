@@ -3236,6 +3236,7 @@ window.FX = (function () {
   // old: the one you've just come from. Each has its place in the shaft (w) and swings about it (off, v); the camera goes up with you. What they do comes out of their weight, step() by step
   const grow = (over) => Math.min(1.3, 1 - Math.exp(-(over - 1) / 8) + Math.max(0, over - 16) * 0.01), box = (v, a, b) => Math.max(a, Math.min(b, v));
   const lin = (c) => (c && c.length === 3 ? c : [0.965, 0.769, 0.11]).map((v) => { v = box(v, 0, 1); return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  const glow = (c) => { c = lin(c); const k = box(0.4 / (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] + 1e-4), 1, 2.6); return c.map((v) => v * k); }; // as light: a deep blue needs more of it to be seen as gold does
   function lay(t) { // how big a number is here and how high it stands, so that half of the next one fits above it
     const X = (cv.offsetHeight || 780) / (cv.offsetWidth || 412), top = X * 0.33 - 0.03 - GAP, em = Math.min(0.99 / long(t.replace(/\d/g, "4"), LS), (top + X / 2 - 0.34) / 3 / 0.355), h = 0.355 * em; return { em, h, y: box(top - 2 * h, -X / 2 + 0.34 + h, -0.05) };
   }
@@ -3270,8 +3271,8 @@ window.FX = (function () {
     if (!W.bit || !W.bit.plate || W.bit.t > 1.2) { const took = W.took || 0; W.bit = { t: 0, w: old.w + old.off + old.h, p: k.p, n: Math.round(8 + 40 * k.p * k.p + 70 * took), plate: 0, hw: Math.min(old.g.hw, n.g.hw) }; }
   }
   function step(h, b) { // h seconds
-    const c = W.cur, k = W.kick; W.t += h; const load = box(b.load || 0, 0, 1), str = box(b.strain || 0, 0, 1);
-    W.load += (load - W.load) * (1 - Math.exp(-h * (load > W.load ? 15 : 9))); W.str += (str - W.str) * (1 - Math.exp(-h * (str > W.str ? 7 : 16))); W.peak = Math.max(W.peak, str); W.dim += ((b.dim == null ? 1 : b.dim) - W.dim) * (1 - Math.exp(-h * 9));
+    const c = W.cur, k = W.kick; W.t += h; const load = box(b.load || 0, 0, 1), str = k && !k.hit ? Math.max(W.took || 0, W.str) : box(b.strain || 0, 0, 1); // on its way up it's still all in there
+    W.load += (load - W.load) * (1 - Math.exp(-h * (load > W.load ? 15 : 9))); W.str += (str - W.str) * (1 - Math.exp(-h * (str > W.str ? 7 : 16))); if (!k) W.peak = Math.max(W.peak, str); W.dim += ((b.dim == null ? 1 : b.dim) - W.dim) * (1 - Math.exp(-h * 9));
     if (k) { k.t += h; if (!k.hit) { c.off = k.from + (k.to - k.from) * Math.pow(Math.min(1, k.t / TK), 2.3); if (k.t >= TK) blow(k); } else if (k.t >= TK + HOLD) { gives(k); W.kick = null; } }
     const s = (o, to, w, z) => { o.v += (-w * w * (o.off - to) - 2 * z * w * o.v) * h; o.off += o.v * h; };
     if (!W.kick || W.cur !== c) s(W.cur, -0.08 * W.load + 0.03 * W.str * W.load, 15, 0.62); if (W.up && !W.plate) s(W.up, 0, 15, 0.6); if (W.old) { const o = W.old; o.v -= 5.2 * h; o.off += o.v * h; o.r += o.rv * h; if (o.w + o.off - W.cam < -1.6) W.old = null; }
@@ -3300,7 +3301,7 @@ window.FX = (function () {
       blur = d < 0 || c.calm ? 0 : 0.5 * Math.exp(-d * 15); mid = [0.5 + g.x, 0.5 + ((g.y - g.low) * w) / h]; V.DP = deep(g); x = use("land", V); if (!x) return false; tex(0, g.t, x.u.S0); tex(1, noise, x.u.Z); tex(2, net.t, x.u.CR); tri();
     } else {
       const a = W.cur, u = W.up, o = W.old, s = W.str, tr = s * s * 0.0045 * (0.3 + 0.7 * W.load), j = (f, p) => tr * (Math.sin(W.t * f + p) + 0.6 * Math.sin(W.t * f * 1.7 + p * 2)), ya = a.w + a.off - W.cam, ye = a.w + a.h + W.gap - W.cam, yu = W.plate ? ye + 0.04 + u.h : u.w + u.off - W.cam, top = ya + a.h, low = W.plate ? ye : yu - u.h, past = !W.plate;
-      const over = grow(Math.max(1, W.over)), press = s * s * (0.25 + 0.75 * W.load), sh1 = W.sh, calm = c.calm ? 0.5 : 1; V.T = W.t; V.K = [sh1[0] * 0.02 * calm + j(77, 1) * 0.6, -sh1[0] * 0.5 * calm + j(91, 0) * 0.5, 1 + 0.018 * W.load + 0.03 * Math.min(1, W.flash) * calm, sh1[2] * 0.16 * calm];
+      const over = grow(Math.max(1, W.over)), press = Math.pow(s, 1.6) * (0.3 + 0.7 * W.load), sh1 = W.sh, calm = c.calm ? 0.5 : 1; V.T = W.t; V.K = [sh1[0] * 0.02 * calm + j(77, 1) * 0.6, -sh1[0] * 0.5 * calm + j(91, 0) * 0.5, 1 + 0.018 * W.load + 0.03 * Math.min(1, W.flash) * calm, sh1[2] * 0.16 * calm];
       V.Y = [W.lit[0], W.lit[1], W.lit[2], (1 - 0.1 * W.load) * (0.2 + 0.8 * W.dim)]; V.YS = W.plate ? ye : 9; V.HA = []; V.PA = []; V.PB = []; [[a, ya, press * 0.95], [u, yu, W.plate ? 0 : 0.12 * s], [o, o ? o.w + o.off - W.cam : 0, W.took || 0]].forEach((l, i) => { const g = (l[0] || a).g, m = l[0] || a; V.HA.push(g.w, g.h, g.hw, g.half); V.PA.push(i ? 0 : j(83, 2), l[1] + (i ? 0 : j(97, 4)), 0, m.r + (i ? 0 : tr * 0.9 * Math.sin(W.t * 71))); V.PB.push(i === 2 ? -m.r * 1.6 : -0.05 - a.v * 0.02 * (i ? 0 : 1), 0, l[2], l[0] && !(i === 1 && (W.plate || m.none)) ? 1 : 0); });
       V.G = [(top + low) / 2, (past ? 0.1 + 0.22 * over : 0.05 * (W.crack > 0 ? 1 : 0) + 0.02) + 2.2 * press + 0.25 * s, W.plate || W.broke < 0.5 ? 0.55 : Math.min(a.g.hw, u.g.hw), W.above * (0.3 + 0.7 * W.dim)]; V.B = [W.at - W.cam, 7 * W.flash * W.flash, W.back]; V.D = c.below.map((v) => v * (past ? 0 : 0.3)); V.SL = [W.plate ? 1 : 0, ye, Math.min(1.1, W.crack + 0.5 * press), yu]; V.W = [W.cam + 5, W.flash];
       V.DP = deep(a.g); x = use("room", V); if (!x) return false; tex(0, a.g.t, x.u.S0); tex(1, u.g.t, x.u.S1); tex(2, (o || a).g.t, x.u.S2); tex(3, noise, x.u.Z); tex(4, net.t, x.u.CR); tri();
@@ -3358,7 +3359,7 @@ window.FX = (function () {
     // best: what's cut into the plate, color, below: the colour of what's done, tick: only the number changes, big: a round one, body: asked before each frame, { load: how low they are (0 to 1), strain: 0 to 1, dim: the lamp }
     play(o) {
       o = Object.assign({ over: 1, near: 1, by: 0, next: "", best: "", text: "" }, o); if (!gl || slow || !all(ROOM) || !make(null)) return null; if (!o.was) o.was = String(Math.max(0, (parseInt(o.text, 10) || 1) - 1)); if (!o.best) o.best = o.was;
-      const same = cur && W; cur = Object.assign(same ? cur : { n: 0, at: 0 }, { color: lin(o.color), below: o.below ? lin(o.below) : RED, calm: !!o.calm, body: o.body || null }); if (!same) enter(o); late = 0; const k = kick(o), at = TK * 1000, calm = calmly(); FX.last = { scene: k.how, over: o.over, p: k.p };
+      const same = cur && W; cur = Object.assign(same ? cur : { n: 0, at: 0 }, { color: glow(o.color), below: o.below ? glow(o.below) : RED, calm: !!o.calm, body: o.body || null }); if (!same) enter(o); late = 0; const k = kick(o), at = TK * 1000, calm = calmly(); FX.last = { scene: k.how, over: o.over, p: k.p };
       const hits = k.how === "tick" || k.how === "tap" ? [] : k.how === "through" ? [[at, 0.6], [at + HOLD * 1000, 1]] : [[at, k.p]];
       if (calm) { while (W.kick) step(0.004, {}); for (let i = 0; i < 900; i++) step(0.004, {}); W.bit = null; W.old = null; cur.body = null; }
       if (!same || !raf) { show(); } if (!draw(0)) { cur = W = null; hide(); return null; } if (!calm && !raf) more();
@@ -3366,7 +3367,7 @@ window.FX = (function () {
     },
     finale(o) { // o.wait: until it's compiled, for the tests
       o = o || {}; if (!gl && !make(null)) return null; if (slow || (!o.wait && !all(["land"])) || !make(null)) return null; const t = String(o.text == null ? "" : o.text), pl = place(t), S = SC.land, calm = calmly(); W = null; const g = glyph(t, pl.em); if (!g) return null;
-      cur = { g: Object.assign({}, g, { x: pl.x, y: pl.y }), color: lin(o.color), named: !isNum(t), calm: !!o.calm, ms: S.ms, n: 0, at: 0, t0: 0 }; show(); cur.t0 = last; if (!draw(calm ? S.ms : 0)) { cur = null; hide(); return null; } FX.last = { scene: "land", over: o.over || 1, p: 1 }; if (calm) return { ms: 1000, hits: [] }; more(); return { ms: S.ms + REST / 2, hits: S.hits.map((h) => h.slice()) };
+      cur = { g: Object.assign({}, g, { x: pl.x, y: pl.y }), color: glow(o.color), named: !isNum(t), calm: !!o.calm, ms: S.ms, n: 0, at: 0, t0: 0 }; show(); cur.t0 = last; if (!draw(calm ? S.ms : 0)) { cur = null; hide(); return null; } FX.last = { scene: "land", over: o.over || 1, p: 1 }; if (calm) return { ms: 1000, hits: [] }; more(); return { ms: S.ms + REST / 2, hits: S.hits.map((h) => h.slice()) };
     },
     stop() { // ends it, or lets go of the last picture
       cancelAnimationFrame(raf); raf = 0; if (!cur || !cv) return; cur = W = null; if (!cv.animate) { hide(); return; }
