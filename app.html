@@ -7684,6 +7684,14 @@ window.SND = (function () {
     return rows;
   }
   const NOWATCH_KEY = "hundred-days-hard.noWatch"; // no watch: Now doesn't ask any more (Settings, Tracking has it)
+  // Forgot to tick something last night: till the early afternoon yesterday is one tap away, if there's anything left there that only a hand can tick.
+  // Opened once, it's gone. Not for a day nobody used
+  const LATE_KEY = "hundred-days-hard.lateSeen";
+  function lateHTML() {
+    const y = addDays(todayISO(), -1), n = dayNum(y); if (n < 1 || n > TOTAL() || new Date().getHours() >= 14 || localGet(LATE_KEY) === y || !doneOn(y)) return "";
+    const d = peekDay(y), left = tasksFor(y).filter((h) => !(d.habits && d.habits[h.id])), mine = left.filter((h) => !METRICS[h.id]); if (!mine.length) return "";
+    return '<div class="nr" data-r="late"><button class="nr-w" data-action="open-day" data-date="' + y + '"><span class="habit-name">Yesterday</span><span class="habit-sub">' + left.length + (left.length === 1 ? " task" : " tasks") + " left</span></button></div>";
+  }
   function nowList(day, tasks, isToday) {
     const rows = nowRows(day, tasks, isToday), wrap = (r) => '<div class="nr" data-r="' + r.id + '">' + r.html + "</div>";
     const missing = healthMissing(), can = bridge && health !== "unavailable";
@@ -7699,7 +7707,7 @@ window.SND = (function () {
     });
     rowWas[viewDate] = Object.fromEntries(rows.map((r) => [r.id, r.done]));
     const here = (r) => !r.done || rowOut[r.id] || (npOn(r.id === "au" ? "protein" : r.id) && !doneOpen), left = rows.filter(here), done = rows.filter((r) => !here(r)), lift = day.workout && day.workout.saved;
-    return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + left.map(wrap).join("") + "</div>" +
+    return '<section class="z z-tasks" aria-label="Left today"><div class="nr-list">' + lateHTML() + left.map(wrap).join("") + "</div>" +
       (done.length || lift ? '<button class="nr-fold" data-action="now-done" aria-expanded="' + doneOpen + '">Done<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>' +
         (doneOpen ? '<div class="nr-list nr-done">' + done.map(wrap).join("") + "</div>" : "") : "") + links + "</section>" + (doneOpen && lift ? workoutPanel(day) : "");
   }
@@ -18288,7 +18296,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
         const was = viewDate, here = view === "today";
         if (here && was === el.dataset.date) break;
         if (!here) { dayFrom = "history"; histFrom = 0; }
-        viewDate = el.dataset.date; view = "today"; doneOpen = false; render(true);
+        viewDate = el.dataset.date; view = "today"; doneOpen = false; if (viewDate === addDays(todayISO(), -1)) localSet(LATE_KEY, viewDate); render(true);
         if (here) turnSheet(viewDate < was ? -1 : 1); else { window.scrollTo(0, 0); slideIn(-1); }
         break;
       }
