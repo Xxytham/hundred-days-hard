@@ -502,6 +502,7 @@ button.uv-r { padding-right: 30px; } button.uv-r svg { position: absolute; right
 .set-one .uv-l { margin-top: 4px; } .set-one .uv-hd { margin-bottom: 4px; }
 html.turning body > :not(.uv) { visibility: hidden; } html.turning { background: var(--wall); } html.turning::before { content: attr(data-turn); position: fixed; left: calc(max(16px, 50vw - 260px) + 80px); top: calc(var(--sat) + 26px + 32px); transform: translateY(-50%); font: 900 42px/1 var(--font-display); letter-spacing: -0.015em; color: var(--ink); }
 /* Where something new is: it lights up for a moment */
+body::before { content: ""; position: fixed; z-index: 4; left: 0; right: 0; top: 0; height: calc(var(--sat) + 14px); background: linear-gradient(var(--wall) calc(100% - 14px), transparent); pointer-events: none; opacity: 0; transition: opacity 140ms ease; } body.down::before { opacity: 1; }
 body > .here { position: fixed; z-index: 40; pointer-events: none; background: var(--ink); opacity: 0; }
 .update-bar { display: block; height: 3px; background: var(--sq); overflow: hidden; width: 100%; } .update-bar i { display: block; height: 100%; transform-origin: left center; transition: transform 200ms linear; }
 
@@ -4303,7 +4304,7 @@ window.SND = (function () {
   const leaving = () => {
     setupKeep(); try { if (!sheet.hidden && sheet.querySelector(".ws.wl:not(.plan)") && !practice) localStorage.setItem(LOG_KEY, viewDate); else localStorage.removeItem(LOG_KEY); } catch (e) { /* ignore */ }
     if (rep && rep.hf) hfHide(); // push-ups being counted in a workout: logged first
-    if (np) npCommit();
+    if (npHalf()) { np.buf = null; npPaint(); } else if (np) npCommit();
     const due = backupDue || changed.size > 0 || !!update; // an update may go in while you're away: a copy from now, for it to set aside
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
@@ -4927,7 +4928,8 @@ window.SND = (function () {
   const reduceMotion = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   // When the page last scrolled. A tap that lands right after (say, to stop a fling) never ticks a goal step.
   let lastScroll = 0;
-  window.addEventListener("scroll", () => { lastScroll = Date.now(); edges(); }, { passive: true });
+  let down = false; // scrolled: what goes up under the phone's clock fades out there (body.down)
+  window.addEventListener("scroll", () => { lastScroll = Date.now(); edges(); const d = window.scrollY > 3; if (d !== down) document.body.classList.toggle("down", down = d); }, { passive: true });
   // Android takes a swipe from the very edge of the screen for Back. Over a chart it's a finger on the chart: the app says where they are.
   let edgeT = 0, edgeWas = "[]";
   function edges() {
@@ -14071,6 +14073,8 @@ window.SND = (function () {
   function npSetOf() { const e = np && np.t === "set" ? findEx(np.id) : null, cs = e && ensureSets(e)[curIdx(e)]; return cs ? { e, cs } : null; }
   const farOff = (v) => { const p = lastWeightBefore(viewDate); return v > 0 && !!p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1; };
   // Store what was typed (rounded) and save. Nothing typed, or left empty: the number stays as it was.
+  // Left in the middle of typing: "1" on the way to 145 isn't what the lock screen should log
+  function npHalf() { const c = np && np.t === "set" && np.buf ? npSetOf() : null, was = c ? +(np.f === "w" ? c.cs.w : c.cs.r) || 0 : 0; return was >= 5 && parseFloat(np.buf) < was * 0.4; }
   function npCommit() {
     if (!np) return;
     const b = np.buf, v = b == null || b === "" || b === "." ? null : parseFloat(b);
