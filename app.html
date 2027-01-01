@@ -5013,7 +5013,7 @@ window.SND = (function () {
   const leaving = () => {
     setupKeep(); try { if (!sheet.hidden && sheet.querySelector(".ws.wl:not(.plan)") && !practice) localStorage.setItem(LOG_KEY, viewDate); else localStorage.removeItem(LOG_KEY); } catch (e) { /* ignore */ }
     if (rep && rep.hf) hfHide(); // push-ups being counted in a workout: logged first
-    if (np) npCommit();
+    if (npHalf()) { np.buf = null; npPaint(); } else if (np) npCommit();
     const due = backupDue || changed.size > 0 || !!update; // an update may go in while you're away: a copy from now, for it to set aside
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
@@ -14786,6 +14786,8 @@ window.SND = (function () {
   function npSetOf() { const e = np && np.t === "set" ? findEx(np.id) : null, cs = e && ensureSets(e)[curIdx(e)]; return cs ? { e, cs } : null; }
   const farOff = (v) => { const p = lastWeightBefore(viewDate); return v > 0 && !!p && diffDays(p.date, viewDate) <= 60 && Math.abs(v / p.weight - 1) > 0.1; };
   // Store what was typed (rounded) and save. Nothing typed, or left empty: the number stays as it was.
+  // Left in the middle of typing: "1" on the way to 145 isn't what the lock screen should log
+  function npHalf() { const c = np && np.t === "set" && np.buf ? npSetOf() : null, was = c ? +(np.f === "w" ? c.cs.w : c.cs.r) || 0 : 0; return was >= 5 && parseFloat(np.buf) < was * 0.4; }
   function npCommit() {
     if (!np) return;
     const b = np.buf, v = b == null || b === "" || b === "." ? null : parseFloat(b);

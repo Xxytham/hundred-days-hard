@@ -14,6 +14,11 @@ const run = async (nm, x, f) => {
 // A workout going today: the first lift has a set done, the rest is still to do
 const going = (at, day = T) => (d) => { const src = Object.keys(d.days).filter((x) => x < day && d.days[x].workout && d.days[x].workout.exercises.length > 3).sort().pop(), w = clone(d.days[src].workout); w.saved = false; delete w.savedAt; w.startedAt = at - 20 * 60000; w.exercises.forEach((e, i) => e.setList.forEach((q, j) => { q.done = i === 0 && j === 0; delete q.t; if (q.done) q.t = Math.floor(at / 1000) - 120; })); d.days[day] = d.days[day] || { habits: {} }; d.days[day].workout = w; delete d.days[day].also; };
 const all = {
+  // The phone locked in the middle of typing a weight
+  half: async () => { await run("half", { frozen: NOON, edit: going(NOON) }, async (q) => {
+    await q.click('[data-action="now-lift"]', 600); const at = async () => { const w = (await q.data()).days[T].workout; return w.exercises.flatMap((e) => e.setList.map((x) => x.w + "x" + x.r)).join(); }, was = await at(); await q.click('.wl5-row.next .wl5-c[data-f="w"]', 300); await q.click('[data-action="np-key"][data-k="1"]', 150); await q.hide(); await q.w(300); ok("1 on the way to 145: as planned", (await at()) === was, [was, await at()]);
+    await q.p.evaluate(() => { for (const k of ["hidden", "visibilityState"]) delete document[k]; document.dispatchEvent(new Event("visibilitychange")); }); for (const k of ["1", "4", "0"]) await q.click('[data-action="np-key"][data-k="' + k + '"]', 120); await q.hide(); await q.w(300); ok("140 is meant", /(^|,)140x/.test(await at()), await at());
+  }); },
   // A workout that's still going at midnight stays open, on the day it began
   midnight: async () => {
     const LATE = Date.parse(T + "T23:58:40-05:00"); await run("midnight", { frozen: LATE, edit: going(LATE) }, async (q) => {
