@@ -1,6 +1,6 @@
 # The next update
 
-v1.33.1 (code 149), the keyboard's Next and Done, is out (2026-12-31), after v1.33, Ready to Lift, the same day. The next one is v1.33.2, or v1.34 if it is a big one, code 150 either way.
+v1.34 (code 150), New Year, is out (2027-01-01): the greeting and the first limited theme, page only. After v1.33.1 and v1.33, both 2026-12-31. The next one is v1.35, code 151, the Android side and the rest of what the owner asked for that night.
 
 ## Waiting
 
