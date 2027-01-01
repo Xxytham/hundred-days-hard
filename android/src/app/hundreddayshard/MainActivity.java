@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle state) {
-        if ("onyx".equals(theme())) setTheme(R.style.AppThemeOnyx);
+        if (black(theme())) setTheme(R.style.AppThemeOnyx);
         super.onCreate(state);
         if (getActionBar() != null) getActionBar().hide();
         getWindow().setDecorFitsSystemWindows(false);
@@ -182,6 +182,8 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         readShortcut(getIntent());
+        if (!opened) Update.opening(this); // a newer page is here already: it's the one that opens
+        opened = true;
         String url = Page.open(this);
         page = Page.on(this);
         version = Page.version(this);
@@ -216,6 +218,7 @@ public class MainActivity extends Activity {
     }
 
     private static boolean afresh = false; // it's starting over
+    private static boolean opened = false; // in this process: only a start from nothing changes the page as it opens
 
     private static volatile int empties = 0;
     private boolean died = false; // the page's process went: that counts against a page that hasn't said it's up
@@ -308,7 +311,10 @@ public class MainActivity extends Activity {
         runOnUiThread(() -> web.evaluateJavascript(code, null));
     }
 
-    // The theme picked in the app's Settings: "auto" (the phone's), "light", "dark" or "onyx" (true black)
+    /** The black ones: Onyx, and the limited themes, which go by its rules for the bars, the launch screen and night mode. */
+    private static boolean black(String t) { return "onyx".equals(t) || Art.edition(t); }
+
+    // The theme picked in the app's Settings: "auto" (the phone's), "light", "dark", "onyx" (true black) or a limited one ("ny27")
     private String theme() { return getSharedPreferences("app", MODE_PRIVATE).getString("theme", "auto"); }
 
     private boolean isDark() {
@@ -320,7 +326,7 @@ public class MainActivity extends Activity {
 
     private void applyTheme() {
         boolean dark = isDark();
-        int bg = "onyx".equals(theme()) ? Color.BLACK : dark ? Color.parseColor("#141518") : Color.parseColor("#F4F4F2");
+        int bg = "ny27".equals(theme()) ? Color.parseColor("#03050C") : black(theme()) ? Color.BLACK : dark ? Color.parseColor("#141518") : Color.parseColor("#F4F4F2");
         root.setBackgroundColor(bg);
         web.setBackgroundColor(bg);
         WindowInsetsController c = getWindow().getInsetsController();
@@ -971,7 +977,7 @@ public class MainActivity extends Activity {
         /** The page's theme, so the bars, the background behind the page and the launch screen match it (kept for the next open). */
         @JavascriptInterface
         public void setTheme(String t) {
-            final String v = "light".equals(t) || "dark".equals(t) || "onyx".equals(t) ? t : "auto";
+            final String v = "light".equals(t) || "dark".equals(t) || black(t) ? t : "auto";
             if (v.equals(theme())) return;
             prefs.edit().putString("theme", v).apply();
             io.execute(() -> Widget.refresh(MainActivity.this)); // it wears the app's theme
@@ -982,12 +988,16 @@ public class MainActivity extends Activity {
                         android.app.UiModeManager um = (android.app.UiModeManager) getSystemService(UI_MODE_SERVICE);
                         um.setApplicationNightMode("light".equals(v) ? android.app.UiModeManager.MODE_NIGHT_NO
                                 : "auto".equals(v) ? android.app.UiModeManager.MODE_NIGHT_AUTO : android.app.UiModeManager.MODE_NIGHT_YES);
-                        getSplashScreen().setSplashScreenTheme("onyx".equals(v) ? R.style.AppThemeOnyx : R.style.AppTheme);
+                        getSplashScreen().setSplashScreenTheme(black(v) ? R.style.AppThemeOnyx : R.style.AppTheme);
                     } catch (Exception ignored) { }
                 }
                 applyTheme();
             });
         }
+
+        /** This app knows the limited themes (v1.35). Without it the page says "onyx" instead. */
+        @JavascriptInterface
+        public boolean editions() { return true; }
 
         /** Keeps the screen on while a hold is being timed. */
         @JavascriptInterface

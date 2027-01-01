@@ -33,6 +33,9 @@ final class Note {
 
     static boolean may(Context c) { return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED; }
 
+    /** May this kind be posted? Not when Android doesn't allow any, nor with its switch off in the app (Settings, Notifications: "mute" in the page's snapshot). */
+    static boolean wants(Context c, String kind) { return may(c) && !String.valueOf(Today.read(c).optJSONArray("mute")).contains("\"" + kind + "\""); }
+
     /** One of them, plain. more: the whole of it once it's opened, when that's more than the line. */
     private static Notification.Builder plain(Context c, String kind, String title, String text, String more, PendingIntent open) {
         Notification.Builder b = new Notification.Builder(c, channel(c, kind)).setSmallIcon(R.drawable.ic_stat).setColor(Art.RED).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).setShowWhen(true);

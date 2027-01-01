@@ -130,7 +130,7 @@ final class Duo {
             JSONObject told = Points.tidy(new JSONObject(prefs(c).getString(BOARD, "{}")), Today.today(), week);
             List<Points.Say> say = Points.say(was, now, Today.today(), week, last, told);
             if (!write(c, new JSONArray(now).toString()) || !prefs(c).edit().putString(BOARD, told.toString()).commit()) return; // not written down: it would be said again
-            for (Points.Say x : say) Note.board(c, x);
+            if (Note.wants(c, "board")) for (Points.Say x : say) Note.board(c, x);
             Today.race(c, week, Points.table(now, week, Math.max(0, Math.min(6, ny.getDayOfWeek().getValue() - 1))));
         } catch (Exception ignored) { }
     }
@@ -224,7 +224,7 @@ final class Duo {
             }
             if (n == 0) return box;
             prefs(c).edit().putLong(TOLD + ":" + d.optString("id"), last).apply();
-            Note.cheer(c, d.optString("name", "They"), n == 1 ? what : n + " times", "race");
+            if (Note.wants(c, "cheers")) Note.cheer(c, d.optString("name", "They"), n == 1 ? what : n + " times", "race"); // else it counts as said: switched on again, only new ones come
         } catch (Exception ignored) { } // no connection: the next hour
         return box;
     }
@@ -365,7 +365,7 @@ final class Duo {
             for (int i = 0; at != null && i < at.length(); i++) last = Math.max(last, at.optLong(i));
             if (last > told) {
                 prefs(c).edit().putLong(TOLD_LIVE + ":" + d.optString("id"), last).apply();
-                if (!MainActivity.visible) Note.cheer(c, d.optString("name", "They"), "Your workout", "workout");
+                if (!MainActivity.visible && Note.wants(c, "cheers")) Note.cheer(c, d.optString("name", "They"), "Your workout", "workout");
             }
             JSONArray x = t.optJSONArray("x");
             int n = 0;

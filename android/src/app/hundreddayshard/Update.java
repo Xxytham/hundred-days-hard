@@ -324,8 +324,8 @@ final class Update {
     }
 
     /** The page alone, with the app closed or behind something else. True once it's the one that opens. */
-    private static boolean turn(Context c) {
-        if (!still(c)) return false;
+    private static synchronized boolean turn(Context c, boolean opening) {
+        if (!still(c) || !page(c)) return false;
         File apk = sound(c);
         if (apk == null) { next(c); return false; }
         if (!keep(c) || !still(c)) return false;
@@ -340,15 +340,27 @@ final class Update {
             return false;
         }
         prefs(c).edit().putString("from", was).putString("by", "self").commit();
-        replaced(c);
-        MainActivity.turned();
+        replaced(c, opening);
+        if (!opening) MainActivity.turned();
         return true;
+    }
+
+    /** The app opens from nothing with a newer page already here, still waiting for its minute (v1.35): in first, so that's the one that
+     *  opens. The same steps and the same way back as with the app closed (turn(), Page.back()). One try for a version: whatever happens
+     *  in it, the next start is as it always was, and the job has its turn. */
+    static void opening(Context c) {
+        try {
+            JSONObject r = known(c);
+            String v = r == null ? "" : r.optString("v");
+            if (v.isEmpty() || v.equals(prefs(c).getString("opening", "")) || !auto(c) || stopped(c) != null || !page(c) || !still(c)) return;
+            if (prefs(c).edit().putString("opening", v).commit()) turn(c, true);
+        } catch (Throwable ignored) { } // the page that's in use opens
     }
 
     /** The install, with the app closed. True if it's with Android now. */
     static boolean away(Context c) {
         if (ready(c) == null || !auto(c) || stopped(c) != null || Page.bad(c, known(c).optString("v"))) return false; // one whose page didn't start is left out
-        if (page(c)) return turn(c);
+        if (page(c)) return turn(c, false);
         if (!quiet(c) || !free(c)) return false;
         File apk = sound(c);
         if (apk == null) { next(c); return false; } // another download, when there's Wi-Fi
@@ -389,7 +401,7 @@ final class Update {
             if (who.equals("file") && ready(c) != null) ready(c).delete(); // Android couldn't read it: the next try gets another
             prefs(c).edit().remove("from").putString("stop", new JSONObject().put("v", r.optString("v")).put("who", who).toString()).commit();
             next(c);
-            if (tell && !MainActivity.visible) Note.stopped(c, r.optString("v"), r.optString("name"), Stop.says(c, who));
+            if (tell && !MainActivity.visible && Note.wants(c, "updates")) Note.stopped(c, r.optString("v"), r.optString("name"), Stop.says(c, who));
         } catch (Exception ignored) { }
     }
 
@@ -479,7 +491,10 @@ final class Update {
 
     /** This version may just have taken the place of an older one: Android says so, and the page asks as it opens, whichever
      *  comes first. */
-    static synchronized void replaced(Context c) {
+    static void replaced(Context c) { replaced(c, MainActivity.visible); }
+
+    /** seen: the app is on the screen, or about to be. The note on Now says it there. */
+    private static synchronized void replaced(Context c, boolean seen) {
         SharedPreferences p = prefs(c);
         String now = installed(c), from = p.getString("from", "");
         if (now.equals(p.getString("on", ""))) return;
@@ -497,7 +512,7 @@ final class Update {
         }
         UpdateJob.schedule(c);
         SyncJob.schedule(c);
-        if (ours && !MainActivity.visible) Note.updated(c, now, news(c).optString("name"), !"tap".equals(p.getString("by", ""))); // on the screen, the note on Now says it
+        if (ours && !seen && Note.wants(c, "updates")) Note.updated(c, now, news(c).optString("name"), !"tap".equals(p.getString("by", "")));
     }
 
     /** What's new in this version, from CHANGELOG.md (tools/wrap_page.py): {v, name, about, list}. */

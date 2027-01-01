@@ -22,16 +22,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Updates while the app is closed (Update has the steps). Three jobs: every six hours or so, with a connection, it asks GitHub
+ * Updates while the app is closed (Update has the steps). Three jobs: about every hour, with a connection, it asks GitHub
  * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and it goes in
  * about a minute after the phone is locked, or once it has been put down (v1.21); one that only changes the page, a minute after the app
  * is left (v1.30). Android runs all three when it's up anyway, and none on a low battery.
  *
  * Switched off, or where Android wants a tap, it says so instead: one notification per version, in the daytime only. Tapping
- * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()).
+ * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()). With
+ * Settings, Notifications, Updates off nothing is said at all; the note on Now is still there.
  */
 public class UpdateJob extends JobService {
-    private static final int HOW = 2; // the check's own settings below: a different number sets it up again on phones that have it already
+    private static final int HOW = 3; // the check's own settings below: a different number sets it up again on phones that have it already
     private static final String LATEST = "https://api.github.com/repos/Xxytham/hundred-days-hard/releases/latest", TOLD = "updateTold";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
@@ -41,7 +42,7 @@ public class UpdateJob extends JobService {
             if (js == null) return;
             if (js.getPendingJob(Update.CHECK) == null || Update.prefs(c).getInt("how", 0) != HOW) {
                 js.schedule(new JobInfo.Builder(Update.CHECK, new ComponentName(c, UpdateJob.class))
-                        .setPeriodic(6 * 60 * 60 * 1000L, 3 * 60 * 60 * 1000L) // any time in the last three hours: whenever the phone is up for something else
+                        .setPeriodic(60 * 60 * 1000L, 30 * 60 * 1000L) // any time in the second half of the hour: whenever the phone is up for something else
                         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                         .setRequiresBatteryNotLow(true)
                         .setPersisted(true)
@@ -130,7 +131,7 @@ public class UpdateJob extends JobService {
         if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Page.bad(c, r.optString("v"))) return; // said already, or not worth saying
         if (stop == null && Update.auto(c) && (Update.quiet(c) || Update.ready(c) == null && Update.prefs(c).getInt("gets", 0) < Update.GETS || Update.page(c))) return; // on its way by itself
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        if (MainActivity.visible || !Note.may(c) || hour < 9 || hour >= 21 || r.optString("v").equals(prefs(c).getString(TOLD, ""))) return;
+        if (MainActivity.visible || !Note.wants(c, "updates") || hour < 9 || hour >= 21 || r.optString("v").equals(prefs(c).getString(TOLD, ""))) return;
         Note.update(c, r.optString("v"), r.optString("name"), r.optString("about"));
         prefs(c).edit().putString(TOLD, r.optString("v")).apply();
     }

@@ -18,45 +18,79 @@ final class Left {
     private Left() { }
 
     static final class Row {
-        String id, name, togo = "";
+        String id, name, togo = "", now = "", room = ""; // now: as far as it is, "5,409"; room: the widest that gets in a day, so its place never changes
         float part;               // 0 to 1, how full its box is
-        boolean done, food, tick; // tick: tapping it ticks it (or takes back a tick made here)
+        boolean done, food, self, tick; // self: it fills by itself; tick: tapping it ticks it (or takes back a tick made here)
     }
 
     /** Everything that isn't done, in the order it helps: what you can tick now, then food, then what fills by itself,
      *  and last what was just ticked here, so it can be taken back. */
     static List<Row> rows(JSONObject s) {
         List<Row> can = new ArrayList<>(), food = new ArrayList<>(), self = new ArrayList<>(), ticked = new ArrayList<>();
-        boolean today = Today.today().equals(s.optString("date"));
-        double goal = s.optDouble("calorieGoal", 0), kcal = Today.num(s, "kcal");
-        if (s.optBoolean("food", true) && goal > 0) {
-            boolean build = "build".equals(s.optString("aim"));
-            double low = build ? goal : goal - 100, top = goal + 100;
-            Row r = new Row();
-            r.id = "kcal"; r.name = "Calories"; r.food = true;
-            r.part = (float) Math.min(1, kcal / Math.max(1, low));
-            r.done = kcal >= low && (build || kcal <= top);
-            r.togo = kcal < low ? Today.fmt(low - kcal) + " to go" : !build && kcal > top ? Today.fmt(kcal - top) + " over" : "";
-            if (!r.done) food.add(r);
+        for (Row r : all(s)) {
+            if (r.done) { if (r.tick) ticked.add(r); } // what the page knows is done isn't left
+            else (r.food ? food : r.tick ? can : self).add(r);
         }
+        can.addAll(food); can.addAll(self); can.addAll(ticked);
+        return can;
+    }
+
+    /** The whole day for the widget, done or not, in an order that stays as it is from morning to night: what's ticked by hand as it stands
+     *  on Now, then food, then what fills by itself. */
+    static List<Row> all(JSONObject s) {
+        List<Row> hand = new ArrayList<>(), self = new ArrayList<>();
+        boolean today = Today.today().equals(s.optString("date"));
         JSONArray t = s.optJSONArray("tasks");
         for (int i = 0; t != null && i < t.length(); i++) {
             JSONObject o = t.optJSONObject(i);
             if (o == null) continue;
             Row r = new Row();
             r.id = o.optString("i"); r.name = o.optString("n");
-            boolean here = today && o.optInt("p") == 1;
+            boolean here = today && o.optInt("p") == 1, auto = o.optInt("a") == 1;
             r.done = today && o.optInt("d") == 1 || met(s, r.id);
-            r.tick = here || !r.done && o.optInt("a") == 0;
-            if (r.done) { if (here) ticked.add(r); continue; }
-            if ("steps".equals(r.id) && o.optInt("a") == 1) meter(r, Today.num(s, "steps"), s.optDouble("stepsTarget", 0), "");
-            else if ("protein".equals(r.id) && o.optInt("a") == 1) meter(r, Today.num(s, "protein"), s.optDouble("proteinGoal", 0), " g");
-            else if ("sleep".equals(r.id) && o.optInt("a") == 1) { double m = Today.num(s, "sleepMin"), g = s.optDouble("sleepTarget", 8) * 60; r.part = (float) Math.min(1, m / g); r.togo = m > 0 ? Today.hm(m) : ""; }
-            else if (today) { r.togo = o.optString("t"); r.part = (float) o.optDouble("f", 0); }
-            (r.tick ? can : self).add(r);
+            r.tick = here || !r.done && !auto;
+            if ("steps".equals(r.id) && auto) { meter(r, Today.num(s, "steps"), s.optDouble("stepsTarget", 0), ""); r.room = "00,000"; }
+            else if ("protein".equals(r.id) && auto) { meter(r, Today.num(s, "protein"), s.optDouble("proteinGoal", 0), "\u00a0g"); r.room = "000\u00a0g"; }
+            else if ("sleep".equals(r.id) && auto) { double m = Today.num(s, "sleepMin"), g = s.optDouble("sleepTarget", 8) * 60; r.part = (float) Math.min(1, m / g); r.togo = r.now = m > 0 ? Today.hm(m) : ""; r.room = "0 h 00 m"; }
+            else if (today) { r.togo = r.now = r.room = o.optString("t"); r.part = (float) o.optDouble("f", 0); }
+            r.self = auto || "steps".equals(r.id) || "protein".equals(r.id) || "sleep".equals(r.id); // these three can be ticked by hand until the day's first numbers are in
+            (r.self ? self : hand).add(r);
         }
-        can.addAll(food); can.addAll(self); can.addAll(ticked);
-        return can;
+        double goal = s.optDouble("calorieGoal", 0), kcal = Today.num(s, "kcal");
+        if (s.optBoolean("food", true) && goal > 0) {
+            boolean build = "build".equals(s.optString("aim"));
+            double low = build ? goal : goal - 100, top = goal + 100;
+            Row r = new Row();
+            r.id = "kcal"; r.name = "Calories"; r.food = r.self = true; r.room = "0,000";
+            r.part = (float) Math.min(1, kcal / Math.max(1, low));
+            r.done = kcal >= low && (build || kcal <= top);
+            r.togo = kcal < low ? Today.fmt(low - kcal) + " to go" : !build && kcal > top ? Today.fmt(kcal - top) + " over" : "";
+            r.now = !build && kcal > top ? r.togo : kcal > 0 ? Today.fmt(kcal) : "";
+            hand.add(r);
+        }
+        hand.addAll(self);
+        return hand;
+    }
+
+    /** Today's workout, for the widget's key: open = what opens it, now = how far it is. */
+    static final class Lift {
+        String open, name, now = "";
+        boolean done, going;
+    }
+
+    /** The one that's going, the one that's done, or the one whose turn it is. null on a rest day, for somebody who doesn't lift, and from
+     *  a page before v1.35. On a day the app hasn't been opened yet it's the one the page said comes next ("wn"). */
+    static Lift lift(JSONObject s) {
+        boolean today = Today.today().equals(s.optString("date"));
+        JSONObject o = s.optJSONObject(today ? "wo" : "wn");
+        if (o == null || !o.optString("i").matches("[a-z]{2,12}") || o.has("on") && !Today.today().equals(o.optString("on"))) return null;
+        Lift l = new Lift();
+        l.name = o.optString("n");
+        l.done = o.optInt("d") == 1;
+        l.going = o.optInt("g") == 1;
+        l.open = l.done || l.going ? "workout" : "log/" + o.optString("i"); // its log where it was left, or how it went
+        l.now = o.optString("t");
+        return l;
     }
 
     /** Just the tasks still to do, for the evening's reminder. */
@@ -70,6 +104,7 @@ final class Left {
         if (goal <= 0) return;
         r.part = (float) Math.min(1, v / goal);
         r.togo = Today.fmt(Math.max(0, goal - v)) + unit + " to go";
+        r.now = v > 0 ? Today.fmt(v) + unit : "";
     }
 
     private static boolean met(JSONObject s, String id) {

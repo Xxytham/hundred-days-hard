@@ -19,18 +19,23 @@ final class Art {
 
     static final int RED = 0xFFD4202C, BLUE = 0xFF1D4FD8, GREEN = 0xFF12804A, WHITE = 0xFFFFFFFF;
 
-    /** The widget's colours: the app's theme (Settings, Appearance). In Dark the paper stays paper; Onyx is black. */
+    /** Is this one of the limited themes? */
+    static boolean edition(String theme) { return "ny27".equals(theme); }
+
+    /** The widget's colours: the app's theme (Settings, Appearance). In Dark the paper stays paper; Onyx is black; a limited theme has
+     *  its own, foil (what the day number is printed in) among them. */
     static final class Look {
-        int paper, bind, ink, dim, track, blue = BLUE;
-        boolean onyx;
+        int paper, ink, dim, track, blue = BLUE, red = RED, green = GREEN;
+        int[] foil;
 
         static Look of(Context c) {
             String t = c.getSharedPreferences("app", Context.MODE_PRIVATE).getString("theme", "auto");
             boolean night = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             Look k = new Look();
-            if ("onyx".equals(t)) { k.paper = 0xFF0B0B0B; k.bind = 0xFF1D1D20; k.ink = 0xFFECEAE5; k.dim = 0xFF9A9893; k.track = 0xFF2B2B2E; k.blue = 0xFF5B86FF; k.onyx = true; }
-            else if ("dark".equals(t) || "auto".equals(t) && night) { k.paper = 0xFFDCD8CF; k.bind = 0xFF050505; k.ink = 0xFF141414; k.dim = 0xFF5E5B55; k.track = 0xFFC3BEB3; }
-            else { k.paper = 0xFFFFFFFF; k.bind = 0xFF1A1A1A; k.ink = 0xFF121212; k.dim = 0xFF6B6B6B; k.track = 0xFFE3E1DC; }
+            if ("ny27".equals(t)) { k.paper = 0xFF0A1022; k.ink = 0xFFEEF0F7; k.dim = 0xFF97A0B8; k.track = 0xFF222B45; k.blue = 0xFF5B87FF; k.red = 0xFFF0404C; k.green = 0xFF22A768; k.foil = new int[] {0xFF8E97AE, 0xFFF7F8FC, 0xFFC9D3EA, 0xFFF3E9EF, 0xFFCFE3EE}; }
+            else if ("onyx".equals(t)) { k.paper = 0xFF0B0B0B; k.ink = 0xFFECEAE5; k.dim = 0xFF9A9893; k.track = 0xFF2B2B2E; k.blue = 0xFF5B87FF; k.red = 0xFFE8333F; k.green = 0xFF22A768; }
+            else if ("dark".equals(t) || "auto".equals(t) && night) { k.paper = 0xFFDCD8CF; k.ink = 0xFF141414; k.dim = 0xFF5E5B55; k.track = 0xFFC3BEB3; }
+            else { k.paper = 0xFFFFFFFF; k.ink = 0xFF121212; k.dim = 0xFF6B6B6B; k.track = 0xFFE3E1DC; }
             return k;
         }
     }
@@ -54,7 +59,10 @@ final class Art {
     private static Paint paint(int color) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(color); return p; }
 
     /** Figures in Bodoni with units in the plain face: runs = figure, unit, figure, unit… h = the height of the figures. */
-    static Bitmap figure(Context c, String[] runs, float hDp, int color) {
+    static Bitmap figure(Context c, String[] runs, float hDp, int color) { return figure(c, runs, hDp, color, null); }
+
+    /** foil: printed in that instead of the colour, the light running across it from the top left. */
+    private static Bitmap figure(Context c, String[] runs, float hDp, int color, int[] foil) {
         float dp = c.getResources().getDisplayMetrics().density, h = hDp * dp;
         Paint f = paint(color), u = paint(color);
         f.setTypeface(bodoni(c)); f.setTextSize(100);
@@ -68,20 +76,21 @@ final class Art {
         for (int i = 0; i < runs.length; i++) w += (i % 2 == 0 ? f : u).measureText(runs[i]);
         Bitmap bm = blank(c, Math.max(1, (int) Math.ceil(w + 2 * dp)), (int) Math.ceil(h * 1.04f + 2 * dp));
         Canvas cv = new Canvas(bm);
+        if (foil != null) f.setShader(new android.graphics.LinearGradient(0, 0, bm.getWidth(), bm.getHeight(), foil, null, android.graphics.Shader.TileMode.CLAMP));
         float x = in, y = h * 1.04f + dp; // a 5 or a 7 stands a little taller than a 0
         for (int i = 0; i < runs.length; i++) { Paint p = i % 2 == 0 ? f : u; cv.drawText(runs[i], x, y, p); x += p.measureText(runs[i]); }
         return bm;
     }
 
     /** The day number, struck through with one rising stroke of red marker once the day is crossed off in the app. */
-    static Bitmap day(Context c, String text, boolean crossed, float hDp, int color) {
-        Bitmap n = figure(c, new String[] {text}, hDp, color);
+    static Bitmap day(Context c, String text, boolean crossed, float hDp, Look k) {
+        Bitmap n = figure(c, new String[] {text}, hDp, k.ink, k.foil);
         if (!crossed) return n;
         float w = n.getWidth(), h = n.getHeight(), dp = c.getResources().getDisplayMetrics().density, out = 5 * dp;
         Bitmap bm = blank(c, (int) (w + 2 * out), (int) h);
         Canvas cv = new Canvas(bm);
         cv.drawBitmap(n, out, 0, null);
-        Paint m = paint(RED);
+        Paint m = paint(k.red);
         m.setStyle(Paint.Style.STROKE); m.setStrokeCap(Paint.Cap.ROUND); m.setStrokeWidth(h * 0.12f); m.setAlpha(225);
         Path p = new Path();
         p.moveTo(out * 0.6f + h * 0.06f, h * 0.64f);
@@ -93,17 +102,34 @@ final class Art {
     /** A task's box, as on Now: filling from the bottom as it gets there, red with a white check once it's done. A task
      *  that can be ticked right here has a rim. */
     static Bitmap box(Context c, Left.Row r, Look k, float sDp) {
-        float dp = c.getResources().getDisplayMetrics().density, s = sDp * dp, line = 1.6f * dp;
+        float dp = c.getResources().getDisplayMetrics().density, s = sDp * dp, line = 1.4f * dp;
         Bitmap bm = blank(c, (int) s, (int) s);
         Canvas cv = new Canvas(bm);
         if (r.done) {
-            cv.drawColor(RED);
+            cv.drawColor(r.food ? k.green : k.red);
             check(cv, s);
             return bm;
         }
         if (!r.tick) cv.drawColor(k.track);
-        if (r.part > 0) { Paint p = paint(r.food ? k.blue : RED); p.setAlpha(r.food ? 255 : 130); cv.drawRect(0, s * (1 - Math.min(1, r.part)), s, s, p); }
+        if (r.part > 0) { Paint p = paint(r.food ? k.blue : k.red); p.setAlpha(r.food ? 190 : 140); cv.drawRect(0, s * (1 - Math.min(1, r.part)), s, s, p); }
         if (r.tick) { Paint p = paint(k.dim); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(line); cv.drawRect(line / 2, line / 2, s - line / 2, s - line / 2, p); }
+        return bm;
+    }
+
+    /** A workout that's done: the same red box. */
+    static Bitmap done(Context c, Look k, float sDp) { Left.Row r = new Left.Row(); r.done = true; return box(c, r, k, sDp); }
+
+    /** A workout still to do, or going (red): a loaded bar from the side. */
+    static Bitmap bar(Context c, int color, float sDp) {
+        float s = sDp * c.getResources().getDisplayMetrics().density, u = s / 16;
+        Bitmap bm = blank(c, (int) s, (int) s);
+        Canvas cv = new Canvas(bm);
+        Paint p = paint(color);
+        cv.drawRect(0, 7.2f * u, s, 8.8f * u, p);
+        for (float[] x : new float[][] {{1.3f, 4.9f, 1.9f}, {3.8f, 2, 2.4f}}) { // the small plate outside, the big one in: where, from how high, how thick
+            cv.drawRect(x[0] * u, x[1] * u, (x[0] + x[2]) * u, s - x[1] * u, p);
+            cv.drawRect(s - (x[0] + x[2]) * u, x[1] * u, s - x[0] * u, s - x[1] * u, p);
+        }
         return bm;
     }
 
@@ -170,7 +196,7 @@ final class Art {
         Canvas cv = new Canvas(bm);
         for (int i = 0; i < n; i++) {
             float x = i * (s + gap);
-            cv.drawRect(x, 0, x + s, s, paint(i < on ? RED : k.track));
+            cv.drawRect(x, 0, x + s, s, paint(i < on ? k.red : k.track));
         }
         return bm;
     }
