@@ -4201,7 +4201,7 @@ window.SND = (function () {
   function homeSets(x, some) { // some: also when it isn't one yet
     const o = { sets: 0, load: 0, k: {}, txt: "" }, W = { push: 1, squat: 0.6, situp: 0.8, plank: 0.5 }; if (!x) return null;
     const add = (k, v) => { const n = +v || 0; if (!(n > 0) || !W[k] || !Object.prototype.hasOwnProperty.call(W, k)) return; const q = o.k[k] || (o.k[k] = { sum: 0, best: 0, n: 0 }); q.sum += n; q.n++; q.best = Math.max(q.best, n); o.sets++; o.load += n * W[k]; };
-    (Array.isArray(x.pushups) ? x.pushups : []).forEach((y) => y && add("push", y.n)); (Array.isArray(x.moves) ? x.moves : []).forEach((y) => y && add(y.k, y.n)); if (!some && (o.sets < 3 || o.load < 15)) return null;
+    (Array.isArray(x.pushups) ? x.pushups : []).forEach((y) => y && add("push", y.n)); (Array.isArray(x.moves) ? x.moves : []).forEach((y) => y && add(y.k, y.n)); if (!o.sets || (!some && (o.sets < 3 || o.load < 15))) return null;
     const l = Object.keys(o.k), q = o.k[l[0]]; o.txt = l.length > 1 ? o.sets + " sets at home" : l[0] === "plank" ? q.n + " planks" : q.sum + " " + { push: "push-ups", squat: "squats", situp: "sit-ups" }[l[0]]; return o;
   }
   // Walks count as cardio only from 1 mile. Without a recorded distance, about 2,000 steps make a mile.
@@ -6954,7 +6954,7 @@ window.SND = (function () {
       } else if (h.id === "workout") {
         const n = v != null ? workoutNames(day, st).filter((x) => (v > 0 && !on) || !/^still need/.test(x)).join(", ") : "", t = workoutsTarget(st), w = day.workout;
         under = w && !w.saved ? dayNm(w.type) + " in progress" : n.charAt(0).toUpperCase() + n.slice(1); right = t > 1 ? v + " of " + t : "";
-        if (!under && !on && t === 1 && isToday) { const q = homeSets(day, true).sets; if (q > 0 && q < 3) under = q + " of 3 sets at home"; }
+        if (!under && !on && t === 1 && isToday) { const q = (homeSets(day, true) || {}).sets; if (q > 0 && q < 3) under = q + " of 3 sets at home"; }
         if (w || (isToday && !on)) { tap = 'data-action="now-lift"'; own = true; } else if (v > 0) { tap = 'data-action="hist-go" data-k="' + (on && homeSets(day) && !workoutParts(day, st).ses.length && !(day.cardio || []).length ? "pushups" : "energy") + '"'; own = true; } // done without the log: where its numbers are, the counters' or the watch's
       }
       const shown = meter ? ((checkShown[viewDate] || {})[h.id] ?? pr) : 0, edit = h.id === "protein" && npOn("protein");
