@@ -7,7 +7,7 @@ export function squats(seed, o = {}) {
   const D = o.deep || dad && r.u(0.2, 0.42) || (who === "young" ? r.u(0.3, 0.6) : who === "mid" ? r.u(0.25, 0.5) : r.u(0.22, 0.42)), lean = r.u(5, 40) * Math.min(1, D / 0.35);
   let down = dad ? r.u(1.5, 3.5) : who === "young" ? r.u(0.5, 1.2) : who === "mid" ? r.u(0.7, 1.8) : who === "old" ? r.u(1, 2.6) : r.u(1.6, 3), up = down * r.pick([r.u(0.55, 1.05), r.u(0.8, 1.5)]); up = Math.max(0.45, D * 1.15, up); down = Math.max(down, D * 1.15);
   const bot = dad ? r.pick([0, r.u(0.2, 2.2)]) : r.p(0.5) ? 0 : r.u(0, who === "slow" ? 1.8 : 1), top = r.p(0.35) ? r.u(0, 0.15) : r.u(0.1, who === "young" ? 0.8 : 1.8), vary = r.u(0.04, 0.14), tired = r.u(0, 0.5), drift = r.u(-6, 6), L = r.u(0.35, 0.55);
-  const pitch0 = 0; { const all = (down + bot + up) * (1 + tired / 2), k = dad ? r.u(4.5, 8) / all : Math.min(1, 6.5 / all); down *= k; up *= k; } ready(r, T); const go = 1000 + T.n / HZ * 1000; T.hold(o.lead || r.u(0.3, 2.5)); const ends = [];
+  const pitch0 = 0; { const all = (down + bot + up) * (1 + tired / 2), k = dad ? r.u(4.5, 8) / all : Math.min(1, 6.5 / all); down *= k; up *= k; } if (o.pre) o.pre(r, T); /* what they did before, in the rest (rest.mjs) */ ready(r, T); const go = 1000 + T.n / HZ * 1000; T.hold(o.lead || r.u(0.3, 2.5)); const ends = [];
   for (let k = 0; k < N; k++) {
     const h = 1 + tired * (k / Math.max(8, N)), v = () => Math.max(0.65, 1 + r.n(vary)), d = Math.max(0.2, D * Math.min(1.25, v())), ln = lean * v(), base = T.at.z, p0 = T.at.pitch;
     const drop = d, fwd = L * Math.sin(ln * 0.01745) - d * 0.35;

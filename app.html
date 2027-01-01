@@ -4182,18 +4182,27 @@ window.FX = (function () {
     };
   }
 
+  // ---------- the next set ----------
+  // Between two sets the phone keeps listening. One rep alone says nothing there; two soon after each other, held alike, as far and about as quick, are the
+  // next set, and every one of them counts. E: how alike (degrees apart, times as far, times as long)
+  function pairs(on, E) {
+    let l = []; const as = (a, b) => angle(a.u, b.u) < E.l4 && Math.max(a.deep / b.deep, b.deep / a.deep) < E.l5 && Math.max(a.ms / b.ms, b.ms / a.ms) < E.l6;
+    return { clear() { l = []; }, old: (t, ms) => l.length > 0 && t - l[l.length - 1].t > 6000 + ms,
+      add(o) { const q = l[l.length - 1]; l.push(o); if (!q || !as(q, o)) return false; const k = l.filter((x) => angle(x.u, o.u) < E.l4 * 1.5); l = []; for (const x of k) on.rep(x.t, x); return true; } };
+  }
+
   // ---------- squats ----------
   // What the phone feels along the vertical, added up twice, is how high it is. Added-up errors grow quickly, so nothing is
   // trusted for long: a rep is a stretch of time that begins and ends at rest, at the same height, with a dip between.
   // Every step asks whether such a stretch ends right now.
   function squat(on) {
-    const LONG = 620, tell = watch(on), h = []; // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
+    const LONG = 620, tell = watch(on), h = [], two = pairs(on, { l4: 14, l5: 1.7, l6: 2 }); // the last 25 s, 25 a second: { t, v: added-up speed, x: height, p: how hard it moved, a, u: up, bad }
     // Its numbers, all from made-up and real recordings (docs/counter.md). The ones to turn first on a real phone: m the least depth
     // (m), ty the least share of their usual depth, e the least share of their usual time between two, s and s0 the extra depth
     // asked of very slow ones, a the lean that lets those off, n steps in 2.4 s that mean walking, L the longest rep (steps of 40 ms).
-    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9 };
+    const E = { v: 0.002, x: 0.002, b: 0.001, g: 0.07, gw: 1, gq: 0.007, fi: 2, e: 0.45, f: 0.03, s: 0.025, s0: 5, a: 6, J: 16, r: 6, j0: 3, j1: 25, d: 8, t: 0.6, w: 15, L: 235, z: 0.05, za: 1.5, m: 0.15, ty: 0.55, n: 8, c: 0.9, l0: 0.6, l1: 1.6, l2: 0.5, l3: 1.5 };
     let V = 0, X = 0, Q = 0, gaps = [], was = 0, shook = 0, held = 0, owed = 0, calmA = 0, ready = null, tick = 0, line = { t: 0, v: 0, b: 0, s: 99 }, off = 0, offV = 0.0064, bias = 0, end = 0, deep = [], beat = [], n = 0;
-    let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0;
+    let quiet = false, fell = 0, soft = 0, sgn = 0, flips = [], lv = 0, kx = 0, kv = 0, P = [[0.0025, 0, 0], [0, 0.01, 0], [0, 0, 0.01]], shown = 0, idle = false, base = 0, like = null;
     const typ = () => (deep.length ? median(deep.slice(-5)) : 0), full = () => deep.slice(-6).sort((a, b) => b - a)[Math.min(E.fi, deep.length - 1)] || 0; // full = how deep they really go: the third deepest of the last six
     // Kalman filter for the live depth: height, speed and the sensor's offset
     function fix(H, r, z) { // one reading of state H with variance r
@@ -4214,13 +4223,20 @@ window.FX = (function () {
     // The sensor's offset: however someone moves, their speed stays within bounds, so over many seconds the added-up speed
     // only leaves its level because of the offset. Its slope over the last 24 s is the offset, more surely the longer it's seen.
     function learn() {
-      const k = h.length - 1, a = Math.max(0, k - 600), m = k - a + 1; if (m < 25) return;
+      const k = h.length - 1; let a = Math.max(0, k - 600); if (base) while (a < k && h[a].t < base) a++; const m = k - a + 1; if (m < (base ? 12 : 25)) return;
       let sv = 0, stv = 0, svv = 0; const mt = (m - 1) / 2, v0 = h[a].v;
       for (let j = a; j <= k; j++) { const v = h[j].v - v0; sv += v; stv += (j - a - mt) * v; svv += v * v; }
       const stt = m * (m * m - 1) / 12, sl = stv / stt, r = Math.max(0, svv / m - (sv / m) * (sv / m) - sl * sl * stt / m), W = m * STEP / 1000; // sl is per step
       const b = sl * 1000 / STEP, v = 12 * (r + 0.0004) / (W * W * Math.max(1, W / 1.5)) + 0.0003, p = 0.0064;
       off = b * p / (p + v); offV = p * v / (p + v);
       line = { t: h[a].t + mt * STEP, v: v0 + sv / m, b, s: E.g * E.g + E.gw / (W * W) };
+    }
+    // In the rest between two sets they walk, sit down and turn the phone, and every turn leaves an error in the added-up speed. So until the next set has
+    // begun, the long view starts over whenever they stand still.
+    function settle() {
+      const k = h.length - 1, c = h[k - 18]; if (!c) return; const T = h[k].t - c.t, sl = (h[k].v - c.v) / T; if (Math.abs(sl) > 0.0003) return;
+      for (let j = k - 17; j < k; j++) if (Math.abs(h[j].v - c.v - sl * (h[j].t - c.t)) > 0.03) return;
+      if (angle(h[k].u, c.u) < 2) base = Math.max(base, h[k].t - 900, end);
     }
     function steps() { // a bob now and then is nothing; a run of them, with no big move in it, is walking
       if (flips.length < E.n) return false;
@@ -4256,6 +4272,7 @@ window.FX = (function () {
         let top = true; for (let j = i - 2; j >= Math.max(0, i - 10) && h[j].t >= end; j -= 2) { const q = h[j], d = (q.t - s.t) / 1000; if (q.x - s.x - s.v * d - b * d * d / 2 + u * d > 0.02) { top = false; break; } }
         if (!top) continue;
         const D = Math.min(0, xe) - lo, up = hi - Math.max(0, xe);
+        if (idle && like && (D < like.D * E.l0 || D > like.D * E.l1 || T < like.T * E.l2 || T > like.T * E.l3 + 0.6)) continue;
         if (bad || D < least || up > 0.04 + D * 0.3 || path > 2 * D * 1.4 || path - 2 * D > Math.max(0.12, E.f * T)) continue; // to and fro on the way: walking, shaking
         if (vd > -0.1 || vu < 0.12 || -vd > vu * 2.2 || vu > -vd * 2.7) continue; // too slow to tell, or one way only: picking the phone up, sitting down
         const lr = Math.log(-vu / vd); if (J + E.r * lr * lr > E.j0 + E.j1 * D / T + 200 * Math.max(0, D / T - 0.15)) continue;
@@ -4286,7 +4303,7 @@ window.FX = (function () {
       while (flips.length && t - flips[0] > 2400) flips.shift();
       h.push({ t, v: V, x: X, p: Q, a, u, bad: fell > 2 || Math.abs(a) > 17 || steps() }); if (h.length > LONG) h.shift();
       if (++tick % 5 === 0) {
-        learn(); fix([0, 0, 1], offV * 10, off);
+        if (idle && two.old(t, like ? like.T * 1000 : 2000)) again(); if (idle && !n) settle(); learn(); fix([0, 0, 1], offV * 10, off);
         // Holding still, at the top or at the bottom: no speed (only the live height uses it)
         const c = h[h.length - 16]; let far = 0; if (c) { for (let j = h.length - 15; j < h.length; j++) far = Math.max(far, Math.abs(h[j].v - c.v - off * (h[j].t - c.t) / 1000)); if (far < E.z && angle(u, c.u) < E.za) fix([0, 1, 0], 0.002, 0); }
       }
@@ -4302,12 +4319,17 @@ window.FX = (function () {
         const extra = gaps.length > 1 && t - was < median(gaps.slice(-5)) * E.e; if (!extra) { if (n) gaps.push(t - was); was = t; n++; deep.push(w.D); beat.push(w.T); }
         const e = h[h.length - 1 - Math.round((t - w.te) / STEP)], d = (t - w.te) / 1000; kx = X - e.x - e.v * d + w.ve * d - w.b * d * d / 2; kv = V - e.v + w.ve - w.b * d; P[0] = [0.0025, 0, 0]; P[1] = [0, 0.01, 0]; P[2] = [0, 0, P[2][2]];
         fix([0, 0, 1], 0.002, off);
-        if (!extra) on.rep(t, { ms: Math.round(w.T * 1000), deep: w.D });
+        if (!extra) {
+          const o = { ms: Math.round(w.T * 1000), deep: w.D, u: e.u, t }; if (!idle) on.rep(t, o); else if (two.add(o)) idle = false;
+        }
       }
       const p = clamp(-kx / (D0 || 0.4), 0, 1); shown += (p - shown) * 0.45; on.depth(shown < 0.02 ? 0 : shown);
     }
     // Before "go" it only learns: nothing counts, and no rep can begin back then
     step.wait = (x) => { quiet = x; if (!x && h.length) { end = h[h.length - 1].t; ready = null; flips.length = 0; kx = kv = shown = 0; } };
+    // Between two sets. The next one is theirs too: as deep as the last and about as quick, and hardly anything else in a rest is
+    function again() { two.clear(); deep = like ? like.deep.slice() : []; beat = like ? like.beat.slice() : []; gaps = []; was = n = 0; }
+    step.rest = (x) => { if (x && !idle) { like = deep.length > 1 ? { deep: deep.slice(-6), beat: beat.slice(-6), D: typ(), T: median(beat.slice(-6)) } : null; again(); } idle = x; };
     return step;
   }
 
@@ -4331,18 +4353,27 @@ window.FX = (function () {
   // from lying counts, so it doesn't matter how it's held. A rep is up and at least half the way back; someone who stays
   // sitting at the top, in the rhythm of the ones before, gets it there, because many end their last one sitting.
   function situp(on) {
-    const seen = [], rests = [], flips = [], tell = watch(on); // seen: how far each rep turned
+    const seen = [], mss = [], rests = [], flips = [], tell = watch(on); // seen: how far each rep turned
+    let idle = false, like = null, still = null, tStill = 0; const two = pairs(on, { l4: 25, l5: 1.6, l6: 2.2 });
     let u = null, lie = null, top = null, axis = null, up = false, big = 0, t0 = 0, tTop = 0, low = 0, tLow = 0, paid = false, odd = null, n = 0, last = 0, shown = 0, V = 0, off = 0, sgn = 0, soft = 0, went = 0, lost = false;
     const typ = () => (seen.length ? median(seen.slice(-5)) : 0);
-    function pay(t) { n++; paid = true; last = t; seen.push(big); on.rep(t, { ms: Math.round(t - t0), deep: big }); }
-    return (t, m) => {
+    function pay(t) {
+      const o = { ms: Math.round(t - t0), deep: big, u: lie, t }; paid = true; last = t;
+      if (idle && like && (big < like.D * 0.6 || big > like.D * 1.6 || o.ms < like.T * 0.4 || o.ms > like.T * 2 + 600)) return; // in the rest: getting up, lying down again
+      n++; seen.push(big); mss.push(o.ms); if (!idle) on.rep(t, o); else if (two.add(o)) idle = false;
+    }
+    function again() { two.clear(); seen.length = mss.length = 0; if (like) { seen.push(...like.seen); mss.push(...like.mss); } n = 0; axis = odd = null; }
+    const step = (t, m) => {
       if (!m) { lie = null; up = false; return; }
+      if (idle && two.old(t, like ? like.T : 2000)) again();
       const g = unit([m[0], m[1], m[2]]), f = [m[0] + m[3], m[1] + m[4], m[2] + m[5]], a = dot(f, g) - G;
       u = u ? unit([u[0] + (g[0] - u[0]) * 0.35, u[1] + (g[1] - u[1]) * 0.35, u[2] + (g[2] - u[2]) * 0.35]) : g;
       off += (a - off) * 0.008; V += (a - off) * STEP / 1000; V *= 0.98; soft += (a - off - soft) * 0.3;
       if (soft > 0.9 && sgn <= 0 || soft < -0.9 && sgn >= 0) { sgn = soft > 0 ? 1 : -1; flips.push(t); } while (flips.length && t - flips[0] > 2400) flips.shift();
       const walk = flips.length >= 8; tell(t, u, V, a, walk, false);
       if (!lie) { lie = u; tLow = t; return; }
+      // In the rest they sit up, walk off and come back, and may hold it another way: it starts from wherever they settle, unless they're halfway through one
+      if (idle && !n) { if (!still || angle(u, still) > 4) { still = u; tStill = t; } else if (t - tStill > 900 && (!up || t - t0 > (like ? like.T * 1.3 : 2000) + 1500) && angle(u, lie) > 3) { lie = u; up = paid = lost = false; top = null; low = went = 0; tLow = t; } }
       let ang = angle(u, lie); const T = typ(), rise = n > 1 ? Math.max(11, T * 0.4) : 17, least = n > 1 ? Math.max(14, T * 0.5) : 21;
       if (walk && up && !paid) lost = true; // they got up and walked off: coming back to lying isn't a rep
       if (!up) {
@@ -4361,7 +4392,7 @@ window.FX = (function () {
           if (!paid && fine && n > 1 && big > T * 0.75 && ang > big * 0.8 && t - tTop > 1000 && t - t0 > 1200 && went <= Math.max(1000, median(rests.slice(-6, -1)) * 1.3 + 300)) pay(t);
           if (ang < big * 0.5) { // on the way back
             if (!paid && fine && t - t0 > 550 && t - tTop < 15000) pay(t); else if (!paid && !same) odd = ax;
-            if (paid) { axis = axis ? unit([0, 1, 2].map((i) => axis[i] * 0.7 + ax[i] * 0.3)) : ax; odd = null; }
+            if (paid && !idle) { axis = axis ? unit([0, 1, 2].map((i) => axis[i] * 0.7 + ax[i] * 0.3)) : ax; odd = null; }
             up = false; low = angle(u, top); lie = u; tLow = t; went = 0;
           }
         }
@@ -4369,6 +4400,8 @@ window.FX = (function () {
       if (!up) went += STEP;
       const p = clamp(ang / (T || Math.max(55, big)), 0, 1); shown += ((up || ang > 4 ? p : 0) - shown) * 0.5; on.depth(shown < 0.02 ? 0 : shown);
     };
+    step.rest = (x) => { if (x && !idle) { like = seen.length > 1 ? { seen: seen.slice(-5), mss: mss.slice(-5), D: typ(), T: median(mss.slice(-5)) } : null; again(); } idle = x; };
+    return step;
   }
 
   // ---------- a plank, the phone lying on the back ----------
@@ -4473,9 +4506,9 @@ window.FX = (function () {
 
   function sense(kind, on) {
     const o = { rep: on.rep || (() => {}), depth: on.depth || (() => {}), note: on.note || (() => {}) };
-    if (kind === "situp") return even(situp(o));
+    if (kind === "situp") { const s = situp(o), feed = even(s); feed.rest = s.rest; return feed; }
     // The seconds before "go" tell it how far off this phone's sensor is today
-    const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false);
+    const s = squat(o), feed = even(s), l = recent; s.wait(true); for (const q of l) feed(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); s.wait(false); feed.rest = s.rest;
     return feed;
   }
   window.MOVE = { sense, plank, jump, listen, stop, ask, get can() { return can(); } };
@@ -10747,7 +10780,7 @@ window.SND = (function () {
   }
   const weekSeen = () => { try { localStorage.setItem("hundred-days-hard.weekSeen", addDays(lbWeek().week, -7)); } catch (e) { /* ignore */ } drawStrip(); };
   // Only with nothing else going on. If something is, the strip says the week is over until it's been seen.
-  const elsewhere = () => !!(gm || ld || uv || ny || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
+  const elsewhere = () => !!(gm || ld || uv || ny || (lay && lay.up) || rep || pEl() || trayOpen() || tear || mate.page); // counting, a party, the training sheet: a page opening by itself would open under a set, or in the way
   function lbMaybe() { if (weekNews() && sheet.hidden && !elsewhere() && (view === "today" || view === "race") && !np && !document.hidden && !redHold && !lastDay) lbGo("replay"); }
   const andNames = (l) => andJoin(l.map((p) => (p.me ? "You" : p.name)));
   function endSays(L) { // [big, small]
@@ -15628,7 +15661,7 @@ window.SND = (function () {
   let restT = 0;
   function restStart(e, x, at) {
     const w = peekDay(viewDate).workout; if (x.kind !== "warm" && pairHalf(w, e)) { wRest = null; clearTimeout(restT); return; } // straight on to the other one of the superset
-    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restAfter(w, e) };
+    wRest = { at, id: e.id, need: x.kind === "warm" ? 0 : restAfter(w, e), warm: x.kind === "warm" };
     clearTimeout(restT); const left = at + wRest.need * 1000 - Date.now();
     if (wRest.need && left > 0) restT = setTimeout(restReady, left);
   }
@@ -16928,7 +16961,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     if (!L.up) { if (L.down && now - L.at > 600 && now - L.touched > 2600 && !typing && !wMenu && !wExMenu && !wConfirmDiscard && !sheet.querySelector(".wl5-ghost")) layShow(w); return; }
     layDraw(w); if (L.ph === "set" && now - L.from > LAY_MAX / 2) repAwake(false); // nobody's coming: the screen may go dark
   }
-  const layRest = (w) => (wRest && resting(w) ? { at: wRest.at, need: wRest.need || 90 } : null);
+  const layRest = (w) => (wRest && resting(w) ? { at: wRest.at, need: wRest.need || (wRest.warm ? 45 : 90) } : null); // not known yet, or a warm-up's
   function layShow(w) {
     const L = lay, x = layNext(w); if (!x) return; if (layCount(x)) return;
     const o = document.createElement("div"); o.className = "lay"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", "Next set"); o.innerHTML = '<div class="ly-top"></div><div class="ly-room"></div>';
@@ -16946,7 +16979,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
       if (ph === "set") { const w0 = x.w > 0 ? fmtW(x.w) : "", iso = isIso(e.name), r = iso ? fmtSec(x.r) : String(x.r); top.innerHTML = name; room.innerHTML = (w0 ? num(w0, e.unit + (isAssisted(e.name) ? "<br>assist" : isBodyMove(e.name) ? "<br>added" : "")) : "") + num(r, iso ? "hold" : x.r === 1 ? "rep" : "reps"); const B = x.w > 0 && barShot(e, x.w, 480); if (B) room.lastChild.insertAdjacentHTML("beforeend", '<img alt="" src="data:image/png;base64,' + B + '">'); L.el.setAttribute("aria-label", x.s + ", " + x.t); }
       else { top.innerHTML = "Rest<small>Next: " + esc(e.name) + ", " + esc(x.t) + "</small>"; room.innerHTML = '<div class="ly-d"><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div><div class="ly-lit"><div><svg viewBox="0 0 1000 2000" preserveAspectRatio="none" aria-hidden="true"></svg></div></div>'; layLevel(R); clearTimeout(L.t); L.t = setTimeout(() => { if (lay === L && L.up && layLog()) layDraw(layLog()); }, Math.max(0, R.at + R.need * 1000 - now) + 30); }
     }
-    if (over) { layFlash(); if (layCount(x)) { layHide(); return; } } // rested: it lights up, or the counter takes over
+    if (over) { if (!wRest || !wRest.need) { feel("rested"); tone("rest"); } layFlash(); if (layCount(x)) { layHide(); return; } } // rested: it lights up, or the counter takes over
     if (ph === "rest" && L.sec !== left) { L.sec = left; const t = hfNum(left > 99 ? Math.floor(left / 60) + ":" + pad2(left % 60) : String(left)); room.querySelectorAll("svg").forEach((q) => (q.innerHTML = t)); }
   }
   // The light comes up from the floor as you rest, as between sets of push-ups
@@ -16954,7 +16987,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const a = lay.el.querySelector(".ly-lit"), b = a.firstChild, T = R.need * 1000, gone = Date.now() - R.at, p = Math.max(0, Math.min(1, gone / T)); a.style.transform = "translateY(" + (100 - 100 * p) + "%)"; b.style.transform = "translateY(" + (100 * p - 100) + "%)"; if (reduceMotion || !a.animate) return;
     const o = { duration: T, delay: -gone, fill: "both" }; a.animate([{ transform: "translateY(100%)" }, { transform: "translateY(0%)" }], o); b.animate([{ transform: "translateY(-100%)" }, { transform: "translateY(0%)" }], o);
   }
-  // Rested: seen from the corner of an eye. The log's own timer does the sound and the hand
+  // Rested: seen from the corner of an eye. The log's own timer does the sound and the hand, when it knows how long the rest is
   function layFlash() { const o = lay && lay.el; if (!o || reduceMotion) return; [0, 260, 520, 780, 1040].forEach((ms, i) => setTimeout(() => { if (o.isConnected) o.classList.toggle("lit", i % 2 === 0 && i < 4); }, ms)); }
   // Picked up: how many it was, by the thumb, until the phone's put down again or the next one is logged
   function layFix() {

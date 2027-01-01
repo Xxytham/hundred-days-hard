@@ -6,7 +6,7 @@ export function situps(seed, o = {}) {
   const r = rng(seed * 3 + 5), T = new Tracks(r), N = o.n || Math.round(r.u(3, 25)), who = r.pick(["full", "full", "old", "crunch", "fast"]);
   const lie = -90 + r.u(0, 18), range = who === "crunch" ? r.u(27, 45) : who === "old" ? r.u(45, 85) : r.u(60, 110), vary = r.u(0.04, 0.14), tired = r.u(0, 0.5), L = r.u(0.32, 0.5);
   let up = who === "fast" ? r.u(0.45, 0.8) : who === "old" ? r.u(1, 2.6) : r.u(0.7, 1.7), down = up * r.u(0.7, 1.5); const top = r.p(0.5) ? r.u(0, 0.2) : r.u(0.1, 1.5), bot = r.p(0.4) ? r.u(0, 0.15) : r.u(0.1, 1.6), short = r.p(0.25) ? r.u(0.08, 0.28) * range : 0; // some never go all the way back down
-  T.at.pitch = lie; T.hold(o.lead || r.u(0.4, 2.5)); const ends = [], endsUp = r.p(0.2), slip = r.n(12); let ro = 0;
+  T.at.pitch = lie; if (o.pre) o.pre(r, T, lie); /* the rest before it (rest.mjs) */ const go = 1000 + T.n / HZ * 1000; T.hold(o.lead || r.u(0.4, 2.5)); const ends = [], endsUp = r.p(0.2), slip = r.n(12); let ro = 0;
   for (let k = 0; k < N; k++) {
     const h = 1 + tired * (k / Math.max(8, N)), v = () => Math.max(0.7, 1 + r.n(vary)), a = range * Math.min(1.2, v()) * (1 - 0.12 * tired * k / N), last = k === N - 1;
     T.go(up * h * v(), { pitch: Math.max(T.at.pitch + 20, lie + a + slip * k / N), roll: ro + r.n(3), y: r.n(0.01) }); T.hold(top * v() * h * (r.p(0.05) ? r.u(2, 4) : 1));
@@ -20,7 +20,7 @@ export function situps(seed, o = {}) {
   T.hold(r.u(1.5, 4)); if (!endsUp && r.p(0.6)) { T.hold(r.u(1, 4)); T.go(r.u(0.8, 1.8), { pitch: r.u(-25, 10), roll: r.n(6) }); T.hold(r.u(1, 4)); }
   alive(r, T, 0, { hard: r.u(0.3, 1.4) }); const P = Float64Array.from(T.d.pitch); arc(T, L);
   const ph = phoneOf(r), out = feel(r, T, holdOf(r), ph), tr = P.map((p) => Math.max(0, Math.min(1, (p - lie) / range)));
-  return Object.assign(out, { n: N, ends, who, D: range, true: tr, ph, info: { up: +up.toFixed(1), down: +down.toFixed(1), top: +top.toFixed(1), bot: +bot.toFixed(1), short: +short.toFixed(0), endsUp } });
+  return Object.assign(out, { go, n: N, ends, who, D: range, true: tr, ph, info: { up: +up.toFixed(1), down: +down.toFixed(1), top: +top.toFixed(1), bot: +bot.toFixed(1), short: +short.toFixed(0), endsUp } });
 }
 export const SIT = ["lie", "breathe", "cough", "grip", "roll", "peek", "getup", "table", "shake", "laugh", "seated", "stretch"];
 export function nosit(seed, kind) {
