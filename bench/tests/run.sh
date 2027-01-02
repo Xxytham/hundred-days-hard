@@ -101,6 +101,7 @@ finds2 finds.mjs half,reps,finish,first,start,weigh,twice,titles,monday
 late late.mjs
 day1 day.mjs chips,past,strip
 day2 day.mjs home,back,finish
+day3 day.mjs names
 odd odd.mjs 40
 points1 points.mjs sums
 land points.mjs land

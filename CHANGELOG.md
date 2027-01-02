@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.35.2
+- Replaced automatic installs with a tap <!-- No scan over your home screen. Others still go in by themselves | updates -->
+- Fixed names with empty characters <!-- Gone from stamps and the Leaderboard. One letter is fine -->
+
 ## v1.35.1
 - Fixed walks with too many miles <!-- Miles from two sources were added together. Now one counts -->
 - Replaced 30 points for a walk with up to 10 <!-- From Monday. Up to 30 for hikes, or 5 fast or hilly miles | scores -->

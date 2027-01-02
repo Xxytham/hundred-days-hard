@@ -4006,11 +4006,15 @@ window.SND = (function () {
   }
 
   // Saved settings, with what's new since then. A field of the wrong kind (a damaged copy) is the usual one again: every page reads these, so it would keep the app from opening
+  // A name as it's read: without the characters nobody sees. Somebody filled up theirs with them, back when it had to be longer, and
+  // their stamp stood to the left
+  function plainName(n) { return String(n == null ? "" : n).replace(/[\u115f\u1160\u2800\u3164\uffa0]/g, " ").replace(/\s+/g, " ").replace(/^[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u2060-\u206f\ufeff]+|[\s\u00ad\u034f\u061c\u180e\u200b-\u200f\u2060-\u206f\ufeff]+$/g, ""); }
   function readSettings(o) {
     const d = defaultSettings(), s = { ...d, ...(o && typeof o === "object" ? o : {}) };
     if (!Array.isArray(s.habits) || !s.habits.every((h) => h && typeof h === "object" && h.id)) s.habits = Array.isArray(s.habits) ? s.habits.filter((h) => h && typeof h === "object" && h.id) : d.habits;
     if (!/^\d{4}-\d\d-\d\d$/.test(s.startDate)) s.startDate = d.startDate;
     if (s.rounds != null && !Array.isArray(s.rounds)) delete s.rounds;
+    if (typeof s.duoName === "string") s.duoName = plainName(s.duoName);
     return s;
   }
   const state = { settings: defaultSettings(), days: {}, goals: defaultGoals() };
@@ -4315,7 +4319,7 @@ window.SND = (function () {
     const due = backupDue || changed.size > 0 || !!update; // an update may go in while you're away: a copy from now, for it to set aside
     if (changed.size) foldIn();
     if (due && bridge && hasAnyData()) backupNow();
-    if (bridge && bridge.updateHold && setupReady) { const g = going(); bridge.updateHold(g ? g[1] : 0, hasAnyData()); }
+    if (bridge && bridge.updateHold && setupReady) { const g = going(); updRead(); bridge.updateHold(Math.max(g ? g[1] : 0, updFree() ? 0 : Date.now() + 400 * 86400000), hasAnyData()); }
     mateBye(); duoNative(); // the head to head, for cheers and training together while the app is closed
     liveLeave(); // a workout going: its next sets to the lock screen
   };
@@ -6161,7 +6165,11 @@ window.SND = (function () {
   let upd = { state: "idle", pct: 0 }, updInfo = {};
   const updBusy = () => ["starting", "downloading", "installing", "confirm", "page", "turn"].includes(upd.state);
   function updRead() { try { updInfo = bridge && bridge.updateInfo ? JSON.parse(bridge.updateInfo()) || {} : {}; } catch (e) { updInfo = {}; } }
-  const updAlone = () => !!updInfo.auto && !!(updInfo.quiet || updInfo.page) && !updInfo.stop && !updInfo.bad; // it goes in without anyone doing anything
+  const updAlone = () => !!updInfo.auto && !!updInfo.page && !updInfo.stop && !updInfo.bad; // it goes in without anyone doing anything
+  // One that has to be installed waits for a tap (v1.35.2, the owner: "it makes the scan popup show up over top of the home screen when you
+  // open the phone"). The phone would put it in by itself once the app is left, so it's told to hold everything until it's known to be
+  // one that only changes the page. waits = the phone keeps to that by itself (from the next version with a new Android side on)
+  const updFree = () => !!updInfo.waits || (!!updInfo.ready && !!updInfo.page);
   // What an update would cut short, and until when it counts as going with the app left: the phone waits for it, and a tap says so
   const GOING = { workout: "Finish your workout first", count: "Finish your set first", party: "Finish the party first", test: "Finish the test first" };
   function going() {
@@ -6276,8 +6284,8 @@ window.SND = (function () {
     if (w) return { ...o, k: o.k + " stop", t: esc(w.t), s: esc(upd.stuck ? "Didn't open? Go to " + w.way : w.s || ""), low: true, b: (w.b && w.who !== "cancelled" ? [["open-stop", esc(w.b)], w.also ? ["open-blocker", "Auto Blocker", 1] : ["get-update", "Try again", 1]] : [["get-update", "Try again"]].concat(w.b ? [["open-stop", "Auto Blocker", 1]] : [])) };
     if (st === "installing" || st === "confirm") return { ...o, t: st === "installing" || upd.back ? "Installing " + what : "Tap Update on Android's prompt", s: st === "installing" || upd.back ? "The app closes. Open it again" : "" };
     if (st === "failed") return { ...o, t: "Couldn't download it just now", b: [["get-update", "Try again"]] };
-    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: updInfo.page ? "Goes in when you leave the app" : "Goes in with one tap" /* an install may ask, so it's never promised to go in by itself */, b: [["get-update", "Update now"]], low: long, x: true };
-    return { ...o, t: what + " <span>is ready</span>", s: esc(updateAbout), b: [["get-update", "Update"]], low: long };
+    if (updAlone()) return { ...o, t: what + " <span>is ready</span>", s: "Goes in when you leave the app", b: [["get-update", "Update now"]], low: long, x: true };
+    return { ...o, t: what + " <span>is ready</span>", s: updInfo.ready && !updInfo.page ? "Needs an install. Android may scan it" : esc(updateAbout), b: [["get-update", "Update"]], low: long, x: !!updInfo.auto };
   }
   let noteAway = ""; // the one swiped away: back the next time the app starts
   function topNote() {
@@ -8372,6 +8380,7 @@ window.SND = (function () {
   let duo = null, duo2 = null;
   try { duo = JSON.parse(localStorage.getItem(DUO_KEY) || "null"); } catch (e) { /* not paired */ }
   try { duo2 = JSON.parse(localStorage.getItem(DUO2_KEY) || "null"); if (!duo2 || !duo2.key || !duo2.mine) duo2 = null; } catch (e) { /* nobody else */ }
+  [duo, duo2].forEach((d) => { if (d && typeof d === "object") ["me", "name"].forEach((k) => { if (typeof d[k] === "string") d[k] = plainName(d[k]); }); });
   if (duo2 && (!duo || duo.key === duo2.key)) { duo = duo2; duo2 = null; } // closed while it was moving up
   const lbOn = () => boardCan() && !!duo;
   let duoV = 0; // goes up with every change, so what's worked out from it is kept until then
@@ -8400,7 +8409,7 @@ window.SND = (function () {
     const con = (c) => (c && Object.keys(CONTESTS).includes(c.k) ? { k: c.k, v: int(c.v, 1e5), a: !!c.a } : null), past = {}, sc = {}, cheers = {};
     Object.keys(obj(T.past)).filter(date).slice(-10).forEach((k) => { const x = obj(T.past[k]); past[k] = { d: days(x.d), w: wins(x.w), c: con(x.c) }; });
     Object.keys(obj(T.sc)).filter(date).forEach((k) => (sc[k] = int(T.sc[k], 300))); Object.keys(obj(T.cheers)).slice(0, 200).forEach((k) => (cheers[k] = num(T.cheers[k], 1e14)));
-    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: String(T.name || "").slice(0, 20), week: date(T.week), days: days(T.days), wk: [0, 1, 2, 3, 4, 5, 6].map((i) => String((Array.isArray(T.wk) ? T.wk : [])[i] || "").replace(/[<>\n\r\t]/g, " ").trim().slice(0, 24)), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, party: num(T.party, 1e14), pt: int(T.pt, 9), from: date(T.from || ""), big: date(T.big || ""), goals: cleanGoals(T.goals), pd: /^[0-9a-f]{64}$/.test(T.pd) ? T.pd : "", g: /^[0-9a-f]{32}$/.test(T.g) ? T.g : "" };
+    return { v: T.v, s: T.s, n: int(T.n, 1e12), at: num(T.at, 1e14), name: plainName(T.name).slice(0, 20), week: date(T.week), days: days(T.days), wk: [0, 1, 2, 3, 4, 5, 6].map((i) => String((Array.isArray(T.wk) ? T.wk : [])[i] || "").replace(/[<>\n\r\t]/g, " ").trim().slice(0, 24)), wins: wins(T.wins), contest: con(T.contest), past, sc, cheers, party: num(T.party, 1e14), pt: int(T.pt, 9), from: date(T.from || ""), big: date(T.big || ""), goals: cleanGoals(T.goals), pd: /^[0-9a-f]{64}$/.test(T.pd) ? T.pd : "", g: /^[0-9a-f]{32}$/.test(T.g) ? T.g : "" };
   }
   const duoDoor = (d) => { const k = from64(d.key); return { id: toHex(hashOf(k, "id")).slice(0, 32), key: toHex(hashOf(k, "door")).slice(0, 64) }; };
   const linkIds = new Map(), linkId = (L) => { if (!linkIds.has(L.key)) linkIds.set(L.key, duoDoor(L).id.slice(0, 12)); return linkIds.get(L.key); }, linkBy = (id) => linksAll().find((l) => linkId(l) === id) || duo; // which of the two, for a button or for what's kept beside them
@@ -8971,7 +8980,7 @@ window.SND = (function () {
     if (t.yes && r.done && others.every((c) => t.bx[c].ok)) { threeDone(t); return 0; }
     return 1000;
   }
-  const threeName = (o) => String((o && o.n) || "").slice(0, 20) || "Them";
+  const threeName = (o) => plainName(o && o.n).slice(0, 20) || "Them";
   // The links this makes on this phone: one on the two who were paired, two on the new one's
   const threeLinks = (t) => t.set.filter((c) => c !== t.c && c !== t.palC && t.pk[c]).map((c) => ({ key: to64(t.pk[c]), s: t.s[c], me: t.name, name: threeName(t.bx[c]), weight: t.weight, pt: Math.max(3, Math.min(9, +(t.bx[c] || {}).p || 0)), c }));
   function threeYes() {
@@ -16360,7 +16369,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
   const pEl = () => document.getElementById("party");
   function partySave() { if (!party) { try { localStorage.removeItem(PARTY_KEY); } catch (e) { /* ignore */ } return; } party.at = Date.now(); localSet(PARTY_KEY, JSON.stringify(party)); }
   // The names this phone knows, and how the last one was set up
-  function partyKnown() { let w = null; try { w = JSON.parse(localStorage.getItem(PWHO_KEY)); } catch (e) { /* ignore */ } w = w && typeof w === "object" ? w : {}; return { all: Array.isArray(w.all) ? w.all.map(String) : [], last: Array.isArray(w.last) ? w.last.map(String) : [], own: w.own !== false && boardCan(), me: w.me ? String(w.me) : S().duoName || (duo && duo.me) || "You", named: !!(w.me || S().duoName || (duo && duo.me)), k: KIND[w.k] ? w.k : "push", rounds: w.rounds >= 1 && w.rounds <= 3 ? w.rounds : 2 }; }
+  function partyKnown() { let w = null; try { w = JSON.parse(localStorage.getItem(PWHO_KEY)); } catch (e) { /* ignore */ } w = w && typeof w === "object" ? w : {}; return { all: Array.isArray(w.all) ? w.all.map(String) : [], last: Array.isArray(w.last) ? w.last.map(String) : [], own: w.own !== false && boardCan(), me: w.me ? plainName(w.me) || "You" : S().duoName || (duo && duo.me) || "You", named: !!(w.me || S().duoName || (duo && duo.me)), k: KIND[w.k] ? w.k : "push", rounds: w.rounds >= 1 && w.rounds <= 3 ? w.rounds : 2 }; }
   function partyKeep() { const w = partyKnown(), names = party.who.filter((x) => !x.me).map((x) => x.n), me = party.who.find((x) => x.me); localSet(PWHO_KEY, JSON.stringify({ all: names.concat(w.all.filter((n) => !names.includes(n))).slice(0, 24), last: names, me: me ? me.n : w.me, k: party.k, rounds: party.rounds, own: !!party.own })); }
   // The one that's going, if it was left in the last 12 hours
   function partyLoad() {
@@ -16433,7 +16442,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     const w = partyKnown(), known = (party.who.some((y) => y.me) ? [] : [w.me]).concat(w.all).filter((n) => !party.who.some((y) => y.n.toLowerCase() === n.toLowerCase()));
     return '<div class="pa-in">' + party.who.map((y) => '<span style="' + pVars(y.c) + '">' + esc(y.n) + "</span>").join("") + "</div>" + known.map((n) => '<button data-action="party-known" data-keepfocus data-n="' + esc(n) + '"><b>' + esc(n) + "</b>" + WL_IC.plus + "</button>").join("");
   }
-  function pName() { const i = document.getElementById("pa-in"); return i ? i.value.replace(/\s+/g, " ").trim().slice(0, 14) : ""; }
+  function pName() { const i = document.getElementById("pa-in"); return i ? plainName(i.value).slice(0, 14) : ""; }
   // Puts a name in. more = stay for another one (the box stays the same element, so the keyboard doesn't flinch)
   function pTake(n, more) {
     const same = (y) => y.n.toLowerCase() === n.toLowerCase(), x = party.who[pAdd], first = x && x.me && !partyKnown().named;
@@ -18366,7 +18375,7 @@ const ROAD = { "0": [604, "M302 2000Q157 2000 78 1798Q0 1596 0 1000Q0 405 78 202
     ev.preventDefault();
     const f = ev.target;
     const val = (id) => document.getElementById(id).value.trim();
-    if (f.id === "pr-form") { const n = val("pr-name").replace(/\s+/g, " "); if (!n) { document.getElementById("pr-name").focus(); return; } if (document.activeElement) document.activeElement.blur(); lb.pairSay = ""; if (lb.draft) lb.draft.name = n; pairStart(n); return; }
+    if (f.id === "pr-form") { const n = plainName(val("pr-name")); if (!n) { document.getElementById("pr-name").focus(); return; } if (document.activeElement) document.activeElement.blur(); lb.pairSay = ""; if (lb.draft) lb.draft.name = n; pairStart(n); return; }
     if (f.id === "pl-add") { plAddName(val("pl-new")); return; }
 
     if (f.id === "wl5-add") { wlAddName(val("wl5-add-in")); return; }
