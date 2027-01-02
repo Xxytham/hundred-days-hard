@@ -1,19 +1,13 @@
 package app.hundreddayshard;
 
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentSender;
 import android.content.pm.PackageInstaller;
 
-/** How an install that was started with the app closed went; and, in the new version, that it's in. */
+/** In the new version, that it's in. And how an install started with the app closed went, which only versions before v1.35.3 do. */
 public class UpdateReceiver extends BroadcastReceiver {
     private static final String WENT = "app.hundreddayshard.UPDATE_WENT";
-
-    static IntentSender sender(Context c) {
-        return PendingIntent.getBroadcast(c, 12, new Intent(WENT).setClass(c, UpdateReceiver.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender();
-    }
 
     @Override
     public void onReceive(Context c, Intent i) {

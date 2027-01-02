@@ -702,7 +702,7 @@ public class MainActivity extends Activity {
             io.execute(() -> Alerts.show(MainActivity.this, kind, version, name, about));
         }
 
-        /** What the phone knows about updates: {auto, quiet: it can go in without a tap, ready: downloaded, stop: what stopped it
+        /** What the phone knows about updates: {auto, quiet: it can go in without Android asking, waits: one to be installed waits for a tap, ready: downloaded, stop: what stopped it
          *  (Stop.says()), fresh: the version that has just come in, told: a notification says so}. */
         @JavascriptInterface
         public String updateInfo() {
@@ -711,7 +711,7 @@ public class MainActivity extends Activity {
                 Update.replaced(MainActivity.this);
                 JSONObject stop = Update.stopped(MainActivity.this);
                 o.put("auto", Update.auto(MainActivity.this)).put("quiet", Update.quiet(MainActivity.this)).put("ready", Update.ready(MainActivity.this) != null)
-                        .put("page", Update.page(MainActivity.this)).put("bad", Page.bad(MainActivity.this, String.valueOf(Update.known(MainActivity.this) == null ? "" : Update.known(MainActivity.this).optString("v"))))
+                        .put("page", Update.page(MainActivity.this)).put("waits", true).put("bad", Page.bad(MainActivity.this, String.valueOf(Update.known(MainActivity.this) == null ? "" : Update.known(MainActivity.this).optString("v"))))
                         .put("fresh", Update.prefs(MainActivity.this).getString("fresh", "")).put("told", Note.updateUp(MainActivity.this));
                 if (stop != null && !stop.optString("who").equals("ask")) o.put("stop", Stop.says(MainActivity.this, stop.optString("who")));
             } catch (Exception ignored) { }

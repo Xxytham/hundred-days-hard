@@ -205,12 +205,71 @@ final class Art {
         return bm;
     }
 
+    // Cut for a box of 14 to 16 dp (the owner: "make the checkboxes checks better suited shape for such a small size"): thick, straight ends, a
+    // sharp corner, nearly from edge to edge. A thin one with round ends is a smudge there
     private static void check(Canvas cv, float s) {
         Paint p = paint(WHITE);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.13f); p.setStrokeCap(Paint.Cap.SQUARE);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(s * 0.165f); p.setStrokeCap(Paint.Cap.BUTT); p.setStrokeJoin(Paint.Join.MITER);
         Path t = new Path();
-        t.moveTo(s * 0.27f, s * 0.53f); t.lineTo(s * 0.44f, s * 0.69f); t.lineTo(s * 0.75f, s * 0.35f);
+        t.moveTo(s * 0.17f, s * 0.5f); t.lineTo(s * 0.41f, s * 0.735f); t.lineTo(s * 0.83f, s * 0.265f);
         cv.drawPath(t, p);
+    }
+
+    /** What counts by itself, as one shape: empty, filled from the bottom as far as it is, or all of it once it's there. */
+    static Bitmap mark(Context c, Left.Row r, Look k, float sDp) {
+        int id = "kcal".equals(r.id) ? R.drawable.m_food : "protein".equals(r.id) ? R.drawable.m_protein : "steps".equals(r.id) ? R.drawable.m_steps : "sleep".equals(r.id) ? R.drawable.m_sleep : R.drawable.m_workout;
+        int s = Math.round(sDp * c.getResources().getDisplayMetrics().density);
+        Bitmap bm = blank(c, s, s);
+        Canvas cv = new Canvas(bm);
+        android.graphics.drawable.Drawable d = c.getDrawable(id).mutate();
+        d.setBounds(0, 0, s, s);
+        d.setTint(r.done ? r.food ? k.green : k.red : mix(k.track, k.dim, 0.2f));
+        d.draw(cv);
+        if (r.done || r.part <= 0) return bm;
+        cv.clipRect(0, s * (22 - 20 * Math.max(0.08f, Math.min(0.95f, r.part))) / 24, s, s); // one that isn't done never looks done
+        d.setTint(k.blue);
+        d.draw(cv);
+        return bm;
+    }
+
+    private static int mix(int a, int b, float t) {
+        int o = 0xFF;
+        for (int i = 16; i >= 0; i -= 8) o = o << 8 | Math.round((a >> i & 255) * (1 - t) + (b >> i & 255) * t);
+        return o;
+    }
+
+    private static final java.util.regex.Pattern RUN = java.util.regex.Pattern.compile("[0-9,]+|[^0-9,]+");
+
+    /** "8 h 20 m": the figures in Bodoni, so high, and what they are in plain letters after them. */
+    static Bitmap amount(Context c, String t, float hDp, float unitDp, int color, int dim) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        Paint[] p = amounts(c, hDp, unitDp);
+        p[0].setColor(color); p[1].setColor(dim);
+        Bitmap bm = blank(c, Math.max(1, (int) Math.ceil(amountWide(c, t, hDp, unitDp) * dp)), (int) Math.ceil((hDp * 1.04f + 4) * dp)); // the comma hangs below
+        Canvas cv = new Canvas(bm);
+        float x = 0;
+        java.util.regex.Matcher m = RUN.matcher(t);
+        while (m.find()) { Paint q = p[Character.isDigit(m.group().charAt(0)) ? 0 : 1]; cv.drawText(m.group(), x, (hDp * 1.04f + 0.5f) * dp, q); x += q.measureText(m.group()); }
+        return bm;
+    }
+
+    static float amountWide(Context c, String t, float hDp, float unitDp) {
+        Paint[] p = amounts(c, hDp, unitDp);
+        float w = 0;
+        java.util.regex.Matcher m = RUN.matcher(t);
+        while (m.find()) w += p[Character.isDigit(m.group().charAt(0)) ? 0 : 1].measureText(m.group());
+        return w / c.getResources().getDisplayMetrics().density + 1;
+    }
+
+    private static Paint[] amounts(Context c, float hDp, float unitDp) {
+        float dp = c.getResources().getDisplayMetrics().density;
+        Paint f = paint(0), u = paint(0);
+        f.setTypeface(bodoni(c)); f.setTextSize(100);
+        Rect b = new Rect();
+        f.getTextBounds("0", 0, 1, b);
+        f.setTextSize(100 * hDp * dp / b.height());
+        u.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL)); u.setTextSize(unitDp * dp);
+        return new Paint[] {f, u};
     }
 
     /** One box per task in a row, the done ones first. */

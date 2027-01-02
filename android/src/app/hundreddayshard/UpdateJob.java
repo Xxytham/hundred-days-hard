@@ -23,11 +23,10 @@ import java.util.concurrent.Executors;
 
 /**
  * Updates while the app is closed (Update has the steps). Three jobs: about every hour, with a connection, it asks GitHub
- * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and it goes in
- * about a minute after the phone is locked, or once it has been put down (v1.21); one that only changes the page, a minute after the app
- * is left (v1.30). Android runs all three when it's up anyway, and none on a low battery.
+ * for the newest release (an answer of a few bytes when it's the same one); a new one is downloaded over Wi-Fi; and one that only
+ * changes the page goes in a minute after the app is left (v1.30). Android runs all three when it's up anyway, and none on a low battery.
  *
- * Switched off, or where Android wants a tap, it says so instead: one notification per version, in the daytime only. Tapping
+ * One that has to be installed waits for a tap (v1.35.3), as with the switch off. It says so instead: one notification per version, in the daytime only. Tapping
  * it opens the app and starts the update. A version the app has already shown its own note for isn't announced (seen()). With
  * Settings, Notifications, Updates off nothing is said at all; the note on Now is still there.
  */
@@ -71,9 +70,8 @@ public class UpdateJob extends JobService {
             try {
                 switch (params.getJobId()) {
                     case Update.GET: again = !get(this); break;
-                    case Update.PUT: // something's going, or the screen is still on: in a minute or two, for as long as the app was just left. Then once the phone's put down
-                        boolean left = params.getExtras().getInt("left") == 1;
-                        again = !Update.away(this) && Update.ready(this) != null && Update.stopped(this) == null && (!left || Update.soon(this));
+                    case Update.PUT: // something's going: in a few minutes
+                        again = !Update.away(this) && Update.page(this) && Update.stopped(this) == null;
                         break;
                     default: check(this);
                 }
@@ -129,7 +127,7 @@ public class UpdateJob extends JobService {
     private static void announce(Context c) {
         JSONObject r = Update.known(c), stop = Update.stopped(c);
         if (r == null || stop != null && !"ask".equals(stop.optString("who")) || Page.bad(c, r.optString("v"))) return; // said already, or not worth saying
-        if (stop == null && Update.auto(c) && (Update.quiet(c) || Update.ready(c) == null && Update.prefs(c).getInt("gets", 0) < Update.GETS || Update.page(c))) return; // on its way by itself
+        if (stop == null && Update.auto(c) && (Update.ready(c) == null && Update.prefs(c).getInt("gets", 0) < Update.GETS || Update.page(c))) return; // on its way by itself
         ready(c, r);
     }
 
