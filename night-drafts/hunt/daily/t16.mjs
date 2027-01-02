@@ -1,0 +1,14 @@
+import { boot, at, fmtW, later, X, flat, seed } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot();
+const hb = async (q, d = T) => { const x = await q.day(d); return JSON.stringify(x.habits) + " auto " + JSON.stringify(x.autoTicks); };
+const pressed = (q) => q.page.evaluate(() => [...document.querySelectorAll('[data-action="toggle-habit"]')].map((x) => x.dataset.id + ":" + x.getAttribute("aria-pressed") + "/" + x.innerText.replace(/\n/g, " ")).join(" ; "));
+log(await pressed(p)); log(await hb(p));
+log("== rapid tick/untick"); const b = await p.page.locator('[data-action="toggle-habit"][data-id="water"]'); await b.scrollIntoViewIfNeeded(); for (let i = 0; i < 7; i++) { const r = await b.boundingBox(); await p.page.touchscreen.tap(r.x + 20, r.y + 20); } await p.w(600); log(await pressed(p)); log(await hb(p)); await p.shot("t16-tasks");
+log("== tick all → crossing"); for (const id of ["workout", "protein", "steps", "sleep", "read"]) { if (!(await p.day(T)).habits[id]) await p.tap(`[data-action="toggle-habit"][data-id="${id}"]`, 120); } await p.w(250); await p.shot("t16-x1"); await p.w(1100); await p.shot("t16-x2"); await p.w(2500); await p.shot("t16-x3"); log(await hb(p), flat(await p.txt("#main")).slice(0, 80), "|", await p.page.evaluate(() => scrollY));
+log("== untick one right after"); await p.tap('[data-action="toggle-habit"][data-id="read"]', 500); await p.page.evaluate(() => scrollTo(0, 0)); await p.w(200); await p.shot("t16-un"); log(flat(await p.txt("#main")).slice(0, 160));
+log("== a sync after unticking auto-met steps"); await p.page.evaluate(async () => window.__healthResult({ ok: true, days: await window.__health("2026-12-28", "2026-12-30", 30) })); await p.w(1500); log(await hb(p)); 
+await p.tap('[data-action="toggle-habit"][data-id="steps"]', 300); log("unticked steps by hand:", await hb(p)); await p.page.evaluate(async () => window.__healthResult({ ok: true, days: await window.__health("2026-12-28", "2026-12-30", 31) })); await p.w(1200); log("after next sync:", await hb(p));
+log("== past day"); await p.page.evaluate(() => scrollTo(0, 0)); await p.tap('[data-action="prev-day"]', 500); log(await pressed(p)); for (const id of ["workout", "protein", "steps", "sleep", "read", "water"]) if (!(await p.day("2026-12-29")).habits[id]) await p.tap(`[data-action="toggle-habit"][data-id="${id}"]`, 100); await p.w(3000); await p.shot("t16-past"); log(flat(await p.txt("#main")).slice(0, 200)); 
+await p.kill(); log("killed:", await hb(p), await hb(p, "2026-12-29"));
+log(p.errors.filter((e) => !/Security/.test(e))); await end();

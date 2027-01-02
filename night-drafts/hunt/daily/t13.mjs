@@ -1,0 +1,17 @@
+import { boot, at, fmtW, later, X, flat } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot();
+const vis = (s) => p.page.evaluate((s) => [...document.querySelectorAll(s)].map((x) => { const r = x.getBoundingClientRect(); return x.innerText.replace(/\n/g, " ") + " " + Math.round(r.top) + "-" + Math.round(r.bottom) + "/" + innerHeight; }), s);
+await p.tap("#fab"); await p.tap('#fab-menu [data-type="push"]', 400); await p.page.tap("#pl-new"); await p.page.setViewportSize({ width: 412, height: 560 }); await p.w(500); await p.page.keyboard.type("cu", { delay: 60 }); await p.w(500); await p.shot("t13-plkb"); log(await vis(".wl5-sg"));
+await p.page.setViewportSize({ width: 412, height: 915 }); await p.w(300); await p.tap(".wl5-sg", 400); log("picked:", await p.toast()); await p.shot("t13-picked");
+await p.tap(X, 300);
+log("== practice run"); await p.hold("#fab", 700); await p.shot("t13-prac"); log(flat(await p.txt("#fab-menu"))); const before = JSON.stringify(await p.st());
+await p.tap('#fab-menu [data-type="legs"]', 400); log(await p.toast()); for (let i = 0; i < 4 && !(await p.page.$('[data-action="plan-start"]')); i++) await p.tap('[data-action="plan-next"]', 120); await p.tap('[data-action="plan-start"]', 400); await p.tap('[data-action="set-tick"]', 300); await p.shot("t13-praclog"); 
+await p.leave(); await p.come(); await p.w(500);
+await p.tap('.wl5-ex .wl5-dots', 200); await p.tap('[data-action="ex-rename"]', 200); await p.page.fill("#ex-rename-in", "Box squat"); await p.tap('[data-action="rename-save"]', 400); if (await p.page.$('[data-action="rename-all"]')) await p.tap('[data-action="rename-all"]', 300); log(await p.toast());
+await p.tap('[data-action="wl-menu"]'); await p.tap('.wl-menu [data-action="wl-finish"]', 300); await p.tap('.wl5-ask [data-action="w-save"]', 6500); await p.shot("t13-pracbd"); log(flat(await p.txt()).slice(0, 200)); await p.tap(X, 600); log(await p.toast()); await p.shot("t13-pracend");
+const s1 = await p.st(); const b = JSON.parse(before); log("same days:", JSON.stringify(b.days) === JSON.stringify(s1.days), "same settings:", JSON.stringify(b.settings) === JSON.stringify(s1.settings), Object.keys(s1.days).filter((d) => d > "2027"));
+log("score strip", flat(await p.txt("#score")));
+log("== double tap everything"); await p.tap("#fab"); const bt = await p.page.locator('#fab-menu [data-type="pull"]').boundingBox(); await p.page.touchscreen.tap(bt.x + 20, bt.y + 20); await p.page.touchscreen.tap(bt.x + 20, bt.y + 20); await p.w(500); log(flat(await p.txt()).slice(0, 120)); await p.shot("t13-dbl");
+const nx = await p.page.locator('[data-action="plan-next"]').boundingBox(); for (let i = 0; i < 6; i++) await p.page.touchscreen.tap(nx.x + nx.width - 60, nx.y + 30); await p.w(600); log("6 fast taps on Next:", flat(await p.txt()).slice(0, 160)); await p.shot("t13-dbl2");
+log(p.errors); await end();

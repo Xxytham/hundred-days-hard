@@ -1,0 +1,13 @@
+import { boot, at, fmtW, later, X, flat, seed, finishAll, skip } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot({ ai: true });
+const hb = async (q, d = T) => { const x = await q.day(d); return JSON.stringify(x.habits) + JSON.stringify(x.autoTicks); };
+p.data.days[T].health.sessions = [{ name: "Walking", strength: false, start: Date.parse("2026-12-30T09:00:00-05:00"), min: 40, walk: true, miles: 2, steps: 4000, auto: true }];
+await p.page.evaluate(async () => window.__healthResult({ ok: true, days: await window.__health("2026-12-28", "2026-12-30", 3) })); await p.w(400);
+for (const id of ["protein", "water", "steps", "sleep", "read"]) if (!(await p.day(T)).habits[id]) await p.tap(`[data-action="toggle-habit"][data-id="${id}"]`, 150);
+log(await hb(p));
+await p.start("legs"); await p.tap('[data-action="set-tick"]', 100); await skip(p, 50); await finishAll(p); await p.w(6500); await p.shot("t19-bd"); log(flat(await p.txt()).slice(0, 330)); log(await hb(p));
+await p.tap(X, 300); await p.shot("t19-1"); await p.w(900); await p.shot("t19-2"); await p.w(1500); await p.shot("t19-3"); await p.w(3000); await p.shot("t19-4"); log(flat(await p.txt("#main")).slice(0, 330));
+log("== edit 2 h later"); await skip(p, 125); await p.page.evaluate(() => window.__onResume()); await p.w(700); await p.tap('[data-action="open-workout"]', 400); log("foot", flat(await p.txt(".wl-foot")), "| time", await p.txt("#wl-time")); await p.shot("t19-edit"); await p.tap('.wl5-g', 300); await p.shot("t19-edit2"); await p.tap('.wl5-x [data-action="focus-ex"]', 400); await p.tap('.wl5-row [data-action="wl-cell"][data-f="r"]', 200); await p.keys("5"); await p.shot("t19-edit3"); await p.tap('[data-action="wl-log"]', 300); await p.shot("t19-edit4"); log(flat(await p.txt(".wl-foot")));
+await p.tap('[data-action="wl-menu"]', 200); await p.tap('.wl-menu [data-action="wl-finish"]', 700); log("toast", await p.toast()); await p.tap('[data-action="open-breakdown"]', 500); log(flat(await p.txt()).slice(0, 330)); await p.shot("t19-bdlater");
+log(p.errors); await end();

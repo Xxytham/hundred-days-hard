@@ -1,0 +1,18 @@
+import { boot, at, fmtW, later, X, flat } from "./h.mjs";
+const { p, mk, end } = await boot();
+const T = "2026-12-30", log = (...a) => console.log(...a), W = async () => fmtW((await p.day(T)).workout).split("\n").slice(0, 3).join("\n");
+await p.start("push");
+log("== type weight 0162.5 & reps, log"); await p.tap('[data-action="wl-cell"][data-f="w"]'); await p.keys("162.5"); await p.shot("t7-typed"); await p.tap('.wl5-pad [data-k="next"]', 150); await p.keys("9"); await p.tap('[data-action="set-rir"][data-v="2"]', 150); await p.shot("t7-rir"); await p.tap('[data-action="wl-log"]', 300); log(await W());
+log("== second set: +/- held"); 
+await p.hold('.wl5-pad [data-action="ex-step"][data-d="1"]', 1500); log("held + :", flat(await p.txt(".wl5-rows")));
+await p.hold('.wl5-pad [data-action="ex-step"][data-d="-1"]', 3500); log("held - :", flat(await p.txt(".wl5-rows"))); 
+await p.tap('[data-action="wl-log"]', 300); log(await W(), "| toast", await p.toast());
+log("== 0 reps"); await p.keys("185"); await p.tap('.wl5-pad [data-k="next"]', 150); await p.keys("0"); await p.tap('[data-action="wl-log"]', 300); log(await W(), "| toast", await p.toast()); await p.shot("t7-zero");
+log("== add set, fail kind"); await p.tap('[data-action="set-more"]', 200); await p.tap('.wl5-row:last-child [data-action="wl-cell"][data-f="r"]', 200); await p.keys("5"); await p.tap('[data-action="set-kind-v"][data-v="fail"]', 200); await p.tap('[data-action="wl-log"]', 300); log(await W());
+await p.shot("t7-fail"); log(flat(await p.txt()));
+log("== hold a set to remove, undo"); await p.hold(".wl5-row", 750); log(await p.toast()); log(await W()); await p.shot("t7-removed"); await p.tap('[data-action="toast-undo"]', 300); log(await W());
+log("== change logged set"); await p.tap('.wl5-row [data-action="wl-cell"][data-f="r"]', 200); await p.keys("12"); await p.shot("t7-change"); await p.tap('.wl5-pad [data-k="hide"]', 300); log(await W());
+log("== untick, leave app typed mid"); await p.tap('.wl5-row [data-action="wl-cell"][data-f="r"]', 200); await p.keys("11"); await p.leave(); log("after leaving:", await W()); await p.come(); await p.w(500); await p.shot("t7-back"); 
+await p.kill(); log("after kill:", await W()); await p.tap('[data-action="open-workout"]', 400); await p.shot("t7-reopened"); log(flat(await p.txt()).slice(0, 300));
+log(p.errors.filter((e) => !/SecurityError/.test(e)));
+await end();

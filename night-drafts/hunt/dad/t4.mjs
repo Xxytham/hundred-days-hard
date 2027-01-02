@@ -1,0 +1,13 @@
+import { start, stop, open, audit, show } from "./my.mjs";
+await start();
+const SZ = [[360, 740], [393, 852], [412, 915]], ZZ = [100, 115, 130, 150, 175, 200];
+const dad = await open({ w: 360, h: 740, zoom: 100, days: 5, bridge: false }), kid = await open({ w: 412, h: 915, zoom: 130, days: 40 });
+const grid = async (n, only) => { for (const [w, h] of SZ) for (const z of ZZ) { await dad.page.setViewportSize({ width: w, height: h }); await dad.zoom(z); await dad.page.waitForTimeout(120); const a = await audit(dad, only); if (a.over > 0 || a.sheetOver > 0 || a.wide.length || a.clip.length || a.lap.length) { show(`${n} ${w} ${z}`, { ...a, wide: a.wide.slice(0, 5), clip: a.clip.slice(0, 4), lap: a.lap.slice(0, 5) }); if (z === 130 || z === 200) await dad.snap(`g-${n}-${w}-${z}`); } } await dad.page.setViewportSize({ width: 360, height: 740 }); await dad.zoom(100); };
+await grid("strip0");
+await dad.tap('#score [data-action="lb-open"]', 500); await grid("what");
+await dad.tap('[data-action="lb-pair"]', 400); await grid("pair"); await dad.page.fill("#pr-name", "Dad"); await dad.tap('#sheet [type="submit"]', 400); await grid("look");
+await kid.tap('#score [data-action="lb-open"]', 500); await kid.tap('[data-action="lb-pair"]', 400); await kid.page.fill("#pr-name", "Alexander the Great!"); await kid.tap('#sheet [type="submit"]', 400);
+await dad.page.waitForSelector('[data-action="pr-yes"]', { timeout: 9000 }); await kid.page.waitForSelector('[data-action="pr-yes"]'); await dad.page.waitForTimeout(300); await grid("number");
+await dad.tap('[data-action="pr-yes"]', 300); await kid.tap('[data-action="pr-yes"]', 300); await dad.page.waitForFunction(() => /You and/.test(document.querySelector("#sheet").innerText), null, { timeout: 9000 }); await dad.page.waitForTimeout(3500); await grid("board");
+await dad.tap('[data-action="lb-back"]', 500); await grid("strip1"); console.log(dad.errors);
+await stop();

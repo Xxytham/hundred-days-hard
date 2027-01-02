@@ -1,0 +1,13 @@
+import { boot, at, fmtW, later, X, flat } from "./h.mjs";
+const T = "2026-12-30", log = (...a) => console.log(...a);
+const { p, mk, end } = await boot();
+log("== plan: pick changes then Back"); await p.tap("#fab"); await p.tap('#fab-menu [data-type="push"]', 400); await p.tap('[data-action="plan-pick"]', 150); await p.tap('[data-action="plan-tg"]', 150); await p.shot("t11-tg"); await p.tap('[data-action="plan-tg-v"]', 150); await p.tap('[data-action="plan-next"]', 200); await p.page.fill("#pl-new", "db"); await p.w(200); await p.shot("t11-search"); log(flat(await p.txt("#pl-sugg"))); await p.back(); log("closed:", await p.page.evaluate(() => document.getElementById("sheet").hidden));
+await p.start("push"); log("targets after Back+start:", JSON.stringify((await p.st()).settings.repTargets));
+log("== add by search"); await p.tap('.wl5-addb', 300); await p.page.fill("#wl5-add-in", "pullup"); await p.w(150); await p.shot("t11-add"); log(flat(await p.txt("#wl5-sugg"))); await p.tap('[data-action="wl-add-pick"]', 500); log("toast", await p.toast(), "| on", await p.txt(".wl5-ex h3"), "groups", flat(await p.txt(".wl5-groups"))); await p.shot("t11-other");
+log("== add a new one with emoji and long name"); await p.tap('.wl5-g[data-g="triceps"]', 400); await p.tap('.wl5-addb', 300); await p.page.fill("#wl5-add-in", "Überlong single arm reverse grip cable press 💪🏽 standing"); await p.w(150); await p.shot("t11-newsugg"); await p.page.press("#wl5-add-in", "Enter"); await p.w(500); log(await p.toast()); await p.shot("t11-long"); 
+log("== new ex starts at", flat(await p.txt(".wl5-rows"))); await p.tap('[data-action="set-tick"]', 300); log("ticked untouched new:", fmtW((await p.day(T)).workout).split("\n").filter((x) => /ber/.test(x)));
+log("== move to another group"); await p.tap('.wl5-ex .wl5-dots', 200); await p.tap('[data-action="wl-movemenu"]', 200); await p.shot("t11-move"); log(flat(await p.txt(".wl5-menu"))); await p.tap('.wl5-menu [data-action="wl-move"]', 400); log(await p.toast(), "| on:", await p.txt(".wl5-ex h3")); await p.shot("t11-moved"); await p.tap('[data-action="toast-undo"]', 300); log("undone; on", await p.txt(".wl5-ex h3"));
+log("== skip then undo"); await p.tap('.wl5-ex .wl5-dots', 200); await p.tap('[data-action="wl-skip"]', 300); log(await p.toast()); await p.tap('[data-action="toast-undo"]', 300); log(flat(await p.txt()).slice(0, 700));
+log("== rename new"); await p.tap('.wl5-ex .wl5-dots', 200); await p.tap('[data-action="ex-rename"]', 200); await p.shot("t11-ren"); await p.page.fill("#ex-rename-in", "   "); await p.tap('[data-action="rename-save"]', 300); log("blank name:", await p.txt(".wl5-ex h3")); 
+log(await p.wide(), p.errors);
+await end();
