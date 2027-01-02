@@ -7,7 +7,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hdh-passed-")), { JAVA_TOOL_O
 const ok = (t, y, m) => { n++; if (!y) bad++; console.log((y ? "ok   " : "BAD  ") + t + (y ? "" : ": " + String(m).slice(0, 700))); };
 // ---- the page's sums, taken out of it by name
 const A = fs.readFileSync(ROOT + "/app.html", "utf8"), line = (s) => { const i = A.indexOf(s); if (i < 0) throw new Error("app.html has no " + s); return A.slice(i, A.indexOf("\n", i)); }, block = (s) => { const i = A.indexOf(s); if (i < 0) throw new Error("app.html has no " + s); return A.slice(i, A.indexOf("\n  }\n", i) + 4); };
-const page = new Function("CONTESTS", "cleanGoals", "let duo = null, l = []; const linksAll = () => l;\n" + [line("const ptOf = "), line("const bigPts = "), line("const BIG = 300, weekBits = "), block("function bigBits("), line("const bitSum = "), line("const lbPoints = "), block("function cleanBox(")].join("\n") +
+const page = new Function("CONTESTS", "cleanGoals", "let duo = null, l = []; const linksAll = () => l;\n" + [line("const ptOf = "), line("const bigPts = "), line("const BIG = 300, weekBits = "), block("function bigBits("), line("const bitSum = "), line("const lbPoints = "), line("function plainName("), block("function cleanBox(")].join("\n") +
   "\nreturn { set: (x) => { l = x; duo = x[0]; }, rule: (w) => (bigPts(w) ? 2 : newPts(w) ? 1 : 0), bits: (w, d) => weekBits(byRules(w, d)), points: (w, d) => lbPoints(byRules(w, d)), clean: (d) => cleanBox({ v: 1, s: 1, week: \"2026-12-28\", days: d }).days };")({}, () => null);
 // ---- the phone's, with the one line it borrows from Today
 const src = (f) => fs.readFileSync(ROOT + "/android/src/app/hundreddayshard/" + f + ".java", "utf8"), T = src("Today"), j = T.indexOf("    static String andJoin(");
