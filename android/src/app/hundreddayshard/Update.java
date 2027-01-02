@@ -15,7 +15,6 @@ import android.content.pm.Signature;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PersistableBundle;
-import android.os.PowerManager;
 import android.provider.MediaStore;
 
 import org.json.JSONArray;
@@ -117,7 +116,7 @@ final class Update {
 
     // ---------- its turn ----------
 
-    /** Hands the next step to Android, for when it costs the least: the download to Wi-Fi, the install to a phone that's been put down. */
+    /** Hands the next step to Android, for when it costs the least: the download to Wi-Fi, a page alone to a minute after the app is left. */
     static void next(Context c) {
         try {
             JobScheduler js = c.getSystemService(JobScheduler.class);
@@ -147,50 +146,23 @@ final class Update {
                     js.schedule(new JobInfo.Builder(PUT, job).setPersisted(true).setExtras(alone).setMinimumLatency(MINUTE).setBackoffCriteria(5 * MINUTE, JobInfo.BACKOFF_POLICY_LINEAR).build());
                     return;
                 }
-                if (!quiet(c)) { js.cancel(PUT); return; }
-                if (soon(c)) { // the app has just been left: a minute from now, then again and again until the screen is off
-                    if (was != null && was.getMinLatencyMillis() > 0) return;
-                    PersistableBundle just = new PersistableBundle();
-                    just.putInt("left", 1); // so the job knows when it's time to stop trying and wait for the phone to be put down
-                    js.schedule(new JobInfo.Builder(PUT, job).setRequiresBatteryNotLow(true).setPersisted(true).setExtras(just).setMinimumLatency(MINUTE)
-                            .setBackoffCriteria(MINUTE, JobInfo.BACKOFF_POLICY_LINEAR).build());
-                    return;
-                }
-                boolean idle = age < 72 * HOUR; // a phone that never counts as put down: from then on, any time its screen is off
-                if (was != null && was.isRequireDeviceIdle() == idle && was.getMinLatencyMillis() == 0) return;
-                JobInfo.Builder b = new JobInfo.Builder(PUT, job).setRequiresBatteryNotLow(true).setPersisted(true).setRequiresDeviceIdle(idle);
-                if (!idle) b.setPeriodic(6 * HOUR);
-                js.schedule(b.build());
+                js.cancel(PUT); // it has to be installed: that waits for a tap. By itself it brought Play Protect's scan up over the home screen (the owner, 2027-01-02)
             }
         } catch (Exception ignored) { }
     }
 
-    private static final long MINUTE = 60000L, SOON = 90 * MINUTE;
+    private static final long MINUTE = 60000L;
 
-    /** The app was left a moment ago, or the download has just come in with it closed (v1.21): the owner locks the phone and wants it
-     *  in, not once it has lain still for an hour. */
+    /** The app was left a moment ago, or the download has just come in with it closed: its minute starts now. */
     static void left(Context c) {
         if (ready(c) == null) return;
-        prefs(c).edit().putLong("soon", System.currentTimeMillis() + SOON).commit();
         JobScheduler js = c.getSystemService(JobScheduler.class);
-        if (js != null) js.cancel(PUT); // the minute starts now
+        if (js != null) js.cancel(PUT);
         next(c);
     }
 
-    /** Still within an hour and a half of that. */
-    static boolean soon(Context c) {
-        long s = prefs(c).getLong("soon", 0) - System.currentTimeMillis();
-        return s > 0 && s <= SOON;
-    }
-
-    /** Is nothing going that an update would cut short? The app isn't on the screen, the screen is off, and no workout, count,
-     *  party or test is on: the page says so as it leaves (hold()), and Live knows of a workout logged from the lock screen. */
-    static boolean free(Context c) {
-        long now = System.currentTimeMillis();
-        return !MainActivity.visible && !c.getSystemService(PowerManager.class).isInteractive() && now > prefs(c).getLong("hold", 0) && !Live.going(c);
-    }
-
-    /** The same for a page alone: nothing closes, so the screen may be on. */
+    /** Is nothing going that an update would cut short? The app isn't on the screen, and no workout, count, party or test is on: the page
+     *  says so as it leaves (hold()), and Live knows of a workout logged from the lock screen. */
     static boolean still(Context c) { return !MainActivity.visible && System.currentTimeMillis() > prefs(c).getLong("hold", 0) && !Live.going(c); }
 
     // ---------- downloading ----------
@@ -357,27 +329,9 @@ final class Update {
         } catch (Throwable ignored) { } // the page that's in use opens
     }
 
-    /** The install, with the app closed. True if it's with Android now. */
+    /** With the app closed: a page alone goes in. One that has to be installed waits for a tap (UpdateJob.announce() says it's here). */
     static boolean away(Context c) {
-        if (ready(c) == null || !auto(c) || stopped(c) != null || Page.bad(c, known(c).optString("v"))) return false; // one whose page didn't start is left out
-        if (page(c)) return turn(c, false);
-        if (!quiet(c) || !free(c)) return false;
-        File apk = sound(c);
-        if (apk == null) { next(c); return false; } // another download, when there's Wi-Fi
-        SharedPreferences p = prefs(c);
-        int n = p.getInt("puts", 0);
-        if (n >= PUTS) { stop(c, Stop.who(c, PackageInstaller.STATUS_FAILURE, "", "", false), true); return false; } // twice without a word from Android
-        if (!keep(c)) return false; // no copy of everything, no update: the page makes one the next time it's left
-        new File(c.getNoBackupFilesDir(), "before.json").delete(); // an update by tap that came to nothing left it
-        if (!free(c)) return false; // copying took a moment
-        p.edit().putInt("puts", n + 1).putString("from", installed(c)).putString("by", "self").commit();
-        try {
-            put(c, apk, UpdateReceiver.sender(c));
-            return true;
-        } catch (Exception e) {
-            stop(c, Stop.who(c, PackageInstaller.STATUS_FAILURE, String.valueOf(e.getMessage()), "", false), true);
-            return false;
-        }
+        return ready(c) != null && auto(c) && stopped(c) == null && !Page.bad(c, known(c).optString("v")) && turn(c, false); // one whose page didn't start is left out
     }
 
     // ---------- what stopped it ----------

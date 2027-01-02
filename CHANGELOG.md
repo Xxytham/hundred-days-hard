@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.35.3
+- Replaced widget boxes for food, steps and sleep with pictures <!-- They fill up by themselves. Boxes are for what you tick -->
+- Replaced the widget's corner with just the day
+- Replaced checks on the widget with bolder ones
+- Replaced 2027 app icon with the usual one <!-- It was for New Year -->
+
 ## v1.35.2
 - Replaced automatic installs with a tap <!-- No scan over your home screen. Others still go in by themselves | updates -->
 - Fixed names with empty characters <!-- Gone from stamps and the Leaderboard. One letter is fine -->

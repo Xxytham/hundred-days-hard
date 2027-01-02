@@ -131,7 +131,7 @@ public class Widget extends AppWidgetProvider {
 
         private final boolean setUp, crossed, ready;
         private final int day, total, tasks, done, streak;
-        private final List<Left.Row> list = new ArrayList<>();
+        private final List<Left.Row> list = new ArrayList<>(), marks = new ArrayList<>(); // what's ticked by hand; and what counts by itself, each a mark that fills
         private final Left.Lift lift;
         private Left.Row workout; // the same as one of the list, for where there's no room for the keys
         private final String pushes; // null: no Push-ups (the app isn't set up)
@@ -159,7 +159,7 @@ public class Widget extends AppWidgetProvider {
             JSONObject pu = s.optJSONObject("pu");
             int n = pu == null || !today ? 0 : pu.optInt("n");
             pushes = !setUp || pu == null ? null : n > 0 ? Today.fmt(n) : pu.optInt("b") > 0 ? "Best " + pu.optInt("b") : "";
-            if (setUp) for (Left.Row r : Left.all(s)) if (lift == null || !"workout".equals(r.id)) list.add(r); else { // the workout has its own key, and that's done when the task is
+            if (setUp) for (Left.Row r : Left.all(s)) if (lift == null || !"workout".equals(r.id)) (r.self ? marks : list).add(r); else { // the workout has its own key, and that's done when the task is
                 if (r.done && !lift.done) lift.name = "Workout"; // by a walk or some cardio
                 if (!lift.going) lift.now = r.now;
                 lift.done = r.done;
@@ -215,7 +215,7 @@ public class Widget extends AppWidgetProvider {
             boolean low = down < 130 && !names.isEmpty(); // low: three things on top of each other don't go in, so what it's out of stands beside it
             for (int close = 0; close < 2; close++) {
                 Head a = head(in, true, close == 1);
-                Plan top = plan(in, down - Math.max(tall(a.num), a.race ? score(a) : 0) - RULE);
+                Plan top = plan(in, down - Math.max(tall(a.num) + LOW, a.race ? score(a) : 0) - RULE);
                 top.worth += close * 3;
                 if (best == null || top.worth < best.worth) { best = top; head = a; side = false; }
                 if (w < 280) continue;
@@ -225,14 +225,16 @@ public class Widget extends AppWidgetProvider {
                 b.text = low || close == 1 ? 13 : 13 * ts;
                 b.fig = low ? 11 : close == 1 ? 13 : 15;
                 b.race = !names.isEmpty();
-                float left = low ? day(b) : Math.max(number(b.num).getWidth() / dp, Math.max(wide(plain, says(0), b.text), wide(plain, says(1), b.text)));
+                b.mute = low;
+                float left = low ? day(b) : Math.max(Math.max(wide(firm, DAY, 15), number(b.num).getWidth() / dp), wide(plain, setUp ? CROSS : says(b, 0), b.text));
                 for (int i = 0; i < names.size(); i++) left = Math.max(left, wide(plain, names.get(i), b.text) + 7 + figure(points.get(i), b.fig, i == 0).getWidth() / dp);
                 left = Math.min(left, w * (low ? 0.27f : 0.33f));
                 Plan next = plan(in - left - (low ? 10 : 18), down);
-                next.worth += close * 3 + 4;
+                next.worth += close * 3 + 8;
                 if (next.worth < best.worth) { best = next; head = b; side = true; wide = left; }
             }
             RemoteViews v = view(!side ? R.layout.widget : low ? R.layout.widget_low : R.layout.widget_side);
+            head.over = side && !low;
             day(v, head, best.keys);
             if (side) {
                 v.setImageViewBitmap(R.id.w_gauge, Art.blank(c, Math.max(1, px(wide)), 1)); // nothing to see: it holds the column open, on every Android there is
@@ -249,10 +251,11 @@ public class Widget extends AppWidgetProvider {
         /** Two squares of a home screen wide: the day, then the score, and under them the list. Where that's too little, a square per task. */
         private RemoteViews narrow(float in, float down) {
             Head head = head(in, false, false);
-            if (down < 110) head.num = 30;
-            while (day(head) > in && head.num > 24) head.num -= 2;
-            float top = tall(head.num), points = head.race ? score(head) + 7 : 0;
+            float points = head.race ? score(head) + 7 : 0;
             if (down < 110) {
+                head.num = 30;
+                while (day(head) > in && head.num > 24) head.num -= 2;
+                float top = tall(head.num) + LOW;
                 RemoteViews v = view(R.layout.widget_small);
                 head.race &= top + 10 + points <= down; // and 9 for the squares
                 day(v, head, false);
@@ -263,11 +266,21 @@ public class Widget extends AppWidgetProvider {
                 v.setContentDescription(R.id.w_tasks, done + " of " + tasks + " tasks done");
                 return v;
             }
-            Plan p = plan(in, down - top - points - RULE);
-            if (head.race) { // a task left out is worse than no score
-                Plan q = plan(in, down - top - RULE);
-                if (q.worth + 45 < p.worth) { p = q; head.race = false; }
+            Plan p = null;
+            float num = 0;
+            boolean race = false;
+            for (float n = NUM; n >= 28; n -= 4) { // the day smaller, and then no score, before a task is left out or its name cut
+                head.num = n;
+                while (day(head) > in && head.num > 24) head.num -= 2;
+                float left = down - tall(head.num) - LOW - RULE;
+                for (int no = head.race ? 0 : 1; no < 2; no++) {
+                    Plan q = plan(in, no == 0 ? left - points : left);
+                    q.worth += NUM - n + (head.race ? no * 45 : 0);
+                    if (p == null || q.worth < p.worth) { p = q; num = head.num; race = no == 0; }
+                }
             }
+            head.num = num;
+            head.race = race;
             RemoteViews v = view(R.layout.widget_tall);
             day(v, head, p.keys);
             race(v, head, UNDER, in);
@@ -282,21 +295,120 @@ public class Widget extends AppWidgetProvider {
 
         // ---------- the list ----------
 
-        private static final float KEY = 26, EACH = 36, NUM = 34, RULE = 12; // how tall a key is (it goes on into the margin), the most a row gets, the day number, the line over the list with its room
+        private static final float KEY = 26, EACH = 36, NUM = 32, RULE = 12, LOW = 2.6f; // how tall a key is (it goes on into the margin), the most a row gets, the day number, the line over the list with its room; the number stands on the line "Day" is written on
 
-        private static final class Plan { Fit f; List<Left.Row> l; boolean keys, two, bare; float w, h; double worth; String rest; } // h: the list's own, without the keys; bare: only names, the boxes still fill
+        /** h: the list's own, without the keys; bare: only names. m, place, form, across: the marks, where they stand, with how much beside them, and how wide each column of them is. */
+        private static final class Plan { Fit f; List<Left.Row> l, m = new ArrayList<>(); boolean keys, two, bare; float w, h, in, mh; float[] across; int place, form; double worth; String rest; }
+
+        // ---------- what counts by itself ----------
+
+        private static final int NOWHERE = 0, RIGHT = 1, BELOW = 2, ALONE = 3;
+        // With the number and the name, with the number only, the same but small, or only the mark: how large it is, how tall a row of them, how much worse than all of it, and how far apart
+        private static final int BARE = 3;
+        private static final float[] PIC = {26, 21, 17, 21}, HIGH = {35, 25, 19, 21}, LESS = {0, 10, 15, 32}, APART = {10, 10, 10, 8};
+        private static final float FIG = 11, BY = 6, SPLIT = 20.5f; // the figures; from the mark to them; the line between list and marks with its room, 19, and a little for what rounding takes
+
+        private static String called(Left.Row r) { return "kcal".equals(r.id) ? "Calories" : "steps".equals(r.id) ? "Steps" : "sleep".equals(r.id) ? "Sleep" : "protein".equals(r.id) ? "Protein" : "Workout"; }
+        private static String amount(Left.Row r) { return !r.now.isEmpty() ? r.now : r.done || "sleep".equals(r.id) || "workout".equals(r.id) ? "" : "0"; }
+
+        /** How wide a mark is with what's beside it. As wide as it gets in a day, so nothing moves. */
+        private float cell(Left.Row r, int form) {
+            if (form == BARE) return PIC[BARE];
+            float n = Math.max(r.room.isEmpty() ? 0 : Art.amountWide(c, r.room, FIG, 13), r.now.isEmpty() ? 0 : Art.amountWide(c, r.now, FIG, 13));
+            if (form == 0) n = Math.max(n, wide(plain, called(r), 13));
+            return PIC[form] + (n > 0 ? BY + n : 0);
+        }
+
+        /** The list with the marks on its right (the owner picked that) or, where a name would be cut for it, under it: as much beside them as there's room for. */
+        private Plan both(List<Left.Row> l, List<Left.Row> m, float w, float h) {
+            if (m.isEmpty() || say() != null) { Plan p = fill(l, w, h); p.in = w; return p; }
+            Plan best = null;
+            int n = m.size();
+            for (int form = 0; form <= BARE; form++) for (int cols = 1; cols <= n; cols++) {
+                int rows = (n + cols - 1) / cols;
+                if (cols > 1 && (n + cols - 2) / (cols - 1) == rows) continue; // no fewer rows for it
+                float[] across = new float[cols];
+                for (int i = 0; i < n; i++) across[i % cols] = Math.max(across[i % cols], cell(m.get(i), form));
+                float all = APART[form] * (cols - 1), high = rows * HIGH[form], left;
+                for (float x : across) all += x;
+                for (int place = RIGHT; place <= ALONE; place++) {
+                    if (l.isEmpty() != (place == ALONE) || place == BELOW && form == 2) continue; // that small it's too tight between two lines
+                    left = place == RIGHT ? w - all - SPLIT : w - all;
+                    float down = place == BELOW ? h - high - 6 : h;
+                    if (left < (place == RIGHT ? 84 : 0) || (place == BELOW ? down < 17.5f : high > h)) continue;
+                    Plan p = place == ALONE ? new Plan() : fill(l, place == RIGHT ? left : w, down);
+                    p.worth += LESS[form] + (place == RIGHT ? 0 : (form == BARE ? 4 : 10) + rows) + cut(p);
+                    if (best != null && best.worth <= p.worth) continue;
+                    p.l = p.l == null ? l : p.l;
+                    p.m = m;
+                    p.place = place;
+                    p.form = form;
+                    p.across = across.clone();
+                    if (place != RIGHT) for (int i = 0; i < cols; i++) p.across[i] += left / cols; // the whole width, evenly
+                    p.mh = high;
+                    p.in = w;
+                    best = p;
+                }
+            }
+            if (best != null) return best;
+            best = fill(l, w, h);
+            best.worth += 80 + cut(best); // what counts for the day isn't there at all
+            best.in = w;
+            return best;
+        }
+
+        /** A task's name cut short or broken in two for the marks' sake is worse than smaller marks. */
+        private static double cut(Plan p) { return p.f == null ? 0 : p.f.cut * 20 + p.f.wrap * 5; }
+
+        private void marks(RemoteViews v, Plan p) {
+            boolean under = p.place == BELOW;
+            v.setViewVisibility(R.id.w_split, p.place == RIGHT ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_right, p.place == RIGHT || p.place == ALONE ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_under, under ? View.VISIBLE : View.GONE);
+            v.removeAllViews(R.id.w_right);
+            v.removeAllViews(R.id.w_marks);
+            if (p.place == NOWHERE) return;
+            v.setInt(R.id.w_split, "setBackgroundColor", k.track);
+            v.setInt(R.id.w_cut, "setBackgroundColor", k.track);
+            int n = p.m.size(), cols = p.across.length, rows = (n + cols - 1) / cols, of = under ? rows : Math.max(rows, (int) Math.floor(p.h / 54));
+            for (int y = 0; y < of; y++) {
+                RemoteViews row = view(under ? R.layout.keys : R.layout.row);
+                row.removeAllViews(R.id.r_row);
+                for (int x = 0; x < cols && y * cols + x < n; x++) row.addView(R.id.r_row, mark(p.m.get(y * cols + x), p.form, p.across[x], x < cols - 1 ? APART[p.form] : 0, under ? HIGH[p.form] : 0));
+                v.addView(under ? R.id.w_marks : R.id.w_right, row);
+            }
+        }
+
+        private RemoteViews mark(Left.Row r, int form, float across, float gap, float high) {
+            RemoteViews x = view(R.layout.mark);
+            String now = form == BARE ? "" : amount(r), name = called(r);
+            float num = now.isEmpty() ? 0 : Art.amountWide(c, now, FIG, 13), by = Math.max(num, form == 0 ? wide(plain, name, 13) : 0), tall = Math.max(PIC[form], form == 0 ? 2 * 13 * LINE : 0);
+            x.setImageViewBitmap(R.id.m_pic, pic("mark" + r.id + PIC[form] + r.done + Math.round(r.part * 40), () -> Art.mark(c, r, k, PIC[form])));
+            x.setViewVisibility(R.id.m_by, by > 0 ? View.VISIBLE : View.GONE);
+            x.setViewPadding(R.id.m_by, px(BY), 0, 0, 0);
+            x.setViewVisibility(R.id.m_num, num > 0 ? View.VISIBLE : View.GONE);
+            if (num > 0) x.setImageViewBitmap(R.id.m_num, pic("amount" + now, () -> Art.amount(c, now, FIG, 13, k.ink, k.dim)));
+            x.setViewVisibility(R.id.m_name, form == 0 ? View.VISIBLE : View.GONE);
+            text(x, R.id.m_name, name, 13, k.dim);
+            int up = high > 0 ? Math.max(0, px((high - tall) / 2)) : 0;
+            x.setViewPadding(R.id.r_root, 0, up, px(Math.max(0, across - PIC[form] - (by > 0 ? BY + by : 0)) + gap), up);
+            if (r == workout) x.setOnClickPendingIntent(R.id.r_root, open(c, 18, lift.open));
+            if (r.tick) Tick.on(c, x, r); // no numbers yet: by hand
+            else x.setContentDescription(R.id.r_root, name + (amount(r).isEmpty() ? "" : " " + amount(r)) + (r.done ? ", done" : ""));
+            return x;
+        }
 
         /** What goes into this much room: the list, with the keys under it unless that leaves a task out. */
         private Plan plan(float w, float h) {
             boolean two = keys() > 1 && Fit.BOX * 2 + Fit.GAP + wide(firm, PUSH, Fit.SMALL) + wide(firm, lift.name, Fit.SMALL) > w; // too narrow for both: one under the other
             float high = two ? 2 * KEY : keys() > 0 ? KEY : 0;
-            Plan a = fill(list, w, h - high);
+            Plan a = both(list, marks, w, h - high);
             a.keys = keys() > 0;
             a.two = two;
             if (!a.keys) return a;
-            List<Left.Row> all = new ArrayList<>(list);
+            List<Left.Row> all = new ArrayList<>(marks);
             if (workout != null) all.add(workout);
-            Plan b = fill(all, w, h);
+            Plan b = both(list, all, w, h);
             b.worth += 30;
             return b.worth < a.worth ? b : a;
         }
@@ -350,14 +462,16 @@ public class Widget extends AppWidgetProvider {
         private void list(RemoteViews v, Plan p) {
             v.removeAllViews(R.id.rows);
             String[] say = say();
-            boolean rows = say == null && p.f != null;
+            boolean rows = say == null && p.f != null, some = rows || say == null && p.place != NOWHERE;
+            v.setViewVisibility(R.id.w_mid, some ? View.VISIBLE : View.GONE);
             v.setViewVisibility(R.id.rows, rows ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.w_say, rows ? View.GONE : View.VISIBLE);
-            if (!rows) {
+            v.setViewVisibility(R.id.w_say, some ? View.GONE : View.VISIBLE);
+            marks(v, p);
+            if (!some) {
                 if (say == null) say = new String[] {"", ""};
                 text(v, R.id.w_done, say[0], 16 * ts, k.ink);
                 text(v, R.id.w_run, say[1], 14 * ts, k.dim);
-            } else {
+            } else if (rows) {
                 int high = p.f.rows, of = Math.max(high, (int) Math.floor(p.h / EACH)); // room that's left over stays at the bottom
                 for (int y = 0; y < of; y++) {
                     RemoteViews row = view(R.layout.row);
@@ -397,7 +511,7 @@ public class Widget extends AppWidgetProvider {
 
         /** What's there instead of the list, in two lines, or null. */
         private String[] say() {
-            return !setUp ? new String[] {"Open the app to start", ""} : crossed ? new String[] {"Crossed off", more} : list.isEmpty() ? new String[] {"Nothing left today", more.startsWith("0 ") ? "" : more} : null;
+            return !setUp ? new String[] {"Open the app to start", ""} : crossed ? new String[] {"Crossed off", more} : list.isEmpty() && marks.isEmpty() ? new String[] {"Nothing left today", more.startsWith("0 ") ? "" : more} : null;
         }
 
         // ---------- the two keys ----------
@@ -407,7 +521,7 @@ public class Widget extends AppWidgetProvider {
             v.removeAllViews(R.id.w_two);
             if (!p.keys) return;
             v.setInt(R.id.w_line, "setBackgroundColor", k.track);
-            float t = p.f == null ? 14 * ts : p.f.text, w = p.w, half = p.f != null && p.f.cols > 1 ? p.f.wide[0] : (w - Fit.GAP) / 2; // each under its column
+            float t = p.f == null ? 14 * ts : p.f.text, w = p.in, half = p.f != null && p.f.cols > 1 && p.place != RIGHT ? p.f.wide[0] : (w - Fit.GAP) / 2; // each under its column
             String name = lift == null ? "" : lift.name, now = pushes;
             boolean beside = keys() > 1 && !p.two;
             if (beside) { // both whole: a little smaller, then without how many it was at best, then "Push" for "Push day"
@@ -455,19 +569,29 @@ public class Widget extends AppWidgetProvider {
 
         private static final int BESIDE = 0, UNDER = 1, LINES = 2;
 
-        /** How large the day number and the score are, and what's beside the number. two: only what it's out of, on two lines. */
-        private static final class Head { float num = NUM, fig = 17, text, gap = 18; boolean two, race, beside = true; }
+        private static final String DAY = "Day", DONE = "All done", CROSS = "Cross it off";
+
+        /** How large the day number and the score are. The corner says "Day 34", nothing else (the owner: "get rid of \"of 100\" to declutter that corner"), until
+         *  everything's ticked: then what's next stands beside it, two: on two lines. over: "Day" stands over the number. */
+        private static final class Head { float num = NUM, fig = 17, text, gap = 18; boolean two, race, over, mute, beside = true; }
+
+        private static float word(Head h) { return h.num > 30 ? 16 : 14; }
 
         private static float tall(float num) { return num * 1.04f + 2; }
         private static float score(Head h) { return tall(h.fig) + 2 + h.text * LINE; }
 
-        /** The day number with the two lines beside it. */
-        private float day(Head h) { return number(h.num).getWidth() / dp + (h.two ? 5 + Math.max(wide(plain, "of", h.text), wide(plain, "" + total, h.text)) : 9 + Math.max(wide(plain, says(0), h.text), wide(plain, says(1), h.text))); }
+        /** The day, with what's beside it. */
+        private float day(Head h) {
+            float by = says(h, 0).isEmpty() ? 0 : h.two && ready ? 7 + Math.max(wide(plain, "All", h.text), wide(plain, "done", h.text)) : 9 + Math.max(wide(plain, says(h, 0), h.text), wide(plain, says(h, 1), h.text));
+            return (setUp ? wide(firm, DAY, word(h)) + 6 : 0) + number(h.num).getWidth() / dp + by;
+        }
 
         /** The day, with the score beside it (or under it): smaller bit by bit until every name is whole. */
         private Head head(float in, boolean beside, boolean close) {
             Head h = new Head();
             h.race = !names.isEmpty() || streak > 1;
+            h.mute = true;
+            float left = 0;
             for (int i = close ? 1 : 0; i < 5; i++) {
                 h.text = i == 0 ? 13 * ts : 13;
                 h.gap = i == 0 ? 18 : i == 1 ? 15 : i < 4 ? 12 : beside ? 10 : 8;
@@ -477,29 +601,41 @@ public class Widget extends AppWidgetProvider {
                 h.fig = beside ? i > 3 ? 13 : i > 2 ? 14 : close ? 15 : 17 : i > 2 ? 12 : 14;
                 float need = beside ? day(h) : -h.gap;
                 for (int k = 0; k < names.size(); k++) need += h.gap + Math.max(wide(plain, names.get(k), h.text), figure(points.get(k), h.fig, k == 0).getWidth() / dp);
+                left = in - need;
                 if (need <= in) break;
             }
+            if (!ready) return h;
+            // What's next, now that everything's ticked: only in the room that's left, so nothing moves for it
+            if (!beside) left = in - day(h);
+            else if (h.race) left -= h.gap + (names.isEmpty() ? Math.max(wide(plain, "in a row", h.text), figure(streak, h.fig, true).getWidth() / dp) : 0);
+            boolean one = left >= 9 + Math.max(wide(plain, DONE, h.text), wide(plain, CROSS, h.text));
+            h.mute = !one && left < 7 + Math.max(wide(plain, "All", h.text), wide(plain, "done", h.text));
+            h.two = !one;
             return h;
         }
 
-        /** The two lines beside the day number. */
-        private String says(int line) {
+        /** The two lines beside the day number, once there's something to say. */
+        private String says(Head h, int line) {
             if (!setUp) return line == 0 ? "Days Hard" : "";
-            if (ready) return line == 0 ? "All done" : "Cross it off";
-            if (line == 0) return "of " + total;
-            return tasks == 0 || crossed ? "" : tasks - done + " left";
+            if (ready && !h.mute) return line == 0 ? DONE : CROSS;
+            return "";
         }
 
         private void day(RemoteViews v, Head h, boolean keys) { // and what every one of them has: its surface, its margins, a tap
             v.setInt(R.id.w_root, "setBackgroundColor", k.paper);
             v.setViewPadding(R.id.w_root, px(PAD), px(PAD), px(PAD), px(keys ? PAD - 6 : PAD)); // the keys bring 6 of their own, so a finger has more to hit
             v.setOnClickPendingIntent(R.id.w_root, open(c, 1, "today"));
+            v.setViewVisibility(R.id.w_pre, setUp ? View.VISIBLE : View.GONE);
+            text(v, R.id.w_pre, DAY, h.over ? 15 : word(h), k.ink);
+            if (!h.over) v.setViewPadding(R.id.w_pre, 0, 0, px(6), 0);
             v.setImageViewBitmap(R.id.w_num, number(h.num));
-            v.setContentDescription(R.id.w_num, setUp ? "Day " + day + " of " + total + (crossed ? ", crossed off" : "") : "100 Days Hard");
-            text(v, R.id.w_of, h.two && setUp ? ready ? "All\ndone" : "of\n" + total : says(0), h.text, ready ? k.ink : k.dim);
-            text(v, R.id.w_left, says(1), h.text, ready ? k.ink : k.dim);
-            if (h.beside) v.setViewPadding(R.id.w_by, px(h.two ? 5 : 9), 0, 0, 0);
-            v.setViewVisibility(R.id.w_left, h.two || says(1).isEmpty() ? View.GONE : View.VISIBLE);
+            v.setViewPadding(R.id.w_num, 0, h.over ? px(3) : 0, 0, h.over ? 0 : px(LOW)); // both stand on one line
+            v.setContentDescription(R.id.w_num, setUp ? day + " of " + total + (crossed ? ", crossed off" : tasks > 0 ? ", " + done + " of " + tasks + " tasks done" : "") : "100 Days Hard");
+            text(v, R.id.w_of, h.two && ready ? "All\ndone" : says(h, 0), h.text, ready ? k.ink : k.dim);
+            text(v, R.id.w_left, says(h, 1), h.text, ready ? k.ink : k.dim);
+            v.setViewVisibility(R.id.w_of, says(h, 0).isEmpty() ? View.GONE : View.VISIBLE);
+            if (h.beside) v.setViewPadding(R.id.w_by, px(says(h, 0).isEmpty() ? 0 : h.two ? 7 : 9), 0, 0, 0);
+            v.setViewVisibility(R.id.w_left, h.two || says(h, 1).isEmpty() ? View.GONE : View.VISIBLE);
         }
 
         /** Everybody's points, whoever leads first and the rest fainter: next to the day, under it, or each on a line. Nobody to race: the days in a row. */

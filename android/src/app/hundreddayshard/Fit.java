@@ -9,7 +9,7 @@ final class Fit {
     static final float BOX = 23, GAP = 10; // a box with the room after it; between two columns
     static final float LINE = 1.18f, SMALL = 13; // the height of a line of text; nothing in the app is smaller than this
 
-    int cols = 1, rows = 1, lines = 1, show; // show: how many of them there's room for
+    int cols = 1, rows = 1, lines = 1, show, cut, wrap; // show: how many of them there's room for; cut: how many names aren't whole; wrap: how many are on two lines
     private int first, skip;        // places left empty, so the second lot starts at the top of the last column
     float text = 14, high;          // the height of a row
     float[] wide;                   // the columns
@@ -35,7 +35,7 @@ final class Fit {
 
     private static Fit one(float[] wide, boolean[] whole, int first, float w, float h, float want, float max, int cols, float t) {
         Fit f = new Fit();
-        int n = wide.length, room = Math.max(1, (int) Math.floor(h / Math.max(18, t * LINE + 2.5f))), rows = Math.max(1, Math.min(room, (n + cols - 1) / cols));
+        int n = wide.length, room = Math.max(1, (int) Math.floor(h / Math.max(17.5f, t * LINE + 2.2f))), rows = Math.max(1, Math.min(room, (n + cols - 1) / cols));
         f.cols = cols;
         f.rows = rows;
         f.text = t;
@@ -49,9 +49,10 @@ final class Fit {
         double cut = 0;
         for (int i = 0; i < f.show; i++) {
             float has = (f.wide[f.col(i)] - BOX) * (f.lines == 2 ? 1.75f : 1), needs = wide[i] * t; // two lines never fill up quite
-            if (needs > has) cut += (whole[i] ? 2 : 0.8) + (needs - has) / needs;
+            if (needs > has) { f.cut++; cut += (whole[i] ? 2 : 0.8) + (needs - has) / needs; }
         }
-        f.worth = out * 60 + cut * 14 + Math.max(0, 27 - f.high) * 1.5 + (want - t) * 3 + (cols - 1) * 1.5 + (cols > 2 ? 4 : 0) + (f.lines == 2 && cut == 0 ? wraps(wide, f, t) * 1.5 : 0);
+        f.wrap = f.lines == 2 && cut == 0 ? wraps(wide, f, t) : 0;
+        f.worth = out * 60 + cut * 14 + Math.max(0, 27 - f.high) * 1.5 + (want - t) * 3 + (cols - 1) * 1.5 + (cols > 2 ? 4 : 0) + f.wrap * 1.5;
         return f;
     }
 
